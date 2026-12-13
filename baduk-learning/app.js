@@ -2,6 +2,7 @@
   "use strict";
   const E = window.BadukEngine;
   const D = window.BadukData;
+  const P = window.BadukProblems;
   const $ = (sel) => document.querySelector(sel);
   const esc = (s) => String(s ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -19,13 +20,14 @@
   function updateHeroStats() {
     const totalLessons = D.levels.reduce((n, l) => n + l.lessons.length, 0);
     const doneLessons = Object.values(store.lessons).filter(Boolean).length;
-    const solved = D.problems.filter((p) => store.problems[p.id]).length;
+    const totalProblems = P.counts().reduce((a, b) => a + b, 0);
+    const solved = Object.keys(store.problems).filter((id) =>
+      store.problems[id] && (/^g[0-4]-[0-9]-[0-9]{1,2}$/.test(id) || /^p\d{2}$/.test(id))).length;
     $("#statLessons").textContent = `학습 ${doneLessons}/${totalLessons}`;
-    $("#statProblems").textContent = `문제 ${solved}/${D.problems.length}`;
+    $("#statProblems").textContent = `문제 ${solved}/${totalProblems}`;
     const pct = totalLessons ? Math.round(doneLessons / totalLessons * 100) : 0;
     $("#learnProgressText").textContent = `${pct}% (${doneLessons}/${totalLessons})`;
     $("#learnProgressBar").style.width = `${pct}%`;
-    $("#problemProgress").textContent = `푼 문제 ${solved}/${D.problems.length}`;
   }
 
   // ---------- tabs ----------
@@ -385,54 +387,87 @@
   });
 
   // ---------- problems ----------
-  let problemLevel = -1;
+  // Bank is generated lazily per level (500 generated + handcrafted each).
+  let problemLevel = 0;
+  let problemCategory = "";
   let problemIndex = 0;
   let problemGame = null;
   let problemSolvedNow = false;
   let problemHintShown = false;
   let wrongPoint = null;
 
+  const levelBank = () => P.generateLevel(problemLevel);
   function filteredProblems() {
-    return D.problems.filter((p) => problemLevel < 0 || p.level === problemLevel);
+    const bank = levelBank();
+    return problemCategory ? bank.filter((p) => p.category === problemCategory) : bank;
   }
   function currentProblem() {
     const list = filteredProblems();
-    return list[problemIndex % list.length];
+    return list[((problemIndex % list.length) + list.length) % list.length];
   }
   function renderProblemFilters() {
-    const filters = [["전체", -1], ...LEVEL_NAMES.map((n, i) => [n, i])];
-    $("#problemFilters").innerHTML = filters.map(([label, value]) =>
-      `<button type="button" class="chip ${problemLevel === value ? "active" : ""}" data-plevel="${value}">${label}</button>`).join("");
+    const counts = P.counts();
+    $("#problemFilters").innerHTML = LEVEL_NAMES.map((label, value) =>
+      `<button type="button" class="chip ${problemLevel === value ? "active" : ""}" data-plevel="${value}">${label} ${counts[value]}</button>`).join("");
     document.querySelectorAll("[data-plevel]").forEach((chip) =>
       chip.addEventListener("click", () => {
         problemLevel = Number(chip.dataset.plevel);
+        problemCategory = "";
         problemIndex = 0;
-        renderProblemFilters();
-        loadProblem();
+        if (P.isLevelCached(problemLevel)) {
+          renderProblemFilters();
+          loadProblem();
+        } else {
+          // First visit to a level generates its 500 problems on-device.
+          $("#problemProgress").textContent = "문제를 불러오는 중…";
+          setTimeout(() => { renderProblemFilters(); loadProblem(); }, 30);
+        }
       }));
+    const bank = levelBank();
+    const byCategory = new Map();
+    for (const p of bank) byCategory.set(p.category, (byCategory.get(p.category) || 0) + 1);
+    $("#problemCategory").innerHTML =
+      `<option value="">전체 분류 (${bank.length})</option>` +
+      [...byCategory.entries()].map(([name, n]) =>
+        `<option value="${esc(name)}" ${problemCategory === name ? "selected" : ""}>${esc(name)} (${n})</option>`).join("");
+    const solvedInLevel = bank.filter((p) => store.problems[p.id]).length;
+    const totalProblems = counts.reduce((a, b) => a + b, 0);
+    const solvedTotal = Object.keys(store.problems).filter((id) =>
+      store.problems[id] && (/^g[0-4]-[0-9]-[0-9]{1,2}$/.test(id) || /^p\d{2}$/.test(id))).length;
+    $("#problemProgress").textContent =
+      `${LEVEL_NAMES[problemLevel]} 푼 문제 ${solvedInLevel}/${bank.length} · 전체 ${solvedTotal}/${totalProblems}`;
+  }
+  function problemHeader(p) {
+    const list = filteredProblems();
+    const pos = list.indexOf(p) + 1;
+    const where = problemCategory ? ` · ${problemCategory} ${pos}/${list.length}` : "";
+    return `${LEVEL_NAMES[p.level]} · ${p.category} · ${p.numberInLevel}/${levelBank().length}번${where}` +
+      (store.problems[p.id] ? " · 풀었던 문제" : "");
   }
   function loadProblem() {
     const p = currentProblem();
     problemGame = E.createGame(p.size);
     for (const [x, y] of p.black) problemGame.board[E.idx(p.size, x, y)] = E.BLACK;
     for (const [x, y] of p.white) problemGame.board[E.idx(p.size, x, y)] = E.WHITE;
-    problemGame.turn = E.BLACK;
+    problemGame.turn = p.toMove || E.BLACK;
     problemSolvedNow = false;
     problemHintShown = false;
     wrongPoint = null;
-    const list = filteredProblems();
-    $("#problemLevel").textContent =
-      `${LEVEL_NAMES[p.level]} · ${problemIndex % list.length + 1}/${list.length}${store.problems[p.id] ? " · 풀었던 문제" : ""}`;
+    $("#problemLevel").textContent = problemHeader(p);
     $("#problemTitle").textContent = p.title;
     $("#problemPrompt").textContent = p.prompt;
     const fb = $("#problemFeedback");
-    fb.textContent = "바둑판에서 흑이 둘 자리를 눌러 보세요.";
+    fb.textContent = `${p.toMove === E.WHITE ? "백" : "흑"} 차례입니다. 둘 자리를 눌러 보세요.`;
     fb.className = "status";
     $("#problemHint").hidden = true;
     $("#problemHint").textContent = `힌트: ${p.hint}`;
     $("#problemExplanation").hidden = true;
     $("#problemExplanation").textContent = p.explanation;
+    const jump = $("#problemJump");
+    jump.max = String(filteredProblems().length);
+    jump.placeholder = `1~${filteredProblems().length}`;
     drawProblem();
+    renderProblemFilters();
     updateHeroStats();
   }
   function drawProblem() {
@@ -447,26 +482,26 @@
   $("#problemBoard").addEventListener("click", (event) => {
     if (!problemGame || problemSolvedNow) return;
     const p = currentProblem();
+    const mover = p.toMove || E.BLACK;
     const point = eventPoint($("#problemBoard"), p.size, event);
     if (!point) return;
     const [x, y] = point;
     const isAnswer = p.answers.some(([ax, ay]) => ax === x && ay === y);
     const fb = $("#problemFeedback");
     if (isAnswer) {
-      const r = E.applyMove(problemGame, E.BLACK, { x, y });
+      const r = E.applyMove(problemGame, mover, { x, y });
       if (r.ok) problemGame = r.game;
       problemSolvedNow = true;
       wrongPoint = null;
       store.problems[p.id] = true;
       saveStore();
-      fb.textContent = `정답입니다! ${E.coordName(p.size, x, y)}${r.ok && r.captured ? ` — 백 ${r.captured}점을 잡았습니다.` : ""}`;
+      fb.textContent = `정답입니다! ${E.coordName(p.size, x, y)}${r.ok && r.captured ? ` — ${mover === E.BLACK ? "백" : "흑"} ${r.captured}점을 잡았습니다.` : ""}`;
       fb.className = "status good";
       $("#problemExplanation").hidden = false;
-      $("#problemLevel").textContent =
-        `${LEVEL_NAMES[p.level]} · ${problemIndex % filteredProblems().length + 1}/${filteredProblems().length} · 해결 완료`;
+      $("#problemLevel").textContent = problemHeader(p) + " · 해결 완료";
     } else {
       wrongPoint = point;
-      const probe = E.applyMove(problemGame, E.BLACK, { x, y });
+      const probe = E.applyMove(problemGame, mover, { x, y });
       fb.textContent = !probe.ok
         ? (probe.reason === "occupied" ? "이미 돌이 있는 자리입니다." :
            probe.reason === "suicide" ? "그 자리는 자충수라 둘 수 없습니다." :
@@ -483,6 +518,11 @@
     drawProblem();
   });
   $("#retryBtn").addEventListener("click", loadProblem);
+  $("#prevProblemBtn").addEventListener("click", () => {
+    const list = filteredProblems();
+    problemIndex = (problemIndex - 1 + list.length) % list.length;
+    loadProblem();
+  });
   $("#nextProblemBtn").addEventListener("click", () => {
     // Prefer the next unsolved problem in the current filter.
     const list = filteredProblems();
@@ -493,6 +533,38 @@
     }
     problemIndex = next;
     loadProblem();
+  });
+  $("#randomProblemBtn").addEventListener("click", () => {
+    const list = filteredProblems();
+    const unsolved = list.map((p, i) => i).filter((i) => !store.problems[list[i].id]);
+    const pool = unsolved.length ? unsolved : list.map((p, i) => i);
+    let next = pool[Math.floor(Math.random() * pool.length)];
+    if (pool.length > 1 && next === problemIndex) {
+      next = pool[(pool.indexOf(next) + 1) % pool.length];
+    }
+    problemIndex = next;
+    loadProblem();
+  });
+  $("#problemCategory").addEventListener("change", (event) => {
+    problemCategory = event.target.value;
+    problemIndex = 0;
+    loadProblem();
+  });
+  function jumpToProblem() {
+    const list = filteredProblems();
+    const n = Number($("#problemJump").value);
+    if (!Number.isInteger(n) || n < 1 || n > list.length) {
+      const fb = $("#problemFeedback");
+      fb.textContent = `1부터 ${list.length} 사이의 번호를 입력하세요.`;
+      fb.className = "status bad";
+      return;
+    }
+    problemIndex = n - 1;
+    loadProblem();
+  }
+  $("#jumpProblemBtn").addEventListener("click", jumpToProblem);
+  $("#problemJump").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") jumpToProblem();
   });
 
   window.addEventListener("resize", () => { drawGame(); drawProblem(); });

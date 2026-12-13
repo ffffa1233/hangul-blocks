@@ -96,7 +96,7 @@ body {
 .done-label { display: flex; gap: 8px; align-items: center; font-weight: 700; cursor: pointer; margin-top: 8px; }
 .done-label input { width: 19px; height: 19px; accent-color: var(--accent); }
 
-button, select, input[type="search"] {
+button, select, input[type="search"], input[type="number"] {
   font: inherit; color: var(--text);
   border: 1px solid var(--border); border-radius: 12px;
   background: var(--card); padding: 10px 14px;
@@ -154,4 +154,13 @@ footer { max-width: 1080px; margin: 0 auto; padding: 0 16px 36px; color: var(--m
   .play-layout { grid-template-columns: 1fr; }
   .side { order: 2; }
   canvas { max-width: 100%; }
+}
+
+.problem-tools label { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.problem-tools select { max-width: 220px; }
+.jump-row { display: inline-flex; gap: 6px; }
+.jump-row input[type="number"] { width: 96px; }
+@media (max-width: 640px) {
+  .problem-tools label { flex-wrap: wrap; }
+  .problem-tools select { max-width: 100%; }
 }

@@ -16,7 +16,7 @@
         AI 대국은 서버 없이 이 기기에서 계산됩니다.</p>
       <div class="hero-stats">
         <span id="statLessons">학습 0/20</span>
-        <span id="statProblems">문제 0/18</span>
+        <span id="statProblems">문제 0/2518</span>
         <span>전문용어 53 · 유래 표현 18</span>
       </div>
     </div>
@@ -108,6 +108,18 @@
         <div class="chips" id="problemFilters"></div>
         <span class="hint" id="problemProgress"></span>
       </div>
+      <div class="toolbar problem-tools">
+        <label>분류
+          <select id="problemCategory"></select>
+        </label>
+        <button type="button" id="randomProblemBtn">무작위 문제</button>
+        <label>번호로 이동
+          <span class="jump-row">
+            <input id="problemJump" type="number" min="1" inputmode="numeric" placeholder="예: 123" />
+            <button type="button" id="jumpProblemBtn">이동</button>
+          </span>
+        </label>
+      </div>
       <div class="play-layout">
         <div class="board-wrap">
           <canvas id="problemBoard" aria-label="문제 바둑판"></canvas>
@@ -118,6 +130,7 @@
           <p id="problemPrompt" class="intro"></p>
           <p id="problemFeedback" class="status" role="status"></p>
           <div class="btn-row">
+            <button type="button" id="prevProblemBtn">이전 문제</button>
             <button type="button" id="hintBtn">힌트</button>
             <button type="button" id="retryBtn">다시 풀기</button>
             <button type="button" id="nextProblemBtn" class="primary">다음 문제</button>
@@ -136,6 +149,7 @@
 
   <script src="engine.js"></script>
   <script src="data.js"></script>
+  <script src="problems.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

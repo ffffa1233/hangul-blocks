@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>무한매수법 vs 동파법형 비교 실험실</title>
+  <meta name="description" content="무한매수법과 기준값 조절 가능한 동파법형 모델의 오늘 주문과 시뮬레이션을 비교하는 교육용 웹앱" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Strategy Comparison Lab</p>
+        <h1>무한매수법 vs 동파법형<br />비교 실험실</h1>
+        <p class="sub">오늘 걸 주문을 나란히 계산하고, 같은 가격 흐름에서 두 방식이 어떻게 다르게 움직이는지 시뮬레이션으로 비교합니다.</p>
+      </div>
+      <div class="warn-box">
+        <strong>교육·시뮬레이션용입니다.</strong>
+        투자 권유가 아니며 수익을 보장하지 않습니다. 동파법형은 공식 동파법이 아니라 기준값을 조절할 수 있는 모델입니다.
+        레버리지 ETF는 하루 단위 배율 재조정 때문에 장기 보유 시 가치가 크게 훼손될 수 있고, −80% 수준의 낙폭도 가능합니다.
+      </div>
+    </header>
+
+    <nav class="tabs" aria-label="섹션">
+      <button type="button" class="tab active" data-tab="calculator">오늘의 주문</button>
+      <button type="button" class="tab" data-tab="settings">동파법형 설정</button>
+      <button type="button" class="tab" data-tab="simulation">시뮬레이션 비교</button>
+      <button type="button" class="tab" data-tab="education">비교·교육</button>
+      <button type="button" class="tab" data-tab="journal">기록</button>
+    </nav>
+
+    <!-- 오늘의 주문 계산기 -->
+    <section id="panel-calculator" class="panel active">
+      <div class="card">
+        <h2>내 상태 입력</h2>
+        <div class="grid inputs">
+          <label>원금 (비교 기준, $)
+            <input id="inCapital" type="number" min="0" step="any" value="10000" />
+          </label>
+          <label>남은 현금 ($)
+            <input id="inCash" type="number" min="0" step="any" value="8000" />
+          </label>
+          <label>보유 수량 (주)
+            <input id="inShares" type="number" min="0" step="1" value="40" />
+          </label>
+          <label>평단가 ($)
+            <input id="inAvgCost" type="number" min="0" step="any" value="50" />
+          </label>
+          <label>전일 종가 ($)
+            <input id="inPrevClose" type="number" min="0" step="any" value="48" />
+          </label>
+          <label>현재가 ($)
+            <input id="inCurrentPrice" type="number" min="0" step="any" value="48" />
+          </label>
+          <label>RSI (동파법형 안전모드 판단)
+            <input id="inRsi" type="number" min="0" max="100" step="any" value="55" />
+          </label>
+        </div>
+
+        <h3>무한매수법 설정</h3>
+        <div class="grid inputs">
+          <label>프리셋 (예시)
+            <select id="inPreset">
+              <option value="15">TQQQ 예시 · 목표 15%</option>
+              <option value="20">SOXL 예시 · 목표 20%</option>
+              <option value="custom">직접 입력</option>
+            </select>
+          </label>
+          <label>분할 수
+            <select id="inSplits">
+              <option value="20">20분할</option>
+              <option value="30">30분할</option>
+              <option value="40" selected>40분할</option>
+            </select>
+          </label>
+          <label>목표 수익률 (%)
+            <input id="inTargetPct" type="number" step="any" value="15" />
+          </label>
+          <label>T값 (지금까지 산 회분)
+            <input id="inT" type="number" min="0" step="any" value="8" />
+          </label>
+          <label>첫 매수 큰수 (%)
+            <input id="inFirstMarkup" type="number" step="any" value="12" />
+          </label>
+          <label class="check">
+            <input id="inReverse" type="checkbox" /> 리버스모드
+          </label>
+          <label class="check">
+            <input id="inFirstReverse" type="checkbox" /> 리버스 첫날
+          </label>
+          <label>리버스 별지점 ($, 비우면 전일 종가)
+            <input id="inReverseStar" type="number" min="0" step="any" placeholder="최근 5일 평균" />
+          </label>
+        </div>
+        <p class="hint">프리셋 종목명은 목표% 기본값 예시일 뿐, 특정 종목 매수 추천이 아닙니다. 수량은 정수 주 단위로 내림 계산합니다.</p>
+        <div class="actions">
+          <button type="button" class="primary" id="calcBtn">주문표 계산</button>
+          <button type="button" class="ghost" id="saveJournalBtn">오늘 주문 기록으로 저장</button>
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <article class="card order-card">
+          <h2>무한매수법 주문표</h2>
+          <div id="muhanSheet"></div>
+        </article>
+        <article class="card order-card">
+          <h2>동파법형 주문표 <span class="badge">조절 가능 모델</span></h2>
+          <div id="dongpaSheet"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 동파법형 설정 -->
+    <section id="panel-settings" class="panel">
+      <div class="card">
+        <h2>동파법형 기준값</h2>
+        <p class="intro">
+          동파법(동적파도타기)의 세부 공식 규칙은 완전히 공개되어 있지 않습니다.
+          이 앱은 공개적으로 언급된 <strong>RSI 기반 안전모드</strong> 개념을 바탕으로,
+          아래 기준값을 직접 조절해 실험할 수 있는 모델을 사용합니다. 공식 동파법과 다를 수 있습니다.
+        </p>
+        <div class="grid inputs">
+          <label>기본 분할 수 (1회 매수금 = 남은 현금 ÷ 분할)
+            <input id="dpSplits" type="number" min="1" step="1" />
+          </label>
+          <label>RSI 기간
+            <input id="dpRsiPeriod" type="number" min="2" step="1" />
+          </label>
+          <label>안전모드 RSI 기준
+            <input id="dpRsiThreshold" type="number" min="0" max="100" step="any" />
+          </label>
+          <label>안전모드 매수 배율
+            <input id="dpSafetyBuyMult" type="number" min="0" step="any" />
+          </label>
+          <label>안전모드 매도 배율
+            <input id="dpSafetySellMult" type="number" min="0" step="any" />
+          </label>
+          <label>안전모드 매도 가산 (%p, 수익 구간)
+            <input id="dpSafetySellAdd" type="number" step="any" />
+          </label>
+          <label>매도 목표가 (평단 + %)
+            <input id="dpTargetSellPct" type="number" step="any" />
+          </label>
+          <label>첫 매수 큰수 (%)
+            <input id="dpFirstMarkup" type="number" step="any" />
+          </label>
+        </div>
+
+        <h3>파도 구간표 — 평단 대비 현재가 수익률별 매수 배율 / 매도 비율</h3>
+        <p class="hint">수익률이 해당 구간 시작값 이상인 마지막 행이 적용됩니다. 매수 예산 = 기본 1회 매수금 × 매수 배율(안전모드면 추가 축소), 매도 수량 = 보유 수량 × 매도 비율입니다.</p>
+        <div class="table-wrap">
+          <table id="bandTable">
+            <thead>
+              <tr><th>구간 시작 수익률 (%)</th><th>매수 배율</th><th>매도 비율 (0~1)</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="actions">
+          <button type="button" class="primary" id="applyDongpaBtn">설정 적용하고 주문표 다시 계산</button>
+          <button type="button" class="ghost" id="resetDongpaBtn">기본값으로 되돌리기</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>설정 백업</h2>
+        <p class="intro">입력값, 동파법형 기준값, 기록은 이 브라우저에만 저장됩니다.</p>
+        <div class="actions">
+          <button type="button" class="ghost" id="exportBtn">JSON 내보내기</button>
+          <label class="ghost file-label">JSON 가져오기
+            <input id="importInput" type="file" accept="application/json" hidden />
+          </label>
+          <button type="button" class="ghost danger" id="resetAllBtn">전부 초기화</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 시뮬레이션 -->
+    <section id="panel-simulation" class="panel">
+      <div class="card">
+        <h2>같은 가격 흐름에서 비교하기</h2>
+        <div class="grid inputs">
+          <label>가격 데이터
+            <select id="simSource">
+              <option value="synthetic">합성 시나리오</option>
+              <option value="csv">CSV 종가 붙여넣기</option>
+            </select>
+          </label>
+          <label>시나리오
+            <select id="simScenario">
+              <option value="up">꾸준한 상승</option>
+              <option value="down">꾸준한 하락</option>
+              <option value="sideways" selected>횡보 파도</option>
+              <option value="crashRecovery">급락 후 회복</option>
+              <option value="volatile">고변동성</option>
+            </select>
+          </label>
+          <label>기간 (거래일)
+            <input id="simDays" type="number" min="10" max="5000" step="1" value="250" />
+          </label>
+          <label>시작 가격 ($)
+            <input id="simStartPrice" type="number" min="0.01" step="any" value="50" />
+          </label>
+          <label>일 변동성 (%)
+            <input id="simVol" type="number" min="0" step="any" value="2" />
+          </label>
+          <label>일 추세 (%)
+            <input id="simDrift" type="number" step="any" value="0" />
+          </label>
+          <label>무작위 시드
+            <input id="simSeed" type="number" step="1" value="42" />
+          </label>
+          <label>시뮬레이션 원금 ($)
+            <input id="simCapital" type="number" min="0" step="any" value="10000" />
+          </label>
+          <label>매매 수수료 (%)
+            <input id="simFee" type="number" min="0" step="any" value="0.07" />
+          </label>
+        </div>
+        <div id="csvWrap" hidden>
+          <label>CSV 종가 (한 줄에 날짜,종가 또는 종가만)
+            <textarea id="simCsv" rows="7" placeholder="2026-01-02,50.12&#10;2026-01-05,49.80&#10;2026-01-06,51.03"></textarea>
+          </label>
+          <label class="ghost file-label">CSV 파일 불러오기
+            <input id="csvFile" type="file" accept=".csv,text/csv,text/plain" hidden />
+          </label>
+        </div>
+        <p class="hint">
+          체결 가정(간이): LOC 매수는 종가가 지정가 이하일 때 종가로, LOC 매도는 종가가 지정가 이상일 때 종가로,
+          지정가 매도는 종가가 지정가 이상일 때 지정가로 체결됩니다. 장중 고가·저가, 세금, 환율, 슬리피지는 반영하지 않습니다.
+          무한매수법 설정과 동파법형 기준값은 앞 탭의 값을 그대로 사용합니다.
+        </p>
+        <div class="actions">
+          <button type="button" class="primary" id="runSimBtn">시뮬레이션 실행</button>
+        </div>
+      </div>
+
+      <div class="card" id="simResultCard" hidden>
+        <h2>결과 비교</h2>
+        <canvas id="equityChart" aria-label="자산 곡선 차트"></canvas>
+        <div class="legend">
+          <span><i class="swatch muhan"></i>무한매수법</span>
+          <span><i class="swatch dongpa"></i>동파법형</span>
+          <span><i class="swatch hold"></i>그냥 보유</span>
+        </div>
+        <div class="table-wrap">
+          <table id="metricsTable"></table>
+        </div>
+        <p id="simVerdict" class="verdict"></p>
+
+        <h3>거래 기록</h3>
+        <div class="chips" id="logToggle">
+          <button type="button" class="chip active" data-log="muhan">무한매수법</button>
+          <button type="button" class="chip" data-log="dongpa">동파법형</button>
+          <button type="button" class="chip" data-log="hold">그냥 보유</button>
+        </div>
+        <div class="table-wrap log-wrap">
+          <table id="tradeLog"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 비교·교육 -->
+    <section id="panel-education" class="panel">
+      <div class="card">
+        <h2>두 방식은 어떻게 다른가요?</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>항목</th><th>무한매수법</th><th>동파법형 (이 앱의 모델)</th></tr></thead>
+            <tbody>
+              <tr><td>매수 기준</td><td>남은 현금을 남은 분할 수로 나눈 1회 매수금을 매일 LOC로 투입. 전반전은 평단가·별지점 반반, 후반전은 별지점 전액</td><td>남은 현금÷분할이 기본 1회분. 평단 대비 수익률 구간(파도)에 따라 매수 배율이 달라지고, 평단가 LOC로 매수</td></tr>
+              <tr><td>매도 기준</td><td>매일 보유의 1/4을 별지점 LOC, 3/4을 평단+목표% 지정가로 걸어 둠</td><td>수익률 구간별 매도 비율만큼 평단+목표% 지정가로 매도</td></tr>
+              <tr><td>지표 사용</td><td>가격 지표 없이 T값(산 회분)과 평단만으로 규칙이 정해짐</td><td>RSI가 기준 이상이면 안전모드: 매수 축소, 매도 확대</td></tr>
+              <tr><td>원금 소진 대응</td><td>리버스모드: 나눠 팔면서 남은 현금의 1/4씩 되사는 간이 모델 적용</td><td>현금이 바닥나면 매수 중단, 매도 비율 구간에 들어와야 현금이 회복됨</td></tr>
+              <tr><td>어울릴 수 있는 국면 (가설)</td><td>크게 떨어졌다가 반등하는 파동에서 평단을 낮추며 목표가 매도를 노리는 구조</td><td>RSI 과열 구간에서 비중을 줄이고, 평단 아래에서 더 사는 파도타기 구조</td></tr>
+              <tr><td>주요 위험</td><td>하락이 길어지면 분할이 소진되고 큰 평가손실을 안은 채 리버스모드로 넘어감</td><td>기준값 선택에 결과가 크게 좌우되고, 안전모드가 반등 초입 매수를 줄일 수 있음</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="hint">위 국면 설명은 구조에 대한 가설일 뿐, 어느 방식이 더 낫다는 뜻이 아닙니다. 시나리오와 기준값을 바꿔 보며 직접 확인하세요.</p>
+      </div>
+
+      <div class="card">
+        <h2>레버리지 ETF를 쓸 때 알아둘 점</h2>
+        <ul class="plain">
+          <li>3배 레버리지 ETF는 <strong>하루 수익률</strong>의 3배를 목표로 매일 비중을 재조정합니다. 횡보하며 출렁이면 기초지수보다 가치가 더 빨리 닳을 수 있습니다(변동성 끌림).</li>
+          <li>과거에 TQQQ·SOXL 같은 상품은 고점 대비 −80% 안팎까지 떨어진 적이 있습니다. 분할 매수를 해도 원금 손실은 막을 수 없습니다.</li>
+          <li>LOC 주문은 미국 시장 주문 방식이며, 증권사마다 지원 여부와 거부 조건이 다릅니다.</li>
+          <li>해외주식 양도소득세, 환율 변동, 수수료, 배당 원천징수는 이 앱 계산에 포함되어 있지 않습니다.</li>
+          <li>백테스트와 합성 시나리오는 과거·가상 데이터일 뿐 미래 수익을 보장하지 않습니다.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>이 앱의 모델 가정</h2>
+        <ul class="plain">
+          <li>무한매수법은 공개된 V4 계열 요약 규칙을 따르되, T값은 체결 금액 비율로 연속 계산합니다(1회분 전액 체결 +1, 절반 +0.5, 쿼터매도 시 보유 감소 비율만큼 감소).</li>
+          <li>리버스모드는 간이 모델입니다: 첫날 1/(분할÷2) MOC 매도, 이후 최근 5일 종가 평균을 리버스 별지점으로 매도하고 남은 현금의 1/4을 쿼터매수합니다.</li>
+          <li>동파법형은 공식 동파법이 아닙니다. RSI 안전모드 개념만 차용하고, 파도 구간표와 배율은 사용자가 조절하는 값입니다.</li>
+          <li>같은 날 매도·매수가 모두 체결 조건이면 매도를 먼저 처리하는 것으로 가정합니다.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 기록 -->
+    <section id="panel-journal" class="panel">
+      <div class="card">
+        <h2>주문 기록</h2>
+        <p class="intro">계산기에서 “오늘 주문 기록으로 저장”을 누르면 그날의 두 주문표 요약이 여기에 남습니다.</p>
+        <div id="journalList" class="journal"></div>
+        <p id="journalEmpty" class="empty">아직 저장된 기록이 없어요.</p>
+      </div>
+    </section>
+
+    <footer>
+      <p>교육·시뮬레이션용 도구입니다. 투자 판단과 그 결과는 본인 책임이며, 중요한 결정 전에는 자격을 갖춘 전문가와 상담하세요.</p>
+    </footer>
+  </main>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
