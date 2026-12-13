@@ -1,0 +1,66 @@
+import assert from "node:assert";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const L = require("../logic.js");
+const D = require("../data.js");
+
+let passed = 0;
+const test = (name, fn) => { fn(); passed++; console.log("ok -", name); };
+
+test("lift increases with speed squared", () => {
+  const a = L.liftForce({ speedKmh: 100, angleDeg: 6, wingArea: 80, altitudeM: 0 });
+  const b = L.liftForce({ speedKmh: 200, angleDeg: 6, wingArea: 80, altitudeM: 0 });
+  assert.ok(Math.abs(b / a - 4) < 0.01, `${a} ${b}`);
+});
+test("stall: lift coefficient drops after 15 degrees", () => {
+  assert.ok(L.liftCoefficient(15) > L.liftCoefficient(22));
+  assert.equal(L.flightState({ liftN: 1000, weightKg: 20000, angleDeg: 22 }), "stall");
+});
+test("altitude reduces air density and lift", () => {
+  assert.ok(L.airDensity(10000) < L.airDensity(0));
+  const sea = L.liftForce({ speedKmh: 250, angleDeg: 5, wingArea: 100, altitudeM: 0 });
+  const high = L.liftForce({ speedKmh: 250, angleDeg: 5, wingArea: 100, altitudeM: 10000 });
+  assert.ok(high < sea);
+});
+test("flight states", () => {
+  assert.equal(L.flightState({ liftN: 300000, weightKg: 20000, angleDeg: 6 }), "climb");
+  assert.equal(L.flightState({ liftN: 196200, weightKg: 20000, angleDeg: 6 }), "level");
+  assert.equal(L.flightState({ liftN: 10000, weightKg: 20000, angleDeg: 6 }), "sink");
+});
+test("size comparison ratios", () => {
+  assert.ok(Math.abs(L.sizeRatio(79.8, 11) - 7.25) < 0.1);
+  assert.match(L.comparePhrase(72.7, 11, "버스", "대"), /버스 약 6\.6대/);
+});
+test("puzzle snap distance", () => {
+  assert.equal(L.isSnapped({x:100,y:100},{x:120,y:110},46), true);
+  assert.equal(L.isSnapped({x:0,y:0},{x:200,y:200},46), false);
+});
+test("stamp progress", () => {
+  assert.deepEqual(L.stampProgress({a:true,b:false},2), {done:1,total:2,percent:50,complete:false});
+  assert.equal(L.stampProgress({a:true,b:true},2).complete, true);
+});
+test("quiz score", () => {
+  const qs = D.quizzes.child;
+  const s = L.quizScore(qs.map(q => q.answer), qs);
+  assert.equal(s.percent, 100);
+});
+test("aircraft data sanity", () => {
+  assert.ok(D.aircraft.length >= 12);
+  assert.deepEqual(L.validateAircraft(D.aircraft), []);
+  for (const a of D.aircraft) assert.ok(a.child && a.youth && a.adult, a.name);
+});
+test("history sorted and grows overall", () => {
+  const years = D.history.map(h => h.year);
+  assert.deepEqual(years, [...years].sort((a,b) => a-b));
+  assert.ok(D.history.length >= 8);
+  assert.ok(D.history.at(-1).length > D.history[0].length * 5);
+  assert.equal(L.aircraftAtYear(D.history, 1950).id, "dc3");
+  assert.equal(L.aircraftAtYear(D.history, 2026).id, "a350");
+});
+test("content completeness", () => {
+  assert.equal(D.halls.length, 7);
+  assert.ok(D.jobs.length >= 5 && D.systems.length >= 5 && D.future.length >= 4);
+  for (const mode of ["child","youth","adult"]) assert.ok(D.quizzes[mode].length >= 5, mode);
+});
+
+console.log(`\n${passed} tests passed`);
