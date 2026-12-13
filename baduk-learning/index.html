@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>바둑 학습 — 기초부터 마스터까지</title>
+  <meta name="description" content="기초·초급·중급·고급·마스터 단계별 바둑 학습, 전문용어, 바둑 유래 표현, 온디바이스 AI 대국과 문제풀이" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <p class="eyebrow">BADUK · GO · 圍碁</p>
+      <h1>바둑 학습</h1>
+      <p class="sub">기초부터 마스터까지, 단계별로 배우고 바로 대국과 문제로 확인하세요.
+        AI 대국은 서버 없이 이 기기에서 계산됩니다.</p>
+      <div class="hero-stats">
+        <span id="statLessons">학습 0/20</span>
+        <span id="statProblems">문제 0/18</span>
+        <span>전문용어 53 · 유래 표현 18</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="주요 메뉴">
+    <button type="button" class="tab active" data-tab="learn">학습</button>
+    <button type="button" class="tab" data-tab="glossary">전문용어</button>
+    <button type="button" class="tab" data-tab="idioms">유래 표현</button>
+    <button type="button" class="tab" data-tab="play">AI 대국</button>
+    <button type="button" class="tab" data-tab="problems">문제풀이</button>
+  </nav>
+
+  <main class="app">
+    <!-- 학습 -->
+    <section id="panel-learn" class="panel active">
+      <div class="progress-wrap">
+        <div class="progress-label"><span>전체 학습 진도</span><strong id="learnProgressText">0%</strong></div>
+        <div class="progress"><div id="learnProgressBar"></div></div>
+      </div>
+      <div id="levels"></div>
+    </section>
+
+    <!-- 전문용어 -->
+    <section id="panel-glossary" class="panel">
+      <div class="toolbar">
+        <input id="glossarySearch" type="search" placeholder="용어 검색 (예: 단수, 정석, 수상전)" aria-label="용어 검색" />
+        <div class="chips" id="glossaryFilters"></div>
+      </div>
+      <p class="hint" id="glossaryCount"></p>
+      <div id="glossaryList" class="card-grid"></div>
+    </section>
+
+    <!-- 유래 표현 -->
+    <section id="panel-idioms" class="panel">
+      <p class="intro">바둑 용어는 일상 언어에도 깊이 들어와 있습니다.
+        대마불사, 호구, 자충수처럼 바둑에서 온 표현의 원래 뜻과 일상 쓰임을 함께 살펴보세요.</p>
+      <div class="toolbar">
+        <input id="idiomSearch" type="search" placeholder="표현 검색 (예: 대마불사, 훈수)" aria-label="유래 표현 검색" />
+      </div>
+      <div id="idiomList" class="card-grid"></div>
+    </section>
+
+    <!-- AI 대국 -->
+    <section id="panel-play" class="panel">
+      <div class="play-layout">
+        <div class="board-wrap">
+          <canvas id="gameBoard" aria-label="바둑판"></canvas>
+          <p class="board-note">흑(사용자)이 먼저 둡니다. 백 AI는 이 기기에서 계산합니다.
+            계가는 간이 방식이라 죽은 돌은 자동으로 제거되지 않으니, 끝내기 전에 잡거나 정리하세요.</p>
+        </div>
+        <aside class="side card">
+          <h2>AI 대국</h2>
+          <label>단계 (AI 난이도)
+            <select id="difficulty"></select>
+          </label>
+          <label>바둑판 크기
+            <select id="boardSize">
+              <option value="9">9줄 (입문 추천)</option>
+              <option value="13">13줄</option>
+              <option value="19">19줄 (정식)</option>
+            </select>
+          </label>
+          <div class="btn-row">
+            <button type="button" id="newGameBtn" class="primary">새 대국</button>
+            <button type="button" id="undoBtn">무르기</button>
+          </div>
+          <div class="btn-row">
+            <button type="button" id="passBtn">패스</button>
+            <button type="button" id="resignBtn">기권</button>
+            <button type="button" id="scoreBtn">형세 보기</button>
+          </div>
+          <p id="gameStatus" class="status" role="status"></p>
+          <dl class="score-grid">
+            <div><dt>흑이 잡은 돌</dt><dd id="capturedBlack">0</dd></div>
+            <div><dt>백이 잡은 돌</dt><dd id="capturedWhite">0</dd></div>
+            <div><dt>수순</dt><dd id="moveCount">0수</dd></div>
+            <div><dt>덤</dt><dd>백 6.5집</dd></div>
+          </dl>
+          <h3>기보</h3>
+          <ol id="moveList" class="move-list"></ol>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 문제풀이 -->
+    <section id="panel-problems" class="panel">
+      <div class="toolbar">
+        <div class="chips" id="problemFilters"></div>
+        <span class="hint" id="problemProgress"></span>
+      </div>
+      <div class="play-layout">
+        <div class="board-wrap">
+          <canvas id="problemBoard" aria-label="문제 바둑판"></canvas>
+        </div>
+        <aside class="side card">
+          <p class="eyebrow" id="problemLevel"></p>
+          <h2 id="problemTitle"></h2>
+          <p id="problemPrompt" class="intro"></p>
+          <p id="problemFeedback" class="status" role="status"></p>
+          <div class="btn-row">
+            <button type="button" id="hintBtn">힌트</button>
+            <button type="button" id="retryBtn">다시 풀기</button>
+            <button type="button" id="nextProblemBtn" class="primary">다음 문제</button>
+          </div>
+          <p id="problemHint" class="hint" hidden></p>
+          <p id="problemExplanation" class="explanation" hidden></p>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>학습 진도와 문제 풀이 기록은 이 브라우저에만 저장됩니다.
+      AI는 휴리스틱 기반이라 KataGo 같은 전문 AI와는 실력 차이가 있습니다.</p>
+  </footer>
+
+  <script src="engine.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
