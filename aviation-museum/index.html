@@ -9,65 +9,72 @@
 </head>
 <body>
 <header class="hero">
-  <p class="eyebrow">AVIATION MUSEUM · 항공박물관</p>
-  <h1>🛩️ 하늘박물관</h1>
-  <p class="sub" id="heroSub">전시관을 돌아다니며 보고, 만지고, 실험하는 박물관이에요.</p>
-  <div class="mode-bar" role="group" aria-label="관람객 모드 선택">
-    <button type="button" data-mode="child" class="mode-btn">🧒 어린이박물관<br><small>유아~초등 저학년</small></button>
-    <button type="button" data-mode="youth" class="mode-btn">🎒 청소년<br><small>초등 고학년·중학생</small></button>
-    <button type="button" data-mode="adult" class="mode-btn">🧑 일반<br><small>고등학생·일반인</small></button>
+  <div class="hero-scene-wrap" id="heroScene" aria-hidden="false"></div>
+  <div class="hero-copy">
+    <p class="eyebrow">AVIATION MUSEUM · 항공박물관</p>
+    <h1>하늘박물관</h1>
+    <p class="sub" id="heroSub">전시관을 돌아다니며 보고, 만지고, 실험하는 박물관이에요.</p>
+    <div class="mode-bar" role="group" aria-label="관람객 모드 선택">
+      <button type="button" data-mode="child" class="mode-btn"><span class="mode-icon" data-icon="child"></span>어린이박물관<br><small>유아~초등 저학년</small></button>
+      <button type="button" data-mode="youth" class="mode-btn"><span class="mode-icon" data-icon="youth"></span>청소년<br><small>초등 고학년·중학생</small></button>
+      <button type="button" data-mode="adult" class="mode-btn"><span class="mode-icon" data-icon="adult"></span>일반<br><small>고등학생·일반인</small></button>
+    </div>
+    <p class="docent"><span class="docent-icon" data-icon="owl"></span><span id="docent">도슨트 부엉이: 안녕! 모드를 고르고 전시관을 골라봐요.</span></p>
   </div>
-  <p class="docent" id="docent">🦉 도슨트 부엉이: 안녕! 모드를 고르고 전시관을 골라봐요.</p>
 </header>
 
 <nav class="hall-nav" id="hallNav" aria-label="전시관"></nav>
 
 <main>
   <section class="card stamp-card">
-    <h2>🎫 스탬프 투어</h2>
+    <h2><span data-icon="ticket"></span>스탬프 투어</h2>
     <div id="stampBoard" class="stamp-board"></div>
     <p id="stampText" class="hint"></p>
   </section>
 
-  <!-- 원리 -->
   <section class="panel" id="panel-principle">
-    <h2>🪽 하늘을 나는 원리</h2>
-    <p class="lead" data-mode-text="principle"></p>
+    <div class="hall-banner banner-principle"><div><h2><span data-icon="wing"></span>하늘을 나는 원리</h2><p class="lead" data-mode-text="principle"></p></div><div class="banner-art" data-art="airliner"></div></div>
     <div class="grid2">
-      <div class="box">
-        <h3>비행 원리 실험실</h3>
-        <canvas id="labCanvas" width="640" height="360" aria-label="날개 주변 공기 흐름과 힘 화살표"></canvas>
+      <div class="box lab-box">
+        <h3>풍동 실험실 — 날개 주변 공기 흐름</h3>
+        <canvas id="labCanvas" width="760" height="430" aria-label="애니메이션 풍동: 날개 주변 공기 입자, 압력 색, 힘 화살표"></canvas>
+        <div class="legend" aria-label="압력 범례">
+          <span><i class="sw low"></i>낮은 압력 (날개 위)</span>
+          <span><i class="sw high"></i>높은 압력 (날개 아래)</span>
+          <span><i class="sw flow"></i>공기 흐름</span>
+        </div>
         <label>속도 <span id="vSpeed"></span><input type="range" id="inSpeed" min="0" max="320" value="180"></label>
         <label>받음각 <span id="vAngle"></span><input type="range" id="inAngle" min="-5" max="28" value="6"></label>
         <label>날개 면적 <span id="vArea"></span><input type="range" id="inArea" min="10" max="200" value="80"></label>
         <label>고도 <span id="vAlt"></span><input type="range" id="inAlt" min="0" max="10000" step="500" value="0"></label>
         <label>비행기 무게 <span id="vWeight"></span><input type="range" id="inWeight" min="500" max="60000" step="500" value="20000"></label>
+        <label>추력 세기 <span id="vThrust"></span><input type="range" id="inThrust" min="0" max="100" value="55"></label>
         <p id="labResult" class="result" role="status"></p>
+        <div class="force-bars" id="forceBars" aria-label="네 가지 힘 크기"></div>
       </div>
       <div class="box">
-        <h3>왜 날개가 뜨게 할까요?</h3>
+        <h3>베르누이 원리 — 좁아지면 빨라지고, 압력은 낮아져요</h3>
+        <canvas id="venturiCanvas" width="760" height="300" aria-label="애니메이션 벤투리관: 좁은 곳에서 빨라지는 공기 입자와 압력계"></canvas>
         <div id="bernoulliText"></div>
         <h3>네 가지 힘</h3>
         <ul class="forces">
-          <li><b>양력</b> 위로 들어 올리는 힘</li>
-          <li><b>무게</b> 지구가 아래로 당기는 힘</li>
-          <li><b>추력</b> 엔진이 앞으로 미는 힘</li>
-          <li><b>항력</b> 공기가 뒤로 붙잡는 힘</li>
+          <li><b class="f-lift">양력</b> 위로 들어 올리는 힘</li>
+          <li><b class="f-weight">무게</b> 지구가 아래로 당기는 힘</li>
+          <li><b class="f-thrust">추력</b> 엔진이 앞으로 미는 힘</li>
+          <li><b class="f-drag">항력</b> 공기가 뒤로 붙잡는 힘</li>
         </ul>
-        <p class="hint">양력 = ½ × 공기 밀도 × 속도² × 날개 면적 × 양력계수. 속도가 2배면 양력은 4배가 돼요.</p>
+        <p class="hint">양력 = ½ × 공기 밀도 × 속도² × 날개 면적 × 양력계수. 속도가 2배면 양력은 4배가 돼요. 받음각을 15도 넘게 올려보면 흐름이 떨어져 나가는 실속을 볼 수 있어요.</p>
       </div>
     </div>
   </section>
 
-  <!-- 전시실 -->
   <section class="panel" id="panel-exhibits" hidden>
-    <h2>✈️ 항공기 전시실</h2>
-    <p class="lead" data-mode-text="exhibits"></p>
+    <div class="hall-banner banner-exhibits"><div><h2><span data-icon="plane"></span>항공기 전시실</h2><p class="lead" data-mode-text="exhibits"></p></div><div class="banner-art" data-art="a380"></div></div>
     <div class="chips" id="typeFilters"></div>
     <div class="exhibit-grid" id="exhibitGrid"></div>
     <div class="box" id="exhibitDetail" hidden></div>
 
-    <h3>📏 실물 크기 비교 — 얼마나 클까요?</h3>
+    <h3><span data-icon="ruler"></span>실물 크기 비교 — 얼마나 클까요?</h3>
     <div class="controls">
       <label>항공기 <select id="sizeAircraft"></select></label>
       <label>기준
@@ -78,10 +85,8 @@
     <p id="sizeText" class="result"></p>
   </section>
 
-  <!-- 역사 -->
   <section class="panel" id="panel-history" hidden>
-    <h2>📜 항공 역사관</h2>
-    <p class="lead" data-mode-text="history"></p>
+    <div class="hall-banner banner-history"><div><h2><span data-icon="history"></span>항공 역사관</h2><p class="lead" data-mode-text="history"></p></div><div class="banner-art" data-art="wright"></div></div>
     <h3>역대 비행기 크기 비교</h3>
     <label class="year-label">연도 <span id="yearLabel"></span>
       <input type="range" id="yearSlider" min="1903" max="2026" value="1903">
@@ -91,62 +96,60 @@
     <div class="timeline" id="timeline"></div>
   </section>
 
-  <!-- 공항 -->
   <section class="panel" id="panel-airport" hidden>
-    <h2>🧑‍✈️ 공항과 사람들</h2>
-    <p class="lead" data-mode-text="airport"></p>
+    <div class="hall-banner banner-airport"><div><h2><span data-icon="people"></span>공항과 사람들</h2><p class="lead" data-mode-text="airport"></p></div><div class="banner-art" data-art="tower"></div></div>
     <h3>승객의 하루: 공항 서비스 흐름</h3>
     <ol class="flow">
-      <li>🎫 체크인·짐 맡기기</li><li>🛂 보안검색</li><li>🛍️ 탑승구 대기</li><li>✈️ 탑승</li><li>🛬 도착·수하물 찾기</li>
+      <li><span data-icon="ticket"></span>체크인·짐 맡기기</li>
+      <li><span data-icon="shield"></span>보안검색</li>
+      <li><span data-icon="briefcase"></span>탑승구 대기</li>
+      <li><span data-icon="plane"></span>탑승</li>
+      <li><span data-icon="bag-icon"></span>도착·수하물 찾기</li>
     </ol>
     <div class="exhibit-grid" id="jobGrid"></div>
     <div class="grid2">
       <div class="box">
-        <h3>🎧 관제사 체험</h3>
+        <h3><span data-icon="headset"></span>관제사 체험</h3>
         <p>규칙: <b>긴급한 비행기 → 연료가 적은 비행기 → 먼저 도착한 비행기</b> 순서로 착륙시켜요. 순서대로 눌러보세요.</p>
+        <div class="atc-sky" id="atcSky" aria-hidden="true"></div>
         <div id="atcList" class="stack"></div>
         <p id="atcResult" class="result" role="status"></p>
         <button type="button" id="atcReset" class="btn">다시 하기</button>
       </div>
       <div class="box">
-        <h3>🔧 정비사 체험</h3>
+        <h3><span data-icon="wrench"></span>정비사 체험</h3>
         <p>단서: <b>오른쪽 엔진에서 연기, 왼쪽 바퀴 바람 빠짐, 꼬리날개 흔들림</b>. 이상한 곳 3군데를 눌러보세요.</p>
         <div class="maint-stage" id="maintStage">
-          <div class="maint-plane">✈️</div>
-          <button type="button" class="hotspot" data-fault="engine" style="left:62%;top:58%" aria-label="오른쪽 엔진">●</button>
-          <button type="button" class="hotspot" data-fault="wheel" style="left:38%;top:78%" aria-label="왼쪽 바퀴">●</button>
-          <button type="button" class="hotspot" data-fault="tail" style="left:12%;top:30%" aria-label="꼬리날개">●</button>
-          <button type="button" class="hotspot" data-fault="none1" style="left:78%;top:38%" aria-label="조종석">●</button>
-          <button type="button" class="hotspot" data-fault="none2" style="left:50%;top:42%" aria-label="동체">●</button>
+          <div class="maint-plane" id="maintPlane"></div>
+          <button type="button" class="hotspot" data-fault="engine" style="left:61%;top:66%" aria-label="오른쪽 엔진"></button>
+          <button type="button" class="hotspot" data-fault="wheel" style="left:24%;top:82%" aria-label="왼쪽 바퀴"></button>
+          <button type="button" class="hotspot" data-fault="tail" style="left:18%;top:24%" aria-label="꼬리날개"></button>
+          <button type="button" class="hotspot" data-fault="none1" style="left:84%;top:42%" aria-label="조종석"></button>
+          <button type="button" class="hotspot" data-fault="none2" style="left:48%;top:46%" aria-label="동체"></button>
         </div>
         <p id="maintResult" class="result" role="status"></p>
       </div>
     </div>
   </section>
 
-  <!-- 시스템 -->
   <section class="panel" id="panel-systems" hidden>
-    <h2>📡 항공 시스템관</h2>
-    <p class="lead" data-mode-text="systems"></p>
+    <div class="hall-banner banner-systems"><div><h2><span data-icon="radar"></span>항공 시스템관</h2><p class="lead" data-mode-text="systems"></p></div><div class="banner-art" data-art="drone"></div></div>
+    <div class="system-diagram" id="systemDiagram" aria-hidden="true"></div>
     <div class="chips" id="systemNodes"></div>
     <div class="box" id="systemDetail"></div>
   </section>
 
-  <!-- 미래 -->
   <section class="panel" id="panel-future" hidden>
-    <h2>🔮 미래 항공관</h2>
-    <p class="lead" data-mode-text="future"></p>
+    <div class="hall-banner banner-future"><div><h2><span data-icon="future"></span>미래 항공관</h2><p class="lead" data-mode-text="future"></p></div><div class="banner-art" data-art="evtol"></div></div>
     <div class="exhibit-grid" id="futureGrid"></div>
   </section>
 
-  <!-- 어린이 체험 -->
   <section class="panel" id="panel-kids" hidden>
-    <h2>🧩 어린이 체험실</h2>
-    <p class="lead" data-mode-text="kids"></p>
+    <div class="hall-banner banner-kids"><div><h2><span data-icon="puzzle"></span>어린이 체험실</h2><p class="lead" data-mode-text="kids"></p></div><div class="banner-art" data-art="fighter"></div></div>
 
     <div class="box">
-      <h3>✈️ 비행기 조립 퍼즐</h3>
-      <p>조각을 <b>끌어서</b> 점선 자리에 놓아보세요. 조각을 누른 뒤 자리를 눌러도 돼요.</p>
+      <h3>비행기 조립 퍼즐</h3>
+      <p>날개, 바퀴, 꼬리날개 조각을 <b>끌어서</b> 점선 자리에 놓아보세요. 조각을 누른 뒤 자리를 눌러도 돼요.</p>
       <div class="controls">
         <label>난이도
           <select id="puzzleLevel"><option value="easy">쉬움 (4조각)</option><option value="hard">어려움 (7조각)</option></select>
@@ -159,7 +162,7 @@
     </div>
 
     <div class="box">
-      <h3>🏢 공항 풍경 조립</h3>
+      <h3>공항 풍경 조립</h3>
       <p>관제탑, 비행기, 수하물차, 태양, 구름을 제자리에 놓아보세요.</p>
       <div class="puzzle-stage airport-stage" id="airportStage" aria-label="공항 조립 퍼즐판"></div>
       <p id="airportResult" class="result" role="status"></p>
@@ -168,20 +171,9 @@
 
     <div class="grid2">
       <div class="box">
-        <h3>🎨 색칠하기</h3>
+        <h3><span data-icon="paint"></span>색칠하기</h3>
         <div class="palette" id="palette"></div>
-        <svg id="colorSvg" viewBox="0 0 400 240" role="img" aria-label="색칠할 비행기 그림">
-          <rect class="paint" data-name="하늘" x="0" y="0" width="400" height="240" fill="#dff3ff"/>
-          <circle class="paint" data-name="태양" cx="345" cy="42" r="26" fill="#ffe28a"/>
-          <ellipse class="paint" data-name="동체" cx="200" cy="130" rx="140" ry="34" fill="#ffffff"/>
-          <polygon class="paint" data-name="날개" points="180,140 240,140 290,205 225,205" fill="#ffffff"/>
-          <polygon class="paint" data-name="꼬리날개" points="70,118 45,70 85,72 105,115" fill="#ffffff"/>
-          <circle class="paint" data-name="창문1" cx="150" cy="122" r="11" fill="#ffffff"/>
-          <circle class="paint" data-name="창문2" cx="190" cy="122" r="11" fill="#ffffff"/>
-          <circle class="paint" data-name="창문3" cx="230" cy="122" r="11" fill="#ffffff"/>
-          <circle class="paint" data-name="바퀴" cx="200" cy="178" r="15" fill="#ffffff"/>
-          <rect class="paint" data-name="활주로" x="0" y="205" width="400" height="35" fill="#cfd8e3"/>
-        </svg>
+        <div id="colorWrap"></div>
         <div class="controls">
           <button type="button" class="btn" id="colorReset">지우기</button>
           <button type="button" class="btn" id="colorDownload">그림 저장하기</button>
@@ -189,16 +181,17 @@
       </div>
 
       <div class="box">
-        <h3>🔊 소리 맞히기</h3>
+        <h3><span data-icon="sound"></span>소리 맞히기</h3>
         <p>흉내 낸 소리를 듣고 무엇인지 맞혀보세요.</p>
         <button type="button" class="btn primary" id="soundPlay">소리 듣기</button>
         <div class="stack" id="soundChoices"></div>
         <p id="soundResult" class="result" role="status"></p>
+        <div class="sound-art" id="soundArt" aria-hidden="true"></div>
       </div>
     </div>
 
     <div class="box">
-      <h3>🔎 숨은 그림 찾기</h3>
+      <h3><span data-icon="search"></span>숨은 그림 찾기</h3>
       <p>그림 속에서 <b id="hiddenList"></b> 를 찾아 눌러보세요.</p>
       <div class="hidden-stage" id="hiddenStage"></div>
       <p id="hiddenResult" class="result" role="status"></p>
@@ -207,17 +200,18 @@
   </section>
 
   <section class="card">
-    <h2>❓ 박물관 퀴즈</h2>
+    <h2><span data-icon="question"></span>박물관 퀴즈</h2>
     <div id="quizBox"></div>
     <p id="quizResult" class="result" role="status"></p>
   </section>
 </main>
 
 <footer>
-  <p>하늘박물관 웹앱 · 전시 설명은 직접 쓴 글이며, 항공기 제원은 공개 자료의 대표값입니다. 소리는 흉내 낸 합성음이고, 비행 실험은 단순화한 모형입니다.</p>
+  <p>하늘박물관 웹앱 · 항공기 그림은 직접 그린 일러스트이며 특정 항공사 로고는 쓰지 않았습니다. 전시 설명은 직접 쓴 글이고, 제원은 공개 자료의 대표값입니다. 소리는 흉내 낸 합성음이고, 비행 실험은 단순화한 모형입니다.</p>
 </footer>
 
 <script src="logic.js"></script>
+<script src="illustrations.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
 </body>

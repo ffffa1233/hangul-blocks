@@ -1,7 +1,8 @@
 "use strict";
-const D = window.MuseumData, L = window.MuseumLogic;
-const $ = (s) => document.querySelector(s);
-const $$ = (s) => [...document.querySelectorAll(s)];
+const D = window.MuseumData, L = window.MuseumLogic, I = window.MuseumIllustrations;
+const $ = (s, root) => (root || document).querySelector(s);
+const $$ = (s, root) => [...(root || document).querySelectorAll(s)];
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const store = JSON.parse(localStorage.getItem("aviation-museum:v1") || "{}");
 store.mode = store.mode || "child";
 store.stamps = store.stamps || {};
@@ -10,23 +11,54 @@ const save = () => localStorage.setItem("aviation-museum:v1", JSON.stringify(sto
 let mode = store.mode;
 let currentHall = "principle";
 
-const MODE_LABEL = { child:"어린이박물관", youth:"청소년", adult:"일반" };
+const HALL_ICONS = { principle:"wing", exhibits:"plane", history:"history", airport:"people", systems:"radar", future:"future", kids:"puzzle" };
+const JOB_ICONS = ["plane","headset","wrench","people","briefcase","map"];
+const SYSTEM_ICONS = { atc:"tower", radar:"radar", nav:"compass", weather:"weather", safety:"shield", "airport-sys":"building" };
+const FUTURE_ART = ["electric","evtol","airliner","drone"];
 const docentLines = {
-  child:"🦉 도슨트 부엉이: 안녕! 조각을 끌어다 놓고, 색칠하고, 소리도 맞혀봐요!",
-  youth:"🦉 도슨트 부엉이: 실험실에서 날개 각도를 바꿔보며 양력을 직접 확인해 보세요.",
-  adult:"🦉 도슨트 부엉이: 제원과 시스템, 물리를 깊이 있게 살펴보실 수 있습니다."
+  child:"도슨트 부엉이: 안녕! 조각을 끌어다 놓고, 색칠하고, 소리도 맞혀봐요!",
+  youth:"도슨트 부엉이: 풍동 실험실에서 날개 각도를 바꿔보며 공기 흐름과 양력을 직접 확인해 보세요.",
+  adult:"도슨트 부엉이: 제원과 시스템, 물리를 깊이 있게 살펴보실 수 있습니다."
 };
+
+// Static illustrated chrome
+$("#heroScene").innerHTML = I.heroScene();
+$$("[data-icon]").forEach(el => {
+  const name = el.dataset.icon === "bag-icon" ? "briefcase" : el.dataset.icon;
+  el.innerHTML = I.icon(name, el.closest("h2,h3") ? 26 : 22);
+});
+$$("[data-art]").forEach(el => {
+  const art = el.dataset.art;
+  el.innerHTML = art === "tower" ? I.objectSvg("tower") : I.aircraft(art);
+});
+$("#maintPlane").innerHTML = I.aircraft("airliner");
+$("#colorWrap").innerHTML = I.coloringSvg();
+$("#soundArt").innerHTML = I.aircraft("airliner");
+$("#atcSky").innerHTML =
+  `<div class="atc-plane p1">${I.aircraft("b787")}</div><div class="atc-plane p2">${I.aircraft("fighter")}</div>`;
+$("#systemDiagram").innerHTML = `<svg viewBox="0 0 1200 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="관제탑 레이더와 비행기가 연결된 항공 시스템 그림">
+  <rect width="1200" height="300" fill="#bfe3ff"/>
+  <g class="cloud-drift" fill="#fff"><ellipse cx="220" cy="58" rx="86" ry="26"/><ellipse cx="268" cy="42" rx="58" ry="30"/></g>
+  <g transform="translate(120 18) scale(.62)">${I.aircraft("airliner").replace(/<svg[^>]*>|<\/svg>/g,"")}</g>
+  <g transform="translate(700 6) scale(.5)">${I.aircraft("fighter").replace(/<svg[^>]*>|<\/svg>/g,"")}</g>
+  <path d="M0 252 L1200 252 L1200 300 L0 300Z" fill="#5b6b84"/>
+  <g transform="translate(880 54) scale(.82)">${I.objectSvg("tower").replace(/<svg[^>]*>|<\/svg>/g,"")}</g>
+  <g transform="translate(430 150)"><path d="M0 102 L18 34 L34 34 L52 102Z" fill="#dbe7f2" stroke="#7d93ab" stroke-width="4"/>
+    <g class="radar-sweep"><path d="M26 34 L96 -34 A96 96 0 0 1 122 34Z" fill="#38b6d3" opacity=".28"/></g>
+    <ellipse cx="26" cy="30" rx="46" ry="14" fill="#e8eef5" stroke="#7d93ab" stroke-width="4" transform="rotate(-18 26 30)"/></g>
+  <g fill="none" stroke="#0b6bcb" stroke-width="4" stroke-dasharray="10 10" opacity=".75">
+    <path d="M470 92 Q650 30 900 92"/><path d="M500 150 Q700 96 920 128"/></g>
+</svg>`;
 
 function stamp(hallId) {
   if (!store.stamps[hallId]) { store.stamps[hallId] = true; save(); renderStamps(); }
 }
 function renderStamps() {
-  const board = $("#stampBoard");
-  board.innerHTML = D.halls.map(h =>
-    `<div class="stamp ${store.stamps[h.id] ? "done" : ""}"><span><span class="e">${store.stamps[h.id] ? h.emoji : "○"}</span>${h.name}</span></div>`).join("");
+  $("#stampBoard").innerHTML = D.halls.map(h =>
+    `<div class="stamp ${store.stamps[h.id] ? "done" : ""}"><span><span class="e">${I.icon(HALL_ICONS[h.id], 30)}</span>${h.name}</span></div>`).join("");
   const p = L.stampProgress(store.stamps, D.halls.length);
   $("#stampText").textContent = p.complete
-    ? "🎉 축하해요! 모든 전시관 스탬프를 모았어요. 당신은 하늘박물관 명예 관람객!"
+    ? "축하해요! 모든 전시관 스탬프를 모았어요. 당신은 하늘박물관 명예 관람객!"
     : `스탬프 ${p.done}/${p.total}개 (${p.percent}%) — 전시관에서 체험하면 스탬프를 받아요.`;
 }
 
@@ -39,74 +71,280 @@ function applyMode() {
     if (hall) el.textContent = hall[mode];
   });
   $("#bernoulliText").innerHTML = mode === "child"
-    ? "<p>날개 위로 공기가 빠르게 지나가고, 아래 공기가 날개를 위로 밀어 올려요. 그래서 비행기가 떠요!</p>"
+    ? "<p>공기가 좁은 곳을 지날 때는 빨라져요. 날개 위로 공기가 빠르게 지나가고, 아래 공기가 날개를 위로 밀어 올려요. 그래서 비행기가 떠요!</p>"
     : mode === "youth"
-    ? "<p>날개 위쪽은 공기가 빨라 압력이 낮아지고, 아래쪽은 압력이 상대적으로 높아 날개를 위로 밉니다(베르누이 원리). 동시에 날개는 공기를 아래로 밀어내며(다운워시) 그 반작용으로도 양력을 얻습니다.</p>"
+    ? "<p>날개 위쪽은 공기가 빨라 압력이 낮아지고, 아래쪽은 압력이 상대적으로 높아 날개를 위로 밉니다(베르누이 원리). 동시에 날개는 공기를 아래로 밀어내며(다운워시) 그 반작용으로도 양력을 얻습니다. 위 압력계와 아래 압력계를 비교해 보세요.</p>"
     : "<p>양력은 날개 표면의 압력 분포 적분으로 설명됩니다. 베르누이 관계는 속도장과 압력장의 관계를 보여주지만, '위아래 공기가 같은 시간에 만난다'는 등시간 통과 설명은 틀렸습니다. 순환(circulation)과 다운워시, 뉴턴 제3법칙 관점이 함께 필요합니다. 받음각이 임계값을 넘으면 흐름이 박리되어 실속합니다.</p>";
-  renderExhibits(); renderJobs(); renderQuiz(); updateHistory(); updateSize();
+  renderExhibits(); renderJobs(); renderFuture(); renderQuiz(); updateHistory(); updateSize(); updateLabReadout();
 }
 $$(".mode-btn").forEach(b => b.addEventListener("click", () => {
   mode = b.dataset.mode; store.mode = mode; save(); applyMode();
 }));
 
-// Halls nav
 $("#hallNav").innerHTML = D.halls.map(h =>
-  `<button type="button" data-hall="${h.id}">${h.emoji} ${h.name}</button>`).join("");
+  `<button type="button" data-hall="${h.id}">${I.icon(HALL_ICONS[h.id], 19)}${h.name}</button>`).join("");
 function showHall(id) {
   currentHall = id;
   $$(".panel").forEach(p => p.hidden = p.id !== "panel-" + id);
   $$("#hallNav button").forEach(b => b.classList.toggle("active", b.dataset.hall === id));
-  if (id === "principle") drawLab();
+  if (id === "principle") startLabAnimation();
 }
 $$("#hallNav button").forEach(b => b.addEventListener("click", () => showHall(b.dataset.hall)));
 
-// ---------- Physics lab ----------
-const lab = { speed: $("#inSpeed"), angle: $("#inAngle"), area: $("#inArea"), alt: $("#inAlt"), weight: $("#inWeight") };
-function drawLab() {
-  const speed = +lab.speed.value, angle = +lab.angle.value, area = +lab.area.value,
-        alt = +lab.alt.value, weight = +lab.weight.value;
-  $("#vSpeed").textContent = speed + " km/h";
-  $("#vAngle").textContent = angle + "°";
-  $("#vArea").textContent = area + " m²";
-  $("#vAlt").textContent = alt.toLocaleString() + " m";
-  $("#vWeight").textContent = weight.toLocaleString() + " kg";
-  const lift = L.liftForce({ speedKmh: speed, angleDeg: angle, wingArea: area, altitudeM: alt });
-  const state = L.flightState({ liftN: lift, weightKg: weight, angleDeg: angle });
-  const stateText = { climb:"⬆️ 양력이 무게보다 커서 떠올라요!", level:"➡️ 양력과 무게가 비슷해 수평 비행!", sink:"⬇️ 양력이 부족해서 가라앉아요. 속도를 높이거나 날개를 키워보세요.", stall:"⚠️ 실속! 받음각이 너무 커서 양력이 떨어졌어요." }[state];
-  $("#labResult").textContent = `양력 약 ${Math.round(lift).toLocaleString()} N (무게 약 ${Math.round(weight*9.81).toLocaleString()} N) · ${stateText}`;
-  if (state === "climb" || state === "level") stamp("principle");
+// ---------- Animated wind tunnel + venturi ----------
+const lab = { speed: $("#inSpeed"), angle: $("#inAngle"), area: $("#inArea"), alt: $("#inAlt"), weight: $("#inWeight"), thrust: $("#inThrust") };
+const labState = { lift: 0, weightN: 0, drag: 0, thrustN: 0, state: "level", t: 0, raf: 0, particles: [] };
+for (let i = 0; i < 150; i++) {
+  labState.particles.push({ x: Math.random(), lane: Math.random(), speed: .75 + Math.random() * .5, size: 1.6 + Math.random() * 2.6 });
+}
+const venturiParticles = Array.from({ length: 90 }, () => ({ x: Math.random(), lane: Math.random() * 2 - 1, speed: .8 + Math.random() * .4 }));
 
-  const cv = $("#labCanvas"), ctx = cv.getContext("2d");
+function labValues() {
+  return {
+    speed: +lab.speed.value, angle: +lab.angle.value, area: +lab.area.value,
+    alt: +lab.alt.value, weight: +lab.weight.value, thrust: +lab.thrust.value
+  };
+}
+function updateLabReadout() {
+  const v = labValues();
+  $("#vSpeed").textContent = v.speed + " km/h";
+  $("#vAngle").textContent = v.angle + "°";
+  $("#vArea").textContent = v.area + " m²";
+  $("#vAlt").textContent = v.alt.toLocaleString() + " m";
+  $("#vWeight").textContent = v.weight.toLocaleString() + " kg";
+  $("#vThrust").textContent = v.thrust + "%";
+  const lift = L.liftForce({ speedKmh: v.speed, angleDeg: v.angle, wingArea: v.area, altitudeM: v.alt });
+  const state = L.flightState({ liftN: lift, weightKg: v.weight, angleDeg: v.angle });
+  const drag = lift * (0.045 + Math.max(0, v.angle) * 0.006 + (v.angle > 15 ? .16 : 0));
+  const thrustN = v.thrust / 100 * Math.max(lift, v.weight * 9.81) * .42;
+  Object.assign(labState, { lift, weightN: v.weight * 9.81, drag, thrustN, state, values: v });
+  const stateText = {
+    climb: "양력이 무게보다 커서 떠올라요!",
+    level: "양력과 무게가 비슷해 수평 비행!",
+    sink: "양력이 부족해서 가라앉아요. 속도를 높이거나 날개를 키워보세요.",
+    stall: "실속! 받음각이 너무 커서 흐름이 떨어져 나가고 양력이 줄었어요."
+  }[state];
+  $("#labResult").textContent = `양력 약 ${Math.round(lift).toLocaleString()} N (무게 약 ${Math.round(labState.weightN).toLocaleString()} N) · ${stateText}`;
+  const maxF = Math.max(lift, labState.weightN, thrustN, drag, 1);
+  const bars = [
+    ["양력", lift, "#12805c"], ["무게", labState.weightN, "#d64545"],
+    ["추력", thrustN, "#0b6bcb"], ["항력", drag, "#7a4fd0"]
+  ];
+  $("#forceBars").innerHTML = bars.map(([name, val, color]) =>
+    `<div class="force-bar"><span>${name}</span><div class="force-track"><div class="force-fill" style="width:${Math.max(2, val / maxF * 100)}%;background:${color}"></div></div><span>${Math.round(val).toLocaleString()} N</span></div>`).join("");
+  if (state === "climb" || state === "level") stamp("principle");
+  if (reducedMotion) drawLabFrame(0);
+}
+
+function drawCanvasPlane(ctx, x, y, scale, pitch, bob) {
+  ctx.save(); ctx.translate(x, y + bob); ctx.rotate(pitch); ctx.scale(scale, scale);
+  ctx.fillStyle = "rgba(20,55,95,.18)";
+  ctx.beginPath(); ctx.ellipse(0, 58, 118, 10, 0, 0, Math.PI * 2); ctx.fill();
+  // tail + fuselage + wing + engine + windows: detailed silhouette
+  ctx.fillStyle = "#0b6bcb";
+  ctx.beginPath(); ctx.moveTo(-96, -8); ctx.lineTo(-72, -52); ctx.lineTo(-52, -50); ctx.lineTo(-44, -6); ctx.closePath(); ctx.fill();
+  const grad = ctx.createLinearGradient(0, -34, 0, 30);
+  grad.addColorStop(0, "#ffffff"); grad.addColorStop(.6, "#eef4fa"); grad.addColorStop(1, "#b9cddd");
+  ctx.fillStyle = grad; ctx.strokeStyle = "#7d93ab"; ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(-118, 4); ctx.quadraticCurveTo(-112, -24, -62, -28); ctx.lineTo(58, -28);
+  ctx.quadraticCurveTo(104, -24, 126, 2); ctx.quadraticCurveTo(104, 24, 52, 26);
+  ctx.lineTo(-72, 24); ctx.quadraticCurveTo(-112, 20, -118, 4); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = "#0b8a7a"; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(-104, 14); ctx.quadraticCurveTo(0, 26, 116, 8); ctx.stroke();
+  ctx.fillStyle = "#173a5e";
+  ctx.beginPath(); ctx.moveTo(76, -22); ctx.quadraticCurveTo(104, -16, 118, 0); ctx.lineTo(88, 2); ctx.quadraticCurveTo(78, -8, 76, -22); ctx.fill();
+  for (let i = 0; i < 9; i++) {
+    ctx.beginPath(); ctx.roundRect(-66 + i * 15, -14, 8, 11, 4); ctx.fill();
+  }
+  ctx.fillStyle = "#cfdeee"; ctx.strokeStyle = "#7d93ab"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-28, 16); ctx.lineTo(42, 10); ctx.lineTo(88, 52); ctx.lineTo(22, 42); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#e8eef5";
+  ctx.beginPath(); ctx.ellipse(42, 38, 30, 15, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#13283f"; ctx.beginPath(); ctx.ellipse(66, 38, 8, 12, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawLabFrame(now) {
+  const cv = $("#labCanvas"); if (!cv) return;
+  const ctx = cv.getContext("2d");
   const W = cv.width, H = cv.height;
+  const v = labState.values || labValues();
+  const t = now / 1000;
+  const stall = v.angle > 15;
   ctx.clearRect(0, 0, W, H);
-  // airflow streamlines
-  ctx.strokeStyle = "rgba(11,107,203,.55)"; ctx.lineWidth = 2;
-  const bend = Math.max(0, Math.min(46, lift / 9000));
-  for (let i = 0; i < 7; i++) {
-    const y = 45 + i * 42;
-    ctx.beginPath(); ctx.moveTo(10, y);
-    ctx.bezierCurveTo(220, y - (i < 3 ? bend : -bend * .5), 430, y - (i < 3 ? bend * .4 : -bend), 630, y + bend * .8);
+  // tunnel walls + grid
+  ctx.strokeStyle = "rgba(70,110,150,.20)"; ctx.lineWidth = 1;
+  for (let x = 40; x < W; x += 56) { ctx.beginPath(); ctx.moveTo(x, 18); ctx.lineTo(x, H - 54); ctx.stroke(); }
+  for (let y = 36; y < H - 40; y += 46) { ctx.beginPath(); ctx.moveTo(14, y); ctx.lineTo(W - 14, y); ctx.stroke(); }
+  ctx.fillStyle = "rgba(70,110,150,.75)"; ctx.font = "700 17px sans-serif";
+  ctx.fillText("바람 →", 22, 34);
+  ctx.fillText(stall ? "흐름 박리 · 난류 후류" : "다운워시: 공기가 아래로 꺾여요", W - 292, 34);
+
+  const cx = W * .47, cy = H * .52;
+  const buffet = stall && !reducedMotion ? Math.sin(t * 34) * 3.2 : 0;
+  // pressure fields
+  const liftRatio = Math.min(1.4, labState.lift / Math.max(1, labState.weightN));
+  let pg = ctx.createRadialGradient(cx, cy - 74, 10, cx, cy - 74, 240);
+  pg.addColorStop(0, `rgba(37,99,235,${.34 + liftRatio * .22})`); pg.addColorStop(1, "rgba(37,99,235,0)");
+  ctx.fillStyle = pg; ctx.beginPath(); ctx.ellipse(cx, cy - 72, 250, 92, 0, 0, Math.PI * 2); ctx.fill();
+  pg = ctx.createRadialGradient(cx, cy + 72, 10, cx, cy + 72, 230);
+  pg.addColorStop(0, `rgba(239,68,68,${.26 + liftRatio * .18})`); pg.addColorStop(1, "rgba(239,68,68,0)");
+  ctx.fillStyle = pg; ctx.beginPath(); ctx.ellipse(cx, cy + 72, 240, 86, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.font = "800 16px sans-serif";
+  ctx.fillStyle = "#1d4ed8"; ctx.fillText("낮은 압력", cx - 42, cy - 128);
+  ctx.fillStyle = "#dc2626"; ctx.fillText("높은 압력", cx - 42, cy + 142);
+
+  // streamlines
+  const flowSpeed = .018 + v.speed / 320 * .11;
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 9; i++) {
+    const baseY = 54 + i * 40;
+    const above = baseY < cy;
+    ctx.strokeStyle = above ? "rgba(14,116,233,.42)" : "rgba(14,165,183,.38)";
+    ctx.beginPath(); ctx.moveTo(8, baseY);
+    const liftBend = Math.min(52, liftRatio * 38) * (above ? 1 : .45);
+    ctx.bezierCurveTo(W * .30, baseY - liftBend, W * .58, baseY - liftBend * .35, W - 10, baseY + (stall ? Math.sin(i * 2.1) * 18 : liftBend * .9));
     ctx.stroke();
   }
-  // airfoil
-  ctx.save(); ctx.translate(320, 190); ctx.rotate(-angle * Math.PI / 180);
-  ctx.fillStyle = "#ff8a3d"; ctx.beginPath();
-  ctx.moveTo(-150, 0); ctx.quadraticCurveTo(-40, -52, 90, -16); ctx.quadraticCurveTo(150, -4, 155, 4);
-  ctx.quadraticCurveTo(40, 20, -150, 0); ctx.fill(); ctx.restore();
-  // force arrows
+  // particles advected along lanes; deflect down behind wing, turbulent in stall
+  for (const p of labState.particles) {
+    if (!reducedMotion) {
+      p.x += flowSpeed * p.speed * .016 * 3.2;
+      if (p.x > 1.04) { p.x = -.04; p.lane = Math.random(); }
+    }
+    const px = p.x * W;
+    let py = 34 + p.lane * (H - 92);
+    const nearWing = Math.exp(-Math.pow((px - cx) / 190, 2));
+    py -= nearWing * (py < cy ? 34 : 10) * Math.min(1.2, liftRatio);
+    if (px > cx) py += (px - cx) / W * 58 * Math.min(1.2, liftRatio); // downwash
+    if (stall && px > cx - 30) py += Math.sin(t * 9 + p.lane * 40 + px * .045) * 17 * Math.min(1, (px - cx + 80) / 220);
+    const speedStretch = 5 + v.speed / 22;
+    ctx.strokeStyle = py < cy ? "rgba(29,78,216,.78)" : "rgba(8,145,178,.72)";
+    ctx.lineWidth = p.size;
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + speedStretch, py + (px > cx ? 2.4 : -1)); ctx.stroke();
+  }
+
+  // airfoil pitched by angle of attack
+  ctx.save(); ctx.translate(cx, cy + buffet); ctx.rotate(-v.angle * Math.PI / 180);
+  const ag = ctx.createLinearGradient(0, -58, 0, 30);
+  ag.addColorStop(0, "#ffb03a"); ag.addColorStop(.55, "#ff8a3d"); ag.addColorStop(1, "#d95f1e");
+  ctx.fillStyle = ag; ctx.strokeStyle = "#9a4a12"; ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-188, 4);
+  ctx.bezierCurveTo(-120, -54, 30, -62, 150, -22);
+  ctx.quadraticCurveTo(196, -8, 198, 4);
+  ctx.quadraticCurveTo(90, 26, -70, 22);
+  ctx.quadraticCurveTo(-160, 18, -188, 4);
+  ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(-150, -18); ctx.quadraticCurveTo(-20, -48, 130, -20); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = "#7a3c08"; ctx.font = "800 16px sans-serif";
+  ctx.fillText(`날개 단면 · 받음각 ${v.angle}°`, cx - 82, cy + 66 + buffet);
+
+  // detailed plane pitching/bobbing by state, top-right
+  const pitch = labState.state === "climb" ? -.16 : labState.state === "stall" ? .20 : labState.state === "sink" ? .10 : -.03;
+  const bob = reducedMotion ? 0 : Math.sin(t * (stall ? 9 : 2.1)) * (stall ? 5 : 4);
+  drawCanvasPlane(ctx, W - 150, 92, .62, pitch, bob);
+  ctx.fillStyle = "#33506e"; ctx.font = "800 15px sans-serif";
+  ctx.fillText({ climb:"상승 중", level:"수평 비행", sink:"가라앉는 중", stall:"실속 · 흔들림" }[labState.state], W - 196, 162);
+
+  // force arrows scaled
   const arrow = (x, y, dx, dy, color, label) => {
-    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 5;
+    const len = Math.hypot(dx, dy); if (len < 8) return;
+    const ux = dx / len, uy = dy / len;
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 6; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + dx, y + dy); ctx.stroke();
-    ctx.beginPath(); ctx.arc(x + dx, y + dy, 7, 0, 7); ctx.fill();
-    ctx.font = "bold 20px sans-serif"; ctx.fillText(label, x + dx + 10, y + dy + 6);
+    ctx.beginPath();
+    ctx.moveTo(x + dx + ux * 13, y + dy + uy * 13);
+    ctx.lineTo(x + dx - uy * 8, y + dy + ux * 8);
+    ctx.lineTo(x + dx + uy * 8, y + dy - ux * 8);
+    ctx.closePath(); ctx.fill();
+    ctx.font = "850 19px sans-serif"; ctx.fillText(label, x + dx + 12, y + dy + 6);
   };
-  const liftLen = Math.min(130, lift / 4500);
-  arrow(320, 185, 0, -liftLen, "#12805c", "양력");
-  arrow(320, 200, 0, Math.min(130, weight / 450), "#d64545", "무게");
-  arrow(455, 192, Math.min(120, speed / 2.6), 0, "#0b6bcb", "추력");
-  arrow(185, 192, -Math.min(110, speed / 3), 0, "#7a4fd0", "항력");
+  const maxF = Math.max(labState.lift, labState.weightN, 1);
+  arrow(cx - 44, cy - 8, 0, -Math.max(24, labState.lift / maxF * 132), "#12805c", "양력");
+  arrow(cx + 52, cy + 12, 0, Math.max(24, labState.weightN / maxF * 132), "#d64545", "무게");
+  arrow(cx + 150, cy + 28, 34 + v.thrust * .95, 0, "#0b6bcb", "추력");
+  arrow(cx - 150, cy + 28, -(30 + Math.min(105, labState.drag / maxF * 260)), 0, "#7a4fd0", "항력");
 }
-Object.values(lab).forEach(el => el.addEventListener("input", drawLab));
+
+function drawVenturi(now) {
+  const cv = $("#venturiCanvas"); if (!cv) return;
+  const ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height, t = now / 1000;
+  ctx.clearRect(0, 0, W, H);
+  const midY = 138, tube = (x) => {
+    const narrow = Math.exp(-Math.pow((x - W / 2) / 118, 2));
+    return 86 - narrow * 52;
+  };
+  // tube body with pressure tint
+  for (let x = 24; x < W - 24; x += 8) {
+    const half = tube(x);
+    const narrow = Math.exp(-Math.pow((x - W / 2) / 118, 2));
+    ctx.fillStyle = `rgba(${Math.round(56 + narrow * 10)},${Math.round(150 - narrow * 40)},${Math.round(220 - narrow * 30)},${.20 + narrow * .25})`;
+    ctx.fillRect(x, midY - half, 9, half * 2);
+  }
+  ctx.strokeStyle = "#33506e"; ctx.lineWidth = 5;
+  ctx.beginPath();
+  for (let x = 24; x <= W - 24; x += 8) { const y = midY - tube(x); x === 24 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+  ctx.stroke();
+  ctx.beginPath();
+  for (let x = 24; x <= W - 24; x += 8) { const y = midY + tube(x); x === 24 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+  ctx.stroke();
+  // particles: faster in narrow section (continuity)
+  for (const p of venturiParticles) {
+    const halfHere = tube(p.x * W);
+    const localSpeed = (86 / Math.max(30, halfHere));
+    if (!reducedMotion) {
+      p.x += .0016 * p.speed * localSpeed * (0.55 + labValues().speed / 260);
+      if (p.x > 1.03) { p.x = -.03; p.lane = Math.random() * 2 - 1; }
+    }
+    const px = p.x * W;
+    const py = midY + p.lane * Math.max(8, tube(px) - 13);
+    const stretch = 7 * localSpeed;
+    ctx.strokeStyle = localSpeed > 1.65 ? "#1d4ed8" : "#0891b2";
+    ctx.lineWidth = 3.4; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + stretch, py); ctx.stroke();
+  }
+  ctx.fillStyle = "#33506e"; ctx.font = "800 16px sans-serif";
+  ctx.fillText("넓은 곳: 느리고 압력 높음", 34, 34);
+  ctx.fillStyle = "#1d4ed8"; ctx.fillText("좁은 곳: 빠르고 압력 낮음", W / 2 - 104, 34);
+  // pressure gauges
+  const gauge = (x, label, frac, color) => {
+    ctx.save(); ctx.translate(x, 248);
+    ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#7d93ab"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    const a = Math.PI * .78 + frac * Math.PI * 1.44;
+    ctx.strokeStyle = color; ctx.lineWidth = 5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 25, Math.sin(a) * 25); ctx.stroke();
+    ctx.fillStyle = "#33506e"; ctx.font = "800 14px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(label, 0, 54); ctx.restore(); ctx.textAlign = "left";
+  };
+  const wobble = reducedMotion ? 0 : Math.sin(t * 3) * .025;
+  gauge(150, "넓은 곳 압력", .78 + wobble, "#dc2626");
+  gauge(W / 2, "좁은 곳 압력", .30 - wobble, "#1d4ed8");
+  gauge(W - 150, "넓은 곳 압력", .74 + wobble, "#dc2626");
+}
+
+let labVisible = true;
+if ("IntersectionObserver" in window) {
+  new IntersectionObserver(entries => { labVisible = entries[0].isIntersecting; }, { threshold: .05 })
+    .observe($("#labCanvas"));
+}
+function labLoop(now) {
+  labState.raf = requestAnimationFrame(labLoop);
+  if (document.hidden || currentHall !== "principle" || !labVisible) return;
+  drawLabFrame(now);
+  drawVenturi(now);
+}
+function startLabAnimation() {
+  updateLabReadout();
+  if (reducedMotion) { drawLabFrame(0); drawVenturi(0); return; }
+  if (!labState.raf) labState.raf = requestAnimationFrame(labLoop);
+}
+Object.values(lab).forEach(el => el.addEventListener("input", updateLabReadout));
 
 // ---------- Exhibits ----------
 let typeFilter = "전체";
@@ -117,51 +355,71 @@ function renderExhibits() {
   $$("#typeFilters .chip").forEach(c => c.addEventListener("click", () => { typeFilter = c.dataset.type; renderExhibits(); }));
   const list = D.aircraft.filter(a => typeFilter === "전체" || a.type === typeFilter);
   $("#exhibitGrid").innerHTML = list.map(a =>
-    `<button type="button" class="exhibit" data-id="${a.id}"><span class="emoji">${a.emoji}</span><b>${a.name}</b><span>${a.type} · ${a.year}년 · 길이 ${a.length}m</span></button>`).join("");
+    `<button type="button" class="exhibit" data-id="${a.id}"><span class="art">${I.aircraftForExhibit(a)}</span><b>${a.name}</b><span>${a.type} · ${a.year}년 · 길이 ${a.length}m · 날개폭 ${a.wingspan}m</span></button>`).join("");
   $$("#exhibitGrid .exhibit").forEach(card => card.addEventListener("click", () => {
     const a = D.aircraft.find(x => x.id === card.dataset.id);
     const detail = $("#exhibitDetail"); detail.hidden = false;
-    detail.innerHTML = `<h3>${a.emoji} ${a.name}</h3><p>${a[mode]}</p>
-      <p><b>길이</b> ${a.length}m · <b>날개폭</b> ${a.wingspan}m · <b>좌석</b> ${a.seats || "없음"} · <b>속도</b> 약 ${a.speed.toLocaleString()}km/h · <b>항속거리</b> 약 ${a.range.toLocaleString()}km</p>
-      <p>💡 ${a.fact}</p>`;
+    detail.innerHTML = `<div class="detail-art">${I.aircraftForExhibit(a)}</div>
+      <h3>${a.name}</h3><p>${a[mode]}</p>
+      <div class="spec-grid">
+        <div class="spec"><small>길이</small><b>${a.length}m</b></div>
+        <div class="spec"><small>날개폭</small><b>${a.wingspan}m</b></div>
+        <div class="spec"><small>좌석</small><b>${a.seats || "없음"}</b></div>
+        <div class="spec"><small>속도</small><b>약 ${a.speed.toLocaleString()}km/h</b></div>
+        <div class="spec"><small>항속거리</small><b>약 ${a.range.toLocaleString()}km</b></div>
+        <div class="spec"><small>첫 비행·등장</small><b>${a.year}년</b></div>
+      </div>
+      <p>${I.icon("bulb", 20)}${a.fact}</p>`;
     stamp("exhibits");
-    detail.scrollIntoView({ behavior:"smooth", block:"nearest" });
+    detail.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
   }));
 }
 
-// ---------- Size comparison ----------
+// ---------- Size comparison: same-scale silhouettes ----------
 $("#sizeAircraft").innerHTML = D.aircraft.map(a => `<option value="${a.id}">${a.name}</option>`).join("");
 $("#sizeAircraft").value = "a380";
+const OBJECT_ART = { person:"person", bus:"bus", train:"train", whale:"whale", apt:"apt", field:"field" };
 function updateSize() {
   const a = D.aircraft.find(x => x.id === $("#sizeAircraft").value) || D.aircraft[0];
   const dim = $("#sizeDim").value;
   const value = a[dim];
-  const max = Math.max(value, ...D.compareObjects.map(o => o.size));
-  const rows = [{ name:a.name, size:value, emoji:a.emoji, cls:"" },
-    ...D.compareObjects.map(o => ({ name:o.name, size:o.size, emoji:o.emoji, cls:"obj" }))];
-  $("#sizeCompare").innerHTML = rows.map(r =>
-    `<div class="size-row"><span>${r.emoji} ${r.name}</span><div class="size-bar ${r.cls}" style="width:${Math.max(1.5, r.size / max * 100)}%"></div><b>${r.size}m</b></div>`).join("");
+  const rows = [
+    { name: a.name, size: value, art: I.aircraftForExhibit(a) },
+    ...D.compareObjects.map(o => ({ name: o.name, size: o.size, art: I.objectSvg(OBJECT_ART[o.id] || "bus") }))
+  ];
+  const max = Math.max(...rows.map(r => r.size));
+  $("#sizeCompare").innerHTML = rows.map(r => {
+    const pct = Math.max(3.2, r.size / max * 100);
+    return `<div class="size-row"><span class="who">${r.name}</span>
+      <div><div class="size-stage"><div class="size-art" style="width:${pct}%">${r.art}</div></div>
+      <div class="size-dim" style="width:${pct}%"><span>${r.size}m</span></div></div>
+      <b class="val">${r.size}m</b></div>`;
+  }).join("");
   const bus = D.compareObjects.find(o => o.id === "bus");
   const field = D.compareObjects.find(o => o.id === "field");
   $("#sizeText").textContent = mode === "child"
-    ? `${a.name}의 ${dim === "length" ? "길이" : "날개폭"}는 버스 약 ${(value/bus.size).toFixed(1)}대를 이어 붙인 만큼 커요!`
-    : `${a.name} ${dim === "length" ? "길이" : "날개폭"} ${value}m = ${L.comparePhrase(value, bus.size, "버스", "대")}, 축구장 길이의 약 ${Math.round(value/field.size*100)}%입니다.`;
+    ? `${a.name}의 ${dim === "length" ? "길이" : "날개폭"}는 버스 약 ${(value / bus.size).toFixed(1)}대를 이어 붙인 만큼 커요! 그림은 모두 같은 축척이에요.`
+    : `${a.name} ${dim === "length" ? "길이" : "날개폭"} ${value}m = ${L.comparePhrase(value, bus.size, "버스", "대")}, 축구장 길이의 약 ${Math.round(value / field.size * 100)}%입니다. 모든 실루엣은 같은 축척입니다.`;
   stamp("exhibits");
 }
 $("#sizeAircraft").addEventListener("change", updateSize);
 $("#sizeDim").addEventListener("change", updateSize);
 
-// ---------- History ----------
+// ---------- History: era silhouettes, same scale, animated width ----------
 function updateHistory() {
   const year = +$("#yearSlider").value;
   $("#yearLabel").textContent = year + "년";
   const a = L.aircraftAtYear(D.history, year);
-  const scale = Math.max(28, a.length * 1.9);
+  const pct = Math.max(8, a.length / 82 * 100);
+  const humanPct = Math.max(3.4, 1.7 / 82 * 100);
   $("#historyStage").innerHTML =
-    `<div class="plane-silhouette" style="font-size:${scale}px">${a.emoji}</div>
-     <div><b style="font-size:1.3em">${a.name}</b><br>${a.year}년 · 길이 ${a.length}m · 날개폭 ${a.wingspan}m<br>좌석 ${a.seats} · 속도 약 ${a.speed.toLocaleString()}km/h · 항속거리 약 ${a.range.toLocaleString()}km</div>`;
+    `<div class="history-plane" style="width:${pct}%">${I.aircraftForExhibit(a)}</div>
+     <div class="history-human" style="width:${humanPct}%">${I.objectSvg("person")}</div>
+     <div class="history-info"><b>${a.name}</b><br>${a.year}년 · 길이 ${a.length}m · 날개폭 ${a.wingspan}m<br>
+     좌석 ${a.seats} · 속도 약 ${a.speed.toLocaleString()}km/h<br>항속거리 약 ${a.range.toLocaleString()}km<br>
+     <span class="hint">옆의 사람은 키 1.7m, 같은 축척이에요.</span></div>`;
   $("#historyText").textContent = mode === "child"
-    ? `${a.year}년의 ${a.name}는 버스 약 ${(a.length/11).toFixed(1)}대 길이예요. ${a.child}`
+    ? `${a.year}년의 ${a.name}는 버스 약 ${(a.length / 11).toFixed(1)}대 길이예요. ${a.child}`
     : a[mode];
   $("#timeline").innerHTML = D.history.map(h =>
     `<button type="button" class="chip ${h.id === a.id ? "active" : ""}" data-year="${h.year}">${h.year} ${h.name}</button>`).join("");
@@ -173,57 +431,62 @@ $("#yearSlider").addEventListener("input", () => { updateHistory(); stamp("histo
 
 // ---------- Jobs / systems / future ----------
 function renderJobs() {
-  $("#jobGrid").innerHTML = D.jobs.map(j =>
-    `<div class="exhibit"><span class="emoji">${j.emoji}</span><b>${j.name}</b><span>${mode === "child" ? j.child : j.text}</span></div>`).join("");
+  $("#jobGrid").innerHTML = D.jobs.map((j, i) =>
+    `<div class="exhibit"><span class="art">${i === 0 ? I.objectSvg("pilot") : i === 1 ? I.objectSvg("tower") : i === 4 ? I.objectSvg("cart") : I.aircraft(["airliner","airliner","fighter","airliner","airliner","drone"][i])}</span>
+     <b>${I.icon(JOB_ICONS[i], 20)}${j.name}</b><span>${mode === "child" ? j.child : j.text}</span></div>`).join("");
 }
 $("#systemNodes").innerHTML = D.systems.map(s =>
-  `<button type="button" class="chip" data-sys="${s.id}">${s.emoji} ${s.name}</button>`).join("");
+  `<button type="button" class="chip" data-sys="${s.id}">${I.icon(SYSTEM_ICONS[s.id], 19)}${s.name}</button>`).join("");
 function showSystem(id) {
   const s = D.systems.find(x => x.id === id) || D.systems[0];
   $$("#systemNodes .chip").forEach(c => c.classList.toggle("active", c.dataset.sys === s.id));
-  $("#systemDetail").innerHTML = `<h3>${s.emoji} ${s.name}</h3><p>${mode === "child" ? s.text.split(".")[0] + "." : s.text}</p>`;
+  $("#systemDetail").innerHTML = `<h3>${I.icon(SYSTEM_ICONS[s.id], 24)}${s.name}</h3><p>${mode === "child" ? s.text.split(".")[0] + "." : s.text}</p>`;
   stamp("systems");
 }
 $$("#systemNodes .chip").forEach(c => c.addEventListener("click", () => showSystem(c.dataset.sys)));
-$("#futureGrid").innerHTML = D.future.map(f =>
-  `<div class="exhibit"><span class="emoji">${f.emoji}</span><b>${f.name}</b><span>${f.text}</span><br><span>✅ ${f.good}<br>⚠️ ${f.hard}</span></div>`).join("");
+function renderFuture() {
+  $("#futureGrid").innerHTML = D.future.map((f, i) =>
+    `<div class="exhibit"><span class="art">${I.aircraft(FUTURE_ART[i])}</span><b>${f.name}</b><span>${f.text}</span><br>
+     <span>${I.icon("check", 18)}${f.good}<br>${I.icon("warn", 18)}${f.hard}</span></div>`).join("");
+}
 
 // ---------- ATC experience ----------
 const atcPlanes = [
-  { id:"a", label:"✈️ 하늘항공 101 — 연료 넉넉, 10분 전 도착", rank:3 },
-  { id:"b", label:"🚑 응급 환자 탑승 — 긴급 착륙 요청", rank:1 },
-  { id:"c", label:"✈️ 바다항공 202 — 연료가 적어요", rank:2 },
-  { id:"d", label:"✈️ 산항공 303 — 방금 도착, 연료 넉넉", rank:4 },
+  { id:"a", label:"하늘항공 101 — 연료 넉넉, 10분 전 도착", rank:3 },
+  { id:"b", label:"응급 환자 탑승 — 긴급 착륙 요청", rank:1 },
+  { id:"c", label:"바다항공 202 — 연료가 적어요", rank:2 },
+  { id:"d", label:"산항공 303 — 방금 도착, 연료 넉넉", rank:4 }
 ];
 let atcStep = 1;
 function renderAtc() {
   atcStep = 1;
   $("#atcList").innerHTML = [...atcPlanes].sort(() => 0.5 - Math.random()).map(p =>
-    `<button type="button" class="btn" data-atc="${p.id}" data-rank="${p.rank}">${p.label}</button>`).join("");
+    `<button type="button" class="btn" data-atc="${p.id}" data-rank="${p.rank}">${I.icon(p.rank === 1 ? "warn" : "plane", 19)}${p.label}</button>`).join("");
   $("#atcResult").textContent = "";
   $$("#atcList button").forEach(b => b.addEventListener("click", () => {
     if (+b.dataset.rank === atcStep) {
-      b.disabled = true; b.textContent = atcStep + "번째 착륙 ✅ " + b.textContent;
+      b.disabled = true;
+      b.innerHTML = `${I.icon("check", 19)}${atcStep}번째 착륙 — ${atcPlanes.find(p => p.id === b.dataset.atc).label}`;
       atcStep++;
       if (atcStep > atcPlanes.length) {
-        $("#atcResult").textContent = "🎉 모두 안전하게 착륙했어요! 관제사 임무 완료!";
+        $("#atcResult").textContent = "모두 안전하게 착륙했어요! 관제사 임무 완료!";
         stamp("airport");
       } else $("#atcResult").textContent = "좋아요! 다음 비행기를 골라보세요.";
     } else {
-      $("#atcResult").textContent = "🤔 규칙을 다시 봐요. 긴급한 비행기가 먼저예요.";
+      $("#atcResult").textContent = "규칙을 다시 봐요. 긴급한 비행기가 먼저예요.";
     }
   }));
 }
 $("#atcReset").addEventListener("click", renderAtc);
 
 // ---------- Maintenance ----------
-const faults = new Set(["engine","wheel","tail"]);
+const faults = new Set(["engine", "wheel", "tail"]);
 let foundFaults = new Set();
 $$("#maintStage .hotspot").forEach(h => h.addEventListener("click", () => {
   if (faults.has(h.dataset.fault)) {
     foundFaults.add(h.dataset.fault); h.classList.add("found");
     $("#maintResult").textContent = foundFaults.size === 3
-      ? "🎉 이상한 곳 3군데를 모두 찾았어요! 정비 완료, 출발 준비 끝!"
+      ? "이상한 곳 3군데를 모두 찾았어요! 정비 완료, 출발 준비 끝!"
       : `찾았어요! (${foundFaults.size}/3)`;
     if (foundFaults.size === 3) stamp("airport");
   } else {
@@ -231,7 +494,17 @@ $$("#maintStage .hotspot").forEach(h => h.addEventListener("click", () => {
   }
 }));
 
-// ---------- Drag puzzle (generic) ----------
+// ---------- Drag puzzle (shaped illustrated pieces) ----------
+function puzzleBackdrop() {
+  return `<svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <rect width="1200" height="420" fill="#a8dcff"/>
+    <g class="cloud-drift" fill="#ffffff"><ellipse cx="180" cy="70" rx="90" ry="30"/><ellipse cx="240" cy="52" rx="64" ry="34"/></g>
+    <g class="cloud-drift" fill="#ffffff" opacity=".9"><ellipse cx="940" cy="96" rx="104" ry="34"/><ellipse cx="1010" cy="76" rx="70" ry="38"/></g>
+    <circle cx="1080" cy="62" r="40" fill="#ffd23f"/>
+    <path d="M0 300 L1200 300 L1200 420 L0 420Z" fill="#5b6b84"/>
+    <g fill="#ffffff">${Array.from({length:8},(_,i)=>`<rect x="${50+i*148}" y="356" width="82" height="11" rx="5"/>`).join("")}</g>
+  </svg>`;
+}
 function makePuzzle(stageEl, pieces, resultEl, progressEl, onComplete) {
   stageEl.innerHTML = "";
   let placed = 0, selected = null;
@@ -247,10 +520,10 @@ function makePuzzle(stageEl, pieces, resultEl, progressEl, onComplete) {
 
     const piece = document.createElement("button");
     piece.type = "button"; piece.className = "piece";
-    piece.innerHTML = `<span style="font-size:1.6em">${p.emoji}</span><br>${p.label}`;
+    piece.innerHTML = `<span class="piece-art">${I.piece(p.id)}</span><span>${p.label}</span>`;
     piece.style.width = p.w + "%"; piece.style.height = p.h + "%";
-    piece.style.left = (4 + (i % 4) * 24) + "%";
-    piece.style.top = (i < 4 ? 4 : 82) + "%";
+    piece.style.left = (3 + (i % 4) * 24.5) + "%";
+    piece.style.top = (i < 4 ? 3 : 79) + "%";
     piece.dataset.id = p.id;
     piece.setAttribute("aria-label", p.label + " 조각");
     stageEl.appendChild(piece);
@@ -259,12 +532,13 @@ function makePuzzle(stageEl, pieces, resultEl, progressEl, onComplete) {
       const pr = piece.getBoundingClientRect(), tr = target.getBoundingClientRect(), sr = stageEl.getBoundingClientRect();
       const pc = { x: pr.left - sr.left + pr.width / 2, y: pr.top - sr.top + pr.height / 2 };
       const tc = { x: tr.left - sr.left + tr.width / 2, y: tr.top - sr.top + tr.height / 2 };
-      if (L.isSnapped(pc, tc, Math.max(46, W() * 0.09))) {
+      if (L.isSnapped(pc, tc, Math.max(52, W() * 0.10))) {
         piece.style.left = p.tx + "%"; piece.style.top = p.ty + "%";
         piece.classList.add("placed"); piece.disabled = true;
         target.classList.add("filled"); target.textContent = "";
         placed++;
         if (progressEl) progressEl.textContent = `${placed}/${pieces.length} 완성`;
+        if (resultEl) resultEl.textContent = placed === pieces.length ? "" : `좋아요! ${p.label}을(를) 제자리에 놓았어요.`;
         if (placed === pieces.length) onComplete(stageEl);
         return true;
       }
@@ -285,7 +559,7 @@ function makePuzzle(stageEl, pieces, resultEl, progressEl, onComplete) {
     piece.addEventListener("pointerdown", (e) => {
       if (piece.classList.contains("placed")) return;
       piece.setPointerCapture(e.pointerId);
-      const sr = stageEl.getBoundingClientRect();
+      piece.style.zIndex = 9;
       const startX = e.clientX, startY = e.clientY;
       const origLeft = piece.offsetLeft, origTop = piece.offsetTop;
       const move = (ev) => {
@@ -295,6 +569,7 @@ function makePuzzle(stageEl, pieces, resultEl, progressEl, onComplete) {
       const up = () => {
         piece.removeEventListener("pointermove", move);
         piece.removeEventListener("pointerup", up);
+        piece.style.zIndex = "";
         if (!tryPlace() && resultEl) resultEl.textContent = "조금 더 가까이 놓아보세요! 점선 자리를 찾아봐요.";
       };
       piece.addEventListener("pointermove", move);
@@ -304,30 +579,31 @@ function makePuzzle(stageEl, pieces, resultEl, progressEl, onComplete) {
   if (progressEl) progressEl.textContent = `0/${pieces.length} 완성`;
 }
 const planeEasy = [
-  { id:"wing", label:"날개", emoji:"🪽", tx:42, ty:44, w:24, h:20 },
-  { id:"wheel", label:"바퀴", emoji:"🛞", tx:46, ty:70, w:14, h:16 },
-  { id:"tail", label:"꼬리날개", emoji:"🔺", tx:8, ty:26, w:16, h:20 },
-  { id:"prop", label:"프로펠러", emoji:"🌀", tx:84, ty:38, w:13, h:24 },
+  { id:"wing", label:"날개", tx:42, ty:42, w:25, h:23 },
+  { id:"wheel", label:"바퀴", tx:47, ty:68, w:15, h:19 },
+  { id:"tail", label:"꼬리날개", tx:9, ty:24, w:16, h:24 },
+  { id:"prop", label:"프로펠러", tx:84, ty:34, w:13, h:27 }
 ];
 const planeHardExtra = [
-  { id:"window", label:"창문", emoji:"🪟", tx:58, ty:34, w:13, h:15 },
-  { id:"engine", label:"엔진", emoji:"🔥", tx:64, ty:58, w:15, h:16 },
-  { id:"door", label:"문", emoji:"🚪", tx:30, ty:42, w:11, h:20 },
+  { id:"window", label:"창문", tx:58, ty:31, w:14, h:17 },
+  { id:"engine", label:"엔진", tx:63, ty:57, w:17, h:18 },
+  { id:"door", label:"문", tx:29, ty:40, w:11, h:23 }
 ];
 function setupPlanePuzzle() {
   const hard = $("#puzzleLevel").value === "hard";
   const stage = $("#puzzleStage");
-  stage.innerHTML = `<div style="position:absolute;left:18%;top:34%;width:64%;height:26%;background:rgba(255,255,255,.85);border-radius:999px;display:grid;place-items:center;font-size:44px">✈️</div>`;
+  stage.innerHTML = `<div class="puzzle-backdrop">${puzzleBackdrop()}</div>
+    <div class="puzzle-ghost">${I.aircraft("dc3")}</div>`;
   const holder = document.createElement("div");
   holder.style.cssText = "position:absolute;inset:0";
   stage.appendChild(holder);
   $("#puzzleResult").textContent = "";
   makePuzzle(holder, hard ? [...planeEasy, ...planeHardExtra] : planeEasy,
     $("#puzzleResult"), $("#puzzleProgress"), (el) => {
-      $("#puzzleResult").textContent = "🎉 비행기 완성! 이제 날아올라요!";
+      $("#puzzleResult").textContent = "비행기 완성! 프로펠러가 돌며 활주로를 달려 날아올라요!";
       el.classList.add("fly-away");
       stamp("kids");
-      setTimeout(() => el.classList.remove("fly-away"), 2200);
+      setTimeout(() => el.classList.remove("fly-away"), 2400);
     });
 }
 $("#puzzleReset").addEventListener("click", setupPlanePuzzle);
@@ -335,25 +611,26 @@ $("#puzzleLevel").addEventListener("change", setupPlanePuzzle);
 
 function setupAirportPuzzle() {
   const stage = $("#airportStage");
-  stage.innerHTML = `<div style="position:absolute;left:0;right:0;bottom:12%;height:14%;background:#5b6b84;color:#fff;display:grid;place-items:center;font-weight:800">활주로</div>`;
+  stage.innerHTML = `<div class="puzzle-backdrop">${puzzleBackdrop()}</div>
+    <div style="position:absolute;left:24%;bottom:24%;width:34%;line-height:0;opacity:.9">${I.objectSvg("terminal")}</div>`;
   const holder = document.createElement("div");
   holder.style.cssText = "position:absolute;inset:0";
   stage.appendChild(holder);
   $("#airportResult").textContent = "";
   makePuzzle(holder, [
-    { id:"tower", label:"관제탑", emoji:"🗼", tx:6, ty:30, w:15, h:30 },
-    { id:"plane", label:"비행기", emoji:"✈️", tx:42, ty:52, w:24, h:20 },
-    { id:"cart", label:"수하물차", emoji:"🧳", tx:74, ty:62, w:16, h:16 },
-    { id:"sun", label:"태양", emoji:"☀️", tx:84, ty:6, w:12, h:16 },
-    { id:"cloud", label:"구름", emoji:"☁️", tx:30, ty:8, w:16, h:14 },
+    { id:"tower", label:"관제탑", tx:5, ty:28, w:16, h:34 },
+    { id:"plane", label:"비행기", tx:40, ty:50, w:27, h:22 },
+    { id:"cart", label:"수하물차", tx:73, ty:60, w:18, h:19 },
+    { id:"sun", label:"태양", tx:85, ty:4, w:13, h:19 },
+    { id:"cloud", label:"구름", tx:29, ty:6, w:18, h:16 }
   ], $("#airportResult"), null, () => {
-    $("#airportResult").textContent = "🎉 공항 완성! 비행기가 출발 준비를 마쳤어요!";
+    $("#airportResult").textContent = "공항 완성! 비행기가 출발 준비를 마쳤어요!";
     stamp("kids");
   });
 }
 $("#airportReset").addEventListener("click", setupAirportPuzzle);
 
-// ---------- Coloring ----------
+// ---------- Coloring (detailed line art) ----------
 const colors = ["#ff595e","#ff924c","#ffca3a","#8ac926","#1982c4","#6a4c93","#ff8fab","#ffffff","#8d6e63","#222222"];
 let currentColor = colors[4];
 $("#palette").innerHTML = colors.map(c =>
@@ -379,10 +656,10 @@ $("#colorDownload").addEventListener("click", () => {
 
 // ---------- Sound guessing (synthesized) ----------
 const sounds = [
-  { id:"prop", label:"프로펠러 비행기", emoji:"🌀" },
-  { id:"jet", label:"제트 여객기", emoji:"✈️" },
-  { id:"heli", label:"헬리콥터", emoji:"🚁" },
-  { id:"bell", label:"공항 안내 종소리", emoji:"🔔" },
+  { id:"prop", label:"프로펠러 비행기", art:() => I.aircraft("dc3") },
+  { id:"jet", label:"제트 여객기", art:() => I.aircraft("airliner") },
+  { id:"heli", label:"헬리콥터", art:() => I.aircraft("helicopter") },
+  { id:"bell", label:"공항 안내 종소리", art:() => I.objectSvg("tower") }
 ];
 let soundAnswer = null, soundScore = 0, soundRounds = 0;
 function playSynth(id) {
@@ -410,7 +687,7 @@ function playSynth(id) {
   noise.start(now); noise.stop(now + 1.6); lfo.start(now); lfo.stop(now + 1.6);
 }
 $("#soundChoices").innerHTML = sounds.map(s =>
-  `<button type="button" class="btn" data-sound="${s.id}">${s.emoji} ${s.label}</button>`).join("");
+  `<button type="button" class="btn" data-sound="${s.id}">${I.icon("sound", 19)}${s.label}</button>`).join("");
 $("#soundPlay").addEventListener("click", () => {
   soundAnswer = sounds[Math.floor(Math.random() * sounds.length)];
   playSynth(soundAnswer.id);
@@ -419,9 +696,10 @@ $("#soundPlay").addEventListener("click", () => {
 $$("#soundChoices button").forEach(b => b.addEventListener("click", () => {
   if (!soundAnswer) { $("#soundResult").textContent = "먼저 소리 듣기를 눌러보세요."; return; }
   soundRounds++;
+  $("#soundArt").innerHTML = soundAnswer.art();
   if (b.dataset.sound === soundAnswer.id) {
     soundScore++;
-    $("#soundResult").textContent = `🎉 정답! ${soundAnswer.label} 소리였어요. (${soundScore}/${soundRounds})`;
+    $("#soundResult").textContent = `정답! ${soundAnswer.label} 소리였어요. (${soundScore}/${soundRounds})`;
     stamp("kids");
   } else {
     $("#soundResult").textContent = `아쉬워요. 정답은 ${soundAnswer.label}였어요. (${soundScore}/${soundRounds})`;
@@ -429,27 +707,37 @@ $$("#soundChoices button").forEach(b => b.addEventListener("click", () => {
   soundAnswer = null;
 }));
 
-// ---------- Hidden objects ----------
+// ---------- Hidden objects in a drawn airport scene ----------
 const hiddenItems = [
-  { id:"plane", label:"비행기", emoji:"✈️", x:12, y:18 },
-  { id:"tower", label:"관제탑", emoji:"🗼", x:82, y:30 },
-  { id:"wheel", label:"바퀴", emoji:"🛞", x:45, y:76 },
-  { id:"pilot", label:"조종사", emoji:"🧑‍✈️", x:64, y:55 },
-  { id:"bag", label:"여행 가방", emoji:"🧳", x:26, y:62 },
+  { id:"plane", label:"비행기", art:() => I.aircraft("airliner"), x:8, y:12, w:150 },
+  { id:"tower", label:"관제탑", art:() => I.objectSvg("tower"), x:80, y:22, w:76 },
+  { id:"wheel", label:"바퀴", art:() => I.piece("wheel"), x:43, y:72, w:72 },
+  { id:"pilot", label:"조종사", art:() => I.objectSvg("pilot"), x:63, y:52, w:74 },
+  { id:"bag", label:"여행 가방", art:() => I.objectSvg("bag"), x:24, y:60, w:76 }
 ];
 let hiddenFound = new Set();
 function setupHidden() {
   hiddenFound = new Set();
   $("#hiddenList").textContent = hiddenItems.map(i => i.label).join(", ");
-  const decoys = ["☁️","🌳","🏠","🚗","🌼","🐦","☀️","🏢"].map((e, i) =>
-    `<span class="hidden-item" style="left:${6 + i * 12}%;top:${i % 2 ? 8 : 84}%">${e}</span>`).join("");
-  $("#hiddenStage").innerHTML = decoys + hiddenItems.map(i =>
-    `<button type="button" class="hidden-item" data-hidden="${i.id}" style="left:${i.x}%;top:${i.y}%" aria-label="${i.label}">${i.emoji}</button>`).join("");
+  const decoys = [
+    ["cloud", 34, 6, 110], ["sun", 88, 2, 70], ["tree", 4, 58, 84],
+    ["house", 52, 30, 104], ["car", 70, 76, 120], ["bird", 58, 8, 84], ["cart", 12, 78, 110]
+  ].map(([name, x, y, w]) =>
+    `<span class="hidden-item decoy" style="left:${x}%;top:${y}%;width:${w}px" aria-hidden="true">${I.objectSvg(name)}</span>`).join("");
+  $("#hiddenStage").innerHTML =
+    `<div class="hidden-backdrop"><svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+       <rect width="1200" height="420" fill="#a8dcff"/>
+       <path d="M0 268 L1200 268 L1200 420 L0 420Z" fill="#8fce7a"/>
+       <path d="M0 330 L1200 318 L1200 420 L0 420Z" fill="#5b6b84"/>
+       <g fill="#ffffff">${Array.from({length:8},(_,i)=>`<rect x="${50+i*148}" y="368" width="82" height="11" rx="5"/>`).join("")}</g>
+       <g transform="translate(760 150) scale(.72)">${I.objectSvg("terminal").replace(/<svg[^>]*>|<\/svg>/g,"")}</g>
+     </svg></div>` + decoys + hiddenItems.map(i =>
+    `<button type="button" class="hidden-item" data-hidden="${i.id}" style="left:${i.x}%;top:${i.y}%;width:${i.w}px" aria-label="${i.label}">${i.art()}</button>`).join("");
   $("#hiddenResult").textContent = "";
   $$("#hiddenStage [data-hidden]").forEach(b => b.addEventListener("click", () => {
     hiddenFound.add(b.dataset.hidden); b.classList.add("found");
     $("#hiddenResult").textContent = hiddenFound.size === hiddenItems.length
-      ? "🎉 다 찾았어요! 눈이 정말 밝네요!" : `찾았어요! (${hiddenFound.size}/${hiddenItems.length})`;
+      ? "다 찾았어요! 눈이 정말 밝네요!" : `찾았어요! (${hiddenFound.size}/${hiddenItems.length})`;
     if (hiddenFound.size === hiddenItems.length) stamp("kids");
   }));
 }
@@ -470,7 +758,7 @@ function renderQuiz() {
     const qi = +b.dataset.q, oi = +b.dataset.o;
     answers[qi] = oi;
     const q = qs[qi];
-    $("#quizWhy" + qi).textContent = (oi === q.answer ? "✅ 정답! " : "❌ 아쉬워요. ") + q.why;
+    $("#quizWhy" + qi).innerHTML = `${I.icon(oi === q.answer ? "check" : "warn", 18)}${oi === q.answer ? "정답! " : "아쉬워요. "}${q.why}`;
     if (Object.keys(answers).length === qs.length) {
       const s = L.quizScore(qs.map((_, i) => answers[i]), qs);
       store.quiz[mode] = s; save();
@@ -490,4 +778,4 @@ renderAtc();
 setupPlanePuzzle();
 setupAirportPuzzle();
 setupHidden();
-drawLab();
+startLabAnimation();
