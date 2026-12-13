@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>구독 갱신일 관리</title>
+  <meta name="description" content="구독 서비스의 갱신일과 비용을 브라우저에 저장해 관리하는 작은 도구" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Subscription Renewal Manager</p>
+        <h1>구독 갱신일 관리</h1>
+        <p class="sub">다가오는 갱신을 한눈에 보고, 놓치기 전에 챙기세요. 데이터는 이 브라우저에만 저장됩니다.</p>
+      </div>
+      <div class="hero-actions">
+        <button id="exportBtn" class="ghost" type="button">백업 내보내기</button>
+        <label class="ghost file-label">
+          백업 가져오기
+          <input id="importInput" type="file" accept="application/json" hidden />
+        </label>
+      </div>
+    </header>
+
+    <section class="stats" aria-label="요약">
+      <article><span>전체 구독</span><strong id="statTotal">0개</strong></article>
+      <article><span>30일 이내 갱신</span><strong id="statUpcoming">0개</strong></article>
+      <article><span>다음 갱신</span><strong id="statNext">-</strong></article>
+      <article><span>월 환산 비용</span><strong id="statMonthly">-</strong></article>
+    </section>
+
+    <section class="layout">
+      <form id="subForm" class="card form-card">
+        <h2 id="formTitle">구독 추가</h2>
+        <input type="hidden" id="editId" />
+
+        <label>서비스 이름
+          <input id="name" required placeholder="예: ChatGPT Plus" autocomplete="off" />
+        </label>
+
+        <div class="row">
+          <label>다음 갱신일
+            <input id="renewalDate" type="date" required />
+          </label>
+          <label>주기
+            <select id="cycle">
+              <option value="monthly">매월</option>
+              <option value="yearly">매년</option>
+              <option value="weekly">매주</option>
+              <option value="custom">직접 입력(일)</option>
+            </select>
+          </label>
+        </div>
+
+        <label id="customDaysWrap" hidden>주기 일수
+          <input id="customDays" type="number" min="1" step="1" placeholder="예: 90" />
+        </label>
+
+        <div class="row">
+          <label>금액
+            <input id="price" type="number" min="0" step="any" placeholder="예: 29000" />
+          </label>
+          <label>통화
+            <select id="currency">
+              <option value="KRW">원 (KRW)</option>
+              <option value="USD">달러 (USD)</option>
+              <option value="JPY">엔 (JPY)</option>
+              <option value="EUR">유로 (EUR)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="row">
+          <label>분류
+            <input id="category" placeholder="예: AI, 영상, 음악" autocomplete="off" />
+          </label>
+          <label>미리 알림
+            <select id="remindDays">
+              <option value="0">당일</option>
+              <option value="1">1일 전</option>
+              <option value="3" selected>3일 전</option>
+              <option value="7">7일 전</option>
+              <option value="14">14일 전</option>
+              <option value="30">30일 전</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="check">
+          <input id="autoRenew" type="checkbox" checked />
+          자동 갱신됨 (날짜가 지나면 다음 주기로 자동 이동)
+        </label>
+
+        <label>메모
+          <textarea id="memo" rows="3" placeholder="해지 방법, 결제 수단, 함께 쓰는 사람 등"></textarea>
+        </label>
+
+        <div class="form-actions">
+          <button class="primary" type="submit" id="submitBtn">추가하기</button>
+          <button class="ghost" type="button" id="cancelEditBtn" hidden>수정 취소</button>
+        </div>
+      </form>
+
+      <section class="card list-card">
+        <div class="list-head">
+          <h2>내 구독</h2>
+          <input id="search" type="search" placeholder="이름·분류·메모 검색" />
+        </div>
+        <div id="list" class="list"></div>
+        <p id="empty" class="empty">아직 등록된 구독이 없어요. 왼쪽에서 첫 구독을 추가해 보세요.</p>
+      </section>
+    </section>
+
+    <footer>
+      <p>이 도구는 서버 없이 동작합니다. 브라우저를 바꾸거나 데이터를 지우기 전에는 백업 내보내기를 해 두세요.</p>
+    </footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
