@@ -730,3 +730,83 @@ body.child .engine-chips .chip{min-height:64px;font-size:1.18em;padding:14px 22p
   .coloring-stage{max-height:44dvh}
   .coloring-ref{width:30%}
 }
+
+/* ===== iPad / Edge layout fix: bottom bars in flow, never covering content =====
+   Shell is a 2-row grid: [stage 1fr] [bottom nav auto] inside the *visual*
+   viewport height (--app-h set from visualViewport in app.js, vh/dvh fallback),
+   so the nav reserves its own space instead of overlaying the step content. */
+:root{--app-h:100vh;--app-h:100dvh}
+html,body{height:100%}
+body{height:var(--app-h);max-height:var(--app-h);overflow:hidden;
+  display:grid;grid-template-rows:minmax(0,1fr) auto}
+#stage{flex:none;min-height:0;overflow:hidden}
+.step{min-height:0}
+.step-body{min-height:0}
+#bottomNav{position:relative;flex:none;z-index:30;
+  background:var(--card);background:color-mix(in srgb,var(--card) 94%,transparent)}
+@supports not (backdrop-filter:blur(1px)){ #bottomNav{backdrop-filter:none;background:var(--card)} }
+
+/* Wide screens (iPad portrait/landscape, desktop): narration joins the single
+   bottom row instead of stacking a second full-width bar above the nav. */
+@media (min-width:721px){
+  #bottomNav{flex-wrap:nowrap;gap:8px;padding:8px 14px calc(8px + env(safe-area-inset-bottom))}
+  .narration-controls{order:0;flex:none;min-height:0}
+  .narration-status{display:none}
+  .narration-play{min-width:150px}
+  .narration-toggle{min-width:124px}
+  #bottomNav .nav-btn{min-height:54px;padding:10px 16px}
+  body.child #bottomNav .nav-btn{min-height:60px}
+  body.child .narration-play{min-width:168px}
+  .nav-progress{min-width:110px}
+}
+@media (min-width:1180px){ .narration-status{display:block;max-width:220px} }
+
+/* Puzzle: board sized by available height so board + tray + controls fit
+   above the bottom bar (iPad landscape 820px tall included). */
+.puzzle-board{width:min(100%,calc((var(--app-h) - 470px) * 1.5));max-height:none}
+.coloring-stage{width:min(100%,calc((var(--app-h) - 450px) * 1.5));max-height:none}
+#engineCanvas{width:min(100%,calc((var(--app-h) - 400px) * 1.667))}
+#bypassCanvas,#thrustCanvas{width:min(100%,calc((var(--app-h) - 420px) * 1.8))}
+#labCanvas{max-height:calc(var(--app-h) * .34)}
+#venturiCanvas{max-height:calc(var(--app-h) * .30)}
+.detail-art img,.maint-plane .maint-photo{max-height:calc(var(--app-h) * .34)}
+.system-photo>img{max-height:calc(var(--app-h) * .32)}
+.hidden-stage{height:min(calc(var(--app-h) * .46),380px)}
+
+/* Short screens (iPad landscape, small laptop): compact chrome everywhere */
+@media (max-height:900px){
+  .step{padding:8px 14px 6px}
+  .step-head{margin-bottom:6px}
+  .step-head h2{font-size:clamp(19px,2.6vw,26px)}
+  .step-body{gap:10px;padding-bottom:8px}
+  .puzzle-box{padding:10px 12px}
+  .puzzle-guide{margin-bottom:6px;font-size:.96em}
+  .photo-puzzle{gap:7px}
+  .puzzle-subjects{padding:2px 2px 5px}
+  .puzzle-subject{width:78px;font-size:.8em}
+  .puzzle-subject img{height:38px}
+  body.child .puzzle-subject{width:88px}
+  .puzzle-controls .btn{min-height:44px;padding:8px 14px}
+  body.child .puzzle-controls .btn{min-height:50px}
+  .puzzle-tray{min-height:84px;padding:9px;gap:8px}
+  .puzzle-piece{height:60px}
+  body.child .puzzle-piece{height:70px}
+  .hall-card{min-height:72px;padding:11px 14px}
+  body.child .hall-card{min-height:84px}
+  .hall-card-thumb{width:76px;height:52px}
+  .stamp-strip .stamp{width:54px;height:54px}
+  .start-body .hero-photo img{aspect-ratio:21/7}
+  .mode-btn{min-height:54px}
+  body.child .mode-btn{min-height:62px}
+  .engine-chips{margin:9px 0 7px}
+  .engine-chips .chip{min-height:48px;padding:9px 16px}
+  .coloring-subjects{margin-bottom:8px}
+  .coloring-subject img{aspect-ratio:21/9}
+  .kiosk{padding:11px}
+  .slider-grid label{margin:2px 0}
+  input[type=range]{min-height:28px}
+}
+@media (max-width:720px){
+  .puzzle-board{width:min(100%,calc((var(--app-h) - 500px) * 1.5))}
+  .coloring-stage{width:min(100%,calc((var(--app-h) - 470px) * 1.5))}
+}

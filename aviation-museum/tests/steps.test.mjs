@@ -57,4 +57,13 @@ test("all interactive feature anchors survived the redesign", () => {
   assert.equal((html.match(/data-mode=/g) || []).length, 6, "mode buttons on start + menu");
 });
 
+test("iPad layout: bottom bars in flow, narration single row on wide screens", () => {
+  assert.match(css, /grid-template-rows:minmax\(0,1fr\) auto/);
+  assert.match(css, /--app-h:100vh;--app-h:100dvh/);
+  assert.match(css, /@media \(min-width:721px\)[\s\S]*\.narration-controls\{order:0;flex:none/);
+  assert.match(css, /\.puzzle-board\{width:min\(100%,calc\(\(var\(--app-h\) - 470px\) \* 1\.5\)\)/);
+  assert.ok(app.includes("visualViewport"), "visual viewport height sync");
+  assert.ok(!/#bottomNav\{[^}]*position:fixed/.test(css), "bottom nav must not overlay content");
+});
+
 console.log(`\n${passed} tests passed`);

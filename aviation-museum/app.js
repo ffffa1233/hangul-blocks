@@ -1,4 +1,16 @@
 "use strict";
+// Fit the app shell to the *visual* viewport (iPad Edge/Safari toolbars make
+// 100dvh unreliable); CSS uses var(--app-h) with vh/dvh fallbacks.
+(function fitAppHeight() {
+  const set = () => {
+    const h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+    if (h) document.documentElement.style.setProperty("--app-h", h + "px");
+  };
+  set();
+  window.addEventListener("resize", set);
+  window.addEventListener("orientationchange", () => setTimeout(set, 60));
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", set);
+})();
 const D = window.MuseumData, L = window.MuseumLogic, I = window.MuseumIllustrations;
 const $ = (s, root) => (root || document).querySelector(s);
 const $$ = (s, root) => [...(root || document).querySelectorAll(s)];
