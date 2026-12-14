@@ -739,10 +739,22 @@ $$("#maintStage .hotspot").forEach(h => h.addEventListener("click", () => {
   }
 }));
 
-// ---------- Photo puzzle: fragments cut from the ORIGINAL photo ----------
-// 10 subjects, 4/7/10 grid-cut pieces. Black board, dark silhouette target;
-// pieces in the tray are true crops of the same photo and align exactly
-// when placed (see L.photoCrop / L.puzzleLayout in logic.js).
+// ---------- Photo puzzle: true jigsaw pieces cut from the ORIGINAL photo --
+// 20 subjects, 4/7/10/13 pieces with round tab/blank interlock (암수 걸림).
+// Black board, dark silhouette target with dashed jigsaw slot outlines;
+// each piece is an SVG-clipped crop of the same photo (tab overflow
+// included) and aligns exactly when placed. See L.jigsawPath in logic.js.
+let puzzleUid = 0;
+function jigsawPieceSvg(piece, photo, uid) {
+  const T = L.PUZZLE_TAB;
+  const viewW = piece.w * 1.5 + 2 * T, viewH = piece.h + 2 * T;
+  const d = L.jigsawPath(piece, T, T);
+  const clipId = `jg-${uid}-${piece.id}`;
+  return `<svg class="jigsaw-svg" viewBox="0 0 ${viewW} ${viewH}" preserveAspectRatio="none" aria-hidden="true">` +
+    `<defs><clipPath id="${clipId}"><path d="${d}"/></clipPath></defs>` +
+    `<image href="${photo}" x="${-(piece.tx * 1.5 - T)}" y="${-(piece.ty - T)}" width="150" height="100" preserveAspectRatio="none" clip-path="url(#${clipId})"/>` +
+    `<path class="jigsaw-outline" d="${d}"/></svg>`;
+}
 function puzzleBackdrop(key) {
   return `<img class="backdrop-photo" src="${photoSrc("images/" + (key || "boeing747") + ".jpg")}" alt="" aria-hidden="true"><div class="backdrop-shade"></div>`;
 }
@@ -768,7 +780,7 @@ function createPhotoPuzzle(root, defaultKey) {
     </div>
     <div class="puzzle-controls">
       <div class="puzzle-difficulty" role="group" aria-label="조각 수 고르기">
-        ${[4, 7, 10].map(n => `<button type="button" class="btn puzzle-count" data-count="${n}">${n}조각</button>`).join("")}
+        ${[4, 7, 10, 13].map(n => `<button type="button" class="btn puzzle-count" data-count="${n}">${n}조각</button>`).join("")}
       </div>
       <button type="button" class="btn" data-act="reset">다시 하기</button>
       <span class="puzzle-progress" role="status"></span>
@@ -799,22 +811,22 @@ function createPhotoPuzzle(root, defaultKey) {
     board.classList.remove("puzzle-complete");
     const photo = photoSrc("images/" + subject.key + ".jpg");
     const pieces = L.puzzleLayout(count);
+    const uid = ++puzzleUid;
     board.innerHTML = `<img class="puzzle-silhouette" src="${photo}" alt="" aria-hidden="true">` +
+      `<svg class="puzzle-slots" viewBox="0 0 150 100" preserveAspectRatio="none" aria-hidden="true">` +
+      pieces.map(p => `<path class="slot-outline" data-id="${p.id}" d="${L.jigsawPath(p, p.tx * 1.5, p.ty)}"/>`).join("") + `</svg>` +
       pieces.map((p, i) => `<button type="button" class="puzzle-slot" data-id="${p.id}" aria-label="${i + 1}번 자리"
         style="left:${p.tx}%;top:${p.ty}%;width:${p.w}%;height:${p.h}%"><span class="slot-num">${i + 1}</span></button>`).join("") +
       `<div class="puzzle-caption" hidden>완성! ${subject.name}</div>`;
     tray.innerHTML = "";
     shufflePieces(pieces).forEach(p => {
-      const crop = L.photoCrop(p);
       const piece = document.createElement("button");
       piece.type = "button";
       piece.className = "puzzle-piece";
       piece.dataset.id = p.id;
       piece.setAttribute("aria-label", `${subject.name} 사진 조각 ${pieces.indexOf(p) + 1}번`);
-      piece.style.backgroundImage = `url("${photo}")`;
-      piece.style.backgroundSize = `${crop.sizeX}% ${crop.sizeY}%`;
-      piece.style.backgroundPosition = `${crop.posX}% ${crop.posY}%`;
-      piece.style.aspectRatio = `${(p.w * 3) / (p.h * 2)}`;
+      piece.innerHTML = jigsawPieceSvg(p, photo, uid);
+      piece.style.aspectRatio = `${(p.w * 1.5 + 2 * L.PUZZLE_TAB)} / ${(p.h + 2 * L.PUZZLE_TAB)}`;
       tray.appendChild(piece);
       wirePiece(piece, p);
     });
@@ -838,8 +850,9 @@ function createPhotoPuzzle(root, defaultKey) {
     piece.classList.add("placed");
     piece.disabled = true;
     piece.style.aspectRatio = "";
-    piece.style.left = p.tx + "%"; piece.style.top = p.ty + "%";
-    piece.style.width = p.w + "%"; piece.style.height = p.h + "%";
+    const T = L.PUZZLE_TAB;
+    piece.style.left = (p.tx - T / 1.5) + "%"; piece.style.top = (p.ty - T) + "%";
+    piece.style.width = (p.w + 2 * T / 1.5) + "%"; piece.style.height = (p.h + 2 * T) + "%";
     board.appendChild(piece);
     const slot = $(`.puzzle-slot[data-id="${p.id}"]`, board);
     if (slot) slot.classList.add("filled");

@@ -102,25 +102,55 @@ test("photoreal audit: engine/wind canvases composite over photos, future 4/4", 
   for (const k of ["part-wing","part-wheel","part-tail","part-prop"]) assert.ok(!app.includes(`photo:"${k}"`), k + " not a separate puzzle piece image");
 });
 
-test("photo puzzle: 10 subjects, 4/7/10 grid layouts tile the original photo", () => {
-  assert.equal(L.puzzleSubjects.length, 10);
-  assert.deepEqual(L.puzzleSubjects.map(s => s.key),
-    ["boeing747","a380","b787","concorde","kf21","helicopter","dc3","wright","engine-cutaway","airport-checkin"]);
-  for (const count of [4, 7, 10]) {
+test("photo puzzle: 20 subjects, 4/7/10/13 jigsaw layouts tile the original photo", () => {
+  assert.ok(L.puzzleSubjects.length >= 18, "at least 18 subjects");
+  assert.equal(L.puzzleSubjects.length, 20);
+  const keys = L.puzzleSubjects.map(s => s.key);
+  for (const k of ["boeing747","a380","b787","a350","concorde","kf21","f35","helicopter","uh60","dc3","wright","seaplane","drone","spaceship","electric-plane","evtol","engine-cutaway","wind-tunnel","job-controller","airport-checkin"])
+    assert.ok(keys.includes(k), k);
+  const photos = [1,2,3].map(i => readFileSync(new URL(`../photos${i}.js`, import.meta.url), "utf8")).join("");
+  for (const k of keys) assert.ok(photos.includes(`"${k}"`), k + " embedded");
+  for (const count of [4, 7, 10, 13]) {
     const pieces = L.puzzleLayout(count);
     assert.equal(pieces.length, count, `${count} pieces`);
-    // areas sum to the whole photo: no gaps, no overlaps in total
     const area = pieces.reduce((sum, p) => sum + p.w * p.h, 0);
     assert.ok(Math.abs(area - 10000) < 1e-9, `${count} area ${area}`);
-    // every piece inside the photo, rows tile horizontally
     for (const p of pieces) {
       assert.ok(p.tx >= 0 && p.ty >= 0 && p.tx + p.w <= 100.0001 && p.ty + p.h <= 100.0001, JSON.stringify(p));
-      // crop alignment identity: offset in stage-% equals -tx / -ty
       const c = L.photoCrop(p);
       const offX = (p.w - p.w * c.sizeX / 100) * c.posX / 100;
       const offY = (p.h - p.h * c.sizeY / 100) * c.posY / 100;
       assert.ok(Math.abs(offX + p.tx) < 1e-9 && Math.abs(offY + p.ty) < 1e-9, JSON.stringify(p));
+      // jigsaw outline: closed path, tabs protrude beyond the cell,
+      // outer edges flat (no feature on the photo border)
+      const d = L.jigsawPath(p, L.PUZZLE_TAB, L.PUZZLE_TAB);
+      assert.ok(d.startsWith("M ") && d.endsWith(" Z"), d);
+      assert.ok(d.includes(" C "), "round knob curves");
+      for (const e of p.edges) {
+        if (e.side === "top") assert.ok(p.ty > 0, "no tab on outer top");
+        if (e.side === "bottom") assert.ok(p.ty + p.h < 100, "no tab on outer bottom");
+        if (e.side === "left") assert.ok(p.tx > 0, "no tab on outer left");
+        if (e.side === "right") assert.ok(p.tx + p.w < 100, "no tab on outer right");
+      }
     }
+    // complementarity: every internal edge feature has exactly one mate
+    // on the neighbouring piece, opposite side, opposite sign, same
+    // centre and radius (tab fits blank)
+    const opposite = { top: "bottom", bottom: "top", left: "right", right: "left" };
+    let features = 0;
+    for (const p of pieces) for (const e of p.edges) {
+      features++;
+      const mate = pieces.find(q => q.id === e.mate);
+      assert.ok(mate, "mate exists");
+      const back = mate.edges.filter(x => x.mate === p.id && x.side === opposite[e.side]
+        && Math.abs(x.at - e.at) < 1e-9 && Math.abs(x.r - e.r) < 1e-9 && x.sign === -e.sign);
+      assert.equal(back.length, 1, `${p.id} ${e.side} mate`);
+    }
+    assert.ok(features >= (count - 1) * 2, "internal edges exist");
+    assert.equal(features % 2, 0, "features come in pairs");
+    // both tabs and blanks present
+    const signs = pieces.flatMap(p => p.edges.map(e => e.sign));
+    assert.ok(signs.includes(1) && signs.includes(-1), "tabs and blanks");
     const rows = {};
     for (const p of pieces) (rows[p.row] ||= []).push(p);
     for (const row of Object.values(rows)) {
@@ -129,19 +159,34 @@ test("photo puzzle: 10 subjects, 4/7/10 grid layouts tile the original photo", (
     }
   }
   assert.deepEqual(L.puzzleLayout(5), []);
+  // tab-overflow crop alignment: piece element is expanded by PUZZLE_TAB
+  // on every side; the photo inside is offset by -(tx*1.5-T), -(ty-T) in
+  // board units, so placed at (tx-T/1.5, ty-T)% it aligns with the board
+  const T = L.PUZZLE_TAB;
+  for (const p of L.puzzleLayout(13)) {
+    const imgX = -(p.tx * 1.5 - T), imgY = -(p.ty - T);
+    const placedLeftUnits = (p.tx - T / 1.5) * 1.5, placedTopUnits = p.ty - T;
+    assert.ok(Math.abs(placedLeftUnits + imgX) < 1e-9, "photo x aligns with board");
+    assert.ok(Math.abs(placedTopUnits + imgY) < 1e-9, "photo y aligns with board");
+  }
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.match(app, /createPhotoPuzzle/);
   assert.match(app, /L\.puzzleSubjects/);
   assert.match(app, /L\.puzzleLayout\(count\)/);
-  assert.match(app, /backgroundImage = `url\("\$\{photo\}"\)`/);
+  assert.match(app, /\[4, 7, 10, 13\]/);
+  assert.match(app, /jigsawPieceSvg/);
+  assert.match(app, /L\.jigsawPath\(piece, T, T\)/);
+  assert.match(app, /clip-path="url\(#\$\{clipId\}\)"/);
   assert.ok(!app.includes("planeEasy") && !app.includes("makePuzzle"), "old part puzzle removed");
   assert.match(html, /data-default-subject="boeing747"/);
   assert.match(html, /data-default-subject="engine-cutaway"/);
   assert.match(css, /\.puzzle-board\{[^}]*background:#000/);
   assert.match(css, /\.puzzle-silhouette\{[^}]*brightness\(\.34\)/);
   assert.match(css, /\.puzzle-tray\{/);
+  assert.match(css, /\.puzzle-slots \.slot-outline\{[^}]*stroke-dasharray/);
+  assert.match(css, /\.puzzle-piece \.jigsaw-outline\{/);
 });
 
 test("engine stage: large photoreal canvas, chips below, spotlight", () => {
