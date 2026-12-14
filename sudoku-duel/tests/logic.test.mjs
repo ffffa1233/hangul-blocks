@@ -14,7 +14,7 @@ ok('solution validity', () => {
   assert.equal(L.isValidSolution(bad), false);
 });
 
-for (const diff of ['easy', 'medium', 'hard']) {
+for (const diff of ['easy', 'medium', 'hard', 'master']) {
   ok(`unique solution + clue range: ${diff}`, () => {
     const d = L.DIFFICULTIES[diff];
     for (const seed of ['ABC123', 'K7QX2A', 'ZZ99YY']) {
@@ -34,6 +34,19 @@ for (const diff of ['easy', 'medium', 'hard']) {
   });
 }
 
+ok('master: 21-23 clues, unique, fast, deterministic', () => {
+  for (const seed of ['ABC123', 'K7QX2A', 'ZZ99YY', 'MASTER', 'SEED42']) {
+    const t0 = Date.now();
+    const g = L.generatePuzzle(seed, 'master');
+    const ms = Date.now() - t0;
+    assert.ok(g.clues >= 21 && g.clues <= 23, `master clues ${g.clues}`);
+    assert.equal(L.countSolutions(g.puzzle, 2), 1, 'unique solution');
+    assert.ok(ms < 3000, `master generation ${ms}ms`);
+    assert.deepEqual(L.generatePuzzle(seed, 'master').puzzle, g.puzzle, 'deterministic');
+    console.log(`  master ${seed}: clues=${g.clues} ${ms}ms`);
+  }
+});
+
 ok('seed determinism', () => {
   const a = L.generatePuzzle('SAME42', 'medium');
   const b = L.generatePuzzle('SAME42', 'medium');
@@ -47,6 +60,9 @@ ok('puzzle code round-trip', () => {
   assert.equal(L.makeCode('K7QX2A', 'hard'), 'SD-H-K7QX2A');
   assert.deepEqual(L.parseCode('SD-H-K7QX2A'), { difficulty: 'hard', seed: 'K7QX2A' });
   assert.deepEqual(L.parseCode(' sd-e-abc123 '), { difficulty: 'easy', seed: 'ABC123' });
+  assert.equal(L.makeCode('K7QX2A', 'master'), 'SD-X-K7QX2A');
+  assert.deepEqual(L.parseCode('SD-X-K7QX2A'), { difficulty: 'master', seed: 'K7QX2A' });
+  assert.deepEqual(L.parseCode('SD-M-K7QX2A'), { difficulty: 'medium', seed: 'K7QX2A' }); // 옛 코드 호환
   assert.equal(L.parseCode('nonsense'), null);
   assert.equal(L.parseCode(''), null);
 });

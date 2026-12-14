@@ -20,6 +20,11 @@ check('방 생성', () => {
   assert.equal(created.room.players[0].token, undefined); // 토큰 노출 금지
   assert.equal(created.room.helpMode, 'hint'); // 방장 설정이 게스트에게도 보임
 });
+check('마스터 난이도 방 생성', () => {
+  const m = store.createRoom('master', '마스터방장');
+  assert.equal(m.ok, true);
+  assert.equal(m.room.difficulty, 'master');
+});
 const code = created.room.code;
 const joined = store.joinRoom(code.toLowerCase(), '친구');
 check('상대 참가 (소문자 코드 허용)', () => {

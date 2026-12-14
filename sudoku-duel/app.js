@@ -20,7 +20,7 @@
     pauseStamp: 0      // when the current pause began (0 = running)
   };
 
-  var DIFF_LABEL = { easy: '하', medium: '중', hard: '상' };
+  var DIFF_LABEL = { easy: '하', medium: '중', hard: '상', master: '마스터' };
   try {
     var savedDiff = localStorage.getItem('sudoku-difficulty');
     if (DIFF_LABEL[savedDiff]) state.difficulty = savedDiff;
@@ -60,7 +60,7 @@
   }
   function renderBestLine() {
     var parts = [];
-    ['easy', 'medium', 'hard'].forEach(function (d) {
+    ['easy', 'medium', 'hard', 'master'].forEach(function (d) {
       var b = getBest(d, helpPref);
       parts.push(DIFF_LABEL[d] + ' ' + (b ? L.formatTime(b.seconds) : '기록 없음'));
     });
@@ -1118,7 +1118,7 @@
       if (!parsed) {
         // duel에 시드만 있고 level로 난이도를 준 경우도 허용
         var level = params.get('level') || '';
-        var diffMap = { '하': 'easy', '중': 'medium', '상': 'hard', easy: 'easy', medium: 'medium', hard: 'hard' };
+        var diffMap = { '하': 'easy', '중': 'medium', '상': 'hard', '마스터': 'master', easy: 'easy', medium: 'medium', hard: 'hard', master: 'master' };
         if (/^[A-Za-z0-9]{4,10}$/.test(duel) && diffMap[level]) {
           parsed = { difficulty: diffMap[level], seed: duel.toUpperCase() };
         }

@@ -6,7 +6,8 @@
   var DIFFICULTIES = {
     easy:   { key: 'easy',   label: '하', minClues: 38, maxClues: 42, targetClues: 40 },
     medium: { key: 'medium', label: '중', minClues: 30, maxClues: 34, targetClues: 32 },
-    hard:   { key: 'hard',   label: '상', minClues: 24, maxClues: 28, targetClues: 26 }
+    hard:   { key: 'hard',   label: '상', minClues: 24, maxClues: 28, targetClues: 26 },
+    master: { key: 'master', label: '마스터', minClues: 21, maxClues: 23, targetClues: 22 }
   };
 
   // String seed -> 32-bit hash (xmur3-ish)
@@ -126,19 +127,16 @@
     return true;
   }
 
-  // Generate a puzzle. seed: string. difficulty: 'easy'|'medium'|'hard'
-  // Returns { puzzle, solution, clues, seed, difficulty }
-  function generatePuzzle(seed, difficulty) {
-    var diff = DIFFICULTIES[difficulty] || DIFFICULTIES.medium;
-    var rng = makeRng(hashSeed(String(seed) + '|' + diff.key));
+  // One dig attempt from a fresh solution. Returns { puzzle, solution, clues }.
+  function digAttempt(rng, targetClues) {
     var solution = generateSolution(rng);
     var puzzle = solution.slice();
     var order = shuffle(Array.from({ length: 81 }, function (_, i) { return i; }), rng);
     var clues = 81;
     // Dig holes in shuffled order, keep removal only if solution stays unique.
-    // Two passes help reach low clue counts for hard.
-    for (var pass = 0; pass < 2 && clues > diff.targetClues; pass++) {
-      for (var k = 0; k < order.length && clues > diff.targetClues; k++) {
+    // Two passes help reach low clue counts for hard/master.
+    for (var pass = 0; pass < 2 && clues > targetClues; pass++) {
+      for (var k = 0; k < order.length && clues > targetClues; k++) {
         var idx = order[k];
         if (puzzle[idx] === 0) continue;
         var saved = puzzle[idx];
@@ -150,9 +148,28 @@
         }
       }
     }
-    // If still above max (rare), keep digging beyond target is already done;
-    // clue count is reported honestly.
-    return { puzzle: puzzle, solution: solution, clues: clues, seed: String(seed), difficulty: diff.key };
+    return { puzzle: puzzle, solution: solution, clues: clues };
+  }
+
+  // Generate a puzzle. seed: string. difficulty: 'easy'|'medium'|'hard'|'master'
+  // Returns { puzzle, solution, clues, seed, difficulty }
+  // Master (target 22 clues): a single dig usually stalls at 23-25 clues, so
+  // retry with seed-derived fresh solutions until <=23 clues (max 40 attempts,
+  // keep the best). Deterministic: same seed always yields the same puzzle.
+  // Measured: 22-23 clues, ~0.1s average. Uniqueness is guaranteed by digging.
+  function generatePuzzle(seed, difficulty) {
+    var diff = DIFFICULTIES[difficulty] || DIFFICULTIES.medium;
+    if (diff.key !== 'master') {
+      var single = digAttempt(makeRng(hashSeed(String(seed) + '|' + diff.key)), diff.targetClues);
+      return { puzzle: single.puzzle, solution: single.solution, clues: single.clues, seed: String(seed), difficulty: diff.key };
+    }
+    var best = null;
+    for (var attempt = 0; attempt < 40; attempt++) {
+      var r = digAttempt(makeRng(hashSeed(String(seed) + '|master|' + attempt)), diff.targetClues);
+      if (!best || r.clues < best.clues) best = r;
+      if (best.clues <= diff.maxClues) break;
+    }
+    return { puzzle: best.puzzle, solution: best.solution, clues: best.clues, seed: String(seed), difficulty: diff.key };
   }
 
   function randomSeed(rng) {
@@ -164,8 +181,8 @@
   }
 
   // Puzzle code: SD-<difficulty letter>-<seed>  e.g. SD-M-K7QX2A
-  var DIFF_LETTER = { easy: 'E', medium: 'M', hard: 'H' };
-  var LETTER_DIFF = { E: 'easy', M: 'medium', H: 'hard' };
+  var DIFF_LETTER = { easy: 'E', medium: 'M', hard: 'H', master: 'X' };
+  var LETTER_DIFF = { E: 'easy', M: 'medium', H: 'hard', X: 'master' };
 
   function makeCode(seed, difficulty) {
     return 'SD-' + (DIFF_LETTER[difficulty] || 'M') + '-' + String(seed).toUpperCase();
@@ -173,7 +190,7 @@
 
   function parseCode(code) {
     if (!code) return null;
-    var m = String(code).trim().toUpperCase().match(/^SD-([EMH])-([A-Z0-9]{4,10})$/);
+    var m = String(code).trim().toUpperCase().match(/^SD-([EMHX])-([A-Z0-9]{4,10})$/);
     if (!m) return null;
     return { difficulty: LETTER_DIFF[m[1]], seed: m[2] };
   }

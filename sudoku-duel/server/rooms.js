@@ -4,7 +4,7 @@
 const crypto = require('crypto');
 
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no I/L/O/0/1 confusion
-const DIFFICULTIES = ['easy', 'medium', 'hard'];
+const DIFFICULTIES = ['easy', 'medium', 'hard', 'master'];
 const HELP_MODES = ['nohint', 'hint'];
 const MAX_PLAYERS = 2;
 

@@ -48,6 +48,8 @@ button:disabled{cursor:default}
 .choice span{font-size:14px; font-weight:600; color:var(--muted); word-break:keep-all}
 .choice.selected{border-color:var(--accent2); background:var(--panel2); box-shadow:0 0 0 2px var(--accent2) inset}
 .help-choice{font-size:20px; min-height:68px}
+#diffRow .choice{min-width:0; font-size:clamp(19px,5.2vw,26px); white-space:nowrap}
+#diffRow .choice span{font-size:clamp(11px,3vw,14px)}
 .help-note{font-size:14px; color:var(--muted); line-height:1.5; margin:10px 2px 0}
 .mode-grid{display:grid; grid-template-columns:1fr; gap:12px}
 @media (min-width:760px){ .mode-grid{grid-template-columns:repeat(2,1fr)} }
