@@ -80,7 +80,7 @@ test("floating scroll top/bottom buttons for overflowing steps", () => {
   // Drag pieces capture touch; board/tray background lets vertical scroll through.
   assert.match(css, /\.photo-puzzle,\.puzzle-board,\.puzzle-tray,\.puzzle-slot,\.puzzle-silhouette\{touch-action:pan-y\}/);
   assert.match(css, /\.puzzle-piece\{touch-action:none\}/);
-  assert.ok(html.includes("coloringpalette20261214"), "asset version bumped");
+  assert.ok(html.includes("sidecontrols20261214"), "asset version bumped");
 });
 
 
@@ -172,7 +172,56 @@ test("coloring palette beside canvas in right-hand tool column", () => {
   assert.match(css, /\.coloring-box\{flex:1 1 auto;min-height:0;display:flex;flex-direction:column/);
   // Touch targets never below 44px, even on short phones.
   assert.match(css, /@media \(max-width:720px\) and \(max-height:800px\)\{[\s\S]*?\.coloring-side \.swatch,body\.child \.coloring-side \.swatch\{width:44px;height:44px\}/);
-  assert.ok(html.includes("coloringpalette20261214"), "asset version bumped");
+  assert.ok(html.includes("sidecontrols20261214"), "asset version bumped");
+});
+
+test("side-by-side controls audit: lab/engine/puzzle controls beside canvas", () => {
+  // Short wide screens (iPad landscape): canvas left, controls right column,
+  // same pattern as the coloring palette. Stacked portrait stays untouched.
+  assert.match(css, /@media \(min-width:721px\) and \(max-height:900px\)\{[\s\S]*?\[data-step="principle-lab"\] \.box\{display:grid;[\s\S]*?grid-template-areas:"canvas sliders" "legend sliders" "result result" "force force"/);
+  assert.match(css, /\[data-step="engine-bypass"\] \.engine-box\{grid-template-areas:"stage legend" "stage slider" "stage bars" "stage result" "stage hint"\}/);
+  assert.match(css, /\[data-step="engine-thrust"\] \.engine-box\{grid-template-areas:"stage legend" "stage slider" "stage result" "stage hint"\}/);
+  assert.match(css, /\[data-step="engine-cutaway"\] \.engine-box\{grid-template-areas:"stage chips" "stage detail"\}/);
+  assert.match(css, /\.engine-box \.result:not\(\.engine-detail\)\{grid-area:result/);
+  // Puzzle tray in a right-hand column; banner still below the board, and
+  // the empty tray/result hide on completion so the banner needs no scroll.
+  assert.match(css, /\.photo-puzzle\{display:grid;[\s\S]*?grid-template-columns:minmax\(0,1fr\) 300px;[\s\S]*?"board tray" "banner banner" "result result"/);
+  assert.match(css, /\.puzzle-board\{grid-area:board;justify-self:center;width:min\(100%,calc\(\(var\(--app-h\) - 460px\) \* 1\.5\)\)\}/);
+  assert.match(css, /\.photo-puzzle:has\(\.puzzle-complete-banner:not\(\[hidden\]\)\) \.puzzle-tray,/);
+  assert.match(css, /\.photo-puzzle:has\(\.puzzle-complete-banner:not\(\[hidden\]\)\) \.puzzle-board\{\s*width:min\(100%,calc\(\(var\(--app-h\) - 530px\) \* 1\.5\)\)\}/);
+  assert.ok(!app.includes("puzzle-caption"), "banner still not overlaying the picture");
+  // Portrait puzzle shrinks instead of overflowing with 13 pieces.
+  assert.match(css, /@media \(min-width:721px\) and \(orientation:portrait\)\{[\s\S]*?\.puzzle-board\{width:min\(100%,680px\)\}/);
+  // Phone puzzle tray is one swipeable row, not 4 wrapped rows.
+  assert.match(css, /@media \(max-width:720px\)\{[\s\S]*?\.puzzle-tray\{flex-wrap:nowrap;overflow-x:auto/);
+  // Menu: 9 cards in 3 columns on iPad landscape; compact rows on phone.
+  assert.match(css, /\.hall-menu\{grid-template-columns:repeat\(3,1fr\);gap:10px\}/);
+  assert.match(css, /@media \(max-width:720px\)\{[\s\S]*?\.hall-card\{flex-direction:row;align-items:center;gap:8px;min-height:62px/);
+  assert.match(css, /\.hall-card-meta\{display:none\}/);
+  // Future cards 4 across on tablet; quiz options two columns everywhere.
+  assert.match(css, /@media \(min-width:721px\)\{\s*\.future-grid\{grid-template-columns:repeat\(4,1fr\)\}/);
+  assert.match(css, /#quizBox \.opts,#engineQuizBox \.opts\{display:grid;grid-template-columns:1fr 1fr/);
+  // Size/history duplicate header photo capped (landscape) / dropped (phone);
+  // timeline is a single swipeable row so the slider stays with the stage.
+  assert.match(css, /\[data-step="exhibits-size"\] \.step-photo img,\s*\[data-step="history-main"\] \.step-photo img\{height:min\(calc\(var\(--app-h\) \* \.16\),150px\)\}/);
+  assert.match(css, /\[data-step="exhibits-size"\] \.step-photo,\s*\[data-step="history-main"\] \.step-photo\{display:none\}/);
+  assert.match(css, /\.timeline\{flex-wrap:nowrap;overflow-x:auto/);
+  // Touch targets: sliders 44px tall; sound choices stay two-column on phone.
+  assert.match(css, /input\[type=range\]\{min-height:44px\}/);
+  assert.match(css, /#soundChoices\{grid-template-columns:1fr 1fr;gap:8px\}/);
+  assert.ok(html.includes("sidecontrols20261214"), "asset version bumped");
+  assert.ok(!html.includes("coloringpalette20261214"), "old asset version gone");
+});
+
+test("child mode: remaining difficult words swapped to easy words", () => {
+  for (const text of ["바람 실험실에서 공기 흐름 보기", "보고 싶은 비행기를 눌러보세요!",
+    "비행기 16종 — 눌러서 자세히 보기", "얼마나 클까요? 크기 비교",
+    "옛날 비행기부터 지금 비행기까지", "하늘의 교통경찰 체험",
+    "빨리 내려야 하는 비행기 → 기름이 적은 비행기 → 먼저 온 비행기",
+    "비행기 고치는 사람 체험", "비행기를 돕는 장치들", "장치를 눌러보세요",
+    "사람 타는 비행기", "싸우는 비행기", "아주 큰 고래", "기차 한 칸"]) {
+    assert.ok(app.includes(text), text);
+  }
 });
 
 console.log(`\n${passed} tests passed`);

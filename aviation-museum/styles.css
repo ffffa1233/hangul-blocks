@@ -1166,3 +1166,237 @@ body.child .coloring-side .coloring-tools .btn{min-height:62px}
 @media (max-width:720px) and (max-height:700px){
   .coloring-side .palette{grid-template-columns:repeat(3,1fr)}
 }
+
+/* ===== Side-by-side controls audit (2026-12-14, follow-up to coloring) =====
+   Same failure class as the coloring palette: controls/results stacked
+   below a canvas/board/photo so they fell below the fold (step area ends
+   above the bottom nav, so the nav never covers them — they needed a
+   scroll while manipulating). Budgets used for the CSS arithmetic:
+   iPad landscape 1180x820 -> step body ~662px adult / ~646px child;
+   iPad portrait 820x1180 -> ~1006/~994; phone 390x844 -> ~634/~603
+   (bottom nav is in flow: ~70/76px wide screens, ~129/143px phone).
+   Fix pattern, mirroring the coloring side column: on short wide screens
+   the canvas/board sits left and its controls/results sit in a right-hand
+   column; stacked portrait layouts that already fit are left alone. */
+
+/* Default <p> margins (1em) were silently adding ~32px around every
+   result/hint line; sliders keep a 44px touch height. */
+.result,.hint{margin:8px 0}
+input[type=range]{min-height:44px}
+.year-label{display:flex;align-items:center;gap:12px}
+.year-label input[type=range]{flex:1;min-width:0}
+.controls label{display:flex;align-items:center;gap:10px}
+.timeline{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+.timeline button{flex:none}
+/* Quiz options: two columns instead of a 4-high stack (was pushing the
+   explanation + next-question button below the fold, child/phone). */
+#quizBox .opts,#engineQuizBox .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#quizBox .opts .btn,#engineQuizBox .opts .btn{min-height:54px}
+body.child #quizBox .opts .btn,body.child #engineQuizBox .opts .btn{min-height:62px}
+.forces{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px;padding-left:20px;margin:8px 0}
+/* Future cards: 4 across on tablet (portrait 2x2 and landscape art height
+   pushed the detail rows into scroll); shorter art, tighter rows. */
+@media (min-width:721px){
+  .future-grid{grid-template-columns:repeat(4,1fr)}
+  .future-card{padding:12px}
+  .future-card .art img{height:72px;aspect-ratio:auto}
+  .future-card .future-row{margin-top:5px;line-height:1.4;font-size:.88em}
+  body.child .future-card .future-row{font-size:.9em}
+}
+/* Menu: 9 hall cards (8 halls + quiz) in 2 columns = 5 rows overflowed
+   iPad landscape, especially child mode. 3 columns = 3 rows. */
+@media (min-width:721px) and (max-height:900px){
+  .hall-menu{grid-template-columns:repeat(3,1fr);gap:10px}
+  .hall-card{gap:10px;padding:10px 12px}
+  .hall-card-thumb{width:64px;height:46px}
+  .hall-card-text small{font-size:.88em;line-height:1.4}
+  .hall-card-meta{padding:4px 8px;font-size:.8em}
+}
+
+/* --- Short wide screens (iPad landscape): canvas left, controls right --- */
+@media (min-width:721px) and (max-height:900px){
+  /* Wind tunnel: 6 sliders in a right column; result + force bars span
+     the full width below so they stay readable while dragging. */
+  [data-step="principle-lab"] .box{display:grid;align-content:start;
+    grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);
+    grid-template-areas:"canvas sliders" "legend sliders" "result result" "force force";
+    column-gap:16px;row-gap:6px}
+  [data-step="principle-lab"] #labCanvas{grid-area:canvas;width:100%;max-height:none}
+  [data-step="principle-lab"] .legend{grid-area:legend;margin:2px 0}
+  [data-step="principle-lab"] .slider-grid{grid-area:sliders;grid-template-columns:1fr;align-content:start}
+  [data-step="principle-lab"] .slider-grid label{margin:2px 0;gap:3px}
+  [data-step="principle-lab"] #labResult{grid-area:result;margin:2px 0}
+  [data-step="principle-lab"] #forceBars{grid-area:force;grid-template-columns:1fr 1fr;column-gap:22px;margin-top:2px}
+  [data-step="principle-lab"] .force-bar{grid-template-columns:118px 1fr 138px}
+  /* Bernoulli: no controls, just keep canvas + forces + hint on one screen */
+  #venturiCanvas{width:min(100%,calc(var(--app-h) * .27 * 2.533));max-height:calc(var(--app-h) * .27)}
+  /* Engine hall: stage left, chips/legend/slider/bars/result right */
+  [data-step="engine-cutaway"] .engine-box,
+  [data-step="engine-bypass"] .engine-box,
+  [data-step="engine-thrust"] .engine-box{display:grid;align-content:start;
+    grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);column-gap:16px;row-gap:8px}
+  [data-step="engine-cutaway"] .engine-box{grid-template-areas:"stage chips" "stage detail"}
+  [data-step="engine-bypass"] .engine-box{grid-template-areas:"stage legend" "stage slider" "stage bars" "stage result" "stage hint"}
+  [data-step="engine-thrust"] .engine-box{grid-template-areas:"stage legend" "stage slider" "stage result" "stage hint"}
+  .engine-box .engine-stage{grid-area:stage;align-self:start}
+  #engineCanvas,#bypassCanvas,#thrustCanvas{width:100%}
+  [data-step="engine-cutaway"] .engine-chips{grid-area:chips;justify-content:flex-start;margin:0}
+  [data-step="engine-cutaway"] .engine-detail{grid-area:detail}
+  .engine-box .engine-legend{grid-area:legend;justify-content:flex-start;margin:0}
+  .engine-box .year-label{grid-area:slider;margin:0}
+  .engine-box #bypassBars{grid-area:bars}
+  .engine-box .force-row{grid-template-columns:150px 1fr 48px}
+  .engine-box .result:not(.engine-detail){grid-area:result;margin:0}
+  .engine-box .hint{grid-area:hint;margin:0}
+  /* Puzzle: tray in a right-hand column beside the board (13 pieces wrap
+     inside the column instead of adding rows below the board). The
+     completion banner stays BELOW the board; the empty tray and empty
+     result line hide so the banner fits without scrolling, and the board
+     shrinks a little on completion so picture + banner share the screen. */
+  .photo-puzzle{display:grid;align-content:start;
+    grid-template-columns:minmax(0,1fr) 300px;
+    grid-template-areas:"subjects subjects" "controls controls" "board tray" "banner banner" "result result";
+    column-gap:14px;row-gap:7px}
+  .puzzle-subjects{grid-area:subjects}
+  .puzzle-controls{grid-area:controls}
+  .puzzle-board{grid-area:board;justify-self:center;width:min(100%,calc((var(--app-h) - 460px) * 1.5))}
+  .puzzle-tray{grid-area:tray;align-self:start;min-height:0;padding:10px;gap:8px}
+  .puzzle-piece{height:54px}
+  body.child .puzzle-piece{height:58px}
+  .puzzle-complete-banner{grid-area:banner}
+  .puzzle-result{grid-area:result;margin:0;min-height:1.4em}
+  .photo-puzzle:has(.puzzle-complete-banner:not([hidden])) .puzzle-board{
+    width:min(100%,calc((var(--app-h) - 530px) * 1.5))}
+  /* Size / history: header photo is a duplicate of the stage picture, so
+     cap it harder and compact the rows/stage instead of scrolling. */
+  [data-step="exhibits-size"] .step-photo img,
+  [data-step="history-main"] .step-photo img{height:min(calc(var(--app-h) * .16),150px)}
+  .size-compare{gap:6px;padding:12px 14px 8px}
+  .size-stage{min-height:22px}
+  .size-art .size-photo{height:54px;max-height:54px}
+  .size-dim{height:13px}
+  body.child .size-row{grid-template-columns:150px 1fr 150px}
+  .history-stage{padding:12px 14px}
+  .history-plane img{max-height:calc(var(--app-h) * .17)}
+  .history-plane{max-width:calc(var(--app-h) * .17 * 1.5)}
+  /* Airport intro / end screens / banners: photo heights by viewport */
+  .flow-photos img{height:min(calc(var(--app-h) * .19),190px)}
+  .banner-photo img{height:190px;aspect-ratio:auto}
+  .end-body .step-photo img{height:min(calc(var(--app-h) * .19),240px)}
+  [data-step="quiz"] .step-photo.slim img,
+  [data-step="engine-quiz"] .step-photo.slim img{height:min(calc(var(--app-h) * .12),120px)}
+}
+/* Maintenance stage: a little shorter so clue + stage + result + reset
+   fit iPad landscape child mode (hotspots are % based, stay aligned). */
+.maint-stage{width:min(100%,calc((var(--app-h) - 390px) * 1.5))}
+/* Completion banner replaces the (now empty) tray + result line on every
+   size, so it never adds a scroll of its own. Banner position unchanged:
+   still directly below the board. */
+.photo-puzzle:has(.puzzle-complete-banner:not([hidden])) .puzzle-tray,
+.photo-puzzle:has(.puzzle-complete-banner:not([hidden])) .puzzle-result{display:none}
+/* Portrait tablet puzzle: stacked layout fits once pieces/board shrink a
+   little (13 pieces in child mode used to overflow). */
+@media (min-width:721px) and (orientation:portrait){
+  .puzzle-board{width:min(100%,680px)}
+  .puzzle-piece{height:62px}
+  body.child .puzzle-piece{height:68px}
+  .puzzle-tray{min-height:0}
+  .puzzle-result{margin:0;min-height:1.4em}
+}
+
+/* --- Phone (390x844): compact manipulation screens, no nav covering --- */
+@media (max-width:720px){
+  /* Menu cards: row layout (thumb + name), meta pill hidden, 5 rows fit */
+  .hall-menu{gap:8px}
+  .hall-card{flex-direction:row;align-items:center;gap:8px;min-height:62px;padding:8px 10px}
+  body.child .hall-card{min-height:66px}
+  .hall-card-thumb{width:52px;height:40px}
+  .hall-card-text b{font-size:.98em;line-height:1.3}
+  .hall-card-meta{display:none}
+  .stamp-strip .stamp{width:44px;height:44px}
+  [data-step="menu"] .hint.center{font-size:.9em;margin:2px 0}
+  /* Wind tunnel: smaller canvas pinned while the controls scroll under
+     it, compact sliders/force bars (child text cannot fit one phone
+     screen stacked; canvas + sliders stay visible together). */
+  [data-step="principle-lab"] #labCanvas{width:min(100%,calc(var(--app-h) * .20 * 1.767));
+    max-height:none;position:sticky;top:0;z-index:2}
+  [data-step="principle-lab"] .legend{margin:4px 0;font-size:.84em;gap:8px}
+  [data-step="principle-lab"] .slider-grid label{margin:2px 0;font-size:.92em}
+  [data-step="principle-lab"] #labResult{font-size:.96em}
+  [data-step="principle-lab"] .force-bar{grid-template-columns:82px 1fr 92px;font-size:.86em}
+  #venturiCanvas{width:min(100%,300px)}
+  /* Engine stages a little narrower so legend/slider/result fit */
+  #engineCanvas{width:min(100%,300px)}
+  .engine-legend{display:none}
+  #bypassCanvas,#thrustCanvas{width:min(100%,260px)}
+  .engine-box .force-row{grid-template-columns:132px 1fr 36px;font-size:.9em}
+  .engine-chips .chip{min-height:48px}
+  /* Puzzle: tray becomes one swipeable row under the board (13 pieces
+     wrapping to 4 rows pushed the tray far below the fold). Tap-select
+     then tap-slot still works; drag works from the row. */
+  .puzzle-guide{font-size:.94em;line-height:1.45}
+  body.child .puzzle-guide{font-size:.92em}
+  .puzzle-subject{width:72px}
+  .puzzle-subject img{height:34px}
+  .puzzle-controls .btn{min-height:44px;padding:8px 11px}
+  .puzzle-board{width:min(100%,300px)}
+  .puzzle-tray{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;
+    min-height:0;padding:10px;scrollbar-width:thin}
+  .puzzle-tray .puzzle-piece{flex:none;height:56px}
+  body.child .puzzle-tray .puzzle-piece{height:62px}
+  .puzzle-result{margin:0;min-height:1.4em}
+  .puzzle-complete-banner{padding:10px 12px}
+  .puzzle-complete-banner .btn{min-height:50px}
+  /* Size / history: drop the duplicate header photo, compact rows/stage,
+     slider and stage share the screen. */
+  [data-step="exhibits-size"] .step-photo,
+  [data-step="history-main"] .step-photo{display:none}
+  [data-step="exhibits-size"] .controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  [data-step="exhibits-size"] .controls label{display:flex;gap:6px;min-width:0}
+  [data-step="exhibits-size"] select{flex:1;min-width:0;width:auto}
+  .size-row{grid-template-columns:104px 1fr 96px;font-size:.88em}
+  .size-compare{gap:5px;padding:10px 12px 6px}
+  .size-stage{min-height:20px}
+  .size-art .size-photo{height:46px;max-height:46px}
+  .size-dim{height:12px}
+  #sizeText,#historyText{font-size:.96em}
+  .history-stage{flex-wrap:nowrap;align-items:flex-end;gap:10px;padding:12px}
+  .history-plane{max-width:44%}
+  .history-plane img{max-height:120px}
+  .history-human{min-width:34px}
+  .history-info{flex:1;min-width:0;padding:10px 12px;font-size:.9em;line-height:1.45}
+  /* ATC / hidden / sound / quiz compacting */
+  .atc-sky{height:72px}
+  #atcList .btn{min-height:52px}
+  body.child #atcList .btn{min-height:58px}
+  .hidden-stage{height:min(calc(var(--app-h) * .42),340px)}
+  #soundChoices{grid-template-columns:1fr 1fr;gap:8px}
+  .sound-choice{min-height:58px;padding:10px 8px}
+  body.child .sound-choice{min-height:64px}
+  .sound-art img{height:min(calc(var(--app-h) * .21),190px)}
+  [data-step="quiz"] .step-photo.slim img,
+  [data-step="engine-quiz"] .step-photo.slim img{height:min(calc(var(--app-h) * .12),110px)}
+  #quizBox .opts,#engineQuizBox .opts{gap:6px}
+  #quizBox .opts .btn,#engineQuizBox .opts .btn{padding:10px 9px;font-size:.97em}
+  /* Jobs two across; future art shorter; kiosk rows tighter */
+  .jobs-grid{grid-template-columns:1fr 1fr;gap:10px}
+  .jobs-grid .exhibit{padding:10px;min-height:0}
+  .jobs-grid .exhibit .art img{height:72px;aspect-ratio:auto}
+  .future-card .art img{height:140px;aspect-ratio:auto}
+  .kiosk-head h2{font-size:21px}
+  .kiosk-card{padding:9px 12px}
+  .kiosk-img{width:38%}
+  .hall-banner{padding:14px}
+  .banner-photo img{height:150px;aspect-ratio:auto}
+  .flow-photos img{height:120px}
+  .end-body .step-photo img{height:min(calc(var(--app-h) * .17),180px)}
+  .big-stamp{width:124px;height:124px}
+  [data-step="systems-intro"] .step-photo img{height:min(calc(var(--app-h) * .18),170px)}
+  .system-photo>img{height:min(calc(var(--app-h) * .24),220px)}
+  .future-list{columns:2;column-gap:18px;font-size:.94em}
+}
+/* Contrast: force-name colours and narration gradient on dark/white */
+@media (prefers-color-scheme:dark){
+  .f-lift{color:#4ade80}.f-weight{color:#fca5a5}.f-drag{color:#c4b5fd}
+}
+.narration-play{background:linear-gradient(135deg,#0b6bcb,#06707f)}

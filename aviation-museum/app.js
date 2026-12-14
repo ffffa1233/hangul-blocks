@@ -380,6 +380,7 @@ const CHILD_SWAPS = [
   ['[data-step="engine-intro"] .step-list li:nth-child(3)', "엔진 종류 비교와 불꽃 더 세게 뿜기"],
   ['[data-step="engine-intro"] .step-list li:nth-child(4)', "힘 조절 막대를 올려보기"],
   ['[data-step="engine-bypass"] h2', "큰 선풍기 엔진 — 왜 팬이 이렇게 클까요?"],
+  ['[data-step="engine-bypass"] .engine-legend span:nth-child(1)', "큰 선풍기"],
   ['[data-step="engine-bypass"] .engine-legend span:nth-child(2)', "바깥으로 가는 공기 — 힘의 대부분"],
   ['[data-step="engine-bypass"] .engine-legend span:nth-child(3)', "속 부분: 공기를 눌러서 태우기"],
   ['[data-step="engine-bypass"] p.hint', "막대가 길수록 그만큼 많다는 뜻이에요. 바깥으로 가는 공기가 많을수록 조용하고 기름을 아껴요."],
@@ -411,6 +412,21 @@ const CHILD_SWAPS = [
   ['.system-tag:nth-of-type(2)', "신호 주고받기"],
   ['.system-tag:nth-of-type(3)', "하늘의 교통경찰"],
   ['[data-step="final"] footer p', "하늘박물관 웹앱이에요. 비행기와 공항 그림은 컴퓨터로 만든 실사풍 그림이고, 소리는 흉내 낸 소리예요."],
+  // Follow-up audit: difficult words that were still visible in child mode
+  ['[data-step="principle-intro"] .step-list li:nth-child(1)', "바람 실험실에서 공기 흐름 보기"],
+  ['[data-step="engine-intro"] .step-list li:nth-child(1)', "엔진 속 들여다보기 (움직이는 그림)"],
+  ['[data-step="engine-cutaway"] h2', "엔진 속 들여다보기"],
+  ['[data-step="engine-quiz"] h2', "엔진 퀴즈"],
+  ['[data-step="exhibits-intro"] .kiosk-head h2', "보고 싶은 비행기를 눌러보세요!"],
+  ['[data-step="exhibits-list"] h2', "비행기 16종 — 눌러서 자세히 보기"],
+  ['[data-step="exhibits-detail"] h2', "비행기 자세히 보기"],
+  ['[data-step="exhibits-size"] h2', photoThumb("a380", "") + "얼마나 클까요? 크기 비교"],
+  ['[data-step="history-main"] h2', photoThumb("wright", "") + "옛날 비행기부터 지금 비행기까지"],
+  ['[data-step="airport-atc"] h2', photoThumb("job-controller", "") + "하늘의 교통경찰 체험"],
+  ['[data-step="airport-atc"] .box > p:first-child', "규칙: <b>빨리 내려야 하는 비행기 → 기름이 적은 비행기 → 먼저 온 비행기</b> 순서로 착륙시켜요. 순서대로 눌러보세요."],
+  ['[data-step="airport-maint"] h2', photoThumb("job-mechanic", "") + "비행기 고치는 사람 체험"],
+  ['[data-step="systems-intro"] h2', photoThumb("job-controller", "") + "비행기를 돕는 장치들"],
+  ['[data-step="systems-detail"] h2', "장치를 눌러보세요"],
 ];
 const CHILD_LABEL_SWAPS = [
   ['[data-step="principle-lab"] .slider-grid label:nth-child(2)', "날개 기울기 "],
@@ -419,6 +435,9 @@ const CHILD_LABEL_SWAPS = [
   ['[data-step="principle-lab"] .slider-grid label:nth-child(6)', "앞으로 미는 힘 "],
   ['[data-step="engine-bypass"] .year-label', "바깥 공기 양 "],
   ['[data-step="engine-thrust"] .year-label', "힘 조절 "],
+  ['[data-step="exhibits-size"] .controls label:nth-child(1)', "비행기 "],
+  ['[data-step="exhibits-size"] .controls label:nth-child(2)', "무엇을 잴까요? "],
+  ['[data-step="history-main"] .year-label', "몇 년일까요? "],
 ];
 function applyChildSwaps() {
   const child = mode === "child";
@@ -735,7 +754,8 @@ function openExhibit(id) {
 }
 $$("[data-kiosk]").forEach(card => card.addEventListener("click", () => openExhibit(card.dataset.kiosk)));
 let typeFilter = "전체";
-const CHILD_TYPE_NAMES = { "경량항공기":"작은 비행기", "수상비행기":"물 비행기" };
+const CHILD_TYPE_NAMES = { "경량항공기":"작은 비행기", "수상비행기":"물 비행기",
+  "여객기":"사람 타는 비행기", "전투기":"싸우는 비행기", "역사":"옛날 비행기", "우주":"우주 비행기" };
 const typeLabel = (t) => mode === "child" ? (CHILD_TYPE_NAMES[t] || t) : t;
 function renderExhibits() {
   const types = ["전체", ...new Set(D.aircraft.map(a => a.type))];
@@ -758,7 +778,10 @@ function updateSize() {
   const value = a[dim];
   const rows = [
     { name: a.name, size: value, art: `<img class="size-photo" src="${photoSrc(a.photo || "images/boeing747.jpg")}" alt="${a.name} 실사풍 이미지" loading="lazy">` },
-    ...D.compareObjects.map(o => ({ name: o.name, size: o.size, art: `<span class="size-bar" role="img" aria-label="${o.name} ${o.size}m 막대"></span>` }))
+    ...D.compareObjects.map(o => ({ name: mode === "child"
+        ? ({ train:"기차 한 칸", whale:"아주 큰 고래", apt:"아파트 높이", field:"축구장" }[o.id] || o.name)
+        : o.name,
+      size: o.size, art: `<span class="size-bar" role="img" aria-label="${o.name}${mode === "child" ? "" : " " + o.size + "m"} 막대"></span>` }))
   ];
   const max = Math.max(...rows.map(r => r.size));
   $("#sizeCompare").innerHTML = rows.map(r => {
