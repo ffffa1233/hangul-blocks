@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>스도쿠 대결</title>
+<link rel="stylesheet" href="styles.css?v=sudoku-online20261215">
+</head>
+<body>
+<header class="topbar">
+  <button id="homeBtn" class="bar-btn" type="button">⌂ 홈</button>
+  <h1>스도쿠 대결</h1>
+  <button id="pauseBtn" class="bar-btn" type="button" hidden>⏸ 일시정지</button>
+</header>
+
+<main id="app">
+  <!-- 홈 -->
+  <section id="homeScreen" class="screen">
+    <p class="lead">문제는 무제한으로 새로 만들어져요. 답이 딱 하나만 있는 문제만 나옵니다.</p>
+
+    <h2>난이도</h2>
+    <div class="choice-row" id="diffRow" role="group" aria-label="난이도 선택">
+      <button type="button" data-diff="easy" class="choice">하<span>숫자 40개 힌트</span></button>
+      <button type="button" data-diff="medium" class="choice selected">중<span>숫자 32개 힌트</span></button>
+      <button type="button" data-diff="hard" class="choice">상<span>숫자 26개 힌트</span></button>
+    </div>
+
+    <h2>어떻게 놀까요?</h2>
+    <div class="mode-grid">
+      <button type="button" id="soloBtn" class="mode-card">
+        <strong>혼자 풀기</strong>
+        <span>타이머와 최고 기록에 도전해요.</span>
+        <span id="bestLine" class="best-line"></span>
+      </button>
+      <button type="button" id="duelBtn" class="mode-card">
+        <strong>같은 화면 2인 대결</strong>
+        <span>한 기기에서 두 명이 같은 문제를 동시에 풀어요. 먼저 완성한 사람이 승리!</span>
+      </button>
+      <button type="button" id="codeBtn" class="mode-card">
+        <strong>문제 코드 대결</strong>
+        <span>대결 링크를 친구에게 보내면 친구가 같은 링크를 열어 똑같은 문제를 풀어요. 각자 풀고 기록을 비교해요.</span>
+      </button>
+      <button type="button" id="onlineBtn" class="mode-card">
+        <strong>🌐 온라인 실시간 대결</strong>
+        <span>라즈베리파이 서버로 방을 만들어 링크를 보내면, 상대 진행률이 실시간으로 보이고 먼저 완성한 사람이 승리해요.</span>
+      </button>
+    </div>
+
+    <div id="onlinePanel" class="code-panel" hidden>
+      <p>서버 주소를 확인하고 방을 만들거나, 받은 방 코드로 참가하세요.</p>
+      <div class="code-row">
+        <input id="serverInput" type="url" placeholder="서버 주소 예: http://raspberrypi.local:3000" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="code-row">
+        <input id="nameInput" type="text" placeholder="내 이름" maxlength="16" autocomplete="off">
+        <button type="button" id="roomMakeBtn" class="primary-btn">방 만들기</button>
+      </div>
+      <div class="code-row">
+        <input id="roomInput" type="text" placeholder="방 코드 예: K7QX2A" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button type="button" id="roomJoinBtn" class="secondary-btn">방 참가</button>
+      </div>
+      <p id="onlineError" class="error" role="alert"></p>
+      <p class="panel-note">서버에 연결할 수 없으면 위의 문제 코드 대결을 이용해 주세요.</p>
+    </div>
+
+    <div id="codePanel" class="code-panel" hidden>
+      <p>받은 문제 코드가 있으면 입력하고, 없으면 새 코드를 만들어 친구에게 보내세요.</p>
+      <div class="code-row">
+        <input id="codeInput" type="text" placeholder="예: SD-M-K7QX2A" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button type="button" id="codeStartBtn" class="primary-btn">이 코드로 시작</button>
+      </div>
+      <button type="button" id="codeMakeBtn" class="secondary-btn">새 문제 코드 만들기</button>
+      <p id="codeError" class="error" role="alert"></p>
+    </div>
+  </section>
+
+  <!-- 링크 대결 시작 화면 -->
+  <section id="readyScreen" class="screen" hidden>
+    <div class="ready-box">
+      <p class="ready-emoji">⚔️</p>
+      <h2>스도쿠 대결 도전장이 도착했어요!</h2>
+      <p id="readyInfo" class="ready-info"></p>
+      <p class="ready-note">시작을 누르면 3·2·1 카운트다운 뒤 문제가 열리고 타이머가 시작돼요.<br>
+      상대의 실시간 진행은 볼 수 없어요. 다 풀면 결과 문구를 복사해서 상대에게 보내 비교하세요.</p>
+      <button type="button" id="readyStartBtn" class="primary-btn ready-start">시작!</button>
+      <button type="button" id="readyHomeBtn" class="secondary-btn">홈으로</button>
+    </div>
+  </section>
+
+  <!-- 온라인 대기실 -->
+  <section id="lobbyScreen" class="screen" hidden>
+    <div class="ready-box lobby-box">
+      <p class="ready-emoji">🌐</p>
+      <h2>온라인 대결 대기실</h2>
+      <p id="lobbyInfo" class="ready-info"></p>
+      <button type="button" id="lobbyLinkBtn" class="link-chip">🔗 초대 링크 복사</button>
+      <div id="lobbyPlayers" class="lobby-players"></div>
+      <p id="lobbyStatus" class="ready-note"></p>
+      <button type="button" id="readyToggleBtn" class="primary-btn ready-start">준비 완료</button>
+      <button type="button" id="lobbyStartBtn" class="primary-btn ready-start" hidden disabled>대결 시작!</button>
+      <button type="button" id="lobbyLeaveBtn" class="secondary-btn">방 나가기</button>
+    </div>
+  </section>
+
+  <!-- 게임 -->
+  <section id="gameScreen" class="screen" hidden>
+    <div id="gameInfo" class="game-info"></div>
+    <div id="opponentBar" class="opponent-bar" hidden>
+      <span id="opponentName" class="opponent-name">상대</span>
+      <div class="progress opponent-progress"><div id="opponentFill" class="progress-fill"></div></div>
+      <span id="opponentStats" class="opponent-stats"></span>
+    </div>
+    <div id="winnerBanner" class="winner-banner" hidden></div>
+    <div id="boards" class="boards"></div>
+    <div class="game-actions">
+      <button type="button" id="newGameBtn" class="secondary-btn">새 문제</button>
+      <button type="button" id="rematchBtn" class="secondary-btn" hidden>같은 난이도 재대결</button>
+    </div>
+  </section>
+</main>
+
+<div id="pauseOverlay" class="pause-overlay" hidden>
+  <div class="pause-box">
+    <p>일시정지 중이에요</p>
+    <button type="button" id="resumeBtn" class="primary-btn">계속 풀기</button>
+  </div>
+</div>
+
+<div id="loading" class="loading" hidden>문제 만드는 중…</div>
+<div id="countdown" class="countdown" hidden><span id="countdownNum">3</span></div>
+
+<footer>스도쿠 대결 · 문제는 기기 안에서 무제한으로 생성됩니다</footer>
+
+<script src="logic.js?v=sudoku-online20261215"></script>
+<script src="app.js?v=sudoku-online20261215"></script>
+</body>
+</html>

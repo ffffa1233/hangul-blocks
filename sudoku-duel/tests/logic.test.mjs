@@ -1,0 +1,61 @@
+import { createRequire } from 'node:module';
+import assert from 'node:assert';
+const require = createRequire(import.meta.url);
+const L = require('../logic.js');
+
+let passed = 0;
+function ok(name, fn) { fn(); passed++; console.log('ok -', name); }
+
+ok('solution validity', () => {
+  const rng = L.makeRng(L.hashSeed('test'));
+  const sol = L.generateSolution(rng);
+  assert.equal(L.isValidSolution(sol), true);
+  const bad = sol.slice(); bad[0] = bad[1];
+  assert.equal(L.isValidSolution(bad), false);
+});
+
+for (const diff of ['easy', 'medium', 'hard']) {
+  ok(`unique solution + clue range: ${diff}`, () => {
+    const d = L.DIFFICULTIES[diff];
+    for (const seed of ['ABC123', 'K7QX2A', 'ZZ99YY']) {
+      const t0 = Date.now();
+      const g = L.generatePuzzle(seed, diff);
+      const ms = Date.now() - t0;
+      assert.equal(L.isValidSolution(g.solution), true, 'solution valid');
+      // puzzle cells match solution where given
+      for (let i = 0; i < 81; i++) if (g.puzzle[i]) assert.equal(g.puzzle[i], g.solution[i]);
+      assert.equal(g.clues, g.puzzle.filter(v => v !== 0).length);
+      assert.ok(g.clues >= d.minClues - 2 && g.clues <= d.maxClues + 2,
+        `${diff} clues ${g.clues} near ${d.minClues}-${d.maxClues}`);
+      assert.equal(L.countSolutions(g.puzzle, 2), 1, 'unique solution');
+      assert.ok(ms < 5000, `generation ${ms}ms`);
+      console.log(`  ${diff} ${seed}: clues=${g.clues} ${ms}ms`);
+    }
+  });
+}
+
+ok('seed determinism', () => {
+  const a = L.generatePuzzle('SAME42', 'medium');
+  const b = L.generatePuzzle('SAME42', 'medium');
+  assert.deepEqual(a.puzzle, b.puzzle);
+  assert.deepEqual(a.solution, b.solution);
+  const c = L.generatePuzzle('DIFF42', 'medium');
+  assert.notDeepEqual(a.puzzle, c.puzzle);
+});
+
+ok('puzzle code round-trip', () => {
+  assert.equal(L.makeCode('K7QX2A', 'hard'), 'SD-H-K7QX2A');
+  assert.deepEqual(L.parseCode('SD-H-K7QX2A'), { difficulty: 'hard', seed: 'K7QX2A' });
+  assert.deepEqual(L.parseCode(' sd-e-abc123 '), { difficulty: 'easy', seed: 'ABC123' });
+  assert.equal(L.parseCode('nonsense'), null);
+  assert.equal(L.parseCode(''), null);
+});
+
+ok('formatTime / result code', () => {
+  assert.equal(L.formatTime(0), '00:00');
+  assert.equal(L.formatTime(65), '01:05');
+  assert.equal(L.formatTime(600), '10:00');
+  assert.ok(L.makeResultCode('SD-M-ABC123', 65, 2, 1).includes('01:05'));
+});
+
+console.log(`\n${passed} tests passed`);

@@ -1,0 +1,1 @@
+{"description":"스도쿠 실시간 대결 서버 (라즈베리파이용, 의존성 없음)","engines":{"node":">=14"},"main":"server.js","name":"sudoku-duel-server","private":true,"scripts":{"start":"node server.js"},"version":"1.0.0"}
