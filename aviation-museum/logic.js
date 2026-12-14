@@ -79,6 +79,43 @@
     };
   }
 
+
+  // ----- Photo puzzle: 10 subjects, grid-cut from the ORIGINAL photo -----
+  const puzzleSubjects = [
+    { key: "boeing747", name: "보잉 747" },
+    { key: "a380", name: "에어버스 A380" },
+    { key: "b787", name: "보잉 787" },
+    { key: "concorde", name: "콩코드" },
+    { key: "kf21", name: "KF-21 보라매" },
+    { key: "helicopter", name: "수리온 헬리콥터" },
+    { key: "dc3", name: "더글러스 DC-3" },
+    { key: "wright", name: "라이트 플라이어" },
+    { key: "engine-cutaway", name: "제트엔진 단면" },
+    { key: "airport-checkin", name: "공항 체크인" }
+  ];
+  // Rows of [rowHeight%, [pieceWidths%...]]; every layout tiles the full
+  // photo exactly (widths per row sum to 100, heights sum to 100).
+  const PUZZLE_LAYOUTS = {
+    4:  [[50, [50, 50]], [50, [50, 50]]],
+    7:  [[36, [40, 30, 30]], [32, [55, 45]], [32, [35, 65]]],
+    10: [[34, [34, 33, 33]], [33, [25, 25, 25, 25]], [33, [30, 40, 30]]]
+  };
+  function puzzleLayout(count) {
+    const rows = PUZZLE_LAYOUTS[count];
+    if (!rows) return [];
+    const pieces = [];
+    let ty = 0;
+    rows.forEach(([h, widths], row) => {
+      let tx = 0;
+      widths.forEach((w, col) => {
+        pieces.push({ id: "p" + pieces.length, tx, ty, w, h, row, col });
+        tx += w;
+      });
+      ty += h;
+    });
+    return pieces;
+  }
+
   // ----- Narration (speech) text helpers -----
   function cleanNarrationText(text) {
     return String(text || "")
@@ -139,5 +176,5 @@
     if (current) chunks.push(current);
     return chunks.filter(Boolean);
   }
-  return { clamp, photoCrop, cleanNarrationText, buildNarrationText, narrationChunks, liftCoefficient, airDensity, liftForce, flightState, sizeRatio, comparePhrase, isSnapped, stampProgress, quizScore, aircraftAtYear, validateAircraft };
+  return { clamp, photoCrop, puzzleSubjects, puzzleLayout, cleanNarrationText, buildNarrationText, narrationChunks, liftCoefficient, airDensity, liftForce, flightState, sizeRatio, comparePhrase, isSnapped, stampProgress, quizScore, aircraftAtYear, validateAircraft };
 });

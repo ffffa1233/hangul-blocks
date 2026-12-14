@@ -614,3 +614,119 @@ body.child .narration-play{min-width:190px}
 @media (prefers-reduced-motion:reduce){
   .narration-play.speaking,.narration-play.speaking .eq i{animation:none}
 }
+
+/* ===== Photo-fragment puzzle: black board, silhouette target, photo tray ===== */
+.puzzle-box{background:#05080f;color:#eaf2ff;border-color:#1c2b45}
+.puzzle-guide{margin:0 0 10px;font-size:1.02em}
+.photo-puzzle{display:flex;flex-direction:column;gap:10px}
+.puzzle-subjects{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin}
+.puzzle-subject{flex:none;width:92px;padding:0 0 6px;border:2px solid #263650;border-radius:14px;background:#0a1220;color:#cfe2ff;
+  font:inherit;font-weight:800;font-size:.86em;cursor:pointer;overflow:hidden}
+.puzzle-subject img{width:100%;height:52px;object-fit:cover;display:block;margin-bottom:5px}
+.puzzle-subject.active{border-color:#38e1ff;box-shadow:0 0 0 2px rgba(56,225,255,.45),0 6px 18px rgba(56,225,255,.25);color:#fff}
+.puzzle-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.puzzle-difficulty{display:flex;gap:6px}
+.puzzle-controls .btn{min-height:50px;padding:10px 16px;font-weight:880}
+.puzzle-count{background:#0a1220;color:#cfe2ff;border:2px solid #263650}
+.puzzle-count.active{background:#0b6bcb;border-color:#38e1ff;color:#fff}
+.puzzle-progress{font-weight:900;color:#38e1ff;font-size:1.05em;margin-left:auto}
+.puzzle-board{position:relative;width:100%;aspect-ratio:3/2;max-height:min(50dvh,540px);margin:0 auto;
+  background:#000;border:2px solid #263650;border-radius:18px;overflow:hidden;touch-action:none}
+.puzzle-silhouette{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  filter:grayscale(1) brightness(.34) contrast(1.3);opacity:.66;transition:filter .7s,opacity .7s}
+.puzzle-board.puzzle-complete .puzzle-silhouette{filter:none;opacity:1}
+.puzzle-slot{position:absolute;padding:0;background:rgba(255,255,255,.04);border:2px dashed rgba(190,225,255,.65);
+  border-radius:8px;cursor:pointer;z-index:1}
+.puzzle-slot .slot-num{position:absolute;left:6px;top:4px;color:rgba(220,240,255,.85);font-weight:900;font-size:.95em;
+  text-shadow:0 1px 5px #000;pointer-events:none}
+.puzzle-slot.filled{border-color:transparent;background:transparent}
+.puzzle-slot.filled .slot-num{display:none}
+.puzzle-caption{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:4;
+  background:rgba(3,14,30,.86);border:2px solid #3dff7a;color:#eafff1;border-radius:999px;
+  padding:10px 22px;font-weight:950;font-size:1.15em;white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.55)}
+.puzzle-tray{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;
+  background:#000;border:2px solid #1c2b45;border-radius:18px;padding:12px;min-height:104px}
+.puzzle-piece{height:78px;width:auto;padding:0;border:3px solid #eaf2ff;border-radius:12px;cursor:grab;
+  background-repeat:no-repeat;background-color:#000;box-shadow:0 8px 20px rgba(0,0,0,.6);
+  touch-action:none;transition:transform .15s,box-shadow .15s,opacity .3s}
+.puzzle-tray .puzzle-piece:nth-child(odd){transform:rotate(-1.6deg)}
+.puzzle-tray .puzzle-piece:nth-child(even){transform:rotate(1.4deg)}
+.puzzle-piece:hover{transform:rotate(0) scale(1.05)}
+.puzzle-piece.selected{border-color:#ffd23d;box-shadow:0 0 0 3px rgba(255,210,61,.65),0 10px 24px rgba(0,0,0,.65);transform:scale(1.07)}
+.puzzle-piece.dragging-src{opacity:.3}
+.puzzle-piece.drag-clone{position:fixed;z-index:999;pointer-events:none;margin:0;transform:rotate(-2deg) scale(1.05);
+  border-color:#38e1ff;box-shadow:0 18px 40px rgba(0,0,0,.75)}
+.puzzle-board .puzzle-piece.placed{position:absolute;z-index:2;height:auto;border:none;border-radius:0;
+  box-shadow:none;cursor:default;transform:none;transition:opacity .7s}
+.puzzle-board.puzzle-complete .puzzle-piece.placed{opacity:0}
+.puzzle-piece.shake{animation:puzzleShake .4s ease}
+@keyframes puzzleShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+body.child .puzzle-piece{height:92px}
+body.child .puzzle-controls .btn{min-height:60px;font-size:1.08em}
+body.child .puzzle-subject{width:104px;font-size:.95em}
+@media (max-width:720px){
+  .puzzle-piece{height:64px}
+  body.child .puzzle-piece{height:76px}
+  .puzzle-subject{width:80px}
+  .puzzle-subject img{height:44px}
+  .puzzle-board{max-height:min(46dvh,540px)}
+  .puzzle-tray{gap:8px;padding:10px;min-height:88px}
+}
+@media (prefers-reduced-motion:reduce){
+  .puzzle-piece.shake{animation:none}
+  .puzzle-tray .puzzle-piece{transform:none}
+}
+
+/* ===== Engine hall: full-bleed photoreal stage, large chips below ===== */
+.engine-box{background:#02070f;color:#eaf2ff;border-color:#1c2b45}
+.engine-stage{background:#000;border-radius:18px;overflow:hidden;line-height:0;
+  box-shadow:inset 0 0 0 2px #1c2b45,0 14px 36px rgba(0,0,0,.5)}
+#engineCanvas,#bypassCanvas,#thrustCanvas{width:min(100%,calc(56dvh * 1.667));height:auto;max-height:none;
+  margin:0 auto;border-radius:0;background:#000}
+#bypassCanvas,#thrustCanvas{width:min(100%,calc(52dvh * 1.8))}
+.engine-chips{gap:10px;margin:14px 0 10px;justify-content:center}
+.engine-chips .chip{min-height:56px;padding:12px 20px;font-size:1.08em;font-weight:900;border-radius:16px;
+  background:#0a1220;color:#cfe2ff;border:2px solid #263650}
+.engine-chips .chip.active{background:linear-gradient(135deg,#0b6bcb,#0796a8);border-color:#38e1ff;color:#fff;
+  box-shadow:0 8px 22px rgba(56,225,255,.35)}
+body.child .engine-chips .chip{min-height:64px;font-size:1.18em;padding:14px 22px}
+.engine-detail{font-size:1.08em;line-height:1.65;background:rgba(10,24,46,.85);border:1.5px solid #263650;
+  border-radius:16px;padding:14px 16px;color:#eaf2ff}
+.engine-legend{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:12px 0 4px;font-weight:880}
+.engine-legend span{border-radius:999px;padding:8px 16px;background:#0a1220;border:2px solid #263650}
+.engine-legend .lg-fan,.engine-legend .lg-bypass{color:#38e1ff}
+.engine-legend .lg-core{color:#ffb03a}
+.engine-legend .lg-thrust{color:#3dff7a}
+.engine-box .year-label{color:#eaf2ff}
+.engine-box .hint{color:#9fb6d4}
+@media (max-width:720px){
+  #engineCanvas{width:min(100%,calc(50dvh * 1.667))}
+  .engine-chips .chip{min-height:52px;padding:10px 14px;font-size:1em}
+  .engine-detail{font-size:1.02em}
+}
+
+/* Coloring: detailed line art over paint canvas */
+.coloring-subjects{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.coloring-subject{border:2px solid var(--border);border-radius:14px;background:#fff;padding:6px;cursor:pointer;font:inherit;font-weight:800;color:var(--text);line-height:1.2}
+.coloring-subject img{width:100%;aspect-ratio:3/2;object-fit:cover;display:block;border-radius:9px}
+.coloring-subject span{display:block;padding:5px 0 2px}
+.coloring-subject.active{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent)}
+.coloring-stage{position:relative;aspect-ratio:3/2;max-height:52dvh;margin:0 auto;width:100%;background:#fff;border-radius:16px;overflow:hidden;border:1px solid var(--border)}
+#paintCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#coloringLineArt{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;mix-blend-mode:multiply;pointer-events:none;user-select:none}
+.coloring-ref{position:absolute;right:10px;top:10px;width:26%;max-width:190px;margin:0;line-height:0;border-radius:12px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.25);pointer-events:none}
+.coloring-ref img{width:100%;display:block}
+.coloring-ref figcaption{font-size:.78em;font-weight:800;text-align:center;background:rgba(4,16,36,.78);color:#eaf6ff;padding:4px;line-height:1.2}
+.coloring-box .palette{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.coloring-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.brush-sizes{display:flex;gap:6px;align-items:center}
+.brush-size{width:44px;height:44px;border-radius:12px;border:2px solid var(--border);background:var(--card);cursor:pointer;display:grid;place-items:center}
+.brush-size span{display:block;border-radius:50%;background:var(--text)}
+.brush-size.active{border-color:var(--accent)}
+#colorEraser.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+@media (max-width:720px){
+  .coloring-subjects{grid-template-columns:repeat(4,1fr);gap:6px}
+  .coloring-subject{font-size:.85em;padding:4px}
+  .coloring-stage{max-height:44dvh}
+  .coloring-ref{width:30%}
+}

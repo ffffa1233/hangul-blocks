@@ -288,7 +288,6 @@ $$("[data-art]").forEach(el => {
   el.innerHTML = photoImg(art === "tower" ? "job-controller" : art, "실사풍 이미지");
 });
 $("#maintPlane").innerHTML = photoImg("boeing747", "정비 점검 중인 보잉 747 실사풍 이미지", "maint-photo");
-$("#colorWrap").innerHTML = `<figure class="color-ref">${photoImg("boeing747", "색칠 참고용 보잉 747 실사풍 이미지")}<figcaption>실제 모습을 보며 색칠해요</figcaption></figure><div class="color-line"><img class="color-photo" src="${photoSrc("images/boeing747.jpg")}" alt="" aria-hidden="true">${I.coloringSvg()}</div>`;
 $("#soundArt").innerHTML = photoImg("boeing747", "제트 여객기 실사풍 이미지");
 $("#atcSky").innerHTML =
   `<div class="atc-plane p1">${photoImg("b787", "보잉 787 실사풍 이미지")}</div><div class="atc-plane p2">${photoImg("kf21", "KF-21 실사풍 이미지")}</div>`;
@@ -728,157 +727,316 @@ $$("#maintStage .hotspot").forEach(h => h.addEventListener("click", () => {
   }
 }));
 
-// ---------- Drag puzzle (shaped illustrated pieces) ----------
+// ---------- Photo puzzle: fragments cut from the ORIGINAL photo ----------
+// 10 subjects, 4/7/10 grid-cut pieces. Black board, dark silhouette target;
+// pieces in the tray are true crops of the same photo and align exactly
+// when placed (see L.photoCrop / L.puzzleLayout in logic.js).
 function puzzleBackdrop(key) {
   return `<img class="backdrop-photo" src="${photoSrc("images/" + (key || "boeing747") + ".jpg")}" alt="" aria-hidden="true"><div class="backdrop-shade"></div>`;
 }
-function makePuzzle(stageEl, pieces, resultEl, progressEl, onComplete, photoKey) {
-  const photo = photoSrc("images/" + photoKey + ".jpg");
-  stageEl.innerHTML = `<img class="puzzle-original" src="${photo}" alt="" aria-hidden="true">`;
-  let placed = 0, selected = null;
-  const W = () => stageEl.clientWidth, H = () => stageEl.clientHeight;
-  pieces.forEach((p, i) => {
-    const target = document.createElement("button");
-    target.type = "button"; target.className = "target"; target.textContent = p.label;
-    target.style.left = p.tx + "%"; target.style.top = p.ty + "%";
-    target.style.width = p.w + "%"; target.style.height = p.h + "%";
-    target.dataset.id = p.id;
-    target.setAttribute("aria-label", p.label + " 자리");
-    stageEl.appendChild(target);
+function shufflePieces(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  if (a.length > 1 && a.every((p, i) => p.id === list[i].id)) [a[0], a[1]] = [a[1], a[0]];
+  return a;
+}
+function createPhotoPuzzle(root, defaultKey) {
+  if (!root) return;
+  const subjects = L.puzzleSubjects;
+  let subject = subjects.find(s => s.key === defaultKey) || subjects[0];
+  let count = 4, placed = 0, selected = null;
 
-    const piece = document.createElement("button");
-    piece.type = "button"; piece.className = "piece";
-    const crop = L.photoCrop(p);
-    piece.style.backgroundImage = `url("${photo}")`;
-    piece.style.backgroundSize = `${crop.sizeX}% ${crop.sizeY}%`;
-    piece.style.backgroundPosition = `${crop.posX}% ${crop.posY}%`;
-    piece.innerHTML = `<span class="piece-label">${p.label}</span>`;
+  root.innerHTML = `
+    <div class="puzzle-subjects" role="listbox" aria-label="퍼즐 사진 고르기">
+      ${subjects.map(s => `<button type="button" class="puzzle-subject" data-key="${s.key}" role="option" aria-label="${s.name} 퍼즐">
+        <img src="${photoSrc("images/" + s.key + ".jpg")}" alt="" loading="lazy"><span>${s.name}</span></button>`).join("")}
+    </div>
+    <div class="puzzle-controls">
+      <div class="puzzle-difficulty" role="group" aria-label="조각 수 고르기">
+        ${[4, 7, 10].map(n => `<button type="button" class="btn puzzle-count" data-count="${n}">${n}조각</button>`).join("")}
+      </div>
+      <button type="button" class="btn" data-act="reset">다시 하기</button>
+      <span class="puzzle-progress" role="status"></span>
+      <button type="button" class="btn primary" data-act="next" hidden>다음 퍼즐 →</button>
+    </div>
+    <div class="puzzle-board" aria-label="퍼즐판"></div>
+    <div class="puzzle-tray" aria-label="조각 모음"></div>
+    <p class="result puzzle-result" role="status"></p>`;
+
+  const board = $(".puzzle-board", root), tray = $(".puzzle-tray", root);
+  const progressEl = $(".puzzle-progress", root), resultEl = $(".puzzle-result", root);
+  const nextBtn = $('[data-act="next"]', root);
+
+  function renderControls() {
+    $$(".puzzle-subject", root).forEach(b => {
+      const on = b.dataset.key === subject.key;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    $$(".puzzle-count", root).forEach(b => b.classList.toggle("active", +b.dataset.count === count));
+    progressEl.textContent = `${placed}/${count} 완성`;
+  }
+
+  function build() {
+    placed = 0; selected = null;
+    nextBtn.hidden = true;
+    resultEl.textContent = "";
+    board.classList.remove("puzzle-complete");
+    const photo = photoSrc("images/" + subject.key + ".jpg");
+    const pieces = L.puzzleLayout(count);
+    board.innerHTML = `<img class="puzzle-silhouette" src="${photo}" alt="" aria-hidden="true">` +
+      pieces.map((p, i) => `<button type="button" class="puzzle-slot" data-id="${p.id}" aria-label="${i + 1}번 자리"
+        style="left:${p.tx}%;top:${p.ty}%;width:${p.w}%;height:${p.h}%"><span class="slot-num">${i + 1}</span></button>`).join("") +
+      `<div class="puzzle-caption" hidden>완성! ${subject.name}</div>`;
+    tray.innerHTML = "";
+    shufflePieces(pieces).forEach(p => {
+      const crop = L.photoCrop(p);
+      const piece = document.createElement("button");
+      piece.type = "button";
+      piece.className = "puzzle-piece";
+      piece.dataset.id = p.id;
+      piece.setAttribute("aria-label", `${subject.name} 사진 조각 ${pieces.indexOf(p) + 1}번`);
+      piece.style.backgroundImage = `url("${photo}")`;
+      piece.style.backgroundSize = `${crop.sizeX}% ${crop.sizeY}%`;
+      piece.style.backgroundPosition = `${crop.posX}% ${crop.posY}%`;
+      piece.style.aspectRatio = `${(p.w * 3) / (p.h * 2)}`;
+      tray.appendChild(piece);
+      wirePiece(piece, p);
+    });
+    $$(".puzzle-slot", board).forEach(slot => slot.addEventListener("click", () => {
+      if (!selected) return;
+      if (selected.dataset.id === slot.dataset.id) placePiece(selected, pieces.find(p => p.id === slot.dataset.id));
+      else hintWrong(selected);
+    }));
+    renderControls();
+  }
+
+  function hintWrong(piece) {
+    resultEl.textContent = "그 자리가 아니에요. 실루엣 모양을 보고 다시 찾아봐요!";
+    piece.classList.remove("shake"); void piece.offsetWidth; piece.classList.add("shake");
+  }
+
+  function placePiece(piece, p) {
+    if (piece.classList.contains("placed")) return;
+    selected = null;
+    piece.classList.remove("selected");
+    piece.classList.add("placed");
+    piece.disabled = true;
+    piece.style.aspectRatio = "";
+    piece.style.left = p.tx + "%"; piece.style.top = p.ty + "%";
     piece.style.width = p.w + "%"; piece.style.height = p.h + "%";
-    piece.style.left = (3 + (i % 4) * 24.5) + "%";
-    piece.style.top = (i < 4 ? 3 : 79) + "%";
-    piece.dataset.id = p.id;
-    piece.setAttribute("aria-label", p.label + " 조각");
-    stageEl.appendChild(piece);
+    board.appendChild(piece);
+    const slot = $(`.puzzle-slot[data-id="${p.id}"]`, board);
+    if (slot) slot.classList.add("filled");
+    placed++;
+    playUiSound("click");
+    if (placed === count) {
+      board.classList.add("puzzle-complete");
+      $(".puzzle-caption", board).hidden = false;
+      resultEl.textContent = `완성! ${subject.name} 원 사진이 다 맞춰졌어요!`;
+      nextBtn.hidden = false;
+      playUiSound("chime");
+      stamp("kids");
+    } else {
+      resultEl.textContent = `좋아요! ${placed}조각 맞췄어요.`;
+    }
+    renderControls();
+  }
 
-    const tryPlace = () => {
-      const pr = piece.getBoundingClientRect(), tr = target.getBoundingClientRect(), sr = stageEl.getBoundingClientRect();
-      const pc = { x: pr.left - sr.left + pr.width / 2, y: pr.top - sr.top + pr.height / 2 };
-      const tc = { x: tr.left - sr.left + tr.width / 2, y: tr.top - sr.top + tr.height / 2 };
-      if (L.isSnapped(pc, tc, Math.max(52, W() * 0.10))) {
-        piece.style.left = p.tx + "%"; piece.style.top = p.ty + "%";
-        piece.classList.add("placed"); piece.disabled = true;
-        target.classList.add("filled"); target.textContent = "";
-        placed++;
-        if (progressEl) progressEl.textContent = `${placed}/${pieces.length} 완성`;
-        if (resultEl) resultEl.textContent = placed === pieces.length ? "" : `좋아요! ${p.label}을(를) 제자리에 놓았어요.`;
-        if (placed === pieces.length) { stageEl.classList.add("puzzle-complete"); playUiSound("chime"); onComplete(stageEl); }
-        return true;
-      }
-      return false;
-    };
-    piece.addEventListener("click", () => {
-      if (piece.classList.contains("placed")) return;
-      $$(".piece", stageEl).forEach(x => x.classList.remove("selected"));
-      selected = piece; piece.classList.add("selected");
-    });
-    target.addEventListener("click", () => {
-      if (!selected || selected.dataset.id !== p.id) return;
-      const sr = stageEl.getBoundingClientRect(), tr = target.getBoundingClientRect();
-      selected.style.left = ((tr.left - sr.left) / W() * 100) + "%";
-      selected.style.top = ((tr.top - sr.top) / H() * 100) + "%";
-      tryPlace(); selected = null;
-    });
+  function wirePiece(piece, p) {
     piece.addEventListener("pointerdown", (e) => {
       if (piece.classList.contains("placed")) return;
-      piece.setPointerCapture(e.pointerId);
-      piece.style.zIndex = 9;
+      e.preventDefault();
+      const rect = piece.getBoundingClientRect();
       const startX = e.clientX, startY = e.clientY;
-      const origLeft = piece.offsetLeft, origTop = piece.offsetTop;
+      let dragging = false, clone = null;
       const move = (ev) => {
-        piece.style.left = ((origLeft + ev.clientX - startX) / W() * 100) + "%";
-        piece.style.top = ((origTop + ev.clientY - startY) / H() * 100) + "%";
+        if (!dragging && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 7) return;
+        if (!dragging) {
+          dragging = true;
+          clone = piece.cloneNode();
+          clone.className = "puzzle-piece drag-clone";
+          clone.style.width = rect.width + "px"; clone.style.height = rect.height + "px";
+          document.body.appendChild(clone);
+          piece.classList.add("dragging-src");
+        }
+        clone.style.left = (ev.clientX - rect.width / 2) + "px";
+        clone.style.top = (ev.clientY - rect.height / 2) + "px";
       };
-      const up = () => {
-        piece.removeEventListener("pointermove", move);
-        piece.removeEventListener("pointerup", up);
-        piece.style.zIndex = "";
-        if (!tryPlace() && resultEl) resultEl.textContent = "조금 더 가까이 놓아보세요! 점선 자리를 찾아봐요.";
+      const up = (ev) => {
+        document.removeEventListener("pointermove", move);
+        document.removeEventListener("pointerup", up);
+        document.removeEventListener("pointercancel", up);
+        if (!dragging) { // tap: select / deselect
+          const was = selected === piece;
+          $$(".puzzle-piece", tray).forEach(x => x.classList.remove("selected"));
+          selected = was ? null : piece;
+          if (selected) { piece.classList.add("selected"); resultEl.textContent = "조각을 골랐어요. 이제 맞는 자리를 눌러봐요."; }
+          return;
+        }
+        clone.remove();
+        piece.classList.remove("dragging-src");
+        const br = board.getBoundingClientRect();
+        const cx = (ev.clientX - br.left) / br.width * 100;
+        const cy = (ev.clientY - br.top) / br.height * 100;
+        const tolX = Math.max(6, p.w * 0.45), tolY = Math.max(8, p.h * 0.45);
+        const inBoard = cx >= -4 && cx <= 104 && cy >= -4 && cy <= 104;
+        if (inBoard && Math.abs(cx - (p.tx + p.w / 2)) <= tolX && Math.abs(cy - (p.ty + p.h / 2)) <= tolY) {
+          placePiece(piece, p);
+        } else if (inBoard) {
+          hintWrong(piece); // wrong slot: piece stays in tray
+        } else {
+          resultEl.textContent = "조각을 검은 퍼즐판 위 실루엣 자리에 놓아봐요.";
+        }
       };
-      piece.addEventListener("pointermove", move);
-      piece.addEventListener("pointerup", up);
+      document.addEventListener("pointermove", move);
+      document.addEventListener("pointerup", up);
+      document.addEventListener("pointercancel", up);
     });
+  }
+
+  $$(".puzzle-subject", root).forEach(b => b.addEventListener("click", () => {
+    subject = subjects.find(s => s.key === b.dataset.key) || subject;
+    build();
+  }));
+  $$(".puzzle-count", root).forEach(b => b.addEventListener("click", () => { count = +b.dataset.count; build(); }));
+  $('[data-act="reset"]', root).addEventListener("click", build);
+  nextBtn.addEventListener("click", () => {
+    subject = subjects[(subjects.indexOf(subject) + 1) % subjects.length];
+    build();
+    const active = $(".puzzle-subject.active", root);
+    if (active) active.scrollIntoView({ block: "nearest", inline: "center", behavior: reducedMotion ? "auto" : "smooth" });
   });
-  if (progressEl) progressEl.textContent = `0/${pieces.length} 완성`;
+  build();
 }
-// Regions (% of the dc3.jpg original photo) where each part actually is.
-const planeEasy = [
-  { id:"wing", label:"날개", tx:8, ty:42, w:34, h:16 },
-  { id:"wheel", label:"바퀴", tx:56, ty:53, w:11, h:18 },
-  { id:"tail", label:"꼬리날개", tx:17, ty:31, w:12, h:26 },
-  { id:"prop", label:"프로펠러", tx:65, ty:29, w:12, h:27 }
-];
-const planeHardExtra = [
-  { id:"window", label:"창문", tx:46, ty:36, w:18, h:11 },
-  { id:"engine", label:"엔진", tx:75, ty:39, w:14, h:14 },
-  { id:"door", label:"문", tx:31, ty:39, w:9, h:16 }
-];
-function setupPlanePuzzle() {
-  const hard = $("#puzzleLevel").value === "hard";
-  const stage = $("#puzzleStage");
-  stage.classList.remove("puzzle-complete", "fly-away");
-  $("#puzzleResult").textContent = "";
-  makePuzzle(stage, hard ? [...planeEasy, ...planeHardExtra] : planeEasy,
-    $("#puzzleResult"), $("#puzzleProgress"), () => {
-      $("#puzzleResult").textContent = "원 사진 완성! 조각이 제자리에 딱 맞았어요. 비행기가 날아올라요!";
-      stage.classList.add("fly-away");
-      stamp("kids");
-      setTimeout(() => stage.classList.remove("fly-away"), 2400);
-    }, "dc3");
+function initPhotoPuzzles() {
+  $$(".photo-puzzle").forEach(root => createPhotoPuzzle(root, root.dataset.defaultSubject));
 }
-$("#puzzleReset").addEventListener("click", setupPlanePuzzle);
-$("#puzzleLevel").addEventListener("change", setupPlanePuzzle);
 
-function setupAirportPuzzle() {
-  const stage = $("#airportStage");
-  stage.classList.remove("puzzle-complete");
-  $("#airportResult").textContent = "";
-  // Regions (% of the airport-checkin.jpg original photo).
-  makePuzzle(stage, [
-    { id:"staff", label:"직원", tx:19, ty:30, w:20, h:38 },
-    { id:"passenger", label:"승객", tx:59, ty:32, w:24, h:55 },
-    { id:"bag", label:"수하물", tx:32, ty:55, w:24, h:25 },
-    { id:"counter", label:"카운터", tx:10, ty:68, w:38, h:24 },
-    { id:"ceiling", label:"천장 조명", tx:10, ty:12, w:45, h:16 }
-  ], $("#airportResult"), null, () => {
-    $("#airportResult").textContent = "원 사진 완성! 공항 체크인 장면이 완성됐어요!";
-    stamp("kids");
-  }, "airport-checkin");
+// ---------- Coloring (detailed line art, canvas painting) ----------
+const COLORING_SUBJECTS = [
+  { id:"coloring-747", label:"보잉 747", ref:"boeing747", refAlt:"보잉 747 실사풍 이미지" },
+  { id:"coloring-helicopter", label:"헬리콥터", ref:"helicopter", refAlt:"헬리콥터 실사풍 이미지" },
+  { id:"coloring-engine", label:"제트엔진", ref:"engine-cutaway", refAlt:"제트엔진 단면 실사풍 이미지" },
+  { id:"coloring-airport", label:"공항", ref:"airport-checkin", refAlt:"공항 체크인 실사풍 이미지" }
+];
+const colors = ["#ff595e","#ff924c","#ffca3a","#8ac926","#2a9d8f","#1982c4","#4361ee","#6a4c93","#ff8fab","#ffffff","#8d6e63","#222222"];
+let currentColor = colors[5];
+let brushSize = 26;
+let erasing = false;
+let coloringSubject = COLORING_SUBJECTS[0];
+const paintCanvas = $("#paintCanvas");
+const paintCtx = paintCanvas.getContext("2d");
+paintCtx.lineCap = "round"; paintCtx.lineJoin = "round";
+const undoStack = [];
+function pushUndo() {
+  undoStack.push(paintCanvas.toDataURL());
+  if (undoStack.length > 20) undoStack.shift();
 }
-$("#airportReset").addEventListener("click", setupAirportPuzzle);
-
-// ---------- Coloring (detailed line art) ----------
-const colors = ["#ff595e","#ff924c","#ffca3a","#8ac926","#1982c4","#6a4c93","#ff8fab","#ffffff","#8d6e63","#222222"];
-let currentColor = colors[4];
+function clearPaint() {
+  paintCtx.save();
+  paintCtx.globalCompositeOperation = "source-over";
+  paintCtx.fillStyle = "#ffffff";
+  paintCtx.fillRect(0, 0, paintCanvas.width, paintCanvas.height);
+  paintCtx.restore();
+}
+function setColoringSubject(subject) {
+  coloringSubject = subject;
+  $("#coloringLineArt").src = photoSrc("images/" + subject.id + ".jpg");
+  $("#coloringLineArt").alt = subject.label + " 색칠 선화";
+  $("#coloringRef").innerHTML = photoImg(subject.ref, subject.refAlt) + "<figcaption>실제 모습</figcaption>";
+  $$("#coloringSubjects .coloring-subject").forEach(b =>
+    b.classList.toggle("active", b.dataset.subject === subject.id));
+  undoStack.length = 0;
+  clearPaint();
+}
+$("#coloringSubjects").innerHTML = COLORING_SUBJECTS.map(s =>
+  `<button type="button" class="coloring-subject" data-subject="${s.id}">${photoImg(s.id, s.label + " 선화")}<span>${s.label}</span></button>`).join("");
+$$("#coloringSubjects .coloring-subject").forEach(b => b.addEventListener("click", () => {
+  const subject = COLORING_SUBJECTS.find(s => s.id === b.dataset.subject);
+  if (subject) setColoringSubject(subject);
+}));
 $("#palette").innerHTML = colors.map(c =>
   `<button type="button" class="swatch ${c === currentColor ? "active" : ""}" data-color="${c}" style="background:${c}" aria-label="색상 ${c}"></button>`).join("");
 $$("#palette .swatch").forEach(s => s.addEventListener("click", () => {
-  currentColor = s.dataset.color;
+  currentColor = s.dataset.color; erasing = false;
+  $("#colorEraser").classList.remove("active");
   $$("#palette .swatch").forEach(x => x.classList.toggle("active", x === s));
 }));
-const defaultFills = {};
-$$("#colorSvg .paint").forEach(el => {
-  defaultFills[el.dataset.name] = el.getAttribute("fill");
-  el.addEventListener("click", () => { el.setAttribute("fill", currentColor); stamp("kids"); });
+const brushSizes = [10, 26, 48];
+$("#brushSizes").innerHTML = brushSizes.map(size =>
+  `<button type="button" class="brush-size ${size === brushSize ? "active" : ""}" data-size="${size}" aria-label="붓 크기 ${size}"><span style="width:${Math.max(6, size / 2)}px;height:${Math.max(6, size / 2)}px"></span></button>`).join("");
+$$("#brushSizes .brush-size").forEach(b => b.addEventListener("click", () => {
+  brushSize = Number(b.dataset.size);
+  $$("#brushSizes .brush-size").forEach(x => x.classList.toggle("active", x === b));
+}));
+$("#colorEraser").addEventListener("click", () => {
+  erasing = !erasing;
+  $("#colorEraser").classList.toggle("active", erasing);
 });
-$("#colorReset").addEventListener("click", () =>
-  $$("#colorSvg .paint").forEach(el => el.setAttribute("fill", defaultFills[el.dataset.name])));
+let painting = false, lastPoint = null;
+function paintPoint(event) {
+  const rect = paintCanvas.getBoundingClientRect();
+  return {
+    x: (event.clientX - rect.left) / rect.width * paintCanvas.width,
+    y: (event.clientY - rect.top) / rect.height * paintCanvas.height
+  };
+}
+function paintStroke(from, to) {
+  paintCtx.strokeStyle = erasing ? "#ffffff" : currentColor;
+  paintCtx.lineWidth = brushSize;
+  paintCtx.beginPath();
+  paintCtx.moveTo(from.x, from.y);
+  paintCtx.lineTo(to.x, to.y);
+  paintCtx.stroke();
+}
+paintCanvas.addEventListener("pointerdown", event => {
+  event.preventDefault();
+  pushUndo();
+  painting = true;
+  lastPoint = paintPoint(event);
+  paintStroke(lastPoint, { x: lastPoint.x + 0.01, y: lastPoint.y + 0.01 });
+  paintCanvas.setPointerCapture(event.pointerId);
+  stamp("kids");
+});
+paintCanvas.addEventListener("pointermove", event => {
+  if (!painting) return;
+  event.preventDefault();
+  const point = paintPoint(event);
+  paintStroke(lastPoint, point);
+  lastPoint = point;
+});
+const stopPainting = () => { painting = false; lastPoint = null; };
+paintCanvas.addEventListener("pointerup", stopPainting);
+paintCanvas.addEventListener("pointercancel", stopPainting);
+$("#colorUndo").addEventListener("click", () => {
+  const previous = undoStack.pop();
+  if (!previous) return;
+  const img = new Image();
+  img.onload = () => { clearPaint(); paintCtx.drawImage(img, 0, 0); };
+  img.src = previous;
+});
+$("#colorReset").addEventListener("click", () => { pushUndo(); clearPaint(); });
 $("#colorDownload").addEventListener("click", () => {
-  const svg = new XMLSerializer().serializeToString($("#colorSvg"));
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([svg], { type:"image/svg+xml" }));
-  a.download = "my-airplane.svg"; a.click();
-  URL.revokeObjectURL(a.href);
+  const out = document.createElement("canvas");
+  out.width = paintCanvas.width; out.height = paintCanvas.height;
+  const ctx = out.getContext("2d");
+  ctx.drawImage(paintCanvas, 0, 0);
+  const line = new Image();
+  line.onload = () => {
+    ctx.globalCompositeOperation = "multiply";
+    ctx.drawImage(line, 0, 0, out.width, out.height);
+    const a = document.createElement("a");
+    a.href = out.toDataURL("image/png");
+    a.download = "my-coloring-" + coloringSubject.id + ".png";
+    a.click();
+  };
+  line.src = photoSrc("images/" + coloringSubject.id + ".jpg");
 });
+setColoringSubject(coloringSubject);
 
 // ---------- Sound guessing (synthesized) ----------
 const sounds = [
@@ -1012,7 +1170,7 @@ const engineParticles = Array.from({ length: 90 }, (_, i) => ({ x: (i * 37) % 76
 function renderEngineStage() {
   const wrap = $("#engineStageChips"); if (!wrap) return;
   wrap.innerHTML = D.engineStages.map(st =>
-    `<button type="button" class="chip ${st.id === engineStageId ? "active" : ""}" data-stage="${st.id}">${st.name}</button>`).join("");
+    `<button type="button" class="chip ${st.id === engineStageId ? "active" : ""}" data-stage="${st.id}">${D.engineStages.indexOf(st) + 1}. ${st.name.split(" (")[0]}</button>`).join("");
   $$("#engineStageChips .chip").forEach(c => c.addEventListener("click", () => {
     engineStageId = c.dataset.stage; renderEngineStage(); stamp("engine");
   }));
@@ -1077,46 +1235,67 @@ function renderEngineQuiz() {
   const next = $("#engineQuizNext"); if (next) next.addEventListener("click", () => { engineQuizIndex++; renderEngineQuiz(); });
 }
 
+const ENGINE_STAGE_SPOTS = { intake:.06, fan:.15, compressor:.37, combustor:.55, turbine:.73, nozzle:.92 };
 function drawEngineCutaway(now) {
   const cv = $("#engineCanvas"); if (!cv) return;
-  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height, cy = H / 2;
-  ctx.clearRect(0, 0, W, H);
-  drawPhotoCover(ctx, "engine-cutaway", W, H, .12);
-  // combustion glow pulse over the photo's hot core (right-of-center)
-  const flick = reducedMotion ? 0 : Math.sin(now / 70) * 10;
-  const flame = ctx.createRadialGradient(W * .55, cy, 4, W * .55, cy, 95 + flick);
-  flame.addColorStop(0, "rgba(255,220,140,.55)"); flame.addColorStop(.5, "rgba(255,130,30,.30)"); flame.addColorStop(1, "rgba(255,60,20,0)");
+  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height, cy = H * .52;
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  drawPhotoCover(ctx, "engine-cutaway", W, H, .05);
+  // fan rotation hint: translucent rotating sweep over the fan face (left)
+  if (ctx.createConicGradient) {
+    const fx = W * .145, fy = cy, fr = H * .34;
+    const sweep = ctx.createConicGradient(reducedMotion ? 0 : now / 240, fx, fy);
+    sweep.addColorStop(0, "rgba(160,230,255,.20)"); sweep.addColorStop(.12, "rgba(160,230,255,0)");
+    sweep.addColorStop(.5, "rgba(160,230,255,.14)"); sweep.addColorStop(.62, "rgba(160,230,255,0)");
+    sweep.addColorStop(1, "rgba(160,230,255,.20)");
+    ctx.fillStyle = sweep;
+    ctx.beginPath(); ctx.arc(fx, fy, fr, 0, 7); ctx.fill();
+  }
+  // combustion glow pulse over the photo's hot core
+  const flick = reducedMotion ? 0 : Math.sin(now / 70) * 12;
+  const flame = ctx.createRadialGradient(W * .55, cy, 4, W * .55, cy, 120 + flick);
+  flame.addColorStop(0, "rgba(255,224,150,.60)"); flame.addColorStop(.5, "rgba(255,130,30,.32)"); flame.addColorStop(1, "rgba(255,60,20,0)");
   ctx.fillStyle = flame;
-  ctx.beginPath(); ctx.ellipse(W * .55, cy, 105 + flick, 62, 0, 0, 7); ctx.fill();
-  // airflow particles: blue in, orange out, flowing left -> right through engine
+  ctx.beginPath(); ctx.ellipse(W * .55, cy, 125 + flick, 82, 0, 0, 7); ctx.fill();
+  // airflow particles: blue in, orange out, left -> right through the engine
   engineParticles.forEach(pt => {
     if (!reducedMotion) {
-      pt.x += pt.core ? 3.2 + Math.max(0, pt.x - W * .5) / 70 : 4.4;
-      if (pt.x > W + 10) { pt.x = -10; pt.y = 40 + Math.random() * (H - 80); }
+      pt.x += (pt.core ? 3.4 + Math.max(0, pt.x - W * .5) / 60 : 4.8) * (W / 760);
+      if (pt.x > W + 12) { pt.x = -12; pt.y = 60 + Math.random() * 220; }
     }
     const heat = Math.min(1, Math.max(0, (pt.x - W * .42) / (W * .34)));
-    const y = cy + (pt.y - 170) * .82;
-    ctx.strokeStyle = heat > .05 ? `rgba(255,${Math.round(200 - heat * 110)},60,.95)` : "rgba(140,225,255,.95)";
-    ctx.lineWidth = pt.core ? 3.4 : 2.6; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(pt.x, y); ctx.lineTo(pt.x + 13 + heat * 14, y); ctx.stroke();
+    const y = cy + (pt.y - 170) * (H / 340) * .78;
+    ctx.strokeStyle = heat > .05 ? `rgba(255,${Math.round(205 - heat * 115)},60,.96)` : "rgba(140,225,255,.96)";
+    ctx.lineWidth = pt.core ? 4 : 3; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(pt.x, y); ctx.lineTo(pt.x + 16 + heat * 18, y); ctx.stroke();
   });
-  // stage labels aligned to photo: fan left, core center, nozzle right
-  [["흡입구", .07], ["팬", .17], ["압축기", .36], ["연소실", .55], ["터빈", .72], ["배기 노즐", .91]]
-    .forEach(([label, fx]) => labelPill(ctx, label, W * fx, 30, label === "연소실" ? "#ffb03a" : "#38e1ff"));
-  labelPill(ctx, "축: 터빈이 팬·압축기를 돌려요", W / 2, H - 18, "#ffd23d");
+  // spotlight: dim everything except the selected stage region + glowing ring
+  const spotX = W * (ENGINE_STAGE_SPOTS[engineStageId] ?? .15);
+  const spotR = engineStageId === "fan" ? H * .38 : H * .30;
+  ctx.beginPath();
+  ctx.rect(0, 0, W, H);
+  ctx.ellipse(spotX, cy, spotR * .78, spotR, 0, 0, 7);
+  ctx.fillStyle = "rgba(0,2,10,.46)";
+  ctx.fill("evenodd");
+  const pulse = reducedMotion ? 0 : Math.sin(now / 260) * 4;
+  ctx.strokeStyle = engineStageId === "combustor" ? "#ffb03a" : "#38e1ff";
+  ctx.lineWidth = 5;
+  ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 22;
+  ctx.beginPath(); ctx.ellipse(spotX, cy, spotR * .78 + pulse, spotR + pulse, 0, 0, 7); ctx.stroke();
+  ctx.shadowBlur = 0;
 }
 function drawBypass(now) {
   const cv = $("#bypassCanvas"); if (!cv) return;
   const ctx = cv.getContext("2d"), W = cv.width, H = cv.height, cy = H / 2;
   const bpr = +($("#bypassSlider") ? $("#bypassSlider").value : 9);
-  ctx.clearRect(0, 0, W, H);
-  drawPhotoCover(ctx, "engine-cutaway", W, H, .30);
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  drawPhotoCover(ctx, "engine-cutaway", W, H, .18);
   const fanR = 46 + bpr * 6.4;
   // translucent fan-size ring over photo intake showing relative fan diameter
   ctx.strokeStyle = "rgba(56,225,255,.95)"; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.ellipse(W * .16, cy, fanR * .42, fanR, 0, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(W * .15, cy, fanR * .42, fanR, 0, 0, 7); ctx.stroke();
   ctx.fillStyle = "rgba(56,225,255,.14)";
-  ctx.beginPath(); ctx.ellipse(W * .16, cy, fanR * .42, fanR, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(W * .15, cy, fanR * .42, fanR, 0, 0, 7); ctx.fill();
   const coreShare = 1 / (bpr + 1);
   for (let i = 0; i < 120; i++) {
     const seed = i * 61.7;
@@ -1125,23 +1304,20 @@ function drawBypass(now) {
     const lane = ((i * 37) % 100) / 100;
     const isCore = lane < coreShare;
     let y;
-    if (x < W * .16) y = cy + (lane - 0.5) * fanR * 1.9;
+    if (x < W * .15) y = cy + (lane - 0.5) * fanR * 1.9;
     else if (isCore) y = cy + (lane / Math.max(coreShare, 0.01) - 0.5) * 54;
     else y = cy + Math.sign(lane - 0.5 || 1) * (fanR * 0.78 + (lane - coreShare) * 56);
     ctx.strokeStyle = isCore && x > W * .5 ? "rgba(255,160,60,.95)" : "rgba(140,225,255,.92)";
     ctx.lineWidth = 3; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 14, y); ctx.stroke();
   }
-  labelPill(ctx, "큰 팬", W * .16, 30, "#38e1ff");
-  labelPill(ctx, "바이패스 공기 (추력의 대부분)", W * .62, 30, "#38e1ff");
-  labelPill(ctx, "코어: 압축·연소·터빈", W * .62, H - 18, "#ffb03a");
 }
 function drawThrust(now) {
   const cv = $("#thrustCanvas"); if (!cv) return;
   const ctx = cv.getContext("2d"), W = cv.width, H = cv.height, cy = H / 2;
   const t = +($("#throttleSlider") ? $("#throttleSlider").value : 35) / 100;
-  ctx.clearRect(0, 0, W, H);
-  drawPhotoCover(ctx, "boeing747", W, H, .22);
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  drawPhotoCover(ctx, "boeing747", W, H, .14);
   // exhaust particles streaming left from engine area, faster/longer with throttle
   for (let i = 0; i < 90; i++) {
     const life = reducedMotion ? (i % 20) / 20 : ((now / (950 - t * 650) + i / 90) % 1);
@@ -1156,8 +1332,6 @@ function drawThrust(now) {
   ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + arrowLen * .72, ay); ctx.stroke();
   ctx.fillStyle = "#3dff7a";
   ctx.beginPath(); ctx.moveTo(ax + arrowLen * .72 + 18, ay); ctx.lineTo(ax + arrowLen * .72 - 8, ay - 14); ctx.lineTo(ax + arrowLen * .72 - 8, ay + 14); ctx.closePath(); ctx.fill();
-  labelPill(ctx, "추력 → 앞으로", ax + arrowLen * .36, ay - 26, "#3dff7a");
-  labelPill(ctx, "배기 ← 뒤로 세게", W * .30, H - 22, "#ffb03a");
 }
 let engineRaf = null;
 function engineLoop(now) {
@@ -1290,7 +1464,7 @@ let swipeStart = null, suppressClick = false;
 const stage = $("#stage");
 stage.addEventListener("touchstart", (e) => {
   if (e.touches.length !== 1) { swipeStart = null; return; }
-  if (e.target.closest("input,select,textarea,canvas,.puzzle-stage,.hidden-stage,.maint-stage,.scroll-region,[data-no-swipe]")) {
+  if (e.target.closest("input,select,textarea,canvas,.photo-puzzle,.hidden-stage,.maint-stage,.scroll-region,[data-no-swipe]")) {
     swipeStart = null; return;
   }
   swipeStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
@@ -1315,8 +1489,7 @@ renderStamps();
 applyMode();
 showSystem("atc");
 renderAtc();
-setupPlanePuzzle();
-setupAirportPuzzle();
+initPhotoPuzzles();
 setupHidden();
 renderHallMenu();
 initNarrationControls();

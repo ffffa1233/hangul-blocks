@@ -42,13 +42,13 @@ test("router, keyboard, swipe and resume are wired", () => {
   for (const token of ["gotoStep","nextStep","prevStep","ArrowRight","ArrowLeft","touchstart","touchend","store.step"]) {
     assert.ok(app.includes(token), token);
   }
-  assert.match(app, /closest\("input,select,textarea,canvas,\.puzzle-stage/);
+  assert.match(app, /closest\("input,select,textarea,canvas,\.photo-puzzle/);
 });
 
 test("all interactive feature anchors survived the redesign", () => {
   for (const id of ["labCanvas","venturiCanvas","exhibitGrid","exhibitDetail","sizeCompare",
     "yearSlider","historyStage","jobGrid1","jobGrid2","atcList","maintStage","systemNodes",
-    "futureGrid1","futureGrid2","puzzleStage","airportStage","palette","colorWrap",
+    "futureGrid1","futureGrid2","puzzleStage","airportStage","palette","coloringSubjects","paintCanvas","coloringLineArt",
     "soundPlay","soundChoices","hiddenStage","quizBox","stampBoard","hallMenu",
     "engineCanvas","engineStageChips","bypassCanvas","bypassSlider","engineTypeGrid","thrustCanvas","throttleSlider","engineQuizBox","historyPhoto","sizePhoto"]) {
     assert.ok(html.includes(`id="${id}"`), id);

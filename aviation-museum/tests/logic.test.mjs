@@ -102,21 +102,56 @@ test("photoreal audit: engine/wind canvases composite over photos, future 4/4", 
   for (const k of ["part-wing","part-wheel","part-tail","part-prop"]) assert.ok(!app.includes(`photo:"${k}"`), k + " not a separate puzzle piece image");
 });
 
-test("puzzle pieces are crops cut from the original photo", () => {
-  // wing piece: tx8 ty42 w34 h16 on dc3 original
-  const c = L.photoCrop({ tx: 8, ty: 42, w: 34, h: 16 });
-  assert.ok(Math.abs(c.sizeX - 10000 / 34) < 1e-9);
-  assert.ok(Math.abs(c.sizeY - 10000 / 16) < 1e-9);
-  assert.ok(Math.abs(c.posX - 8 / 66 * 100) < 1e-9);
-  assert.ok(Math.abs(c.posY - 42 / 84 * 100) < 1e-9);
-  // alignment identity: offset in stage-% equals -tx / -ty
-  const offX = (34 - 34 * c.sizeX / 100) * c.posX / 100;
-  const offY = (16 - 16 * c.sizeY / 100) * c.posY / 100;
-  assert.ok(Math.abs(offX + 8) < 1e-9 && Math.abs(offY + 42) < 1e-9);
+test("photo puzzle: 10 subjects, 4/7/10 grid layouts tile the original photo", () => {
+  assert.equal(L.puzzleSubjects.length, 10);
+  assert.deepEqual(L.puzzleSubjects.map(s => s.key),
+    ["boeing747","a380","b787","concorde","kf21","helicopter","dc3","wright","engine-cutaway","airport-checkin"]);
+  for (const count of [4, 7, 10]) {
+    const pieces = L.puzzleLayout(count);
+    assert.equal(pieces.length, count, `${count} pieces`);
+    // areas sum to the whole photo: no gaps, no overlaps in total
+    const area = pieces.reduce((sum, p) => sum + p.w * p.h, 0);
+    assert.ok(Math.abs(area - 10000) < 1e-9, `${count} area ${area}`);
+    // every piece inside the photo, rows tile horizontally
+    for (const p of pieces) {
+      assert.ok(p.tx >= 0 && p.ty >= 0 && p.tx + p.w <= 100.0001 && p.ty + p.h <= 100.0001, JSON.stringify(p));
+      // crop alignment identity: offset in stage-% equals -tx / -ty
+      const c = L.photoCrop(p);
+      const offX = (p.w - p.w * c.sizeX / 100) * c.posX / 100;
+      const offY = (p.h - p.h * c.sizeY / 100) * c.posY / 100;
+      assert.ok(Math.abs(offX + p.tx) < 1e-9 && Math.abs(offY + p.ty) < 1e-9, JSON.stringify(p));
+    }
+    const rows = {};
+    for (const p of pieces) (rows[p.row] ||= []).push(p);
+    for (const row of Object.values(rows)) {
+      assert.ok(Math.abs(row.reduce((a, p) => a + p.w, 0) - 100) < 1e-9, "row widths tile");
+      assert.equal(new Set(row.map(p => p.ty)).size, 1, "same row top");
+    }
+  }
+  assert.deepEqual(L.puzzleLayout(5), []);
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
-  assert.match(app, /makePuzzle\(stage, hard \? \[\.\.\.planeEasy, \.\.\.planeHardExtra\] : planeEasy,[\s\S]*?"dc3"\)/);
-  assert.match(app, /"airport-checkin"\)/);
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(app, /createPhotoPuzzle/);
+  assert.match(app, /L\.puzzleSubjects/);
+  assert.match(app, /L\.puzzleLayout\(count\)/);
   assert.match(app, /backgroundImage = `url\("\$\{photo\}"\)`/);
+  assert.ok(!app.includes("planeEasy") && !app.includes("makePuzzle"), "old part puzzle removed");
+  assert.match(html, /data-default-subject="boeing747"/);
+  assert.match(html, /data-default-subject="engine-cutaway"/);
+  assert.match(css, /\.puzzle-board\{[^}]*background:#000/);
+  assert.match(css, /\.puzzle-silhouette\{[^}]*brightness\(\.34\)/);
+  assert.match(css, /\.puzzle-tray\{/);
+});
+
+test("engine stage: large photoreal canvas, chips below, spotlight", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /id="engineCanvas" width="900" height="540"/);
+  assert.match(html, /class="chips engine-chips" id="engineStageChips"/);
+  assert.match(app, /ENGINE_STAGE_SPOTS/);
+  assert.match(app, /ctx\.fill\("evenodd"\)/);
+  assert.ok(!app.includes('labelPill(ctx, "흡입구"'), "no tiny stage labels on engine image");
 });
 
 test("narration text cleanup, cap and sentence chunks", () => {

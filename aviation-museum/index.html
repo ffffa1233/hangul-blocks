@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>하늘박물관 — 항공박물관 웹앱</title>
 <meta name="description" content="어린이부터 일반인까지, 전시와 체험으로 배우는 항공박물관 웹앱">
-<link rel="stylesheet" href="styles.css?v=narration20261214">
+<link rel="stylesheet" href="styles.css?v=coloring20261214">
 </head>
 <body>
 <main id="stage" aria-live="polite">
@@ -14,7 +14,7 @@
   <section class="step" data-step="start" data-title="시작">
     <div class="step-body start-body">
       <div class="hero-photo">
-        <img src="images/boeing747.jpg?v=narration20261214" alt="청사진 배경 앞에 떠 있는 보잉 747 대형 여객기의 실사풍 모습" fetchpriority="high">
+        <img src="images/boeing747.jpg?v=coloring20261214" alt="청사진 배경 앞에 떠 있는 보잉 747 대형 여객기의 실사풍 모습" fetchpriority="high">
         <div class="hero-overlay">
           <p class="eyebrow">AVIATION MUSEUM · 항공박물관</p>
           <h1>하늘박물관</h1>
@@ -135,10 +135,10 @@
   <section class="step" data-step="engine-cutaway" data-hall="engine" data-title="제트엔진 속 들여다보기">
     <div class="step-head"><p class="step-hall">항공기 엔진관</p><h2>제트엔진 속 들여다보기</h2></div>
     <div class="step-body">
-      <div class="box lab-box">
-        <canvas id="engineCanvas" width="760" height="340" aria-label="애니메이션 제트엔진 단면: 흡입구, 팬, 압축기, 연소실, 터빈, 배기 노즐과 공기 흐름"></canvas>
-        <div class="chips" id="engineStageChips"></div>
-        <div id="engineStageDetail" class="result"></div>
+      <div class="box lab-box engine-box">
+        <div class="engine-stage"><canvas id="engineCanvas" width="900" height="540" aria-label="애니메이션 제트엔진 단면: 흡입구, 팬, 압축기, 연소실, 터빈, 배기 노즐과 공기 흐름"></canvas></div>
+        <div class="chips engine-chips" id="engineStageChips"></div>
+        <div id="engineStageDetail" class="result engine-detail"></div>
       </div>
     </div>
   </section>
@@ -146,8 +146,9 @@
   <section class="step" data-step="engine-bypass" data-hall="engine" data-title="터보팬과 바이패스">
     <div class="step-head"><p class="step-hall">항공기 엔진관</p><h2>터보팬 — 왜 팬이 이렇게 클까요?</h2></div>
     <div class="step-body">
-      <div class="box lab-box">
-        <canvas id="bypassCanvas" width="760" height="300" aria-label="바이패스 공기 흐름 애니메이션: 팬을 지난 공기가 엔진 코어와 바깥으로 나뉘는 모습"></canvas>
+      <div class="box lab-box engine-box">
+        <div class="engine-stage"><canvas id="bypassCanvas" width="900" height="500" aria-label="바이패스 공기 흐름 애니메이션: 팬을 지난 공기가 엔진 코어와 바깥으로 나뉘는 모습"></canvas></div>
+        <div class="engine-legend"><span class="lg-fan">큰 팬</span><span class="lg-bypass">바이패스 공기 — 추력의 대부분</span><span class="lg-core">코어: 압축·연소·터빈</span></div>
         <label class="year-label">바이패스비 <span id="bypassLabel"></span>
           <input type="range" id="bypassSlider" min="0" max="12" step="0.5" value="9">
         </label>
@@ -169,8 +170,9 @@
   <section class="step" data-step="engine-thrust" data-hall="engine" data-title="추력 체험">
     <div class="step-head"><p class="step-hall">항공기 엔진관</p><h2>추력 체험 — 스로틀을 올려보세요</h2></div>
     <div class="step-body">
-      <div class="box lab-box">
-        <canvas id="thrustCanvas" width="760" height="300" aria-label="스로틀에 따라 배기 속도와 추력이 변하는 애니메이션"></canvas>
+      <div class="box lab-box engine-box">
+        <div class="engine-stage"><canvas id="thrustCanvas" width="900" height="500" aria-label="스로틀에 따라 배기 속도와 추력이 변하는 애니메이션"></canvas></div>
+        <div class="engine-legend"><span class="lg-thrust">추력 → 앞으로</span><span class="lg-core">배기 ← 뒤로 세게</span></div>
         <label class="year-label">스로틀 <span id="throttleLabel"></span>
           <input type="range" id="throttleSlider" min="0" max="100" value="35">
         </label>
@@ -215,19 +217,19 @@
         <div class="kiosk-grid">
           <button type="button" class="kiosk-card neon-magenta" data-kiosk="b747">
             <span class="kiosk-tag">BOEING 747</span>
-            <span class="kiosk-img"><img src="images/boeing747.jpg?v=narration20261214" alt="보잉 747 대형 여객기 실사풍 이미지" loading="lazy"></span>
+            <span class="kiosk-img"><img src="images/boeing747.jpg?v=coloring20261214" alt="보잉 747 대형 여객기 실사풍 이미지" loading="lazy"></span>
             <span class="kiosk-name">보잉 747</span>
             <span class="kiosk-sub">대형 여객기</span>
           </button>
           <button type="button" class="kiosk-card neon-cyan" data-kiosk="kla100">
             <span class="kiosk-tag">KLA-100</span>
-            <span class="kiosk-img"><img src="images/light-aircraft.jpg?v=narration20261214" alt="KLA-100 경량 항공기 실사풍 이미지" loading="lazy"></span>
+            <span class="kiosk-img"><img src="images/light-aircraft.jpg?v=coloring20261214" alt="KLA-100 경량 항공기 실사풍 이미지" loading="lazy"></span>
             <span class="kiosk-name">KLA-100</span>
             <span class="kiosk-sub">경량 항공기</span>
           </button>
           <button type="button" class="kiosk-card neon-green" data-kiosk="kuh1">
             <span class="kiosk-tag">KUH-1 SURION</span>
-            <span class="kiosk-img"><img src="images/helicopter.jpg?v=narration20261214" alt="KUH-1 수리온 헬리콥터 실사풍 이미지" loading="lazy"></span>
+            <span class="kiosk-img"><img src="images/helicopter.jpg?v=coloring20261214" alt="KUH-1 수리온 헬리콥터 실사풍 이미지" loading="lazy"></span>
             <span class="kiosk-name">KUH-1 수리온</span>
             <span class="kiosk-sub">헬리콥터</span>
           </button>
@@ -456,8 +458,8 @@
     <div class="step-body">
       <div class="hall-banner banner-kids"><div><p class="lead" data-mode-text="kids"></p>
         <ul class="step-list">
-          <li>비행기 조립 퍼즐</li>
-          <li>공항 풍경 조립</li>
+          <li>사진 조각 퍼즐 10종 (비행기·엔진·공항)</li>
+          <li>엔진·공항 사진 퍼즐</li>
           <li>색칠하기</li>
           <li>소리 맞히기</li>
           <li>숨은 그림 찾기</li>
@@ -466,32 +468,22 @@
     </div>
   </section>
 
-  <section class="step" data-step="kids-puzzle" data-hall="kids" data-title="비행기 조립 퍼즐">
-    <div class="step-head"><p class="step-hall">어린이 체험실</p><h2>비행기 조립 퍼즐</h2></div>
+  <section class="step" data-step="kids-puzzle" data-hall="kids" data-title="사진 조각 퍼즐">
+    <div class="step-head"><p class="step-hall">어린이 체험실</p><h2>사진 조각 퍼즐</h2></div>
     <div class="step-body">
-      <div class="box">
-        <p>날개, 바퀴, 꼬리날개 조각을 <b>끌어서</b> 점선 자리에 놓아보세요. 조각을 누른 뒤 자리를 눌러도 돼요.</p>
-        <div class="controls">
-          <label>난이도
-            <select id="puzzleLevel"><option value="easy">쉬움 (4조각)</option><option value="hard">어려움 (7조각)</option></select>
-          </label>
-          <button type="button" class="btn" id="puzzleReset">다시 하기</button>
-          <span id="puzzleProgress" class="hint"></span>
-        </div>
-        <div class="puzzle-stage" id="puzzleStage" aria-label="비행기 조립 퍼즐판"></div>
-        <p id="puzzleResult" class="result" role="status"></p>
+      <div class="box puzzle-box">
+        <p class="puzzle-guide">검은 판 위 <b>실루엣</b>을 보고, 아래 사진 조각을 끌어다 제자리에 놓아보세요. 조각을 누른 뒤 자리를 눌러도 돼요.</p>
+        <div class="photo-puzzle" id="puzzleStage" data-default-subject="boeing747"></div>
       </div>
     </div>
   </section>
 
-  <section class="step" data-step="kids-airport" data-hall="kids" data-title="공항 풍경 조립">
-    <div class="step-head"><p class="step-hall">어린이 체험실</p><h2>공항 풍경 조립</h2></div>
+  <section class="step" data-step="kids-airport" data-hall="kids" data-title="엔진·공항 사진 퍼즐">
+    <div class="step-head"><p class="step-hall">어린이 체험실</p><h2>엔진·공항 사진 퍼즐</h2></div>
     <div class="step-body">
-      <div class="box">
-        <p>관제탑, 비행기, 수하물차, 태양, 구름을 제자리에 놓아보세요.</p>
-        <div class="puzzle-stage airport-stage" id="airportStage" aria-label="공항 조립 퍼즐판"></div>
-        <p id="airportResult" class="result" role="status"></p>
-        <button type="button" class="btn" id="airportReset">다시 하기</button>
+      <div class="box puzzle-box">
+        <p class="puzzle-guide">제트엔진과 공항 사진도 조각 퍼즐로 맞춰보세요. 위에서 다른 사진을 골라도 돼요.</p>
+        <div class="photo-puzzle" id="airportStage" data-default-subject="engine-cutaway"></div>
       </div>
     </div>
   </section>
@@ -499,12 +491,20 @@
   <section class="step" data-step="kids-color" data-hall="kids" data-title="색칠하기">
     <div class="step-head"><p class="step-hall">어린이 체험실</p><h2><span data-icon="paint"></span>색칠하기</h2></div>
     <div class="step-body">
-      <div class="box">
-        <div class="palette" id="palette"></div>
-        <div id="colorWrap"></div>
-        <div class="controls">
-          <button type="button" class="btn" id="colorReset">지우기</button>
-          <button type="button" class="btn" id="colorDownload">그림 저장하기</button>
+      <div class="box coloring-box">
+        <div class="coloring-subjects" id="coloringSubjects" role="tablist" aria-label="색칠할 그림 고르기"></div>
+        <div class="coloring-stage" id="coloringStage">
+          <canvas id="paintCanvas" width="1000" height="667" aria-label="색칠 캔버스"></canvas>
+          <img id="coloringLineArt" alt="색칠할 선화" draggable="false">
+          <figure class="coloring-ref" id="coloringRef"></figure>
+        </div>
+        <div class="palette" id="palette" aria-label="색상 고르기"></div>
+        <div class="coloring-tools">
+          <div class="brush-sizes" id="brushSizes" aria-label="붓 크기"></div>
+          <button type="button" class="btn" id="colorEraser">지우개</button>
+          <button type="button" class="btn" id="colorUndo">되돌리기</button>
+          <button type="button" class="btn" id="colorReset">전체 지우기</button>
+          <button type="button" class="btn primary" id="colorDownload">그림 저장하기</button>
         </div>
       </div>
     </div>
@@ -569,7 +569,7 @@
         <button type="button" class="btn big" data-goto="start">처음부터 다시</button>
       </div>
       <footer>
-        <p>하늘박물관 웹앱 · 항공기·공항·엔진·풍동 이미지는 AI로 생성한 실사풍 일러스트이며 특정 항공사 로고는 쓰지 않았습니다. 크기 비교 실루엣과 어린이 색칠·퍼즐 조각은 목적상 그림으로 남겼습니다. 전시 설명은 직접 쓴 글이고, 제원은 공개 자료의 대표값입니다. 소리는 흉내 낸 합성음이고, 비행 실험은 단순화한 모형입니다.</p>
+        <p>하늘박물관 웹앱 · 항공기·공항·엔진·풍동 이미지는 AI로 생성한 실사풍 일러스트이며 특정 항공사 로고는 쓰지 않았습니다. 어린이 색칠은 상세 선화 위에 칠합니다. 전시 설명은 직접 쓴 글이고, 제원은 공개 자료의 대표값입니다. 소리는 흉내 낸 합성음이고, 비행 실험은 단순화한 모형입니다.</p>
       </footer>
     </div>
   </section>
@@ -594,12 +594,12 @@
   <button type="button" id="navNext" class="nav-btn primary">다음 →</button>
 </nav>
 
-<script src="logic.js?v=narration20261214"></script>
-<script src="illustrations.js?v=narration20261214"></script>
-<script src="data.js?v=narration20261214"></script>
-<script src="photos1.js?v=narration20261214"></script>
-<script src="photos2.js?v=narration20261214"></script>
-<script src="photos3.js?v=narration20261214"></script>
-<script src="app.js?v=narration20261214"></script>
+<script src="logic.js?v=coloring20261214"></script>
+<script src="illustrations.js?v=coloring20261214"></script>
+<script src="data.js?v=coloring20261214"></script>
+<script src="photos1.js?v=coloring20261214"></script>
+<script src="photos2.js?v=coloring20261214"></script>
+<script src="photos3.js?v=coloring20261214"></script>
+<script src="app.js?v=coloring20261214"></script>
 </body>
 </html>
