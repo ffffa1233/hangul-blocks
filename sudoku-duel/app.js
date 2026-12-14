@@ -11,6 +11,7 @@
     puzzle: null,
     solution: null,
     players: [],
+    helpMode: 'nohint',      // current game: nohint | hint
     paused: false,
     over: false,
     timerId: null
@@ -19,22 +20,39 @@
   var DIFF_LABEL = { easy: '하', medium: '중', hard: '상' };
   var HINTS = 3;
 
-  // ---------- 기록 ----------
-  function bestKey(diff) { return 'sudoku-best-' + diff; }
-  function getBest(diff) {
-    try { var v = localStorage.getItem(bestKey(diff)); return v ? JSON.parse(v) : null; }
-    catch (e) { return null; }
+  // ---------- 힌트 모드 설정 (기본 노힌트, localStorage 저장) ----------
+  function loadHelpPref() {
+    try { return L.normalizeHelpMode(localStorage.getItem('sudoku-help-mode')); }
+    catch (e) { return 'nohint'; }
   }
-  function setBest(diff, rec) {
-    try { localStorage.setItem(bestKey(diff), JSON.stringify(rec)); } catch (e) {}
+  var helpPref = loadHelpPref();
+  function isHintMode() { return state.helpMode === 'hint'; }
+  function helpLabel() { return L.helpModeLabel(state.helpMode); }
+  function renderHelpRow() {
+    Array.prototype.forEach.call($('helpRow').children, function (b) {
+      b.classList.toggle('selected', b.dataset.help === helpPref);
+    });
+  }
+
+  // ---------- 기록 ----------
+  function bestKey(diff, helpMode) { return 'sudoku-best-' + diff + '-' + helpMode; }
+  function getBest(diff, helpMode) {
+    try {
+      var v = localStorage.getItem(bestKey(diff, helpMode));
+      if (!v && helpMode === 'hint') v = localStorage.getItem('sudoku-best-' + diff); // 옛 기록은 힌트 방식
+      return v ? JSON.parse(v) : null;
+    } catch (e) { return null; }
+  }
+  function setBest(diff, helpMode, rec) {
+    try { localStorage.setItem(bestKey(diff, helpMode), JSON.stringify(rec)); } catch (e) {}
   }
   function renderBestLine() {
     var parts = [];
     ['easy', 'medium', 'hard'].forEach(function (d) {
-      var b = getBest(d);
+      var b = getBest(d, helpPref);
       parts.push(DIFF_LABEL[d] + ' ' + (b ? L.formatTime(b.seconds) : '기록 없음'));
     });
-    $('bestLine').textContent = '최고 기록 · ' + parts.join(' · ');
+    $('bestLine').textContent = '최고 기록 (' + L.helpModeLabel(helpPref) + ') · ' + parts.join(' · ');
   }
 
   // ---------- 플레이어 ----------
@@ -62,6 +80,18 @@
     return n;
   }
   function isComplete(p) { return correctCount(p) === 81; }
+  function filledCount(p) {
+    var n = 0;
+    for (var i = 0; i < 81; i++) if (p.values[i] !== 0) n++;
+    return n;
+  }
+  // 노힌트에서는 정답 개수가 새지 않도록 채운 칸 수로 진행률을 센다.
+  function progressCount(p) { return isHintMode() ? correctCount(p) : filledCount(p); }
+  function statsText(p) {
+    var t = L.formatTime(p.finishSeconds != null ? p.finishSeconds : p.seconds);
+    if (isHintMode()) t += ' · 실수 ' + p.mistakes + '번 · 힌트 ' + p.hintsUsed + '번';
+    return t + ' · ' + helpLabel();
+  }
 
   // ---------- 화면 전환 ----------
   function showHome() {
@@ -78,12 +108,13 @@
     renderBestLine();
   }
 
-  function startGame(mode, difficulty, seed) {
+  function startGame(mode, difficulty, seed, helpMode) {
     $('loading').hidden = false;
     // 로딩 표시가 먼저 그려지도록 한 프레임 양보
     setTimeout(function () {
       var gen = L.generatePuzzle(seed, difficulty);
       state.mode = mode;
+      state.helpMode = L.normalizeHelpMode(helpMode || helpPref);
       state.difficulty = difficulty;
       state.seed = seed;
       state.code = L.makeCode(seed, difficulty);
@@ -127,7 +158,7 @@
     var modeLabel = state.mode === 'duel' ? '같은 화면 2인 대결'
       : state.mode === 'code' ? '문제 코드 대결'
       : state.mode === 'online' ? '🌐 온라인 실시간 대결 · 방 ' + (online.room || '') : '혼자 풀기';
-    label.textContent = modeLabel + ' · 난이도 ' + DIFF_LABEL[state.difficulty] + ' · 힌트 숫자 ' + clues + '개';
+    label.textContent = modeLabel + ' · 난이도 ' + DIFF_LABEL[state.difficulty] + ' · ' + helpLabel() + ' · 처음 숫자 ' + clues + '개';
     info.appendChild(label);
     if (state.mode === 'code') {
       var linkBtn = document.createElement('button');
@@ -153,22 +184,23 @@
   function duelLink() {
     var base = location.origin + location.pathname;
     return base + '?duel=' + encodeURIComponent(state.code) +
-      '&level=' + encodeURIComponent(DIFF_LABEL[state.difficulty]);
+      '&level=' + encodeURIComponent(DIFF_LABEL[state.difficulty]) +
+      '&help=' + encodeURIComponent(state.helpMode);
   }
 
   // 링크로 들어온 대결: 시작 화면 -> 카운트다운 -> 게임
   var pendingDuel = null;
-  function showReady(difficulty, seed) {
-    pendingDuel = { difficulty: difficulty, seed: seed };
+  function showReady(difficulty, seed, helpMode) {
+    pendingDuel = { difficulty: difficulty, seed: seed, helpMode: L.normalizeHelpMode(helpMode || helpPref) };
     $('homeScreen').hidden = true;
     $('gameScreen').hidden = true;
     $('readyScreen').hidden = false;
     $('pauseBtn').hidden = true;
-    $('readyInfo').textContent = '난이도 ' + DIFF_LABEL[difficulty] + ' · 문제 코드 ' + L.makeCode(seed, difficulty);
+    $('readyInfo').textContent = '난이도 ' + DIFF_LABEL[difficulty] + ' · ' + L.helpModeLabel(pendingDuel.helpMode) + ' · 문제 코드 ' + L.makeCode(seed, difficulty);
   }
   function countdownThenStart() {
     if (!pendingDuel) return;
-    var diff = pendingDuel.difficulty, seed = pendingDuel.seed;
+    var diff = pendingDuel.difficulty, seed = pendingDuel.seed, help = pendingDuel.helpMode;
     pendingDuel = null;
     var overlay = $('countdown'), num = $('countdownNum');
     overlay.hidden = false;
@@ -176,7 +208,7 @@
     function tick() {
       if (n === 0) {
         overlay.hidden = true;
-        startGame('code', diff, seed);
+        startGame('code', diff, seed, help);
         return;
       }
       num.textContent = n;
@@ -226,7 +258,7 @@
     var stats = document.createElement('span');
     stats.className = 'player-stats';
     stats.innerHTML = '<span>⏱ <b class="st-time">00:00</b></span>' +
-      '<span>실수 <b class="st-mist">0</b></span>' +
+      (isHintMode() ? '<span>실수 <b class="st-mist">0</b></span>' : '') +
       '<span>진행 <b class="st-prog">0%</b></span>';
     head.appendChild(name); head.appendChild(stats);
     root.appendChild(head);
@@ -284,10 +316,11 @@
       noteBtn.classList.toggle('on', p.noteMode);
     });
     var eraseBtn = toolButton('⌫ 지우기', function () { eraseCell(p); });
-    var hintBtn = toolButton('💡 힌트 (' + p.hintsLeft + ')', function () { useHint(p); });
+    var hintBtn = isHintMode()
+      ? toolButton('💡 힌트 (' + p.hintsLeft + ')', function () { useHint(p); }) : null;
     side.appendChild(noteBtn);
     side.appendChild(eraseBtn);
-    side.appendChild(hintBtn);
+    if (hintBtn) side.appendChild(hintBtn);
     play.appendChild(side);
     root.appendChild(play);
 
@@ -329,7 +362,7 @@
          (Math.floor(r / 3) === Math.floor(selR / 3) && Math.floor(c / 3) === Math.floor(selC / 3))));
       cell.classList.toggle('same', selVal !== 0 && v === selVal && i !== sel);
       cell.classList.toggle('selected', i === sel);
-      cell.classList.toggle('wrong', v !== 0 && state.puzzle[i] === 0 && v !== state.solution[i]);
+      cell.classList.toggle('wrong', isHintMode() && v !== 0 && state.puzzle[i] === 0 && v !== state.solution[i]);
       cell.classList.toggle('hinted', p.hintedCells.has(i));
       if (v !== 0) {
         cell.textContent = v;
@@ -344,20 +377,26 @@
     // 숫자 패드 남은 개수
     for (var digit = 1; digit <= 9; digit++) {
       var placed = 0;
-      for (var k = 0; k < 81; k++) if (p.values[k] === digit && p.values[k] === state.solution[k]) placed++;
+      for (var k = 0; k < 81; k++) {
+        if (p.values[k] === digit && (!isHintMode() || p.values[k] === state.solution[k])) placed++;
+      }
       var btn = p.els.padBtns[digit - 1];
       btn.querySelector('small').textContent = placed >= 9 ? '완료' : (9 - placed) + '개';
       btn.classList.toggle('done', placed >= 9);
     }
-    var correct = correctCount(p);
-    var pct = Math.round(correct / 81 * 100);
+    var prog = progressCount(p);
+    var pct = Math.round(prog / 81 * 100);
     p.els.prog.textContent = pct + '%';
     p.els.fill.style.width = pct + '%';
-    p.els.mist.textContent = p.mistakes;
+    if (p.els.mist) p.els.mist.textContent = p.mistakes;
     p.els.time.textContent = L.formatTime(p.finished ? p.finishSeconds : p.seconds);
-    p.els.hintBtn.textContent = '💡 힌트 (' + p.hintsLeft + ')';
-    p.els.hintBtn.disabled = p.hintsLeft <= 0 || p.finished || state.over;
-    if (state.mode === 'online' && p === state.players[0]) onlineSendProgress(correct, p.mistakes);
+    if (p.els.hintBtn) {
+      p.els.hintBtn.textContent = '💡 힌트 (' + p.hintsLeft + ')';
+      p.els.hintBtn.disabled = p.hintsLeft <= 0 || p.finished || state.over;
+    }
+    if (state.mode === 'online' && p === state.players[0]) {
+      onlineSendProgress(prog, isHintMode() ? p.mistakes : 0);
+    }
   }
 
   // ---------- 입력 ----------
@@ -380,14 +419,16 @@
     if (p.values[idx] === digit) { // 같은 숫자 다시 누르면 지우기
       p.values[idx] = 0;
       refreshPlayer(p);
+      checkFinish(p);
       return;
     }
     p.values[idx] = digit;
     p.notes[idx].clear();
-    if (digit !== state.solution[idx]) {
-      p.mistakes++;
+    if (isHintMode()) {
+      if (digit !== state.solution[idx]) p.mistakes++;
+      else clearPeerNotes(p, idx, digit);
     } else {
-      clearPeerNotes(p, idx, digit);
+      clearPeerNotes(p, idx, digit); // 정답 여부와 무관하게 지워야 정보가 새지 않음
     }
     refreshPlayer(p);
     checkFinish(p);
@@ -412,10 +453,11 @@
     p.notes[idx].clear();
     p.hintedCells.delete(idx);
     refreshPlayer(p);
+    checkFinish(p);
   }
 
   function useHint(p) {
-    if (state.paused || state.over || p.finished || p.hintsLeft <= 0) return;
+    if (!isHintMode() || state.paused || state.over || p.finished || p.hintsLeft <= 0) return;
     var idx = p.selected;
     if (idx < 0 || state.puzzle[idx] !== 0 || p.values[idx] === state.solution[idx]) {
       // 선택 칸이 부적합하면 틀렸거나 빈 칸 중 첫 번째
@@ -438,7 +480,18 @@
 
   // ---------- 종료/승리 ----------
   function checkFinish(p) {
-    if (p.finished || !isComplete(p)) return;
+    if (p.finished) return;
+    if (!isComplete(p)) {
+      // 다 채웠지만 완성이 아니면, 어느 칸인지 짚지 않고 중립적으로만 알린다.
+      if (filledCount(p) === 81) {
+        p.els.result.hidden = false;
+        p.els.result.textContent = '아직 완성되지 않았어요. 어딘가 숫자가 겹치거나 맞지 않는 곳이 있어요.';
+      } else if (!state.over) {
+        p.els.result.hidden = true;
+      }
+      return;
+    }
+    p.els.result.hidden = true;
     p.finished = true;
     p.finishSeconds = p.seconds;
     refreshPlayer(p);
@@ -448,10 +501,10 @@
       var ob = $('winnerBanner');
       ob.hidden = false;
       ob.textContent = '🎉 완성! 서버 확인 중…';
-      onlinePost('finish', { seconds: p.finishSeconds, mistakes: p.mistakes })
+      onlinePost('finish', { seconds: p.finishSeconds, mistakes: isHintMode() ? p.mistakes : 0 })
         .catch(function () {
-          ob.textContent = '🏆 승리! ' + L.formatTime(p.finishSeconds) +
-            ' · 실수 ' + p.mistakes + '번 (서버 연결이 끊겨 상대에게 알리지 못했어요)';
+          ob.textContent = '🏆 승리! ' + statsText(p) +
+            ' (서버 연결이 끊겨 상대에게 알리지 못했어요)';
         });
       return;
     }
@@ -463,8 +516,8 @@
       var other = state.players[0] === p ? state.players[1] : state.players[0];
       var banner = $('winnerBanner');
       banner.hidden = false;
-      banner.textContent = '🏆 ' + p.name + ' 승리! ' + L.formatTime(p.finishSeconds) +
-        ' · 실수 ' + p.mistakes + '번 (상대 진행 ' + Math.round(correctCount(other) / 81 * 100) + '%)';
+      banner.textContent = '🏆 ' + p.name + ' 승리! ' + statsText(p) +
+        ' (상대 진행 ' + Math.round(progressCount(other) / 81 * 100) + '%)';
       state.players.forEach(refreshPlayer);
       banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } else {
@@ -472,20 +525,19 @@
       stopTimer();
       var isBest = false;
       if (state.mode === 'solo') {
-        var best = getBest(state.difficulty);
+        var best = getBest(state.difficulty, state.helpMode);
         if (!best || p.finishSeconds < best.seconds) {
-          setBest(state.difficulty, { seconds: p.finishSeconds, mistakes: p.mistakes, date: new Date().toISOString() });
+          setBest(state.difficulty, state.helpMode, { seconds: p.finishSeconds, mistakes: p.mistakes, date: new Date().toISOString() });
           isBest = true;
         }
       }
       var banner2 = $('winnerBanner');
       banner2.hidden = false;
       banner2.textContent = (state.mode === 'code' ? '🏆 승리! ' : '🎉 완성! ') +
-        L.formatTime(p.finishSeconds) + ' · 실수 ' + p.mistakes +
-        '번 · 힌트 ' + p.hintsUsed + '번' + (isBest ? ' · 새 최고 기록!' : '');
+        statsText(p) + (isBest ? ' · 새 최고 기록!' : '');
       if (state.mode === 'code') {
         var resultCode = '🏆 스도쿠 대결 승리! ' +
-          L.makeResultCode(state.code, p.finishSeconds, p.mistakes, p.hintsUsed) +
+          L.makeResultCode(state.code, p.finishSeconds, p.mistakes, p.hintsUsed, state.helpMode) +
           '\n같은 문제에 도전해 보세요: ' + duelLink();
         var line = p.els.result;
         line.hidden = false;
@@ -493,7 +545,7 @@
         var chip = document.createElement('button');
         chip.type = 'button';
         chip.className = 'result-code';
-        var chipLabel = '📋 결과 공유 문구 복사 (' + L.formatTime(p.finishSeconds) + ' · 실수 ' + p.mistakes + ')';
+        var chipLabel = '📋 결과 공유 문구 복사 (' + statsText(p) + ')';
         chip.textContent = chipLabel;
         chip.addEventListener('click', function () { copyText(resultCode, chip, chipLabel); });
         line.appendChild(chip);
@@ -667,6 +719,7 @@
 
   function renderLobby(snap) {
     $('lobbyInfo').textContent = '방 코드 ' + snap.code + ' · 난이도 ' + DIFF_LABEL[snap.difficulty] +
+      ' · ' + L.helpModeLabel(snap.helpMode) + ' (방장 설정)' +
       (snap.round > 0 ? ' · ' + (snap.round + 1) + '라운드' : '');
     var wrap = $('lobbyPlayers');
     wrap.innerHTML = '';
@@ -721,7 +774,7 @@
       var remain = snap.startAt - (Date.now() + online.clockOffset);
       if (remain <= 0) {
         overlay.hidden = true;
-        startGame('online', snap.difficulty, snap.seed);
+        startGame('online', snap.difficulty, snap.seed, snap.helpMode);
         return;
       }
       num.textContent = Math.min(3, Math.ceil(remain / 1000));
@@ -743,7 +796,8 @@
     var pct = Math.round(opp.filled / 81 * 100);
     $('opponentName').textContent = '⚔️ ' + opp.name + (opp.connected ? '' : ' (연결 끊김)');
     $('opponentFill').style.width = pct + '%';
-    $('opponentStats').textContent = pct + '% · 실수 ' + opp.mistakes +
+    $('opponentStats').textContent = pct + '%' +
+      (L.normalizeHelpMode(snap.helpMode) === 'hint' ? ' · 실수 ' + opp.mistakes : '') +
       (opp.finished ? ' · 완성 ' + L.formatTime(opp.finishSeconds || 0) : '');
   }
 
@@ -757,12 +811,14 @@
     banner.hidden = false;
     banner.classList.toggle('lose', !iWon);
     var winner = snap.players.filter(function (p) { return p.id === snap.winnerId; })[0];
-    banner.textContent = iWon
+    var roomHint = L.normalizeHelpMode(snap.helpMode) === 'hint';
+    banner.textContent = (iWon
       ? '🏆 승리! 먼저 완성했어요' + (mine && mine.finishSeconds != null
-          ? ' · ' + L.formatTime(mine.finishSeconds) + ' · 실수 ' + mine.mistakes + '번' : '')
+          ? ' · ' + L.formatTime(mine.finishSeconds) + (roomHint ? ' · 실수 ' + mine.mistakes + '번' : '') : '')
       : '😢 패배… ' + (winner ? winner.name : '상대') + '님이 먼저 완성했어요' +
         (winner && winner.finishSeconds != null ? ' · ' + L.formatTime(winner.finishSeconds) : '') +
-        (opp ? ' (내 진행 ' + Math.round((mine ? mine.filled : 0) / 81 * 100) + '%)' : '');
+        (opp ? ' (내 진행 ' + Math.round((mine ? mine.filled : 0) / 81 * 100) + '%)' : '')) +
+      ' · ' + L.helpModeLabel(snap.helpMode);
     $('rematchBtn').hidden = false;
     $('rematchBtn').textContent = '재대결 (대기실로)';
     state.players.forEach(refreshPlayer);
@@ -788,6 +844,15 @@
     Array.prototype.forEach.call($('diffRow').children, function (b) {
       b.classList.toggle('selected', b === btn);
     });
+  });
+
+  $('helpRow').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-help]');
+    if (!btn) return;
+    helpPref = L.normalizeHelpMode(btn.dataset.help);
+    try { localStorage.setItem('sudoku-help-mode', helpPref); } catch (err) {}
+    renderHelpRow();
+    renderBestLine();
   });
 
   $('soloBtn').addEventListener('click', function () {
@@ -826,7 +891,7 @@
   });
   $('roomMakeBtn').addEventListener('click', function () {
     if (!prepareOnline()) return;
-    onlineFetch('/api/rooms', { difficulty: state.difficulty, name: online.myName })
+    onlineFetch('/api/rooms', { difficulty: state.difficulty, name: online.myName, helpMode: helpPref })
       .then(enterRoom).catch(serverFail);
   });
   $('roomJoinBtn').addEventListener('click', function () {
@@ -858,14 +923,14 @@
   $('pauseBtn').addEventListener('click', function () { setPaused(!state.paused); });
   $('resumeBtn').addEventListener('click', function () { setPaused(false); });
   $('newGameBtn').addEventListener('click', function () {
-    startGame(state.mode, state.difficulty, L.randomSeed());
+    startGame(state.mode, state.difficulty, L.randomSeed(), state.helpMode);
   });
   $('rematchBtn').addEventListener('click', function () {
     if (state.mode === 'online') {
       onlinePost('rematch', {}).catch(function () { onlineError('재대결 요청에 실패했어요. 서버 연결을 확인해 주세요.'); });
       return;
     }
-    startGame('duel', state.difficulty, L.randomSeed());
+    startGame('duel', state.difficulty, L.randomSeed(), state.helpMode);
   });
 
   // 키보드 입력 (혼자/코드 모드, 대결은 1번 플레이어)
@@ -890,6 +955,7 @@
   $('readyStartBtn').addEventListener('click', countdownThenStart);
   $('readyHomeBtn').addEventListener('click', showHome);
 
+  renderHelpRow();
   renderBestLine();
 
   // 대결 링크로 들어온 경우: ?duel=SD-M-K7QX2A&level=중 / 온라인 초대: ?room=CODE&server=URL
@@ -917,7 +983,7 @@
           parsed = { difficulty: diffMap[level], seed: duel.toUpperCase() };
         }
       }
-      if (parsed) showReady(parsed.difficulty, parsed.seed);
+      if (parsed) showReady(parsed.difficulty, parsed.seed, params.get('help'));
     } catch (e) { /* 링크 파싱 실패 시 홈 화면 유지 */ }
   })();
 })();

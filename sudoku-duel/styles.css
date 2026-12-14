@@ -37,6 +37,8 @@ h2{font-size:19px; margin:22px 0 10px}
 }
 .choice span{font-size:14px; font-weight:600; color:var(--muted)}
 .choice.selected{border-color:var(--accent2); background:#243a24; background:var(--panel2); box-shadow:0 0 0 2px var(--accent2) inset}
+.help-choice{font-size:20px; min-height:68px; padding:8px 6px}
+.help-note{font-size:14px; color:var(--muted); line-height:1.5; margin:10px 2px 0}
 .mode-grid{display:grid; grid-template-columns:1fr; gap:12px}
 @media (min-width:760px){ .mode-grid{grid-template-columns:repeat(3,1fr)} }
 .mode-card{

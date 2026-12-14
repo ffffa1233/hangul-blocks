@@ -178,9 +178,21 @@
     return { difficulty: LETTER_DIFF[m[1]], seed: m[2] };
   }
 
-  // Result code for code-duel comparison: time seconds + mistakes + hints.
-  function makeResultCode(code, seconds, mistakes, hintsUsed) {
-    return code + ' 결과 ' + formatTime(seconds) + ' · 실수 ' + mistakes + ' · 힌트 ' + hintsUsed;
+  // Help modes: 'nohint' (default, pure — no red marks/mistakes/hints) | 'hint'
+  var HELP_MODES = {
+    nohint: { key: 'nohint', label: '노힌트 모드' },
+    hint:   { key: 'hint',   label: '힌트 모드' }
+  };
+  function normalizeHelpMode(v) { return v === 'hint' ? 'hint' : 'nohint'; }
+  function helpModeLabel(v) { return HELP_MODES[normalizeHelpMode(v)].label; }
+
+  // Result code for code-duel comparison. No-hint results omit mistakes/hints.
+  function makeResultCode(code, seconds, mistakes, hintsUsed, helpMode) {
+    if (helpMode === 'nohint') {
+      return code + ' 결과 ' + formatTime(seconds) + ' · ' + HELP_MODES.nohint.label;
+    }
+    var base = code + ' 결과 ' + formatTime(seconds) + ' · 실수 ' + mistakes + ' · 힌트 ' + hintsUsed;
+    return helpMode === 'hint' ? base + ' · ' + HELP_MODES.hint.label : base;
   }
 
   function formatTime(sec) {
@@ -201,6 +213,9 @@
     makeCode: makeCode,
     parseCode: parseCode,
     makeResultCode: makeResultCode,
+    HELP_MODES: HELP_MODES,
+    normalizeHelpMode: normalizeHelpMode,
+    helpModeLabel: helpModeLabel,
     formatTime: formatTime
   };
 

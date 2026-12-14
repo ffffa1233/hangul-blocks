@@ -10,7 +10,7 @@ let passed = 0;
 function check(name, fn) { fn(); passed++; console.log('ok -', name); }
 
 // 방 만들기 + 참가
-const created = store.createRoom('medium', '성철');
+const created = store.createRoom('medium', '성철', 'hint');
 check('방 생성', () => {
   assert.equal(created.ok, true);
   assert.match(created.room.code, /^[A-Z0-9]{6}$/);
@@ -18,6 +18,7 @@ check('방 생성', () => {
   assert.equal(created.room.seed, null); // 시작 전 시드 숨김
   assert.equal(created.room.players[0].isHost, true);
   assert.equal(created.room.players[0].token, undefined); // 토큰 노출 금지
+  assert.equal(created.room.helpMode, 'hint'); // 방장 설정이 게스트에게도 보임
 });
 const code = created.room.code;
 const joined = store.joinRoom(code.toLowerCase(), '친구');
@@ -102,6 +103,11 @@ check('진행 중 이탈 -> 남은 사람 승리', () => {
 store.leave(code, created.playerId, created.token);
 check('모두 나가면 방 삭제', () => {
   assert.equal(store.getRoom(code), null);
+});
+
+check('힌트 모드 기본값은 노힌트, 잘못된 값도 노힌트', () => {
+  assert.equal(store.createRoom('easy', 'a').room.helpMode, 'nohint');
+  assert.equal(store.createRoom('easy', 'b', 'junk').room.helpMode, 'nohint');
 });
 
 // 만료 정리

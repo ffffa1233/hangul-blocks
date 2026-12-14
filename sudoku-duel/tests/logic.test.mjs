@@ -58,4 +58,15 @@ ok('formatTime / result code', () => {
   assert.ok(L.makeResultCode('SD-M-ABC123', 65, 2, 1).includes('01:05'));
 });
 
+ok('help mode normalize + result code', () => {
+  assert.equal(L.normalizeHelpMode('hint'), 'hint');
+  assert.equal(L.normalizeHelpMode('nohint'), 'nohint');
+  assert.equal(L.normalizeHelpMode(undefined), 'nohint'); // 기본 노힌트
+  assert.equal(L.normalizeHelpMode('junk'), 'nohint');
+  const no = L.makeResultCode('SD-M-ABC123', 65, 2, 1, 'nohint');
+  assert.ok(no.includes('노힌트 모드') && !no.includes('실수') && !no.includes('힌트 1'), no);
+  const yes = L.makeResultCode('SD-M-ABC123', 65, 2, 1, 'hint');
+  assert.ok(yes.includes('힌트 모드') && yes.includes('실수 2') && yes.includes('힌트 1'), yes);
+});
+
 console.log(`\n${passed} tests passed`);

@@ -5,6 +5,7 @@ const crypto = require('crypto');
 
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no I/L/O/0/1 confusion
 const DIFFICULTIES = ['easy', 'medium', 'hard'];
+const HELP_MODES = ['nohint', 'hint'];
 const MAX_PLAYERS = 2;
 
 function randCode(len) {
@@ -30,7 +31,7 @@ class RoomStore {
     this.countdownMs = opts.countdownMs == null ? 3500 : opts.countdownMs;
   }
 
-  createRoom(difficulty, name) {
+  createRoom(difficulty, name, helpMode) {
     this.sweep();
     if (this.rooms.size >= this.maxRooms) return err('서버 방이 가득 찼어요', 503);
     let code;
@@ -38,6 +39,7 @@ class RoomStore {
     const room = {
       code,
       difficulty: DIFFICULTIES.includes(difficulty) ? difficulty : 'medium',
+      helpMode: HELP_MODES.includes(helpMode) ? helpMode : 'nohint', // host-chosen, shown to guest
       status: 'lobby', // lobby | playing | finished
       seed: null,
       startAt: null,
@@ -195,6 +197,7 @@ class RoomStore {
     return {
       code: room.code,
       difficulty: room.difficulty,
+      helpMode: room.helpMode,
       status: room.status,
       seed: room.status === 'lobby' ? null : room.seed,
       startAt: room.startAt,
@@ -220,4 +223,4 @@ class RoomStore {
   }
 }
 
-module.exports = { RoomStore, DIFFICULTIES };
+module.exports = { RoomStore, DIFFICULTIES, HELP_MODES };

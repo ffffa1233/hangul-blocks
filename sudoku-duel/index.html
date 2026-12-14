@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>스도쿠 대결</title>
-<link rel="stylesheet" href="styles.css?v=sudoku-online20261215">
+<link rel="stylesheet" href="styles.css?v=sudoku-help20261215">
 </head>
 <body>
 <header class="topbar">
@@ -20,10 +20,17 @@
 
     <h2>난이도</h2>
     <div class="choice-row" id="diffRow" role="group" aria-label="난이도 선택">
-      <button type="button" data-diff="easy" class="choice">하<span>숫자 40개 힌트</span></button>
-      <button type="button" data-diff="medium" class="choice selected">중<span>숫자 32개 힌트</span></button>
-      <button type="button" data-diff="hard" class="choice">상<span>숫자 26개 힌트</span></button>
+      <button type="button" data-diff="easy" class="choice">하<span>처음 숫자 40개</span></button>
+      <button type="button" data-diff="medium" class="choice selected">중<span>처음 숫자 32개</span></button>
+      <button type="button" data-diff="hard" class="choice">상<span>처음 숫자 26개</span></button>
     </div>
+
+    <h2>힌트 설정</h2>
+    <div class="choice-row" id="helpRow" role="group" aria-label="힌트 모드 선택">
+      <button type="button" data-help="nohint" class="choice help-choice selected">노힌트 모드<span>틀려도 빨간 표시·실수·힌트 없음</span></button>
+      <button type="button" data-help="hint" class="choice help-choice">힌트 모드<span>빨간 실수 표시 · 실수 횟수 · 힌트 3회</span></button>
+    </div>
+    <p class="help-note">노힌트 모드에서는 틀린 숫자도 똑같이 보여요. 다 채웠을 때만 완성인지 알려줍니다. 온라인 대결은 방장이 고른 설정으로 진행돼요.</p>
 
     <h2>어떻게 놀까요?</h2>
     <div class="mode-grid">
@@ -131,7 +138,7 @@
 
 <footer>스도쿠 대결 · 문제는 기기 안에서 무제한으로 생성됩니다</footer>
 
-<script src="logic.js?v=sudoku-online20261215"></script>
-<script src="app.js?v=sudoku-online20261215"></script>
+<script src="logic.js?v=sudoku-help20261215"></script>
+<script src="app.js?v=sudoku-help20261215"></script>
 </body>
 </html>

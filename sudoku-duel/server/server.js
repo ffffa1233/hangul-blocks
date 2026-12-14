@@ -112,7 +112,7 @@ const server = http.createServer(async (req, res) => {
     // POST /api/rooms  {difficulty, name}
     if (req.method === 'POST' && parts.length === 2 && parts[1] === 'rooms') {
       const body = await readBody(req);
-      return handleResult(res, store.createRoom(body.difficulty, body.name));
+      return handleResult(res, store.createRoom(body.difficulty, body.name, body.helpMode));
     }
 
     // /api/rooms/:code/...
