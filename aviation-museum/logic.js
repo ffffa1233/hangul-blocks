@@ -67,5 +67,16 @@
     }
     return problems;
   }
-  return { clamp, liftCoefficient, airDensity, liftForce, flightState, sizeRatio, comparePhrase, isSnapped, stampProgress, quizScore, aircraftAtYear, validateAircraft };
+  // Crop of the ORIGINAL photo for a puzzle piece: piece occupies w% x h% of
+  // the stage at target (tx,ty)%. background-size % is relative to the piece,
+  // so scaling the photo to (100/w*100)% makes it exactly stage-sized;
+  // background-position % then shifts it so the target region shows.
+  function photoCrop({ tx, ty, w, h }) {
+    return {
+      sizeX: 10000 / w, sizeY: 10000 / h,
+      posX: w >= 100 ? 0 : tx / (100 - w) * 100,
+      posY: h >= 100 ? 0 : ty / (100 - h) * 100
+    };
+  }
+  return { clamp, photoCrop, liftCoefficient, airDensity, liftForce, flightState, sizeRatio, comparePhrase, isSnapped, stampProgress, quizScore, aircraftAtYear, validateAircraft };
 });

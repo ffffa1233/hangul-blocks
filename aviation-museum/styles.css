@@ -571,3 +571,12 @@ h2 .photo-thumb{width:46px;height:34px;border-radius:10px}
 .color-line svg{position:relative;width:100%;height:auto;display:block}
 .color-line .paint[data-name="하늘"]{fill-opacity:.18}
 .color-line .paint[data-name="활주로"]{fill-opacity:.35}
+
+/* Photo-cut puzzle: pieces are crops of the original photo */
+.puzzle-stage{aspect-ratio:3/2;height:auto;max-height:min(56dvh,520px);margin:0 auto;width:100%}
+.puzzle-original{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(.85) brightness(.72);opacity:.75;transition:filter .6s,opacity .6s}
+.puzzle-stage.puzzle-complete .puzzle-original{filter:none;opacity:1}
+.puzzle-stage .piece{background-repeat:no-repeat;background-color:#0a1c38}
+.puzzle-stage .piece.placed{border-color:transparent;box-shadow:none;border-radius:6px}
+.puzzle-stage .piece.placed .piece-label{display:none}
+.puzzle-stage .target{background:rgba(6,20,42,.18);color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.8)}

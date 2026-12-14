@@ -99,7 +99,24 @@ test("photoreal audit: engine/wind canvases composite over photos, future 4/4", 
   const photos = [1,2,3].map(i => readFileSync(new URL(`../photos${i}.js`, import.meta.url), "utf8")).join("");
   for (const k of ["engine-cutaway","wind-tunnel","electric-plane","evtol","part-wing","part-wheel","part-tail","part-prop"]) assert.ok(photos.includes(`"${k}"`), k);
   assert.ok(!app.includes("I.piece(") && !app.includes("I.icon(") && !app.includes("I.objectSvg(") && !app.includes("I.aircraft"), "no cartoon piece/icon/silhouette content visuals");
-  for (const k of ["part-wing","part-wheel","part-tail","part-prop"]) assert.ok(app.includes(`photo:"${k}"`), k);
+  for (const k of ["part-wing","part-wheel","part-tail","part-prop"]) assert.ok(!app.includes(`photo:"${k}"`), k + " not a separate puzzle piece image");
+});
+
+test("puzzle pieces are crops cut from the original photo", () => {
+  // wing piece: tx8 ty42 w34 h16 on dc3 original
+  const c = L.photoCrop({ tx: 8, ty: 42, w: 34, h: 16 });
+  assert.ok(Math.abs(c.sizeX - 10000 / 34) < 1e-9);
+  assert.ok(Math.abs(c.sizeY - 10000 / 16) < 1e-9);
+  assert.ok(Math.abs(c.posX - 8 / 66 * 100) < 1e-9);
+  assert.ok(Math.abs(c.posY - 42 / 84 * 100) < 1e-9);
+  // alignment identity: offset in stage-% equals -tx / -ty
+  const offX = (34 - 34 * c.sizeX / 100) * c.posX / 100;
+  const offY = (16 - 16 * c.sizeY / 100) * c.posY / 100;
+  assert.ok(Math.abs(offX + 8) < 1e-9 && Math.abs(offY + 42) < 1e-9);
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(app, /makePuzzle\(stage, hard \? \[\.\.\.planeEasy, \.\.\.planeHardExtra\] : planeEasy,[\s\S]*?"dc3"\)/);
+  assert.match(app, /"airport-checkin"\)/);
+  assert.match(app, /backgroundImage = `url\("\$\{photo\}"\)`/);
 });
 
 console.log(`\n${passed} tests passed`);

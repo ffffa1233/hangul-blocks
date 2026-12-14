@@ -506,8 +506,9 @@ $$("#maintStage .hotspot").forEach(h => h.addEventListener("click", () => {
 function puzzleBackdrop(key) {
   return `<img class="backdrop-photo" src="${photoSrc("images/" + (key || "boeing747") + ".jpg")}" alt="" aria-hidden="true"><div class="backdrop-shade"></div>`;
 }
-function makePuzzle(stageEl, pieces, resultEl, progressEl, onComplete) {
-  stageEl.innerHTML = "";
+function makePuzzle(stageEl, pieces, resultEl, progressEl, onComplete, photoKey) {
+  const photo = photoSrc("images/" + photoKey + ".jpg");
+  stageEl.innerHTML = `<img class="puzzle-original" src="${photo}" alt="" aria-hidden="true">`;
   let placed = 0, selected = null;
   const W = () => stageEl.clientWidth, H = () => stageEl.clientHeight;
   pieces.forEach((p, i) => {
@@ -521,7 +522,11 @@ function makePuzzle(stageEl, pieces, resultEl, progressEl, onComplete) {
 
     const piece = document.createElement("button");
     piece.type = "button"; piece.className = "piece";
-    piece.innerHTML = `<span class="piece-art"><img src="${photoSrc("images/" + p.photo + ".jpg")}" alt="${p.label} 실사풍 조각" style="object-position:${p.pos || "center"}"></span><span class="piece-label">${p.label}</span>`;
+    const crop = L.photoCrop(p);
+    piece.style.backgroundImage = `url("${photo}")`;
+    piece.style.backgroundSize = `${crop.sizeX}% ${crop.sizeY}%`;
+    piece.style.backgroundPosition = `${crop.posX}% ${crop.posY}%`;
+    piece.innerHTML = `<span class="piece-label">${p.label}</span>`;
     piece.style.width = p.w + "%"; piece.style.height = p.h + "%";
     piece.style.left = (3 + (i % 4) * 24.5) + "%";
     piece.style.top = (i < 4 ? 3 : 79) + "%";
@@ -540,7 +545,7 @@ function makePuzzle(stageEl, pieces, resultEl, progressEl, onComplete) {
         placed++;
         if (progressEl) progressEl.textContent = `${placed}/${pieces.length} 완성`;
         if (resultEl) resultEl.textContent = placed === pieces.length ? "" : `좋아요! ${p.label}을(를) 제자리에 놓았어요.`;
-        if (placed === pieces.length) onComplete(stageEl);
+        if (placed === pieces.length) { stageEl.classList.add("puzzle-complete"); onComplete(stageEl); }
         return true;
       }
       return false;
@@ -579,54 +584,49 @@ function makePuzzle(stageEl, pieces, resultEl, progressEl, onComplete) {
   });
   if (progressEl) progressEl.textContent = `0/${pieces.length} 완성`;
 }
+// Regions (% of the dc3.jpg original photo) where each part actually is.
 const planeEasy = [
-  { id:"wing", label:"날개", photo:"part-wing", tx:42, ty:42, w:25, h:23 },
-  { id:"wheel", label:"바퀴", photo:"part-wheel", tx:47, ty:68, w:15, h:19 },
-  { id:"tail", label:"꼬리날개", photo:"part-tail", tx:9, ty:24, w:16, h:24 },
-  { id:"prop", label:"프로펠러", photo:"part-prop", tx:84, ty:34, w:13, h:27 }
+  { id:"wing", label:"날개", tx:8, ty:42, w:34, h:16 },
+  { id:"wheel", label:"바퀴", tx:56, ty:53, w:11, h:18 },
+  { id:"tail", label:"꼬리날개", tx:17, ty:31, w:12, h:26 },
+  { id:"prop", label:"프로펠러", tx:65, ty:29, w:12, h:27 }
 ];
 const planeHardExtra = [
-  { id:"window", label:"창문", photo:"boeing747", pos:"72% 38%", tx:58, ty:31, w:14, h:17 },
-  { id:"engine", label:"엔진", photo:"engine-cutaway", tx:63, ty:57, w:17, h:18 },
-  { id:"door", label:"문", photo:"boeing747", pos:"18% 45%", tx:29, ty:40, w:11, h:23 }
+  { id:"window", label:"창문", tx:46, ty:36, w:18, h:11 },
+  { id:"engine", label:"엔진", tx:75, ty:39, w:14, h:14 },
+  { id:"door", label:"문", tx:31, ty:39, w:9, h:16 }
 ];
 function setupPlanePuzzle() {
   const hard = $("#puzzleLevel").value === "hard";
   const stage = $("#puzzleStage");
-  stage.innerHTML = `<div class="puzzle-backdrop">${puzzleBackdrop("boeing747")}</div>
-    <div class="puzzle-ghost">${photoImg("dc3", "완성할 프로펠러 비행기 실사풍 이미지")}</div>`;
-  const holder = document.createElement("div");
-  holder.style.cssText = "position:absolute;inset:0";
-  stage.appendChild(holder);
+  stage.classList.remove("puzzle-complete", "fly-away");
   $("#puzzleResult").textContent = "";
-  makePuzzle(holder, hard ? [...planeEasy, ...planeHardExtra] : planeEasy,
-    $("#puzzleResult"), $("#puzzleProgress"), (el) => {
-      $("#puzzleResult").textContent = "비행기 완성! 프로펠러가 돌며 활주로를 달려 날아올라요!";
-      el.classList.add("fly-away");
+  makePuzzle(stage, hard ? [...planeEasy, ...planeHardExtra] : planeEasy,
+    $("#puzzleResult"), $("#puzzleProgress"), () => {
+      $("#puzzleResult").textContent = "원 사진 완성! 조각이 제자리에 딱 맞았어요. 비행기가 날아올라요!";
+      stage.classList.add("fly-away");
       stamp("kids");
-      setTimeout(() => el.classList.remove("fly-away"), 2400);
-    });
+      setTimeout(() => stage.classList.remove("fly-away"), 2400);
+    }, "dc3");
 }
 $("#puzzleReset").addEventListener("click", setupPlanePuzzle);
 $("#puzzleLevel").addEventListener("change", setupPlanePuzzle);
 
 function setupAirportPuzzle() {
   const stage = $("#airportStage");
-  stage.innerHTML = `<div class="puzzle-backdrop">${puzzleBackdrop("airport-checkin")}</div>`;
-  const holder = document.createElement("div");
-  holder.style.cssText = "position:absolute;inset:0";
-  stage.appendChild(holder);
+  stage.classList.remove("puzzle-complete");
   $("#airportResult").textContent = "";
-  makePuzzle(holder, [
-    { id:"tower", label:"관제탑", photo:"job-controller", tx:5, ty:28, w:16, h:34 },
-    { id:"plane", label:"비행기", photo:"boeing747", tx:40, ty:50, w:27, h:22 },
-    { id:"cart", label:"수하물차", photo:"job-ground", tx:73, ty:60, w:18, h:19 },
-    { id:"sun", label:"체크인", photo:"airport-checkin", tx:85, ty:4, w:13, h:19 },
-    { id:"cloud", label:"수하물", photo:"airport-baggage", tx:29, ty:6, w:18, h:16 }
+  // Regions (% of the airport-checkin.jpg original photo).
+  makePuzzle(stage, [
+    { id:"staff", label:"직원", tx:19, ty:30, w:20, h:38 },
+    { id:"passenger", label:"승객", tx:59, ty:32, w:24, h:55 },
+    { id:"bag", label:"수하물", tx:32, ty:55, w:24, h:25 },
+    { id:"counter", label:"카운터", tx:10, ty:68, w:38, h:24 },
+    { id:"ceiling", label:"천장 조명", tx:10, ty:12, w:45, h:16 }
   ], $("#airportResult"), null, () => {
-    $("#airportResult").textContent = "공항 완성! 비행기가 출발 준비를 마쳤어요!";
+    $("#airportResult").textContent = "원 사진 완성! 공항 체크인 장면이 완성됐어요!";
     stamp("kids");
-  });
+  }, "airport-checkin");
 }
 $("#airportReset").addEventListener("click", setupAirportPuzzle);
 
