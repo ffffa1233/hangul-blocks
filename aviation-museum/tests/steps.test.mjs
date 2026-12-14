@@ -30,7 +30,7 @@ test("every hall has steps and an end screen", () => {
 });
 
 test("fixed bottom navigation with prev/menu/progress/next", () => {
-  for (const id of ["bottomNav","navPrev","navMenu","navNext","progressText","progressFill"]) {
+  for (const id of ["bottomNav","navPrev","navHome","navMenu","navNext","progressText","progressFill"]) {
     assert.ok(html.includes(`id="${id}"`), id);
   }
   assert.match(css, /#bottomNav\{[^}]*flex:none/);
@@ -80,7 +80,7 @@ test("floating scroll top/bottom buttons for overflowing steps", () => {
   // Drag pieces capture touch; board/tray background lets vertical scroll through.
   assert.match(css, /\.photo-puzzle,\.puzzle-board,\.puzzle-tray,\.puzzle-slot,\.puzzle-silhouette\{touch-action:pan-y\}/);
   assert.match(css, /\.puzzle-piece\{touch-action:none\}/);
-  assert.ok(html.includes("audit20261214b"), "asset version bumped");
+  assert.ok(html.includes("homefuture20261214"), "asset version bumped");
 });
 
 
@@ -121,6 +121,33 @@ test("full-screen audit: photo caps, touch targets, contrast, aligned hotspots",
   // child bottom-bar titles without jargon
   assert.ok(app.includes("CHILD_TITLES"), "child progress titles");
   assert.ok(app.includes('"engine-bypass":"큰 선풍기 엔진"'));
+});
+
+test("home button, future detail, puzzle banner, simple coloring", () => {
+  assert.ok(html.includes('id="navHome"') && html.includes("⌂ 홈"), "home button in bottom nav");
+  assert.match(app, /#navHome"\).addEventListener\("click"[\s\S]*gotoStep\("start"\)/, "home goes to start step");
+  assert.match(css, /\.nav-btn\.home\{min-width:76px\}/);
+  // future hall: 8 topics listed, detailed card rows
+  for (const topic of ["수소 비행기","조용한 초음속 비행기","날개와 몸통이 하나인 비행기","태양빛으로 오래 나는 비행기"]) {
+    assert.ok(html.includes(topic), topic);
+  }
+  for (const label of ["원리","한계·과제","현재 진행 상황","예상 시기","어떻게 날까요?","언제쯤 탈 수 있을까요?"]) {
+    assert.ok(app.includes(label), label);
+  }
+  assert.ok(app.includes("D.future.slice(0, 4)") && app.includes("D.future.slice(4)"), "future cards 4+4");
+  // puzzle completion banner outside/below board, no overlay caption on photo
+  assert.ok(app.includes("puzzle-complete-banner"), "completion banner");
+  assert.ok(!app.includes("puzzle-caption"), "no caption overlaying completed picture");
+  assert.match(css, /\.puzzle-complete-banner\{/);
+  assert.match(css, /\.puzzle-caption\{display:none!important\}/);
+  // simple coloring subjects + thicker default brush + bigger targets
+  for (const id of ["coloring-simple-plane","coloring-simple-helicopter","coloring-simple-engine","coloring-simple-airport"]) {
+    assert.ok(app.includes(id), id);
+  }
+  assert.ok(!app.includes('id:"coloring-747"'), "detailed coloring replaced");
+  assert.ok(app.includes("let brushSize = 48"), "thicker default brush");
+  assert.ok(app.includes("const brushSizes = [26, 48, 72]"), "brush sizes");
+  assert.match(css, /body\.child \.swatch\{width:68px;height:68px\}/);
 });
 
 console.log(`\n${passed} tests passed`);

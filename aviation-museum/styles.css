@@ -1019,3 +1019,50 @@ body.has-scroll-jump .step-body::after{content:"";flex:none;height:72px}
   .docent{border-color:#4da3e8}
   .mode-btn.active{border-color:#4da3e8}
 }
+
+/* ===== Home button, future detail cards, puzzle banner, simple coloring ===== */
+.nav-btn.home{min-width:76px}
+.future-list{columns:2;column-gap:28px}
+.future-list li{break-inside:avoid}
+.future-grid{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));align-items:start}
+.future-card .future-row{display:block;margin-top:8px;color:var(--muted);font-size:.94em;line-height:1.55}
+.future-card .future-row b{display:inline-block;margin:0 8px 2px 0;padding:2px 10px;border-radius:999px;
+  background:var(--soft);color:var(--accent);font-size:.92em;vertical-align:baseline}
+body.child .future-card .future-row{font-size:1em}
+/* Completion banner sits BELOW the board: finished picture fully visible */
+.puzzle-caption{display:none!important}
+.puzzle-complete-banner{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;
+  background:linear-gradient(135deg,#0b6e4f,#0a8a5f);border:3px solid #3dff7a;border-radius:18px;
+  padding:14px 18px;color:#eafff1;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.puzzle-complete-banner[hidden]{display:none!important}
+.puzzle-complete-text{font-weight:950;font-size:1.2em;text-align:center}
+body.child .puzzle-complete-text{font-size:1.35em}
+.puzzle-confetti{font-size:1.6em;line-height:1}
+.puzzle-complete-banner .btn{min-height:56px;font-size:1.05em}
+body.child .puzzle-complete-banner .btn{min-height:64px;font-size:1.15em}
+/* Simple coloring: bigger finger targets */
+.swatch{width:56px;height:56px}
+body.child .swatch{width:68px;height:68px}
+.brush-size{width:60px;height:60px}
+body.child .brush-size{width:68px;height:68px}
+/* Wide (iPad portrait 820px): shrink nav pieces so 홈 fits one row */
+@media (min-width:721px){
+  .narration-play{min-width:132px}
+  .narration-toggle{min-width:108px}
+  #bottomNav .nav-btn{min-width:88px;padding:10px 12px}
+  #bottomNav .nav-btn.home,#bottomNav .nav-btn.menu{min-width:68px}
+  #bottomNav .nav-btn.primary{min-width:132px}
+  body.child #bottomNav .nav-btn.primary{min-width:148px}
+  body.child .narration-play{min-width:148px}
+  .nav-progress{min-width:84px}
+}
+/* Phone: 홈 included, still one nav row under the narration row */
+@media (max-width:720px){
+  #bottomNav{gap:5px}
+  .nav-btn{min-width:54px;padding:10px 6px}
+  .nav-btn.home,.nav-btn.menu{min-width:52px}
+  .nav-btn.primary{min-width:96px}
+  body.child .nav-btn.primary{min-width:104px}
+  .nav-progress{min-width:52px}
+  .future-list{columns:1}
+}

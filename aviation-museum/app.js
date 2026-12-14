@@ -284,7 +284,7 @@ const HALL_ICONS = { principle:"wing", engine:"plane", exhibits:"plane", history
 const JOB_ICONS = ["plane","headset","wrench","people","briefcase","map"];
 const SYSTEM_ICONS = { atc:"tower", radar:"radar", nav:"compass", weather:"weather", safety:"shield", "airport-sys":"building" };
 const FUTURE_ART = ["electric","evtol","airliner","drone"];
-const FUTURE_PHOTO = ["images/electric-plane.jpg", "images/evtol.jpg", "images/b787.jpg", "images/drone.jpg"];
+const FUTURE_PHOTO = ["images/electric-plane.jpg", "images/evtol.jpg", "images/b787.jpg", "images/drone.jpg", "images/a350.jpg", "images/concorde.jpg", "images/a380.jpg", "images/light-aircraft.jpg"];
 const HALL_PHOTO = { principle:"wind-tunnel", engine:"engine-cutaway", exhibits:"boeing747", history:"wright", airport:"airport-checkin", systems:"job-controller", future:"evtol", kids:"light-aircraft" };
 const docentLines = {
   child:"도슨트 부엉이: 안녕! 조각을 끌어다 놓고, 색칠하고, 소리도 맞혀봐요!",
@@ -393,6 +393,10 @@ const CHILD_SWAPS = [
   ['[data-step="future-intro"] .step-list li:nth-child(2)', "하늘 택시"],
   ['[data-step="future-intro"] .step-list li:nth-child(3)', "깨끗한 비행기 기름"],
   ['[data-step="future-intro"] .step-list li:nth-child(4)', "스스로 나는 비행기"],
+  ['[data-step="future-intro"] .step-list li:nth-child(5)', "물로 만든 힘으로 나는 비행기"],
+  ['[data-step="future-intro"] .step-list li:nth-child(6)', "소리보다 빠르게, 조용하게"],
+  ['[data-step="future-intro"] .step-list li:nth-child(7)', "날개와 몸이 하나인 비행기"],
+  ['[data-step="future-intro"] .step-list li:nth-child(8)', "햇빛으로 오래 나는 비행기"],
   ['#sizeDim option[value="wingspan"]', "날개 너비"],
   ['[data-step="airport-intro"] h3', "공항에서는 이렇게 해요"],
   ['[data-step="airport-intro"] .flow li:nth-child(1)', photoThumb("airport-checkin", "") + "표 받고 짐 맡기기"],
@@ -829,11 +833,18 @@ function showSystem(id) {
 }
 renderSystemNodes();
 function renderFuture() {
+  const child = mode === "child";
+  const row = (label, value) => `<span class="future-row"><b>${label}</b>${value}</span>`;
   const card = (f, i) =>
-    `<div class="exhibit"><span class="art">${FUTURE_PHOTO[i] ? `<img src="${photoSrc(FUTURE_PHOTO[i])}" alt="${f.name} 실사풍 이미지" loading="lazy">` : photoImg("evtol", f.name + " 실사풍 이미지")}</span><b>${mode === "child" ? f.childName : f.name}</b><span>${mode === "child" ? f.child : f.text}</span><br>
-     <span>좋은 점: ${mode === "child" ? f.childGood : f.good}<br>${mode === "child" ? "아직 어려운 점" : "주의"}: ${mode === "child" ? f.childHard : f.hard}</span></div>`;
-  $("#futureGrid1").innerHTML = D.future.slice(0, 2).map((f, i) => card(f, i)).join("");
-  $("#futureGrid2").innerHTML = D.future.slice(2).map((f, i) => card(f, i + 2)).join("");
+    `<div class="exhibit future-card"><span class="art">${FUTURE_PHOTO[i] ? `<img src="${photoSrc(FUTURE_PHOTO[i])}" alt="${f.name} 실사풍 이미지" loading="lazy">` : photoImg("evtol", f.name + " 실사풍 이미지")}</span><b>${child ? f.childName : f.name}</b>` +
+    row(child ? "어떻게 날까요?" : "원리", child ? f.child : f.text) +
+    row("좋은 점", child ? f.childGood : f.good) +
+    row(child ? "아직 어려운 점" : "한계·과제", child ? f.childHard : f.hard) +
+    row(child ? "지금은요?" : "현재 진행 상황", child ? f.childNow : f.now) +
+    row(child ? "언제쯤 탈 수 있을까요?" : "예상 시기", child ? f.childWhen : f.when) +
+    `</div>`;
+  $("#futureGrid1").innerHTML = D.future.slice(0, 4).map((f, i) => card(f, i)).join("");
+  $("#futureGrid2").innerHTML = D.future.slice(4).map((f, i) => card(f, i + 4)).join("");
 }
 
 // ---------- ATC experience ----------
@@ -931,15 +942,22 @@ function createPhotoPuzzle(root, defaultKey) {
       </div>
       <button type="button" class="btn" data-act="reset">다시 하기</button>
       <span class="puzzle-progress" role="status"></span>
-      <button type="button" class="btn primary" data-act="next" hidden>다음 퍼즐 →</button>
     </div>
     <div class="puzzle-board" aria-label="퍼즐판"></div>
+    <div class="puzzle-complete-banner" hidden>
+      <span class="puzzle-confetti" aria-hidden="true">●</span>
+      <span class="puzzle-complete-text" role="status"></span>
+      <button type="button" class="btn primary" data-act="next">다음 퍼즐 →</button>
+      <span class="puzzle-confetti" aria-hidden="true">●</span>
+    </div>
     <div class="puzzle-tray" aria-label="조각 모음"></div>
     <p class="result puzzle-result" role="status"></p>`;
 
   const board = $(".puzzle-board", root), tray = $(".puzzle-tray", root);
   const progressEl = $(".puzzle-progress", root), resultEl = $(".puzzle-result", root);
   const nextBtn = $('[data-act="next"]', root);
+  const completeBanner = $(".puzzle-complete-banner", root);
+  const completeText = $(".puzzle-complete-text", root);
 
   function renderControls() {
     $$(".puzzle-subject", root).forEach(b => {
@@ -953,7 +971,7 @@ function createPhotoPuzzle(root, defaultKey) {
 
   function build() {
     placed = 0; selected = null;
-    nextBtn.hidden = true;
+    completeBanner.hidden = true;
     resultEl.textContent = "";
     board.classList.remove("puzzle-complete");
     const photo = photoSrc("images/" + subject.key + ".jpg");
@@ -963,8 +981,7 @@ function createPhotoPuzzle(root, defaultKey) {
       `<svg class="puzzle-slots" viewBox="0 0 150 100" preserveAspectRatio="none" aria-hidden="true">` +
       pieces.map(p => `<path class="slot-outline" data-id="${p.id}" d="${L.jigsawPath(p, p.tx * 1.5, p.ty)}"/>`).join("") + `</svg>` +
       pieces.map((p, i) => `<button type="button" class="puzzle-slot" data-id="${p.id}" aria-label="${i + 1}번 자리"
-        style="left:${p.tx}%;top:${p.ty}%;width:${p.w}%;height:${p.h}%"><span class="slot-num">${i + 1}</span></button>`).join("") +
-      `<div class="puzzle-caption" hidden>완성! ${subject.name}</div>`;
+        style="left:${p.tx}%;top:${p.ty}%;width:${p.w}%;height:${p.h}%"><span class="slot-num">${i + 1}</span></button>`).join("");
     tray.innerHTML = "";
     shufflePieces(pieces).forEach(p => {
       const piece = document.createElement("button");
@@ -1007,9 +1024,11 @@ function createPhotoPuzzle(root, defaultKey) {
     playUiSound("click");
     if (placed === count) {
       board.classList.add("puzzle-complete");
-      $(".puzzle-caption", board).hidden = false;
-      resultEl.textContent = `완성! ${subject.name} 원 사진이 다 맞춰졌어요!`;
-      nextBtn.hidden = false;
+      // Completion message lives in the banner BELOW the board so the
+      // finished picture stays fully visible (no overlay on the photo).
+      completeText.textContent = `완성! ${subject.name} 원 사진이 다 맞춰졌어요!`;
+      completeBanner.hidden = false;
+      resultEl.textContent = "";
       playUiSound("chime");
       stamp("kids");
     } else {
@@ -1088,16 +1107,16 @@ function initPhotoPuzzles() {
   $$(".photo-puzzle").forEach(root => createPhotoPuzzle(root, root.dataset.defaultSubject));
 }
 
-// ---------- Coloring (detailed line art, canvas painting) ----------
+// ---------- Coloring (simple thick-outline line art, canvas painting) ----------
 const COLORING_SUBJECTS = [
-  { id:"coloring-747", label:"보잉 747", ref:"boeing747", refAlt:"보잉 747 실사풍 이미지" },
-  { id:"coloring-helicopter", label:"헬리콥터", ref:"helicopter", refAlt:"헬리콥터 실사풍 이미지" },
-  { id:"coloring-engine", label:"제트엔진", ref:"engine-cutaway", refAlt:"제트엔진 단면 실사풍 이미지" },
-  { id:"coloring-airport", label:"공항", ref:"airport-checkin", refAlt:"공항 체크인 실사풍 이미지" }
+  { id:"coloring-simple-plane", label:"비행기", ref:"boeing747", refAlt:"보잉 747 실사풍 이미지" },
+  { id:"coloring-simple-helicopter", label:"헬리콥터", ref:"helicopter", refAlt:"헬리콥터 실사풍 이미지" },
+  { id:"coloring-simple-engine", label:"제트엔진", ref:"engine-cutaway", refAlt:"제트엔진 단면 실사풍 이미지" },
+  { id:"coloring-simple-airport", label:"공항", ref:"airport-checkin", refAlt:"공항 체크인 실사풍 이미지" }
 ];
 const colors = ["#ff595e","#ff924c","#ffca3a","#8ac926","#2a9d8f","#1982c4","#4361ee","#6a4c93","#ff8fab","#ffffff","#8d6e63","#222222"];
 let currentColor = colors[5];
-let brushSize = 26;
+let brushSize = 48;
 let erasing = false;
 let coloringSubject = COLORING_SUBJECTS[0];
 const paintCanvas = $("#paintCanvas");
@@ -1138,7 +1157,7 @@ $$("#palette .swatch").forEach(s => s.addEventListener("click", () => {
   $("#colorEraser").classList.remove("active");
   $$("#palette .swatch").forEach(x => x.classList.toggle("active", x === s));
 }));
-const brushSizes = [10, 26, 48];
+const brushSizes = [26, 48, 72];
 $("#brushSizes").innerHTML = brushSizes.map(size =>
   `<button type="button" class="brush-size ${size === brushSize ? "active" : ""}" data-size="${size}" aria-label="붓 크기 ${size}"><span style="width:${Math.max(6, size / 2)}px;height:${Math.max(6, size / 2)}px"></span></button>`).join("");
 $$("#brushSizes .brush-size").forEach(b => b.addEventListener("click", () => {
@@ -1637,6 +1656,7 @@ function prevStep() { playUiSound("click"); gotoStep(Math.max(0, currentStepInde
 $("#navNext").addEventListener("click", nextStep);
 $("#navPrev").addEventListener("click", prevStep);
 $("#navMenu").addEventListener("click", () => { playUiSound("click"); gotoStep("menu"); });
+$("#navHome").addEventListener("click", () => { playUiSound("click"); gotoStep("start"); });
 $$("[data-goto]").forEach(b => b.addEventListener("click", () => gotoStep(b.dataset.goto)));
 $$("[data-next]").forEach(b => b.addEventListener("click", nextStep));
 

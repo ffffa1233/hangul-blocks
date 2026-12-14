@@ -249,7 +249,7 @@ test("docent scripts: every step x 3 modes, spoken style, child plain words", ()
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.match(app, /DOC\.scriptFor\(step\.dataset\.step, mode\)/, "narration uses docent script");
   assert.match(app, /DOC\.cardLines/, "card taps use docent lines");
-  assert.match(html, /docent\.js\?v=audit20261214b/);
+  assert.match(html, /docent\.js\?v=homefuture20261214/);
 });
 
 test("child mode jargon audit: plain words, comparisons instead of units", () => {
@@ -286,6 +286,26 @@ test("child plain names: jobs, puzzle subjects, airport flow, ATC", () => {
   assert.ok(!app.includes("실루엣"), "no silhouette jargon in app copy");
   const childQuiz = D.quizzes.child.map(q => q.q + q.options.join(" ") + q.why).join(" ");
   for (const word of ["활주로", "위치등", "이륙"]) assert.ok(!childQuiz.includes(word), word);
+});
+
+test("future hall expanded: 8 topics with principle/good/hard/now/when + docent", () => {
+  const DOC = require("../docent.js");
+  assert.equal(D.future.length, 8);
+  for (const f of D.future) {
+    for (const k of ["child","childGood","childHard","childNow","childWhen","text","good","hard","now","when"]) {
+      assert.ok(f[k] && f[k].length > 8, `${f.name}.${k}`);
+    }
+    assert.ok(DOC.cardLines.future[f.name], `docent card ${f.name}`);
+  }
+  for (const id of ["future-intro","future-cards1","future-cards2","future-end"]) {
+    for (const mode of ["child","youth","adult"]) {
+      assert.ok(DOC.scriptFor(id, mode).length >= 250, `${id}/${mode} richer script`);
+    }
+  }
+  const photos = [1,2,3].map(i => readFileSync(new URL(`../photos${i}.js`, import.meta.url), "utf8")).join("");
+  for (const k of ["coloring-simple-plane","coloring-simple-helicopter","coloring-simple-engine","coloring-simple-airport"]) {
+    assert.ok(photos.includes(`"${k}"`), k + " embedded");
+  }
 });
 
 console.log(`\n${passed} tests passed`);
