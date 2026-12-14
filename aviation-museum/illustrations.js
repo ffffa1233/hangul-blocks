@@ -267,7 +267,8 @@
   const EXHIBIT_TYPE = {
     wright:"wright", dc3:"dc3", b707:"airliner", concorde:"concorde", b747:"b747",
     a380:"a380", b787:"b787", a350:"a350", f35:"fighter", kf21:"fighter",
-    uh60:"helicopter", seaplane:"seaplane", drone:"drone", spaceship:"rocket"
+    uh60:"helicopter", kla100:"electric", kuh1:"helicopter",
+    seaplane:"seaplane", drone:"drone", spaceship:"rocket"
   };
   function aircraftForExhibit(a, opts) {
     const type = EXHIBIT_TYPE[a && a.id] || "airliner";

@@ -5,15 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>하늘박물관 — 항공박물관 웹앱</title>
 <meta name="description" content="어린이부터 일반인까지, 전시와 체험으로 배우는 항공박물관 웹앱">
-<link rel="stylesheet" href="styles.css?v=e91df171">
+<link rel="stylesheet" href="styles.css?v=photo20261214">
 </head>
 <body>
 <header class="hero">
-  <div class="hero-scene-wrap" id="heroScene" aria-hidden="false"></div>
+  <div class="hero-photo">
+    <img src="images/boeing747.jpg?v=photo20261214" alt="청사진 배경 앞에 떠 있는 보잉 747 대형 여객기의 실사풍 모습" fetchpriority="high">
+    <div class="hero-overlay">
+      <p class="eyebrow">AVIATION MUSEUM · 항공박물관</p>
+      <h1>하늘박물관</h1>
+      <p class="sub" id="heroSub">전시관을 돌아다니며 보고, 만지고, 실험하는 박물관이에요.</p>
+    </div>
+  </div>
   <div class="hero-copy">
-    <p class="eyebrow">AVIATION MUSEUM · 항공박물관</p>
-    <h1>하늘박물관</h1>
-    <p class="sub" id="heroSub">전시관을 돌아다니며 보고, 만지고, 실험하는 박물관이에요.</p>
     <div class="mode-bar" role="group" aria-label="관람객 모드 선택">
       <button type="button" data-mode="child" class="mode-btn"><span class="mode-icon" data-icon="child"></span>어린이박물관<br><small>유아~초등 저학년</small></button>
       <button type="button" data-mode="youth" class="mode-btn"><span class="mode-icon" data-icon="youth"></span>청소년<br><small>초등 고학년·중학생</small></button>
@@ -26,6 +30,34 @@
 <nav class="hall-nav" id="hallNav" aria-label="전시관"></nav>
 
 <main>
+
+  <section class="kiosk" aria-label="체험할 기체 선택">
+    <div class="kiosk-head">
+      <p class="kiosk-eyebrow">TOUCH EXPERIENCE · 기체 체험</p>
+      <h2>체험할 기체를 선택하여 화면을 터치해 주세요!</h2>
+    </div>
+    <div class="kiosk-grid">
+      <button type="button" class="kiosk-card neon-magenta" data-kiosk="b747">
+        <span class="kiosk-tag">BOEING 747</span>
+        <span class="kiosk-img"><img src="images/boeing747.jpg?v=photo20261214" alt="보잉 747 대형 여객기 실사풍 이미지" loading="lazy"></span>
+        <span class="kiosk-name">보잉 747</span>
+        <span class="kiosk-sub">대형 여객기</span>
+      </button>
+      <button type="button" class="kiosk-card neon-cyan" data-kiosk="kla100">
+        <span class="kiosk-tag">KLA-100</span>
+        <span class="kiosk-img"><img src="images/light-aircraft.jpg?v=photo20261214" alt="KLA-100 경량 항공기 실사풍 이미지" loading="lazy"></span>
+        <span class="kiosk-name">KLA-100</span>
+        <span class="kiosk-sub">경량 항공기</span>
+      </button>
+      <button type="button" class="kiosk-card neon-green" data-kiosk="kuh1">
+        <span class="kiosk-tag">KUH-1 SURION</span>
+        <span class="kiosk-img"><img src="images/helicopter.jpg?v=photo20261214" alt="KUH-1 수리온 헬리콥터 실사풍 이미지" loading="lazy"></span>
+        <span class="kiosk-name">KUH-1 수리온</span>
+        <span class="kiosk-sub">헬리콥터</span>
+      </button>
+    </div>
+  </section>
+
   <section class="card stamp-card">
     <h2><span data-icon="ticket"></span>스탬프 투어</h2>
     <div id="stampBoard" class="stamp-board"></div>
@@ -69,7 +101,7 @@
   </section>
 
   <section class="panel" id="panel-exhibits" hidden>
-    <div class="hall-banner banner-exhibits"><div><h2><span data-icon="plane"></span>항공기 전시실</h2><p class="lead" data-mode-text="exhibits"></p></div><div class="banner-art" data-art="a380"></div></div>
+    <div class="hall-banner banner-exhibits"><div><h2><span data-icon="plane"></span>항공기 전시실</h2><p class="lead" data-mode-text="exhibits"></p></div><div class="banner-art banner-photo"><img src="images/a380.jpg?v=photo20261214" alt="에어버스 A380 초대형 여객기 실사풍 이미지" loading="lazy"></div></div>
     <div class="chips" id="typeFilters"></div>
     <div class="exhibit-grid" id="exhibitGrid"></div>
     <div class="box" id="exhibitDetail" hidden></div>
@@ -207,12 +239,13 @@
 </main>
 
 <footer>
-  <p>하늘박물관 웹앱 · 항공기 그림은 직접 그린 일러스트이며 특정 항공사 로고는 쓰지 않았습니다. 전시 설명은 직접 쓴 글이고, 제원은 공개 자료의 대표값입니다. 소리는 흉내 낸 합성음이고, 비행 실험은 단순화한 모형입니다.</p>
+  <p>하늘박물관 웹앱 · 주요 항공기 이미지는 AI로 생성한 실사풍 일러스트이며 특정 항공사 로고는 쓰지 않았습니다. 나머지 항공기는 직접 그린 일러스트입니다. 전시 설명은 직접 쓴 글이고, 제원은 공개 자료의 대표값입니다. 소리는 흉내 낸 합성음이고, 비행 실험은 단순화한 모형입니다.</p>
 </footer>
 
-<script src="logic.js?v=e91df171"></script>
-<script src="illustrations.js?v=e91df171"></script>
-<script src="data.js?v=e91df171"></script>
-<script src="app.js?v=e91df171"></script>
+<script src="logic.js?v=photo20261214"></script>
+<script src="illustrations.js?v=photo20261214"></script>
+<script src="data.js?v=photo20261214"></script>
+<script src="photos.js?v=photo20261214"></script>
+<script src="app.js?v=photo20261214"></script>
 </body>
 </html>

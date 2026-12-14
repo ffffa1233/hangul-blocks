@@ -45,9 +45,20 @@ test("quiz score", () => {
   assert.equal(s.percent, 100);
 });
 test("aircraft data sanity", () => {
-  assert.ok(D.aircraft.length >= 12);
+  assert.ok(D.aircraft.length >= 16);
   assert.deepEqual(L.validateAircraft(D.aircraft), []);
   for (const a of D.aircraft) assert.ok(a.child && a.youth && a.adult, a.name);
+});
+test("kiosk aircraft with photoreal images", () => {
+  for (const id of ["b747","a380","kla100","kuh1"]) {
+    const a = D.aircraft.find(x => x.id === id);
+    assert.ok(a, id);
+    assert.match(a.photo, /^images\/[a-z0-9-]+\.jpg$/, id);
+  }
+  const kla = D.aircraft.find(x => x.id === "kla100");
+  assert.equal(kla.seats, 2);
+  const kuh = D.aircraft.find(x => x.id === "kuh1");
+  assert.equal(kuh.wingspan, 15.8);
 });
 test("history sorted and grows overall", () => {
   const years = D.history.map(h => h.year);

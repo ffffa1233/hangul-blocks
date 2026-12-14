@@ -21,8 +21,10 @@ const docentLines = {
   adult:"도슨트 부엉이: 제원과 시스템, 물리를 깊이 있게 살펴보실 수 있습니다."
 };
 
+const photoSrc = (path) => { const key = String(path).split("/").pop().replace(/\.jpg.*$/, ""); return (window.AircraftPhotos && window.AircraftPhotos[key]) || path; };
+$$("img[src^='images/']").forEach(img => { img.src = photoSrc(img.getAttribute("src")); });
 // Static illustrated chrome
-$("#heroScene").innerHTML = I.heroScene();
+const heroSceneEl = $("#heroScene"); if (heroSceneEl) heroSceneEl.innerHTML = I.heroScene();
 $$("[data-icon]").forEach(el => {
   const name = el.dataset.icon === "bag-icon" ? "briefcase" : el.dataset.icon;
   el.innerHTML = I.icon(name, el.closest("h2,h3") ? 26 : 22);
@@ -347,6 +349,34 @@ function startLabAnimation() {
 Object.values(lab).forEach(el => el.addEventListener("input", updateLabReadout));
 
 // ---------- Exhibits ----------
+const TYPE_NEON = { "여객기":"#ff4fd8", "전투기":"#ff7847", "헬리콥터":"#3dff7a", "경량항공기":"#22d3ee",
+  "수상비행기":"#38b6d3", "드론":"#b78bff", "우주":"#ffd23d", "역사":"#ffb03a" };
+function exhibitArt(a) {
+  if (a.photo) return `<img src="${photoSrc(a.photo)}" alt="${a.name} 실사풍 이미지" loading="lazy">`;
+  return I.aircraftForExhibit(a);
+}
+function openExhibit(id) {
+  const a = D.aircraft.find(x => x.id === id);
+  if (!a) return;
+  const detail = $("#exhibitDetail"); detail.hidden = false;
+  detail.innerHTML = `<div class="detail-art">${exhibitArt(a)}</div>
+    <h3>${a.name}</h3><p>${a[mode]}</p>
+    <div class="spec-grid">
+      <div class="spec"><small>길이</small><b>${a.length}m</b></div>
+      <div class="spec"><small>날개폭</small><b>${a.wingspan}m</b></div>
+      <div class="spec"><small>좌석</small><b>${a.seats || "없음"}</b></div>
+      <div class="spec"><small>속도</small><b>약 ${a.speed.toLocaleString()}km/h</b></div>
+      <div class="spec"><small>항속거리</small><b>약 ${a.range.toLocaleString()}km</b></div>
+      <div class="spec"><small>첫 비행·등장</small><b>${a.year}년</b></div>
+    </div>
+    <p>${I.icon("bulb", 20)}${a.fact}</p>`;
+  stamp("exhibits");
+  detail.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
+}
+$$("[data-kiosk]").forEach(card => card.addEventListener("click", () => {
+  showHall("exhibits");
+  openExhibit(card.dataset.kiosk);
+}));
 let typeFilter = "전체";
 function renderExhibits() {
   const types = ["전체", ...new Set(D.aircraft.map(a => a.type))];
@@ -355,24 +385,8 @@ function renderExhibits() {
   $$("#typeFilters .chip").forEach(c => c.addEventListener("click", () => { typeFilter = c.dataset.type; renderExhibits(); }));
   const list = D.aircraft.filter(a => typeFilter === "전체" || a.type === typeFilter);
   $("#exhibitGrid").innerHTML = list.map(a =>
-    `<button type="button" class="exhibit" data-id="${a.id}"><span class="art">${I.aircraftForExhibit(a)}</span><b>${a.name}</b><span>${a.type} · ${a.year}년 · 길이 ${a.length}m · 날개폭 ${a.wingspan}m</span></button>`).join("");
-  $$("#exhibitGrid .exhibit").forEach(card => card.addEventListener("click", () => {
-    const a = D.aircraft.find(x => x.id === card.dataset.id);
-    const detail = $("#exhibitDetail"); detail.hidden = false;
-    detail.innerHTML = `<div class="detail-art">${I.aircraftForExhibit(a)}</div>
-      <h3>${a.name}</h3><p>${a[mode]}</p>
-      <div class="spec-grid">
-        <div class="spec"><small>길이</small><b>${a.length}m</b></div>
-        <div class="spec"><small>날개폭</small><b>${a.wingspan}m</b></div>
-        <div class="spec"><small>좌석</small><b>${a.seats || "없음"}</b></div>
-        <div class="spec"><small>속도</small><b>약 ${a.speed.toLocaleString()}km/h</b></div>
-        <div class="spec"><small>항속거리</small><b>약 ${a.range.toLocaleString()}km</b></div>
-        <div class="spec"><small>첫 비행·등장</small><b>${a.year}년</b></div>
-      </div>
-      <p>${I.icon("bulb", 20)}${a.fact}</p>`;
-    stamp("exhibits");
-    detail.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
-  }));
+    `<button type="button" class="exhibit" data-id="${a.id}" style="--neon:${TYPE_NEON[a.type] || "#22d3ee"}"><span class="art">${exhibitArt(a)}</span><b>${a.name}</b><span>${a.type} · ${a.year}년 · 길이 ${a.length}m · 날개폭 ${a.wingspan}m</span></button>`).join("");
+  $$("#exhibitGrid .exhibit").forEach(card => card.addEventListener("click", () => openExhibit(card.dataset.id)));
 }
 
 // ---------- Size comparison: same-scale silhouettes ----------
