@@ -1066,3 +1066,103 @@ body.child .brush-size{width:68px;height:68px}
   .nav-progress{min-width:52px}
   .future-list{columns:1}
 }
+
+/* ===== Coloring: palette + tools in a right-hand column beside the canvas =====
+   The palette used to sit below the canvas, where the bottom nav covered it.
+   Now: compact subject row on top, canvas left (flexible), palette/tools
+   right column. The whole step is sized to fit the step area (which already
+   ends above the bottom nav), so nothing needs scrolling to reach a color. */
+.step[data-step="kids-color"]{padding:10px 14px 8px}
+.step[data-step="kids-color"] .step-head{margin-bottom:6px}
+.step[data-step="kids-color"] .step-hall{flex-basis:auto}
+.step[data-step="kids-color"] .step-body{padding-bottom:4px}
+.coloring-box{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:10px;padding:12px}
+/* Top row: 4 subject thumbnails + small photoreal reference, one compact strip */
+.coloring-top{flex:none;display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:10px;height:68px}
+.coloring-top .coloring-subjects{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0;min-height:0}
+.coloring-top .coloring-subject{display:flex;flex-direction:column;align-items:stretch;min-height:0;padding:4px;overflow:hidden}
+.coloring-top .coloring-subject img{flex:1 1 auto;min-height:0;width:100%;aspect-ratio:auto;object-fit:cover}
+.coloring-top .coloring-subject span{flex:none;padding:3px 0 1px;font-size:.92em;white-space:nowrap}
+.coloring-top .coloring-ref{position:relative;flex:none;width:auto;max-width:none;height:100%;margin:0;
+  border-radius:12px;overflow:hidden;line-height:0;pointer-events:none}
+.coloring-top .coloring-ref img{width:100%;height:100%;object-fit:cover;display:block}
+.coloring-top .coloring-ref figcaption{position:absolute;left:0;right:0;bottom:0;padding:2px 4px;
+  font-size:.78em;font-weight:800;text-align:center;line-height:1.2;
+  background:rgba(4,16,36,.78);color:#eaf6ff}
+/* Main row: canvas left, tool column right */
+.coloring-main{flex:1 1 auto;min-height:0;display:grid;align-items:stretch;
+  grid-template-columns:minmax(0,1fr) 240px;gap:12px}
+.coloring-canvas-wrap{min-width:0;min-height:0;display:grid;place-items:center;container-type:size;
+  padding:8px;border:1px solid var(--border);border-radius:16px;background:var(--soft)}
+.coloring-main .coloring-stage{flex:none;margin:0;width:min(100%,calc((var(--app-h) - 360px) * 1.5));
+  width:min(100cqw,150cqh);max-height:none}
+.coloring-side{min-height:0;display:flex;flex-direction:column;justify-content:center;gap:12px;
+  padding:12px;border:1px solid var(--border);border-radius:16px;background:var(--soft)}
+.coloring-side .palette{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0;justify-items:center}
+.coloring-side .swatch{width:60px;height:60px}
+body.child .coloring-side .swatch{width:68px;height:68px}
+.coloring-side .coloring-tools{display:flex;flex-direction:column;gap:8px}
+.coloring-side .brush-sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;justify-items:center}
+.coloring-side .brush-size{width:60px;height:60px}
+body.child .coloring-side .brush-size{width:68px;height:68px}
+.coloring-side .coloring-tools .btn{width:100%;min-height:54px;padding:8px 10px}
+body.child .coloring-side .coloring-tools .btn{min-height:62px}
+/* Portrait tablet: taller screen, so a 2-column palette fills the height
+   and leaves a wider canvas */
+@media (min-width:721px) and (orientation:portrait){
+  .coloring-main{grid-template-columns:minmax(0,1fr) 176px}
+  .coloring-side .palette{grid-template-columns:repeat(2,1fr)}
+}
+/* Short screens (iPad landscape 820px tall): shrink the tool column so
+   palette + brush + 4 tool buttons fit beside the canvas without scrolling */
+@media (max-height:900px){
+  .coloring-top{height:58px}
+  .coloring-side{gap:9px;padding:10px}
+  .coloring-side .swatch{width:52px;height:52px}
+  body.child .coloring-side .swatch{width:54px;height:54px}
+  .coloring-side .brush-size{width:50px;height:50px}
+  body.child .coloring-side .brush-size{width:52px;height:52px}
+  .coloring-side .coloring-tools .btn{min-height:47px}
+  body.child .coloring-side .coloring-tools .btn{min-height:50px}
+}
+/* Phone: narrow side column, 2-column palette, tools in a 2x2 grid.
+   Every touch target stays >=44px. */
+@media (max-width:720px){
+  .step[data-step="kids-color"]{padding:8px 10px 6px}
+  .step[data-step="kids-color"] .step-head h2{font-size:23px}
+  .coloring-box{gap:8px;padding:10px}
+  .coloring-top{grid-template-columns:minmax(0,1fr) 62px;gap:7px;height:54px}
+  .coloring-top .coloring-subjects{gap:6px}
+  .coloring-top .coloring-subject{padding:3px}
+  .coloring-top .coloring-subject span{font-size:.8em}
+  .coloring-top .coloring-ref figcaption{font-size:.68em}
+  .coloring-main{grid-template-columns:minmax(0,1fr) 152px;gap:9px}
+  .coloring-canvas-wrap{padding:6px}
+  .coloring-side{gap:9px;padding:8px}
+  .coloring-side .palette{grid-template-columns:repeat(2,1fr);gap:7px}
+  .coloring-side .swatch{width:52px;height:52px}
+  body.child .coloring-side .swatch{width:52px;height:52px}
+  .coloring-side .brush-sizes{gap:2px}
+  .coloring-side .brush-size{width:44px;height:48px}
+  body.child .coloring-side .brush-size{width:44px;height:50px}
+  .coloring-side .coloring-tools{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .coloring-side .brush-sizes{grid-column:1/-1}
+  .coloring-side .coloring-tools .btn{min-height:50px;padding:6px 4px;font-size:.95em}
+  body.child .coloring-side .coloring-tools .btn{min-height:54px}
+}
+/* Short phone: compress to the 44px floor so the side column still fits */
+@media (max-width:720px) and (max-height:800px){
+  .coloring-top{height:46px}
+  .coloring-side{gap:6px;padding:6px}
+  .coloring-side .palette{gap:5px}
+  .coloring-side .swatch,body.child .coloring-side .swatch{width:44px;height:44px}
+  .coloring-side .brush-size,body.child .coloring-side .brush-size{width:44px;height:44px}
+  .coloring-side .coloring-tools{gap:6px}
+  .coloring-side .coloring-tools .btn,body.child .coloring-side .coloring-tools .btn{min-height:44px}
+}
+
+/* Very short phone (<=700px tall): 2-column palette cannot fit at 44px
+   targets, so colors go 3-wide in the same side column instead of scrolling */
+@media (max-width:720px) and (max-height:700px){
+  .coloring-side .palette{grid-template-columns:repeat(3,1fr)}
+}

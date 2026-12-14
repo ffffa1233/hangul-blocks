@@ -80,7 +80,7 @@ test("floating scroll top/bottom buttons for overflowing steps", () => {
   // Drag pieces capture touch; board/tray background lets vertical scroll through.
   assert.match(css, /\.photo-puzzle,\.puzzle-board,\.puzzle-tray,\.puzzle-slot,\.puzzle-silhouette\{touch-action:pan-y\}/);
   assert.match(css, /\.puzzle-piece\{touch-action:none\}/);
-  assert.ok(html.includes("homefuture20261214"), "asset version bumped");
+  assert.ok(html.includes("coloringpalette20261214"), "asset version bumped");
 });
 
 
@@ -148,6 +148,31 @@ test("home button, future detail, puzzle banner, simple coloring", () => {
   assert.ok(app.includes("let brushSize = 48"), "thicker default brush");
   assert.ok(app.includes("const brushSizes = [26, 48, 72]"), "brush sizes");
   assert.match(css, /body\.child \.swatch\{width:68px;height:68px\}/);
+});
+
+test("coloring palette beside canvas in right-hand tool column", () => {
+  // Structure: subjects+reference top strip, then canvas left / tools right.
+  const main = html.slice(html.indexOf('class="coloring-main"'), html.indexOf('data-step="kids-sound"'));
+  assert.ok(html.includes('class="coloring-top"'), "compact subject top row");
+  assert.ok(main.includes('class="coloring-canvas-wrap"'), "canvas wrapper");
+  assert.ok(main.includes('class="coloring-side"'), "side tool column");
+  assert.ok(main.indexOf('id="paintCanvas"') < main.indexOf('class="coloring-side"'), "canvas before side column");
+  assert.ok(main.indexOf('class="coloring-side"') < main.indexOf('id="palette"'), "palette inside side column");
+  assert.ok(main.indexOf('id="palette"') < main.indexOf('id="brushSizes"'), "palette above brush/tools");
+  for (const id of ["colorEraser","colorUndo","colorReset","colorDownload"]) {
+    assert.ok(main.indexOf('class="coloring-side"') < main.indexOf(`id="${id}"`), `${id} in side column`);
+  }
+  // Layout: grid canvas 1fr + fixed side column; palette 3 cols landscape,
+  // 2 cols portrait tablet and phone; canvas scales by container size.
+  assert.match(css, /\.coloring-main\{flex:1 1 auto;min-height:0;display:grid;[\s\S]*?grid-template-columns:minmax\(0,1fr\) 240px/);
+  assert.match(css, /\.coloring-side \.palette\{display:grid;grid-template-columns:repeat\(3,1fr\)/);
+  assert.match(css, /@media \(min-width:721px\) and \(orientation:portrait\)\{[\s\S]*?\.coloring-side \.palette\{grid-template-columns:repeat\(2,1fr\)\}/);
+  assert.match(css, /@media \(max-width:720px\)\{[\s\S]*?\.coloring-main\{grid-template-columns:minmax\(0,1fr\) 152px[\s\S]*?\.coloring-side \.palette\{grid-template-columns:repeat\(2,1fr\)/);
+  assert.match(css, /width:min\(100cqw,150cqh\)/, "canvas fits available width and height");
+  assert.match(css, /\.coloring-box\{flex:1 1 auto;min-height:0;display:flex;flex-direction:column/);
+  // Touch targets never below 44px, even on short phones.
+  assert.match(css, /@media \(max-width:720px\) and \(max-height:800px\)\{[\s\S]*?\.coloring-side \.swatch,body\.child \.coloring-side \.swatch\{width:44px;height:44px\}/);
+  assert.ok(html.includes("coloringpalette20261214"), "asset version bumped");
 });
 
 console.log(`\n${passed} tests passed`);
