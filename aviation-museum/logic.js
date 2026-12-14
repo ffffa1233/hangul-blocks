@@ -95,14 +95,14 @@
     { key: "dc3", name: "더글러스 DC-3" },
     { key: "wright", name: "라이트 플라이어" },
     { key: "seaplane", name: "수상비행기" },
-    { key: "drone", name: "무인항공기 드론" },
+    { key: "drone", name: "드론" },
     { key: "spaceship", name: "우주 로켓" },
     { key: "electric-plane", name: "전기 비행기" },
-    { key: "evtol", name: "UAM 하늘택시" },
-    { key: "engine-cutaway", name: "제트엔진 단면" },
-    { key: "wind-tunnel", name: "풍동 실험" },
+    { key: "evtol", name: "하늘 택시" },
+    { key: "engine-cutaway", name: "제트엔진 속" },
+    { key: "wind-tunnel", name: "바람 실험실" },
     { key: "job-controller", name: "관제탑 관제사" },
-    { key: "airport-checkin", name: "공항 체크인" }
+    { key: "airport-checkin", name: "공항 짐 맡기기" }
   ];
   // Rows of [rowHeight%, [pieceWidths%...]]; every layout tiles the full
   // photo exactly (widths per row sum to 100, heights sum to 100).

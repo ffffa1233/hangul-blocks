@@ -265,6 +265,7 @@ function initNarrationControls() {
         : card.closest("#futureGrid1, #futureGrid2") ? "future" : "jobs";
       // future/engine cards show plain child names in child mode; map back via data
       let key = name;
+      if (group === "jobs") { const j = D.jobs.find(x => x.name === name || x.childName === name); if (j) key = j.name; }
       if (group === "future") { const f = D.future.find(x => x.name === name || x.childName === name); if (f) key = f.name; }
       if (group === "engineTypes") { const t = D.engineTypes.find(x => x.name === name || x.childName === name); if (t) key = t.name; }
       const line = docentLine(group, key);
@@ -329,7 +330,7 @@ $$("[data-art]").forEach(el => {
   el.innerHTML = photoImg(art === "tower" ? "job-controller" : art, "실사풍 이미지");
 });
 $("#maintPlane").innerHTML = photoImg("boeing747", "정비 점검 중인 보잉 747 실사풍 이미지", "maint-photo");
-$("#soundArt").innerHTML = photoImg("boeing747", "제트 여객기 실사풍 이미지");
+$("#soundArt").innerHTML = "";
 $("#atcSky").innerHTML =
   `<div class="atc-plane p1">${photoImg("b787", "보잉 787 실사풍 이미지")}</div><div class="atc-plane p2">${photoImg("kf21", "KF-21 실사풍 이미지")}</div>`;
 $("#systemDiagram").innerHTML = `<div class="system-photo">${photoImg("job-controller", "관제탑에서 근무하는 관제사 실사풍 이미지")}
@@ -393,6 +394,19 @@ const CHILD_SWAPS = [
   ['[data-step="future-intro"] .step-list li:nth-child(3)', "깨끗한 비행기 기름"],
   ['[data-step="future-intro"] .step-list li:nth-child(4)', "스스로 나는 비행기"],
   ['#sizeDim option[value="wingspan"]', "날개 너비"],
+  ['[data-step="airport-intro"] h3', "공항에서는 이렇게 해요"],
+  ['[data-step="airport-intro"] .flow li:nth-child(1)', photoThumb("airport-checkin", "") + "표 받고 짐 맡기기"],
+  ['[data-step="airport-intro"] .flow li:nth-child(2)', photoThumb("job-controller", "") + "안전 검사"],
+  ['[data-step="airport-intro"] .flow li:nth-child(3)', photoThumb("airport-baggage", "") + "비행기 앞에서 기다리기"],
+  ['[data-step="airport-intro"] .flow li:nth-child(5)', photoThumb("airport-baggage", "") + "도착해서 짐 찾기"],
+  ['[data-step="airport-intro"] .flow-photos figure:nth-child(1) figcaption', "표 받고 짐 맡기기"],
+  ['[data-step="airport-intro"] .flow-photos figure:nth-child(2) figcaption', "도착해서 짐 찾기"],
+  ['.kiosk-card[data-kiosk="b747"] .kiosk-sub', "아주 큰 비행기"],
+  ['.kiosk-card[data-kiosk="kla100"] .kiosk-sub', "작은 비행기"],
+  ['.system-tag:nth-of-type(1)', "비행기"],
+  ['.system-tag:nth-of-type(2)', "신호 주고받기"],
+  ['.system-tag:nth-of-type(3)', "하늘의 교통경찰"],
+  ['[data-step="final"] footer p', "하늘박물관 웹앱이에요. 비행기와 공항 그림은 컴퓨터로 만든 실사풍 그림이고, 소리는 흉내 낸 소리예요."],
 ];
 const CHILD_LABEL_SWAPS = [
   ['[data-step="principle-lab"] .slider-grid label:nth-child(2)', "날개 기울기 "],
@@ -431,6 +445,7 @@ function applyMode() {
     ? "<p>날개 위쪽은 공기가 빨라 압력이 낮아지고, 아래쪽은 압력이 상대적으로 높아 날개를 위로 밉니다(베르누이 원리). 동시에 날개는 공기를 아래로 밀어내며(다운워시) 그 반작용으로도 양력을 얻습니다. 위 압력계와 아래 압력계를 비교해 보세요.</p>"
     : "<p>양력은 날개 표면의 압력 분포 적분으로 설명됩니다. 베르누이 관계는 속도장과 압력장의 관계를 보여주지만, '위아래 공기가 같은 시간에 만난다'는 등시간 통과 설명은 틀렸습니다. 순환(circulation)과 다운워시, 뉴턴 제3법칙 관점이 함께 필요합니다. 받음각이 임계값을 넘으면 흐름이 박리되어 실속합니다.</p>";
   renderExhibits(); renderJobs(); renderFuture(); renderQuiz(); updateHistory(); updateSize(); updateLabReadout(); renderSystemNodes(); showSystem(currentSystemId);
+  if (typeof renderAtc === "function" && document.querySelector("#atcList")) renderAtc();
   if (typeof renderEngineStage === "function") { renderEngineStage(); renderEngineTypes(); updateBypass(); updateThrust(); renderEngineQuiz(); }
   if (typeof renderHallMenu === "function" && document.querySelector("#hallMenu")) renderHallMenu();
 }
@@ -656,9 +671,9 @@ function drawVenturi(now) {
     ctx.fillText(label, 0, 54); ctx.restore(); ctx.textAlign = "left";
   };
   const wobble = reducedMotion ? 0 : Math.sin(t * 3) * .025;
-  gauge(150, "넓은 곳 압력", .78 + wobble, "#dc2626");
-  gauge(W / 2, "좁은 곳 압력", .30 - wobble, "#1d4ed8");
-  gauge(W - 150, "넓은 곳 압력", .74 + wobble, "#dc2626");
+  gauge(150, mode === "child" ? "넓은 곳 미는 힘" : "넓은 곳 압력", .78 + wobble, "#dc2626");
+  gauge(W / 2, mode === "child" ? "좁은 곳 미는 힘" : "좁은 곳 압력", .30 - wobble, "#1d4ed8");
+  gauge(W - 150, mode === "child" ? "넓은 곳 미는 힘" : "넓은 곳 압력", .74 + wobble, "#dc2626");
 }
 
 let labVisible = true;
@@ -716,14 +731,16 @@ function openExhibit(id) {
 }
 $$("[data-kiosk]").forEach(card => card.addEventListener("click", () => openExhibit(card.dataset.kiosk)));
 let typeFilter = "전체";
+const CHILD_TYPE_NAMES = { "경량항공기":"작은 비행기", "수상비행기":"물 비행기" };
+const typeLabel = (t) => mode === "child" ? (CHILD_TYPE_NAMES[t] || t) : t;
 function renderExhibits() {
   const types = ["전체", ...new Set(D.aircraft.map(a => a.type))];
   $("#typeFilters").innerHTML = types.map(t =>
-    `<button type="button" class="chip ${t === typeFilter ? "active" : ""}" data-type="${t}">${t}</button>`).join("");
+    `<button type="button" class="chip ${t === typeFilter ? "active" : ""}" data-type="${t}">${typeLabel(t)}</button>`).join("");
   $$("#typeFilters .chip").forEach(c => c.addEventListener("click", () => { typeFilter = c.dataset.type; renderExhibits(); }));
   const list = D.aircraft.filter(a => typeFilter === "전체" || a.type === typeFilter);
   $("#exhibitGrid").innerHTML = list.map(a =>
-    `<button type="button" class="exhibit" data-id="${a.id}" style="--neon:${TYPE_NEON[a.type] || "#22d3ee"}"><span class="art">${exhibitArt(a)}</span><b>${a.name}</b><span>${mode === "child" ? `${a.type} · 버스 약 ${(a.length / 11).toFixed(1)}대 길이` : `${a.type} · ${a.year}년 · 길이 ${a.length}m · 날개폭 ${a.wingspan}m`}</span></button>`).join("");
+    `<button type="button" class="exhibit" data-id="${a.id}" style="--neon:${TYPE_NEON[a.type] || "#22d3ee"}"><span class="art">${exhibitArt(a)}</span><b>${a.name}</b><span>${mode === "child" ? `${typeLabel(a.type)} · 버스 약 ${(a.length / 11).toFixed(1)}대 길이` : `${a.type} · ${a.year}년 · 길이 ${a.length}m · 날개폭 ${a.wingspan}m`}</span></button>`).join("");
   $$("#exhibitGrid .exhibit").forEach(card => card.addEventListener("click", () => openExhibit(card.dataset.id)));
 }
 
@@ -745,7 +762,7 @@ function updateSize() {
     return `<div class="size-row"><span class="who">${r.name}</span>
       <div><div class="size-stage"><div class="size-art" style="width:${pct}%">${r.art}</div></div>
       <div class="size-dim" style="width:${pct}%"><span>${mode === "child" ? "" : r.size + "m"}</span></div></div>
-      <b class="val">${mode === "child" ? (r.name === a.name ? "버스 약 " + (r.size / 11).toFixed(1) + "대" : "") : r.size + "m"}</b></div>`;
+      <b class="val">${mode === "child" ? "버스 약 " + (r.size / 11).toFixed(1) + "대" : r.size + "m"}</b></div>`;
   }).join("");
   const bus = D.compareObjects.find(o => o.id === "bus");
   const field = D.compareObjects.find(o => o.id === "field");
@@ -792,7 +809,7 @@ $("#yearSlider").addEventListener("input", () => { updateHistory(); stamp("histo
 function renderJobs() {
   const card = (j, i) =>
     `<div class="exhibit"><span class="art">${j.photo ? `<img src="${photoSrc(j.photo)}" alt="${j.name} 실사풍 이미지" loading="lazy">` : ""}</span>
-     <b>${j.name}</b><span>${mode === "child" ? j.child : j.text}</span></div>`;
+     <b>${mode === "child" ? (j.childName || j.name) : j.name}</b><span>${mode === "child" ? j.child : j.text}</span></div>`;
   $("#jobGrid1").innerHTML = D.jobs.slice(0, 3).map((j, i) => card(j, i)).join("");
   $("#jobGrid2").innerHTML = D.jobs.slice(3).map((j, i) => card(j, i + 3)).join("");
 }
@@ -821,28 +838,29 @@ function renderFuture() {
 
 // ---------- ATC experience ----------
 const atcPlanes = [
-  { id:"a", label:"하늘항공 101 — 연료 넉넉, 10분 전 도착", rank:3 },
-  { id:"b", label:"응급 환자 탑승 — 긴급 착륙 요청", rank:1 },
-  { id:"c", label:"바다항공 202 — 연료가 적어요", rank:2 },
-  { id:"d", label:"산항공 303 — 방금 도착, 연료 넉넉", rank:4 }
+  { id:"a", label:"하늘항공 101 — 연료 넉넉, 10분 전 도착", childLabel:"하늘항공 101 — 기름 넉넉, 먼저 왔어요", rank:3 },
+  { id:"b", label:"응급 환자 탑승 — 긴급 착륙 요청", childLabel:"아픈 사람이 탔어요 — 빨리 내려야 해요", rank:1 },
+  { id:"c", label:"바다항공 202 — 연료가 적어요", childLabel:"바다항공 202 — 기름이 조금밖에 없어요", rank:2 },
+  { id:"d", label:"산항공 303 — 방금 도착, 연료 넉넉", childLabel:"산항공 303 — 방금 왔어요, 기름 넉넉", rank:4 }
 ];
+const atcLabel = (p) => mode === "child" ? p.childLabel : p.label;
 let atcStep = 1;
 function renderAtc() {
   atcStep = 1;
   $("#atcList").innerHTML = [...atcPlanes].sort(() => 0.5 - Math.random()).map(p =>
-    `<button type="button" class="btn" data-atc="${p.id}" data-rank="${p.rank}">${p.rank === 1 ? "[긴급] " : ""}${p.label}</button>`).join("");
+    `<button type="button" class="btn" data-atc="${p.id}" data-rank="${p.rank}">${p.rank === 1 ? (mode === "child" ? "[빨리!] " : "[긴급] ") : ""}${atcLabel(p)}</button>`).join("");
   $("#atcResult").textContent = "";
   $$("#atcList button").forEach(b => b.addEventListener("click", () => {
     if (+b.dataset.rank === atcStep) {
       b.disabled = true;
-      b.innerHTML = `${atcStep}번째 착륙 완료 — ${atcPlanes.find(p => p.id === b.dataset.atc).label}`;
+      b.innerHTML = `${atcStep}번째 착륙 완료 — ${atcLabel(atcPlanes.find(p => p.id === b.dataset.atc))}`;
       atcStep++;
       if (atcStep > atcPlanes.length) {
         $("#atcResult").textContent = "모두 안전하게 착륙했어요! 관제사 임무 완료!";
         stamp("airport");
       } else $("#atcResult").textContent = "좋아요! 다음 비행기를 골라보세요.";
     } else {
-      $("#atcResult").textContent = "규칙을 다시 봐요. 긴급한 비행기가 먼저예요.";
+      $("#atcResult").textContent = mode === "child" ? "순서를 다시 봐요. 빨리 내려야 하는 비행기가 먼저예요." : "규칙을 다시 봐요. 긴급한 비행기가 먼저예요.";
     }
   }));
 }
@@ -851,6 +869,11 @@ $("#atcReset").addEventListener("click", renderAtc);
 // ---------- Maintenance ----------
 const faults = new Set(["engine", "wheel", "tail"]);
 let foundFaults = new Set();
+$("#maintReset").addEventListener("click", () => {
+  foundFaults = new Set();
+  $$("#maintStage .hotspot").forEach(h => h.classList.remove("found"));
+  $("#maintResult").textContent = "";
+});
 $$("#maintStage .hotspot").forEach(h => h.addEventListener("click", () => {
   if (faults.has(h.dataset.fault)) {
     foundFaults.add(h.dataset.fault); h.classList.add("found");
@@ -963,7 +986,7 @@ function createPhotoPuzzle(root, defaultKey) {
   }
 
   function hintWrong(piece) {
-    resultEl.textContent = "그 자리가 아니에요. 실루엣 모양을 보고 다시 찾아봐요!";
+    resultEl.textContent = "그 자리가 아니에요. 흐린 그림 모양을 보고 다시 찾아봐요!";
     piece.classList.remove("shake"); void piece.offsetWidth; piece.classList.add("shake");
   }
 
@@ -1038,7 +1061,7 @@ function createPhotoPuzzle(root, defaultKey) {
         } else if (inBoard) {
           hintWrong(piece); // wrong slot: piece stays in tray
         } else {
-          resultEl.textContent = "조각을 파란 퍼즐판 위 실루엣 자리에 놓아봐요.";
+          resultEl.textContent = "조각을 파란 퍼즐판 위 흐린 그림 자리에 놓아봐요.";
         }
       };
       document.addEventListener("pointermove", move);
@@ -1220,10 +1243,11 @@ function playSynth(id) {
   noise.start(now); noise.stop(now + 1.6); lfo.start(now); lfo.stop(now + 1.6);
 }
 $("#soundChoices").innerHTML = sounds.map(s =>
-  `<button type="button" class="btn" data-sound="${s.id}">${s.label} 소리</button>`).join("");
+  `<button type="button" class="btn big sound-choice" data-sound="${s.id}">${s.label} 소리</button>`).join("");
 $("#soundPlay").addEventListener("click", () => {
   stopNarration();
   soundAnswer = sounds[Math.floor(Math.random() * sounds.length)];
+  $("#soundArt").innerHTML = "";
   playSynth(soundAnswer.id);
   $("#soundResult").textContent = "무슨 소리일까요? 골라보세요!";
 });
@@ -1243,24 +1267,24 @@ $$("#soundChoices button").forEach(b => b.addEventListener("click", () => {
 
 // ---------- Hidden objects in a drawn airport scene ----------
 const hiddenItems = [
-  { id:"plane", label:"비행기", art:() => photoImg("boeing747", "비행기 실사풍 이미지"), x:8, y:12, w:150 },
-  { id:"tower", label:"관제탑", art:() => photoImg("job-controller", "관제탑 실사풍 이미지"), x:80, y:22, w:96 },
-  { id:"wheel", label:"바퀴", art:() => photoImg("part-wheel", "비행기 바퀴 실사풍 이미지"), x:43, y:72, w:96 },
-  { id:"pilot", label:"조종사", art:() => photoImg("job-pilot", "조종사 실사풍 이미지"), x:63, y:52, w:96 },
-  { id:"bag", label:"여행 가방", art:() => photoImg("airport-baggage", "수하물 실사풍 이미지"), x:24, y:60, w:96 }
+  { id:"plane", label:"비행기", art:() => photoImg("boeing747", "비행기 실사풍 이미지"), x:6, y:10, w:21 },
+  { id:"tower", label:"관제탑", art:() => photoImg("job-controller", "관제탑 실사풍 이미지"), x:81, y:20, w:15 },
+  { id:"wheel", label:"바퀴", art:() => photoImg("part-wheel", "비행기 바퀴 실사풍 이미지"), x:42, y:68, w:15 },
+  { id:"pilot", label:"조종사", art:() => photoImg("job-pilot", "조종사 실사풍 이미지"), x:62, y:50, w:15 },
+  { id:"bag", label:"여행 가방", art:() => photoImg("airport-baggage", "수하물 실사풍 이미지"), x:22, y:58, w:15 }
 ];
 let hiddenFound = new Set();
 function setupHidden() {
   hiddenFound = new Set();
   $("#hiddenList").textContent = hiddenItems.map(i => i.label).join(", ");
   const decoys = [
-    ["drone", 34, 6, 110], ["light-aircraft", 88, 2, 100], ["helicopter", 4, 58, 110],
-    ["electric-plane", 52, 30, 120], ["evtol", 70, 76, 120], ["kf21", 58, 8, 110]
+    ["drone", 33, 5, 15], ["light-aircraft", 83, 2, 15], ["helicopter", 3, 56, 15],
+    ["electric-plane", 50, 28, 16], ["evtol", 72, 66, 16], ["kf21", 56, 6, 15]
   ].map(([name, x, y, w]) =>
-    `<span class="hidden-item decoy" style="left:${x}%;top:${y}%;width:${w}px" aria-hidden="true">${photoImg(name, "")}</span>`).join("");
+    `<span class="hidden-item decoy" style="left:${x}%;top:${y}%;width:${w}%" aria-hidden="true">${photoImg(name, "")}</span>`).join("");
   $("#hiddenStage").innerHTML =
     `<div class="hidden-backdrop">${puzzleBackdrop("airport-checkin")}</div>` + decoys + hiddenItems.map(i =>
-    `<button type="button" class="hidden-item" data-hidden="${i.id}" style="left:${i.x}%;top:${i.y}%;width:${i.w}px" aria-label="${i.label}">${i.art()}</button>`).join("");
+    `<button type="button" class="hidden-item" data-hidden="${i.id}" style="left:${i.x}%;top:${i.y}%;width:${i.w}%" aria-label="${i.label}">${i.art()}</button>`).join("");
   $("#hiddenResult").textContent = "";
   $$("#hiddenStage [data-hidden]").forEach(b => b.addEventListener("click", () => {
     hiddenFound.add(b.dataset.hidden); b.classList.add("found");
@@ -1567,7 +1591,11 @@ function gotoStep(idOrIndex, opts) {
   if (body) body.scrollTop = 0;
   requestAnimationFrame(updateScrollJump);
   $("#progressText").textContent = `${idx + 1} / ${STEPS.length}`;
-  $("#progressTitle").textContent = step.dataset.title || "";
+  const CHILD_TITLES = { "principle-lab":"바람 실험실", "principle-bernoulli":"좁은 곳에서는 공기가 빨라져요",
+    "engine-cutaway":"엔진 속 보기", "engine-bypass":"큰 선풍기 엔진", "engine-thrust":"힘 체험",
+    "exhibits-list":"비행기 목록", "exhibits-detail":"비행기 자세히 보기", "exhibits-size":"얼마나 클까요?",
+    "systems-intro":"비행기를 돕는 장치들", "systems-detail":"장치를 눌러보세요" };
+  $("#progressTitle").textContent = (mode === "child" && CHILD_TITLES[currentStepId]) || step.dataset.title || "";
   $("#progressFill").style.width = ((idx + 1) / STEPS.length * 100) + "%";
   const prevBtn = $("#navPrev"), nextBtn = $("#navNext");
   prevBtn.disabled = idx === 0;
@@ -1653,12 +1681,13 @@ function activeScrollContainer() {
   const step = document.querySelector(".step.active");
   if (!step) return null;
   const body = step.querySelector(".step-body");
-  const overflows = el => el && el.scrollHeight - el.clientHeight > 24;
-  if (overflows(body)) return body;
-  const inners = [...step.querySelectorAll(".scroll-region")].filter(overflows);
-  if (inners.length) return inners.sort((x, y) =>
+  const candidates = [body, ...step.querySelectorAll(".scroll-region")]
+    .filter(el => el && el.scrollHeight - el.clientHeight > 24);
+  if (!candidates.length) return null;
+  // The inner grid (exhibit/engine lists) usually holds far more overflow
+  // than the step body; scroll whichever one actually needs it most.
+  return candidates.sort((x, y) =>
     (y.scrollHeight - y.clientHeight) - (x.scrollHeight - x.clientHeight))[0];
-  return null;
 }
 function updateScrollJump() {
   const wrap = $("#scrollJump"), topBtn = $("#scrollTopBtn"), bottomBtn = $("#scrollBottomBtn");
@@ -1667,6 +1696,7 @@ function updateScrollJump() {
   if (!wrap || !topBtn || !bottomBtn) return;
   const box = activeScrollContainer();
   wrap.hidden = !box;
+  document.body.classList.toggle("has-scroll-jump", !!box);
   if (!box) return;
   const max = box.scrollHeight - box.clientHeight;
   topBtn.disabled = box.scrollTop <= 4;

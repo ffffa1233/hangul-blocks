@@ -904,3 +904,118 @@ body.child .scroll-jump-btn{min-height:64px;font-size:1.1em;min-width:132px}
 .engine-chips .chip{background:#16345e;border-color:#3d6db3;color:#eaf4ff}
 .engine-legend span{background:#16345e;border-color:#3d6db3}
 .engine-detail{background:rgba(16,44,92,.92);border-color:#3d6db3}
+
+/* ===== Full-screen audit (2026-12-14): fit, contrast, touch targets =====
+   Photo headers were sized by width alone (21/9 of ~1128px = ~483px tall),
+   pushing size/history/systems/quiz/end screens into scroll on iPad.
+   Cap them by viewport height instead; object-fit keeps the photo filled. */
+.step-photo img{height:min(calc(var(--app-h) * .25),320px);aspect-ratio:auto}
+.step-photo.slim img{height:min(calc(var(--app-h) * .15),180px)}
+.end-body .step-photo img{height:min(calc(var(--app-h) * .23),300px)}
+.flow-photos img{height:min(calc(var(--app-h) * .24),270px);aspect-ratio:auto}
+.detail-art img{height:min(calc(var(--app-h) * .32),400px);aspect-ratio:auto}
+.history-plane img{max-height:calc(var(--app-h) * .20)}
+.system-photo>img{height:min(calc(var(--app-h) * .30),360px);max-height:none}
+/* Size comparison: compact rows so all 7 fit without scrolling */
+.size-stage{min-height:28px}
+.size-art .size-photo{height:76px;max-height:76px;object-fit:cover}
+.size-bar{height:18px}
+.size-dim{height:15px}
+.size-dim span{background:rgba(255,255,255,.85);color:#084a8a;border-radius:999px}
+@media (prefers-color-scheme:dark){.size-dim span{background:rgba(4,16,36,.85);color:#8becff}}
+/* Sound guessing: choices in two columns, art only after answering */
+#soundChoices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sound-choice{min-height:60px;text-align:center}
+body.child .sound-choice{min-height:70px}
+#soundArt:empty{display:none}
+.sound-art img{height:min(calc(var(--app-h) * .26),280px);max-height:none;object-fit:cover}
+@media (max-width:560px){#soundChoices{grid-template-columns:1fr}}
+/* Coloring: reference photo beside the canvas (was covering the line art),
+   bigger palette/brush/tool targets for small fingers */
+.coloring-main{display:flex;gap:12px;align-items:flex-start;justify-content:center}
+.coloring-main .coloring-stage{flex:1 1 auto;min-width:0;
+  width:min(100%,calc((var(--app-h) - 520px) * 1.5))}
+.coloring-ref{position:static;flex:0 1 190px;width:190px;max-width:26%;pointer-events:none}
+.coloring-subject{color:#14243c}
+.coloring-subject img{aspect-ratio:16/10}
+.swatch{width:48px;height:48px;box-shadow:0 0 0 2px #8fa6bd}
+body.child .swatch{width:58px;height:58px}
+.brush-size{width:52px;height:52px}
+.coloring-tools .btn{min-height:52px}
+body.child .coloring-tools .btn{min-height:60px}
+@media (max-width:720px){
+  .coloring-main .coloring-stage{width:min(100%,calc((var(--app-h) - 500px) * 1.5))}
+  .coloring-ref{flex-basis:118px;width:118px}
+}
+/* Hidden objects: found badge, decoys never block taps/scroll */
+.hidden-item{border:2px solid rgba(255,255,255,.85);box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.hidden-item.decoy{pointer-events:none;border-color:transparent;box-shadow:none}
+.hidden-item.found{outline:4px solid var(--good)}
+.hidden-item.found::after{content:"찾음!";position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);
+  background:#0b6e4f;color:#fff;font-weight:900;font-size:.85em;line-height:1.2;
+  border-radius:999px;padding:3px 10px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+/* Maintenance: stage keeps the photo's 3/2 shape so hotspots stay on the
+   parts they mark at any orientation; 60px touch targets */
+.maint-stage{aspect-ratio:3/2;width:min(100%,calc((var(--app-h) - 350px) * 1.5));margin:0 auto}
+.maint-plane{position:absolute;inset:0;padding:0}
+.maint-plane .maint-photo{width:100%;height:100%;max-height:none;object-fit:cover}
+.hotspot{width:60px;height:60px;border:3px solid #fff;outline:2px solid rgba(4,16,36,.55);
+  background:rgba(255,122,26,.88)}
+.hotspot::after{inset:21px}
+.hotspot.found{background:#0b8a5f}
+body.child .hotspot{width:68px;height:68px}
+body.child .hotspot::after{inset:25px}
+/* ATC: landed planes stay readable (disabled opacity washed them out) */
+#atcList .btn{min-height:56px}
+body.child #atcList .btn{min-height:66px}
+#atcList .btn:disabled{opacity:1;background:#e7f7ee;border-color:#22a35a;color:#065f36;font-weight:880}
+@media (prefers-color-scheme:dark){#atcList .btn:disabled{background:#123324;color:#7ee2ae}}
+/* Contrast: white on #ff8a3d was ~2.3:1; darken the active-chip orange */
+.chip.active{background:#c2410c;border-color:#c2410c;color:#fff}
+.hall-card.done .hall-card-meta{background:#c2410c;color:#fff}
+.btn.wrong{background:#b91c1c;border-color:#b91c1c}
+.btn.correct{background:#0b6e4f;border-color:#0b6e4f}
+/* Touch targets: chips/buttons/selects/sliders at finger size */
+.chip{min-height:48px;padding:10px 16px}
+body.child .chip{min-height:58px}
+.btn{min-height:48px}
+body.child .btn{min-height:56px}
+select{min-height:52px;padding:10px 12px}
+input[type=range]{min-height:40px}
+input[type=range]::-webkit-slider-thumb{width:30px;height:30px}
+input[type=range]::-moz-range-thumb{width:30px;height:30px}
+/* Scroll-jump buttons: hide the disabled direction so they cover less
+   content, and reserve tail space so the last line can scroll clear */
+.scroll-jump-btn:disabled{display:none}
+body.has-scroll-jump .step-body::after{content:"";flex:none;height:72px}
+.hidden-item{min-width:60px}
+.hidden-item[data-hidden="plane"]{min-width:84px}
+.hidden-item.found::after{bottom:6px}
+@media (max-height:900px){.coloring-subject img{aspect-ratio:21/9}}
+/* Lab canvases: size the element by its height cap so the photo fills it
+   instead of letterboxing with light side bars */
+#labCanvas{display:block;margin:0 auto;width:min(100%,calc(var(--app-h) * .34 * 1.767))}
+#venturiCanvas{display:block;margin:0 auto;width:min(100%,calc(var(--app-h) * .30 * 2.533))}
+/* History: cap the plane box itself so the photo fills its scaled width */
+.history-plane{max-width:calc(var(--app-h) * .20 * 1.5)}
+.history-human{min-width:46px;text-align:center}
+@media (min-width:721px){.size-row{grid-template-columns:142px 1fr 106px}}
+/* Stamp strip: photo + name must fit inside the small menu circles */
+.stamp-strip .stamp{width:84px;height:84px}
+.stamp-strip .stamp .stamp-photo{width:38px;height:27px}
+@media (max-height:900px){
+  .stamp-strip .stamp{width:68px;height:68px;font-size:9.5px}
+  .stamp-strip .stamp .stamp-photo{width:30px;height:21px}
+}
+/* Force bars: child labels/values need wider columns than 52/92px */
+.force-bar{grid-template-columns:112px 1fr 132px}
+@media (max-width:720px){.force-bar{grid-template-columns:86px 1fr 98px}}
+/* Answered quiz options keep full-strength correct/wrong colours */
+.quiz-q .opts .btn:disabled,#engineQuizBox .opts .btn:disabled{opacity:1}
+.brush-size.active{background:var(--soft)}
+/* Dark mode: text-only accents need a lighter blue on dark backgrounds */
+@media (prefers-color-scheme:dark){
+  .step-hall,.eyebrow,label span,#progressText,.quiz-progress,.hall-card-meta,.f-thrust{color:#7cc0ff}
+  .docent{border-color:#4da3e8}
+  .mode-btn.active{border-color:#4da3e8}
+}

@@ -80,7 +80,47 @@ test("floating scroll top/bottom buttons for overflowing steps", () => {
   // Drag pieces capture touch; board/tray background lets vertical scroll through.
   assert.match(css, /\.photo-puzzle,\.puzzle-board,\.puzzle-tray,\.puzzle-slot,\.puzzle-silhouette\{touch-action:pan-y\}/);
   assert.match(css, /\.puzzle-piece\{touch-action:none\}/);
-  assert.ok(html.includes("docent20261214"), "asset version bumped");
+  assert.ok(html.includes("audit20261214b"), "asset version bumped");
+});
+
+
+test("full-screen audit: photo caps, touch targets, contrast, aligned hotspots", () => {
+  // photo headers capped by viewport height, not width alone
+  assert.match(css, /\.step-photo img\{height:min\(calc\(var\(--app-h\) \* \.25\),320px\)/);
+  assert.match(css, /\.step-photo\.slim img\{height:min\(calc\(var\(--app-h\) \* \.15\),180px\)/);
+  assert.match(css, /\.flow-photos img\{height:min\(calc\(var\(--app-h\) \* \.24\),270px\)/);
+  // coloring reference beside canvas, not overlaying the line art
+  assert.ok(html.includes('class="coloring-main"'), "coloring-main wrapper");
+  assert.match(css, /\.coloring-ref\{position:static/);
+  assert.match(css, /\.coloring-subject\{color:#14243c\}/, "subject label readable in dark mode");
+  assert.match(css, /body\.child \.swatch\{width:58px;height:58px\}/);
+  // maintenance hotspots sit on the parts in the 747 photo, finger-sized
+  for (const pos of ["left:86%;top:62%", "left:42%;top:71%", "left:31%;top:30%"]) {
+    assert.ok(html.includes(pos), pos);
+  }
+  assert.match(css, /\.maint-stage\{aspect-ratio:3\/2/);
+  assert.match(css, /\.hotspot\{width:60px;height:60px/);
+  // hidden objects use % widths (never clipped) and show a found badge
+  assert.ok(app.includes("width:${i.w}%"), "hidden item % width");
+  assert.ok(!app.includes("width:${i.w}px"), "no fixed-px hidden items");
+  assert.match(css, /\.hidden-item\.found::after\{content:"찾음!"/);
+  // sound art hidden until answered; choices are big two-column buttons
+  assert.ok(app.includes('$("#soundArt").innerHTML = "";'), "no hint photo before guessing");
+  assert.match(css, /#soundChoices\{display:grid;grid-template-columns:1fr 1fr/);
+  assert.match(css, /#soundArt:empty\{display:none\}/);
+  // contrast + touch targets
+  assert.match(css, /\.chip\.active\{background:#c2410c/);
+  assert.match(css, /\.chip\{min-height:48px/);
+  assert.match(css, /body\.child \.chip\{min-height:58px\}/);
+  assert.match(css, /#atcList \.btn:disabled\{opacity:1/);
+  // scroll-jump picks the container with the most overflow, hides the
+  // disabled direction, and reserves tail space
+  assert.ok(app.includes("candidates.sort"), "largest-overflow scroll container");
+  assert.match(css, /\.scroll-jump-btn:disabled\{display:none\}/);
+  assert.match(css, /body\.has-scroll-jump \.step-body::after/);
+  // child bottom-bar titles without jargon
+  assert.ok(app.includes("CHILD_TITLES"), "child progress titles");
+  assert.ok(app.includes('"engine-bypass":"큰 선풍기 엔진"'));
 });
 
 console.log(`\n${passed} tests passed`);

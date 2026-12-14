@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>하늘박물관 — 항공박물관 웹앱</title>
 <meta name="description" content="어린이부터 일반인까지, 전시와 체험으로 배우는 항공박물관 웹앱">
-<link rel="stylesheet" href="styles.css?v=docent20261214">
+<link rel="stylesheet" href="styles.css?v=audit20261214b">
 </head>
 <body>
 <main id="stage" aria-live="polite">
@@ -14,7 +14,7 @@
   <section class="step" data-step="start" data-title="시작">
     <div class="step-body start-body">
       <div class="hero-photo">
-        <img src="images/boeing747.jpg?v=docent20261214" alt="청사진 배경 앞에 떠 있는 보잉 747 대형 여객기의 실사풍 모습" fetchpriority="high">
+        <img src="images/boeing747.jpg?v=audit20261214b" alt="청사진 배경 앞에 떠 있는 보잉 747 대형 여객기의 실사풍 모습" fetchpriority="high">
         <div class="hero-overlay">
           <p class="eyebrow">AVIATION MUSEUM · 항공박물관</p>
           <h1>하늘박물관</h1>
@@ -217,19 +217,19 @@
         <div class="kiosk-grid">
           <button type="button" class="kiosk-card neon-magenta" data-kiosk="b747">
             <span class="kiosk-tag">BOEING 747</span>
-            <span class="kiosk-img"><img src="images/boeing747.jpg?v=docent20261214" alt="보잉 747 대형 여객기 실사풍 이미지" loading="lazy"></span>
+            <span class="kiosk-img"><img src="images/boeing747.jpg?v=audit20261214b" alt="보잉 747 대형 여객기 실사풍 이미지" loading="lazy"></span>
             <span class="kiosk-name">보잉 747</span>
             <span class="kiosk-sub">대형 여객기</span>
           </button>
           <button type="button" class="kiosk-card neon-cyan" data-kiosk="kla100">
             <span class="kiosk-tag">KLA-100</span>
-            <span class="kiosk-img"><img src="images/light-aircraft.jpg?v=docent20261214" alt="KLA-100 경량 항공기 실사풍 이미지" loading="lazy"></span>
+            <span class="kiosk-img"><img src="images/light-aircraft.jpg?v=audit20261214b" alt="KLA-100 경량 항공기 실사풍 이미지" loading="lazy"></span>
             <span class="kiosk-name">KLA-100</span>
             <span class="kiosk-sub">경량 항공기</span>
           </button>
           <button type="button" class="kiosk-card neon-green" data-kiosk="kuh1">
             <span class="kiosk-tag">KUH-1 SURION</span>
-            <span class="kiosk-img"><img src="images/helicopter.jpg?v=docent20261214" alt="KUH-1 수리온 헬리콥터 실사풍 이미지" loading="lazy"></span>
+            <span class="kiosk-img"><img src="images/helicopter.jpg?v=audit20261214b" alt="KUH-1 수리온 헬리콥터 실사풍 이미지" loading="lazy"></span>
             <span class="kiosk-name">KUH-1 수리온</span>
             <span class="kiosk-sub">헬리콥터</span>
           </button>
@@ -360,13 +360,14 @@
         <p>단서: <b>오른쪽 엔진에서 연기, 왼쪽 바퀴 바람 빠짐, 꼬리날개 흔들림</b>. 이상한 곳 3군데를 눌러보세요.</p>
         <div class="maint-stage" id="maintStage">
           <div class="maint-plane" id="maintPlane"></div>
-          <button type="button" class="hotspot" data-fault="engine" style="left:61%;top:66%" aria-label="오른쪽 엔진"></button>
-          <button type="button" class="hotspot" data-fault="wheel" style="left:24%;top:82%" aria-label="왼쪽 바퀴"></button>
-          <button type="button" class="hotspot" data-fault="tail" style="left:18%;top:24%" aria-label="꼬리날개"></button>
-          <button type="button" class="hotspot" data-fault="none1" style="left:84%;top:42%" aria-label="조종석"></button>
-          <button type="button" class="hotspot" data-fault="none2" style="left:48%;top:46%" aria-label="동체"></button>
+          <button type="button" class="hotspot" data-fault="engine" style="left:86%;top:62%" aria-label="오른쪽 엔진"></button>
+          <button type="button" class="hotspot" data-fault="wheel" style="left:42%;top:71%" aria-label="왼쪽 바퀴"></button>
+          <button type="button" class="hotspot" data-fault="tail" style="left:31%;top:30%" aria-label="꼬리날개"></button>
+          <button type="button" class="hotspot" data-fault="none1" style="left:78%;top:33%" aria-label="조종석"></button>
+          <button type="button" class="hotspot" data-fault="none2" style="left:55%;top:45%" aria-label="동체"></button>
         </div>
         <p id="maintResult" class="result" role="status"></p>
+        <button type="button" class="btn" id="maintReset">다시 하기</button>
       </div>
     </div>
   </section>
@@ -472,7 +473,7 @@
     <div class="step-head"><p class="step-hall">어린이 체험실</p><h2>사진 조각 퍼즐</h2></div>
     <div class="step-body">
       <div class="box puzzle-box">
-        <p class="puzzle-guide">파란 판 위 <b>실루엣</b>을 보고, 동그랗게 튀어나온 곳과 들어간 곳이 맞물리게 사진 조각을 끌어다 놓아보세요. 조각을 누른 뒤 자리를 눌러도 돼요.</p>
+        <p class="puzzle-guide">파란 판 위 <b>흐린 그림</b>을 보고, 동그랗게 튀어나온 곳과 들어간 곳이 맞물리게 사진 조각을 끌어다 놓아보세요. 조각을 누른 뒤 자리를 눌러도 돼요.</p>
         <div class="photo-puzzle" id="puzzleStage" data-default-subject="boeing747"></div>
       </div>
     </div>
@@ -493,9 +494,11 @@
     <div class="step-body">
       <div class="box coloring-box">
         <div class="coloring-subjects" id="coloringSubjects" role="tablist" aria-label="색칠할 그림 고르기"></div>
-        <div class="coloring-stage" id="coloringStage">
-          <canvas id="paintCanvas" width="1000" height="667" aria-label="색칠 캔버스"></canvas>
-          <img id="coloringLineArt" alt="색칠할 선화" draggable="false">
+        <div class="coloring-main">
+          <div class="coloring-stage" id="coloringStage">
+            <canvas id="paintCanvas" width="1000" height="667" aria-label="색칠 캔버스"></canvas>
+            <img id="coloringLineArt" alt="색칠할 선화" draggable="false">
+          </div>
           <figure class="coloring-ref" id="coloringRef"></figure>
         </div>
         <div class="palette" id="palette" aria-label="색상 고르기"></div>
@@ -599,13 +602,13 @@
   <button type="button" id="navNext" class="nav-btn primary">다음 →</button>
 </nav>
 
-<script src="logic.js?v=docent20261214"></script>
-<script src="illustrations.js?v=docent20261214"></script>
-<script src="data.js?v=docent20261214"></script>
-<script src="docent.js?v=docent20261214"></script>
-<script src="photos1.js?v=docent20261214"></script>
-<script src="photos2.js?v=docent20261214"></script>
-<script src="photos3.js?v=docent20261214"></script>
-<script src="app.js?v=docent20261214"></script>
+<script src="logic.js?v=audit20261214b"></script>
+<script src="illustrations.js?v=audit20261214b"></script>
+<script src="data.js?v=audit20261214b"></script>
+<script src="docent.js?v=audit20261214b"></script>
+<script src="photos1.js?v=audit20261214b"></script>
+<script src="photos2.js?v=audit20261214b"></script>
+<script src="photos3.js?v=audit20261214b"></script>
+<script src="app.js?v=audit20261214b"></script>
 </body>
 </html>

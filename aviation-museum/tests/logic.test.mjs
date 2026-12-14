@@ -249,7 +249,7 @@ test("docent scripts: every step x 3 modes, spoken style, child plain words", ()
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.match(app, /DOC\.scriptFor\(step\.dataset\.step, mode\)/, "narration uses docent script");
   assert.match(app, /DOC\.cardLines/, "card taps use docent lines");
-  assert.match(html, /docent\.js\?v=docent20261214/);
+  assert.match(html, /docent\.js\?v=audit20261214b/);
 });
 
 test("child mode jargon audit: plain words, comparisons instead of units", () => {
@@ -268,6 +268,24 @@ test("child mode jargon audit: plain words, comparisons instead of units", () =>
   for (const sys of D.systems) assert.ok(sys.child, sys.id);
   for (const f of D.future) assert.ok(f.child && f.childName, f.name);
   for (const t of D.engineTypes) assert.ok(t.childName && t.childWhere, t.name);
+});
+
+
+test("child plain names: jobs, puzzle subjects, airport flow, ATC", () => {
+  for (const j of D.jobs) assert.ok(j.childName, j.name);
+  assert.equal(D.jobs.find(j => j.name === "지상조업").childName, "짐 싣는 사람들");
+  const names = L.puzzleSubjects.map(s => s.name).join(" ");
+  for (const word of ["UAM", "풍동", "단면", "체크인", "무인항공기"]) {
+    assert.ok(!names.includes(word), `puzzle subject jargon: ${word}`);
+  }
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  for (const plain of ["표 받고 짐 맡기기", "안전 검사", "도착해서 짐 찾기", "신호 주고받기",
+    "하늘의 교통경찰", "기름이 조금밖에 없어요", "흐린 그림"]) {
+    assert.ok(app.includes(plain), plain);
+  }
+  assert.ok(!app.includes("실루엣"), "no silhouette jargon in app copy");
+  const childQuiz = D.quizzes.child.map(q => q.q + q.options.join(" ") + q.why).join(" ");
+  for (const word of ["활주로", "위치등", "이륙"]) assert.ok(!childQuiz.includes(word), word);
 });
 
 console.log(`\n${passed} tests passed`);
