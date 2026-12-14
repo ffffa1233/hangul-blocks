@@ -69,4 +69,12 @@ ok('help mode normalize + result code', () => {
   assert.ok(yes.includes('힌트 모드') && yes.includes('실수 2') && yes.includes('힌트 1'), yes);
 });
 
+ok('elapsedSeconds: timestamp timer excludes paused time', () => {
+  assert.equal(L.elapsedSeconds(1000, 61000, 0, 0), 60);
+  assert.equal(L.elapsedSeconds(1000, 61000, 10000, 0), 50); // 10s paused earlier
+  assert.equal(L.elapsedSeconds(1000, 61000, 0, 51000), 50); // currently paused since 51s
+  assert.equal(L.elapsedSeconds(0, 61000, 0, 0), 0);
+  assert.equal(L.elapsedSeconds(61000, 1000, 0, 0), 0); // clock skew never negative
+});
+
 console.log(`\n${passed} tests passed`);

@@ -3,6 +3,8 @@
   --accent:#38bdf8; --accent2:#facc15; --good:#4ade80; --bad:#f87171;
   --cell:#f8fafc; --cell-text:#0f172a; --given:#dbeafe; --hl:#bae6fd; --same:#fde68a; --sel:#38bdf8;
   --p1:#38bdf8; --p2:#fb923c;
+  /* 3 pad buttons of 44px + 2 gaps of 6px: pad buttons stay >=44px wide */
+  --side-w:144px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
@@ -14,35 +16,43 @@ body{
 .topbar{
   display:flex; align-items:center; gap:12px; padding:10px 14px;
   padding-top:calc(10px + env(safe-area-inset-top));
+  padding-left:calc(14px + env(safe-area-inset-left));
+  padding-right:calc(14px + env(safe-area-inset-right));
   background:rgba(10,22,38,.92); border-bottom:2px solid #24405f;
-  position:sticky; top:0; z-index:20;
+  position:sticky; top:0; z-index:20; flex:none;
 }
-.topbar h1{font-size:22px; margin:0; flex:1; text-align:center; letter-spacing:.5px}
+.topbar h1{font-size:22px; margin:0; flex:1; text-align:center; letter-spacing:.5px; white-space:nowrap}
 .bar-btn{
-  min-width:92px; min-height:48px; font-size:17px; font-weight:700;
+  min-width:92px; min-height:48px; font-size:17px; font-weight:700; white-space:nowrap;
   background:var(--panel2); color:var(--text); border:2px solid #33567c; border-radius:12px; cursor:pointer;
 }
 .bar-btn:active{transform:scale(.97)}
-main{flex:1; width:100%; max-width:1280px; margin:0 auto; padding:16px 14px 24px}
+main{
+  flex:1; width:100%; max-width:1280px; margin:0 auto; padding:14px 14px 20px;
+  padding-left:calc(14px + env(safe-area-inset-left));
+  padding-right:calc(14px + env(safe-area-inset-right));
+}
 footer{text-align:center; color:var(--muted); font-size:13px; padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
 h2{font-size:19px; margin:22px 0 10px}
 .lead{font-size:17px; color:var(--muted); margin:4px 0 6px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent2); outline-offset:2px}
+button:disabled{cursor:default}
 
 /* 홈 */
 .choice-row{display:flex; gap:10px}
 .choice{
   flex:1; min-height:72px; font-size:26px; font-weight:800; cursor:pointer;
   background:var(--panel); color:var(--text); border:3px solid #33567c; border-radius:16px;
-  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:8px 6px;
 }
-.choice span{font-size:14px; font-weight:600; color:var(--muted)}
-.choice.selected{border-color:var(--accent2); background:#243a24; background:var(--panel2); box-shadow:0 0 0 2px var(--accent2) inset}
-.help-choice{font-size:20px; min-height:68px; padding:8px 6px}
+.choice span{font-size:14px; font-weight:600; color:var(--muted); word-break:keep-all}
+.choice.selected{border-color:var(--accent2); background:var(--panel2); box-shadow:0 0 0 2px var(--accent2) inset}
+.help-choice{font-size:20px; min-height:68px}
 .help-note{font-size:14px; color:var(--muted); line-height:1.5; margin:10px 2px 0}
 .mode-grid{display:grid; grid-template-columns:1fr; gap:12px}
-@media (min-width:760px){ .mode-grid{grid-template-columns:repeat(3,1fr)} }
+@media (min-width:760px){ .mode-grid{grid-template-columns:repeat(2,1fr)} }
 .mode-card{
-  text-align:left; cursor:pointer; min-height:120px; padding:18px;
+  text-align:left; cursor:pointer; min-height:112px; padding:18px;
   background:var(--panel); color:var(--text); border:3px solid #33567c; border-radius:18px;
   display:flex; flex-direction:column; gap:8px;
 }
@@ -54,7 +64,7 @@ h2{font-size:19px; margin:22px 0 10px}
 .code-panel p{margin:0 0 12px; font-size:16px; line-height:1.5}
 .code-row{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px}
 .code-row input{
-  flex:1; min-width:180px; min-height:54px; font-size:20px; font-weight:700; letter-spacing:1px;
+  flex:1; min-width:140px; min-height:54px; font-size:20px; font-weight:700; letter-spacing:1px;
   padding:8px 14px; border-radius:12px; border:2px solid #33567c; background:#0a1626; color:var(--text);
   text-transform:uppercase;
 }
@@ -63,42 +73,44 @@ h2{font-size:19px; margin:22px 0 10px}
 }
 .primary-btn{background:var(--accent); color:#06283d; border:none}
 .secondary-btn{background:var(--panel2); color:var(--text); border:2px solid #33567c}
+.primary-btn:disabled,.secondary-btn:disabled{opacity:.45}
 .error{color:var(--bad); font-weight:700; min-height:20px}
 
 /* 게임 */
 .game-info{
-  display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; justify-content:center;
-  font-size:16px; font-weight:700; margin-bottom:12px; text-align:center;
+  display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; justify-content:center;
+  font-size:16px; font-weight:700; margin:0 auto 10px; text-align:center; max-width:960px;
 }
 .game-info .code-chip{
   background:#0a1626; border:2px dashed var(--accent2); color:var(--accent2);
-  padding:6px 14px; border-radius:999px; font-size:18px; letter-spacing:1px; cursor:pointer; min-height:44px;
+  padding:6px 14px; border-radius:999px; font-size:17px; letter-spacing:1px; cursor:pointer; min-height:44px;
 }
+.game-info .info-tip{font-size:14px; color:var(--muted); font-weight:600}
+@media (max-width:700px){ .game-info .info-tip{display:none} }
 .winner-banner{
-  text-align:center; font-size:24px; font-weight:900; padding:14px; margin-bottom:14px;
-  background:#14532d; border:3px solid var(--good); border-radius:16px; color:#ecfdf5;
+  text-align:center; font-size:23px; font-weight:900; padding:12px; margin:0 auto 12px; max-width:960px;
+  background:#14532d; border:3px solid var(--good); border-radius:16px; color:#ecfdf5; line-height:1.35;
 }
-.boards{display:flex; flex-direction:column; gap:20px; align-items:center}
-.boards.duel{flex-direction:column}
+.boards{display:flex; flex-direction:column; gap:16px; align-items:center; width:100%}
 @media (min-width:900px){
-  .boards.duel{flex-direction:row; align-items:flex-start; justify-content:center}
+  .boards.duel{flex-direction:row; align-items:stretch; justify-content:center}
 }
 .player{
   background:var(--panel); border:3px solid #33567c; border-radius:20px; padding:14px;
-  width:100%; max-width:560px;
+  width:100%; max-width:680px;
 }
 .boards.duel .player{max-width:600px}
 .player.p1{border-top:8px solid var(--p1)}
 .player.p2{border-top:8px solid var(--p2)}
 .player.winner{border-color:var(--good); box-shadow:0 0 24px rgba(74,222,128,.45)}
-.player-head{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px}
+.player-head{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px}
 .player-name{font-size:20px; font-weight:900}
 .player-stats{margin-left:auto; display:flex; gap:12px; font-size:15px; font-weight:700; color:var(--muted)}
 .player-stats b{color:var(--text)}
-.progress{height:12px; background:#0a1626; border-radius:999px; overflow:hidden; margin-bottom:12px}
+.progress{height:12px; background:#0a1626; border-radius:999px; overflow:hidden; margin-bottom:10px}
 .progress-fill{height:100%; width:0%; background:linear-gradient(90deg,var(--accent),var(--good)); transition:width .3s}
 
-.play-area{display:flex; gap:12px; align-items:stretch}
+.play-area{display:flex; gap:12px; align-items:stretch; justify-content:center}
 .board{
   flex:1; display:grid; grid-template-columns:repeat(9,1fr); grid-template-rows:repeat(9,1fr);
   aspect-ratio:1/1; background:#0f172a; border:4px solid #0f172a; border-radius:10px; overflow:hidden;
@@ -109,22 +121,26 @@ h2{font-size:19px; margin:22px 0 10px}
   display:flex; align-items:center; justify-content:center; position:relative;
   font-size:clamp(18px,4.6vw,30px); font-weight:700; cursor:pointer; padding:0; min-height:0;
 }
-.boards.duel .cell{font-size:clamp(15px,3.4vw,26px)}
+.boards.duel .cell{font-size:clamp(13px,3.4vw,26px)}
 .cell.given{background:var(--given); font-weight:900; color:#1e3a8a}
 .cell.hl{background:var(--hl)}
 .cell.same{background:var(--same)}
-.cell.selected{background:var(--sel); color:#fff; box-shadow:inset 0 0 0 3px #075985}
-.cell.wrong{color:var(--bad)}
+/* Dark digit on the sky selection: white on #38bdf8 was only 2.1:1 contrast */
+.cell.selected{background:var(--sel); color:#06283d; box-shadow:inset 0 0 0 3px #075985}
+/* #dc2626 keeps the wrong-mark readable on white/highlight (was 2.1-2.6:1) */
+.cell.wrong{color:#dc2626}
+.cell.selected.wrong{color:#991b1b}
 .cell.hinted{color:#15803d}
+.cell.selected.hinted{color:#14532d}
 .cell.br{border-right:3px solid #0f172a}
 .cell.bb{border-bottom:3px solid #0f172a}
 .cell .notes{
   position:absolute; inset:1px; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr);
-  font-size:clamp(8px,1.7vw,12px); font-weight:600; color:#475569; line-height:1;
+  font-size:clamp(7px,1.7vw,12px); font-weight:600; color:#475569; line-height:1;
 }
 .cell .notes span{display:flex; align-items:center; justify-content:center}
 
-.side-controls{width:118px; display:flex; flex-direction:column; gap:8px}
+.side-controls{width:var(--side-w); flex:none; display:flex; flex-direction:column; gap:8px; justify-content:center}
 .pad{display:grid; grid-template-columns:repeat(3,1fr); gap:6px}
 .pad button{
   min-height:52px; font-size:24px; font-weight:900; cursor:pointer;
@@ -133,38 +149,115 @@ h2{font-size:19px; margin:22px 0 10px}
 .pad button small{
   position:absolute; right:4px; bottom:2px; font-size:10px; font-weight:700; color:var(--muted);
 }
-.pad button.done{opacity:.32}
+.pad button.done{opacity:.45}
 .tool-btn{
   min-height:48px; font-size:15px; font-weight:800; cursor:pointer; padding:6px 4px;
   background:#0a1626; color:var(--text); border:2px solid #33567c; border-radius:12px;
 }
 .tool-btn.on{background:var(--accent2); color:#422006; border-color:var(--accent2)}
-.tool-btn:disabled{opacity:.4}
-@media (max-width:560px){
-  .play-area{flex-direction:column}
-  .side-controls{width:100%; flex-direction:row; flex-wrap:wrap}
-  .pad{flex:1 1 100%; grid-template-columns:repeat(9,1fr)}
-  .pad button{min-height:54px; font-size:21px}
-  .pad button small{display:none}
-  .tool-btn{flex:1}
-}
-.game-actions{display:flex; gap:12px; justify-content:center; margin-top:18px; flex-wrap:wrap}
-.result-line{margin-top:12px; text-align:center; font-size:16px; font-weight:700; line-height:1.6}
+.tool-btn:disabled{opacity:.45}
+.game-actions{display:flex; gap:12px; justify-content:center; margin-top:12px; flex-wrap:wrap}
+.game-actions .secondary-btn{min-height:50px}
+.result-line{margin-top:10px; text-align:center; font-size:16px; font-weight:700; line-height:1.6}
 .result-line .result-code{
   display:inline-block; background:#0a1626; border:2px dashed var(--good); color:var(--good);
   padding:8px 16px; border-radius:12px; margin-top:6px; cursor:pointer; min-height:48px; font-size:17px;
+}
+
+/* 좁은 화면(휴대폰): 혼자는 판 아래 5열 패드(버튼 너비 확보),
+   2인 대결은 두 판이 동시에 보여야 하므로 각자 판+옆 패드를 압축해 쌓는다 */
+@media (max-width:560px){
+  .topbar{gap:8px; padding-left:calc(10px + env(safe-area-inset-left)); padding-right:calc(10px + env(safe-area-inset-right))}
+  .topbar h1{font-size:19px}
+  .bar-btn{min-width:78px; font-size:15px; padding:6px 8px}
+  main{padding:10px 10px 16px}
+  .player{padding:10px}
+  .winner-banner{font-size:19px; padding:10px}
+  .game-info{font-size:15px}
+  .play-area{flex-direction:column; align-items:center}
+  .board{width:100%; flex:none}
+  .side-controls{width:100%; flex-direction:row; flex-wrap:wrap; justify-content:flex-start}
+  .pad{flex:1 1 100%; grid-template-columns:repeat(5,1fr)}
+  .pad button{min-height:48px; font-size:22px}
+  .tool-btn{flex:1}
+  /* 2인 대결: 판 옆 패드 유지, 두 플레이어 블록이 한 화면에 들어가게 압축 */
+  .boards{gap:10px}
+  .boards.duel .player{padding:10px}
+  .boards.duel .player-head{margin-bottom:4px}
+  .boards.duel .player-name{font-size:16px}
+  .boards.duel .player-stats{font-size:13px; gap:8px}
+  /* 진행 %는 머리줄에도 있어, 좁은 대결 화면에서는 바를 숨겨 판/패드 높이를 확보 */
+  .boards.duel .progress{display:none}
+  .boards.duel .play-area{flex-direction:row; align-items:center}
+  .boards.duel .board{width:auto; flex:1}
+  .boards.duel .side-controls{width:var(--side-w); flex-direction:row; flex-wrap:wrap}
+  .boards.duel .pad{flex:1 1 100%; grid-template-columns:repeat(3,1fr)}
+  .boards.duel .pad button{min-height:42px; font-size:20px}
+  .boards.duel .tool-btn{flex:1; min-height:44px; font-size:13px; padding:4px 2px}
+}
+
+@media (max-width:560px) and (max-height:780px){
+  .boards:not(.duel) .pad{grid-template-columns:repeat(9,1fr)}
+  .boards:not(.duel) .pad button{min-height:48px; font-size:20px}
+  .boards:not(.duel) .pad button small{display:none}
+  .boards:not(.duel) .tool-btn{min-height:44px}
+  .game-info{font-size:14px; gap:6px 10px}
+}
+
+/* 승부가 나면 숫자 패드는 더 이상 필요 없으니 숨겨 판이 쪼그라들지 않게 한다 */
+body:has(#winnerBanner:not([hidden])) .side-controls{display:none}
+
+/* 게임 화면 한 화면 맞춤: 판 크기를 남은 높이/너비 중 좁은 쪽에 맞춘다.
+   배너·상대 바·결과 문구가 나타나면 판이 줄어들 뿐, 패드/버튼이
+   화면 밖으로 밀리거나 판을 덮지 않는다. (짧은 화면에서는 기존 스크롤) */
+@media (min-height:600px){
+  body:has(#gameScreen:not([hidden])){height:100dvh; overflow:hidden}
+  body:has(#gameScreen:not([hidden])) footer{display:none}
+  body:has(#gameScreen:not([hidden])) main{
+    min-height:0; display:flex; flex-direction:column; padding-bottom:10px;
+  }
+  #gameScreen{display:flex; flex-direction:column; height:100%; min-height:0}
+  #gameScreen .game-info,#gameScreen .opponent-bar,#gameScreen .winner-banner,
+  #gameScreen .game-actions{flex:none}
+  #gameScreen .boards{flex:1; min-height:0}
+  #gameScreen .player{
+    display:flex; flex-direction:column; height:100%; min-height:0; overflow:hidden;
+  }
+  #gameScreen .boards:not(.duel) .player{height:min(100%,680px); margin:auto 0}
+  #gameScreen .boards.duel .player{flex:1 1 0}
+  #gameScreen .player-head,#gameScreen .progress,#gameScreen .result-line{flex:none}
+  #gameScreen .play-area{flex:1; min-height:0; container-type:size; align-items:center}
+  #gameScreen .board{
+    flex:none;
+    width:min(calc(100cqw - var(--side-w) - 12px), 100cqh);
+  }
+  #gameScreen:has(#winnerBanner:not([hidden])) .board{width:min(100cqw, 100cqh)}
+  @media (max-width:560px){
+    /* 혼자: 판 아래 패드 높이(5열 2줄 102 + 간격 8 + 도구 48 + 간격 12 = 170)를 뺀 높이 */
+    #gameScreen .boards:not(.duel) .board{width:min(100cqw, calc(100cqh - 170px))}
+    #gameScreen .boards.duel .board{width:min(calc(100cqw - var(--side-w) - 12px), 100cqh)}
+    #gameScreen:has(#winnerBanner:not([hidden])) .board{width:min(100cqw, 100cqh)}
+  }
+  @media (max-width:560px) and (max-height:780px){
+    /* 짧은 휴대폰(360x740 등): 5열 패드면 판이 너무 작아져 9열 한 줄로 바꾼다.
+       패드 높이 48 + 간격 8 + 도구 44 + 간격 12 = 112 */
+    #gameScreen .boards:not(.duel) .board{width:min(100cqw, calc(100cqh - 112px))}
+    #gameScreen:has(#winnerBanner:not([hidden])) .board{width:min(100cqw, 100cqh)}
+  }
 }
 
 .pause-overlay{
   position:fixed; inset:0; background:rgba(5,12,22,.94); z-index:50;
   display:flex; align-items:center; justify-content:center;
 }
-.pause-box{text-align:center; font-size:24px; font-weight:900}
-.pause-box .primary-btn{margin-top:16px; min-width:200px; min-height:64px; font-size:20px}
+.pause-box{text-align:center; font-size:24px; font-weight:900; display:flex; flex-direction:column; align-items:center; gap:12px}
+.pause-box p{margin:0 0 6px}
+.pause-box .primary-btn{min-width:200px; min-height:64px; font-size:20px}
+.pause-box .pause-home{min-width:200px; min-height:54px}
 .loading{
-  position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:60;
-  background:var(--panel2); border:2px solid var(--accent); border-radius:14px;
-  padding:18px 28px; font-size:19px; font-weight:800;
+  position:fixed; inset:0; z-index:60; background:rgba(5,12,22,.6);
+  display:flex; align-items:center; justify-content:center;
+  font-size:22px; font-weight:900; color:var(--text);
 }
 [hidden]{display:none !important}
 
@@ -179,6 +272,13 @@ h2{font-size:19px; margin:22px 0 10px}
 .ready-info{font-size:19px; font-weight:800; color:var(--accent2); margin:0}
 .ready-note{font-size:16px; color:var(--muted); line-height:1.6; margin:0}
 .ready-start{min-width:240px; min-height:72px; font-size:26px; border-radius:16px}
+@media (max-height:780px){
+  .ready-box{margin-top:2vh; padding:18px; gap:9px}
+  .lobby-player{min-height:52px; padding:10px 14px}
+  .ready-emoji{font-size:40px}
+  .ready-box h2{font-size:23px}
+  .ready-start{min-height:58px; font-size:22px}
+}
 .countdown{
   position:fixed; inset:0; z-index:70; background:rgba(5,12,22,.92);
   display:flex; align-items:center; justify-content:center;
@@ -191,7 +291,6 @@ h2{font-size:19px; margin:22px 0 10px}
 }
 
 /* 온라인 실시간 대결 */
-@media (min-width:760px){ .mode-grid{grid-template-columns:repeat(2,1fr)} }
 #onlinePanel input[type="url"],#onlinePanel input[type="text"]{text-transform:none}
 #onlinePanel #roomInput{text-transform:uppercase}
 .panel-note{color:var(--muted); font-size:14px; margin:8px 0 0}
@@ -203,15 +302,16 @@ h2{font-size:19px; margin:22px 0 10px}
 }
 .lobby-player .dot{width:14px; height:14px; border-radius:50%; background:#64748b; flex:none}
 .lobby-player .dot.on{background:var(--good)}
-.lobby-player .ready-tag{margin-left:auto; color:var(--accent2); font-size:15px}
+.lobby-player span:nth-child(2){min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.lobby-player .ready-tag{margin-left:auto; color:var(--accent2); font-size:15px; flex:none}
 .lobby-player.empty{color:var(--muted); border-style:dashed; justify-content:center}
 #lobbyStartBtn:disabled{opacity:.4}
 .opponent-bar{
-  display:flex; align-items:center; gap:12px; max-width:560px; margin:0 auto 14px;
-  background:var(--panel); border:2px solid var(--p2); border-radius:14px; padding:10px 14px;
+  display:flex; align-items:center; gap:12px; max-width:680px; margin:0 auto 12px;
+  background:var(--panel); border:2px solid var(--p2); border-radius:14px; padding:8px 14px;
 }
-.opponent-name{font-weight:900; font-size:16px; white-space:nowrap}
-.opponent-progress{flex:1; margin:0}
+.opponent-name{font-weight:900; font-size:16px; white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis}
+.opponent-progress{flex:1; margin:0; min-width:40px}
 .opponent-progress .progress-fill{background:linear-gradient(90deg,var(--p2),var(--accent2))}
-.opponent-stats{font-size:14px; font-weight:700; color:var(--muted); white-space:nowrap}
+.opponent-stats{font-size:14px; font-weight:700; color:var(--muted); white-space:nowrap; flex:none}
 .winner-banner.lose{background:#7f1d1d; border-color:var(--bad)}

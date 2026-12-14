@@ -11,7 +11,10 @@ const { RoomStore } = require('./rooms');
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 const STATIC_ROOT = path.resolve(__dirname, '..');
-const store = new RoomStore();
+const store = new RoomStore({
+  countdownMs: process.env.SUDOKU_COUNTDOWN_MS == null
+    ? undefined : Number(process.env.SUDOKU_COUNTDOWN_MS)
+});
 
 // roomCode -> Set of SSE response objects
 const subscribers = new Map();
@@ -66,6 +69,7 @@ function handleResult(res, result) {
 }
 
 function serveStatic(req, res, urlPath) {
+  const headOnly = req.method === 'HEAD';
   let rel = decodeURIComponent(urlPath);
   if (rel === '/' || rel === '') rel = '/index.html';
   const filePath = path.normalize(path.join(STATIC_ROOT, rel));
@@ -99,7 +103,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (parts[0] !== 'api') {
-    if (req.method === 'GET') return serveStatic(req, res, url.pathname);
+    if (req.method === 'GET' || req.method === 'HEAD') return serveStatic(req, res, url.pathname);
     res.writeHead(405); return res.end();
   }
 
@@ -134,6 +138,7 @@ const server = http.createServer(async (req, res) => {
           'X-Accel-Buffering': 'no'
         });
         if (!subscribers.has(code)) subscribers.set(code, new Set());
+        res.sudokuPlayerId = playerId;
         subscribers.get(code).add(res);
         const snap = store.setConnected(code, playerId, true);
         res.write('event: state\ndata: ' + JSON.stringify(snap) + '\n\n');
@@ -143,7 +148,10 @@ const server = http.createServer(async (req, res) => {
           clearInterval(heartbeat);
           const set = subscribers.get(code);
           if (set) { set.delete(res); if (set.size === 0) subscribers.delete(code); }
-          broadcast(code, store.setConnected(code, playerId, false));
+          // A reconnected player may already hold a newer socket; the old
+          // socket closing must not mark them disconnected.
+          const stillConnected = set && [...set].some(r => r.sudokuPlayerId === playerId);
+          if (!stillConnected) broadcast(code, store.setConnected(code, playerId, false));
         });
         return;
       }

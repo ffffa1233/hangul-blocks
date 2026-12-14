@@ -3,6 +3,7 @@
 import assert from 'assert';
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
+process.env.SUDOKU_COUNTDOWN_MS = '0'; // 테스트에서는 카운트다운 없이 바로 시작
 const { server } = require('../server/server.js');
 
 await new Promise(r => server.listen(0, '127.0.0.1', r));
@@ -56,6 +57,8 @@ try {
 
   const idx = await fetch(base + '/');
   check('정적 앱 서빙', idx.status === 200 && (await idx.text()).includes('스도쿠 대결'));
+  const head = await fetch(base + '/', { method: 'HEAD' });
+  check('HEAD 정적 서빙', head.status === 200 && (await head.text()) === '');
   const blocked = await fetch(base + '/server/server.js');
   check('서버 코드 서빙 차단', blocked.status === 403);
   const traversal = await fetch(base + '/..%2f..%2fetc%2fpasswd');
@@ -76,7 +79,7 @@ try {
   const started = (await post('/api/rooms/' + code + '/start',
     { playerId: host.playerId, token: host.token })).data;
   check('시작: 시드+동시 시작 시각', started.room.status === 'playing' &&
-    !!started.room.seed && started.room.startAt > Date.now());
+    !!started.room.seed && typeof started.room.startAt === 'number');
   check('양쪽 SSE로 시작 전파', await waitFor(() =>
     hostSse.states.some(s => s.status === 'playing') &&
     guestSse.states.some(s => s.status === 'playing' && s.seed === started.room.seed)));
@@ -85,6 +88,8 @@ try {
     { playerId: guest.playerId, token: guest.token, filled: 60, mistakes: 1 });
   check('상대 진행률 실시간 전파', await waitFor(() =>
     hostSse.states.some(s => s.players.some(p => p.id === guest.playerId && p.filled === 60))));
+  check('노힌트 방 실수는 전파되지 않음', hostSse.states.every(s =>
+    s.players.every(p => p.mistakes === 0)));
 
   const fin = (await post('/api/rooms/' + code + '/finish',
     { playerId: guest.playerId, token: guest.token, seconds: 180, mistakes: 1 })).data;

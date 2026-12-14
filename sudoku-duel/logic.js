@@ -195,6 +195,16 @@
     return helpMode === 'hint' ? base + ' · ' + HELP_MODES.hint.label : base;
   }
 
+  // Elapsed whole seconds from wall-clock stamps, excluding paused time.
+  // pauseStartMs: when the current pause began, or null/0 when running.
+  // Timestamp-based so background-tab timer throttling cannot undercount.
+  function elapsedSeconds(startMs, nowMs, pausedMs, pauseStartMs) {
+    if (!startMs) return 0;
+    var paused = pausedMs || 0;
+    if (pauseStartMs) paused += Math.max(0, nowMs - pauseStartMs);
+    return Math.max(0, Math.floor((nowMs - startMs - paused) / 1000));
+  }
+
   function formatTime(sec) {
     sec = Math.max(0, Math.floor(sec));
     var m = Math.floor(sec / 60), s = sec % 60;
@@ -216,6 +226,7 @@
     HELP_MODES: HELP_MODES,
     normalizeHelpMode: normalizeHelpMode,
     helpModeLabel: helpModeLabel,
+    elapsedSeconds: elapsedSeconds,
     formatTime: formatTime
   };
 

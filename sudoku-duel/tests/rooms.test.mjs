@@ -55,6 +55,14 @@ check('진행 중 새 참가 불가', () => {
   assert.equal(store.joinRoom(code, '늦은이').ok, false);
 });
 
+// 카운트다운 중에는 진행/완성 신고 불가 (판이 열리기 전 승리 선언 방지)
+check('시작 시각 전 진행/완성 거부', () => {
+  assert.equal(store.progress(code, joined.playerId, joined.token, 40, 0).status, 409);
+  assert.equal(store.finish(code, joined.playerId, joined.token, 1, 0).status, 409);
+  assert.equal(store.getRoom(code).status, 'playing');
+});
+now += 4000; // 카운트다운 종료
+
 // 진행률 + 인증
 check('진행률 갱신과 상한', () => {
   const r = store.progress(code, joined.playerId, joined.token, 200, 3);
@@ -69,6 +77,7 @@ check('틀린 토큰은 거부', () => {
 const fin1 = store.finish(code, joined.playerId, joined.token, 240, 2);
 check('먼저 완성 -> 승리 선언', () => {
   assert.equal(fin1.winner, true);
+  assert.equal(fin1.room.endReason, 'finish');
   assert.equal(fin1.room.status, 'finished');
   assert.equal(fin1.room.winnerId, joined.playerId);
 });
@@ -99,20 +108,49 @@ const left = store.leave(code, joined.playerId, joined.token);
 check('진행 중 이탈 -> 남은 사람 승리', () => {
   assert.equal(left.room.status, 'finished');
   assert.equal(left.room.winnerId, created.playerId);
+  assert.equal(left.room.endReason, 'leave'); // 완성 승리가 아님을 구분
+});
+check('종료된 방에는 새로 참가 불가 (한 명 나간 뒤에도)', () => {
+  assert.equal(store.joinRoom(code, '늦은이').ok, false);
 });
 store.leave(code, created.playerId, created.token);
 check('모두 나가면 방 삭제', () => {
   assert.equal(store.getRoom(code), null);
 });
 
+// 노힌트 방은 실수 횟수를 저장하지 않는다 (상대 바 정보 누수 방지)
+{
+  const nh = store.createRoom('easy', '노힌트방장', 'nohint');
+  const nhCode = nh.room.code;
+  const nhGuest = store.joinRoom(nhCode, '상대');
+  store.setReady(nhCode, nh.playerId, nh.token, true);
+  store.setReady(nhCode, nhGuest.playerId, nhGuest.token, true);
+  store.start(nhCode, nh.playerId, nh.token);
+  now += 4000;
+  const prog = store.progress(nhCode, nhGuest.playerId, nhGuest.token, 50, 9);
+  const fin = store.finish(nhCode, nhGuest.playerId, nhGuest.token, 120, 9);
+  check('노힌트 방 실수 횟수는 서버에서도 0', () => {
+    assert.equal(prog.room.players[1].filled, 50);
+    assert.equal(prog.room.players[1].mistakes, 0);
+    assert.equal(fin.room.players[1].mistakes, 0);
+  });
+}
+
 check('힌트 모드 기본값은 노힌트, 잘못된 값도 노힌트', () => {
   assert.equal(store.createRoom('easy', 'a').room.helpMode, 'nohint');
   assert.equal(store.createRoom('easy', 'b', 'junk').room.helpMode, 'nohint');
 });
 
-// 만료 정리
+// 만료 정리: 접속 중인 방은 만료시키지 않는다
 const c2 = store.createRoom('easy', 'x');
+store.setConnected(c2.room.code, c2.playerId, true);
 now += 3 * 60 * 60 * 1000;
+store.sweep();
+check('접속 중인 방은 만료 안 됨', () => {
+  assert.notEqual(store.getRoom(c2.room.code), null);
+});
+store.setConnected(c2.room.code, c2.playerId, false);
+now += 3 * 60 * 60 * 1000; // 접속 종료 후 방치 시간 경과
 store.sweep();
 check('오래된 방 만료', () => {
   assert.equal(store.getRoom(c2.room.code), null);

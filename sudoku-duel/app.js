@@ -14,10 +14,22 @@
     helpMode: 'nohint',      // current game: nohint | hint
     paused: false,
     over: false,
-    timerId: null
+    timerId: null,
+    startStamp: 0,     // wall-clock game start (timer is timestamp-based)
+    pausedMs: 0,       // accumulated paused time
+    pauseStamp: 0      // when the current pause began (0 = running)
   };
 
   var DIFF_LABEL = { easy: '하', medium: '중', hard: '상' };
+  try {
+    var savedDiff = localStorage.getItem('sudoku-difficulty');
+    if (DIFF_LABEL[savedDiff]) state.difficulty = savedDiff;
+  } catch (e) {}
+  function renderDiffRow() {
+    Array.prototype.forEach.call($('diffRow').children, function (b) {
+      b.classList.toggle('selected', b.dataset.diff === state.difficulty);
+    });
+  }
   var HINTS = 3;
 
   // ---------- 힌트 모드 설정 (기본 노힌트, localStorage 저장) ----------
@@ -105,6 +117,7 @@
     $('opponentBar').hidden = true;
     $('homeScreen').hidden = false;
     $('pauseBtn').hidden = true;
+    $('pauseBtn').textContent = '⏸ 일시정지';
     renderBestLine();
   }
 
@@ -114,7 +127,8 @@
     setTimeout(function () {
       var gen = L.generatePuzzle(seed, difficulty);
       state.mode = mode;
-      state.helpMode = L.normalizeHelpMode(helpMode || helpPref);
+      state.helpMode = (helpMode === 'hint' || helpMode === 'nohint')
+        ? helpMode : helpPref;
       state.difficulty = difficulty;
       state.seed = seed;
       state.code = L.makeCode(seed, difficulty);
@@ -140,6 +154,7 @@
       $('winnerBanner').hidden = true;
       $('winnerBanner').classList.remove('lose');
       $('rematchBtn').hidden = mode !== 'duel';
+      $('rematchBtn').textContent = '같은 난이도 재대결';
       $('newGameBtn').hidden = mode === 'online';
       $('opponentBar').hidden = mode !== 'online';
       if (mode === 'online') renderOpponent();
@@ -148,6 +163,13 @@
       $('loading').hidden = true;
       startTimer();
       window.scrollTo(0, 0);
+      // The room may have finished (opponent finished/left) while the
+      // countdown or board setup was still running; declare it now that
+      // the game screen exists instead of leaving a result-less board.
+      if (mode === 'online' && online.snapshot &&
+          online.snapshot.status === 'finished') {
+        declareOnlineResult(online.snapshot);
+      }
     }, 30);
   }
 
@@ -172,10 +194,11 @@
       var chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'code-chip';
-      chip.textContent = '문제 코드 ' + state.code + ' (눌러서 복사)';
-      chip.addEventListener('click', function () { copyText(state.code, chip, '문제 코드 ' + state.code + ' (눌러서 복사)'); });
+      chip.textContent = state.code + ' 복사';
+      chip.addEventListener('click', function () { copyText(state.code, chip, state.code + ' 복사'); });
       info.appendChild(chip);
       var tip = document.createElement('span');
+      tip.className = 'info-tip';
       tip.textContent = '대결 링크를 상대에게 보내면 같은 문제가 열려요. 상대의 실시간 진행은 볼 수 없고, 다 푼 뒤 결과 문구로 비교해요.';
       info.appendChild(tip);
     }
@@ -191,7 +214,8 @@
   // 링크로 들어온 대결: 시작 화면 -> 카운트다운 -> 게임
   var pendingDuel = null;
   function showReady(difficulty, seed, helpMode) {
-    pendingDuel = { difficulty: difficulty, seed: seed, helpMode: L.normalizeHelpMode(helpMode || helpPref) };
+    pendingDuel = { difficulty: difficulty, seed: seed,
+      helpMode: (helpMode === 'hint' || helpMode === 'nohint') ? helpMode : helpPref };
     $('homeScreen').hidden = true;
     $('gameScreen').hidden = true;
     $('readyScreen').hidden = false;
@@ -222,19 +246,26 @@
   }
 
   function copyText(text, el, restoreText) {
-    function done() {
-      if (el) { el.textContent = '복사했어요!'; setTimeout(function () { el.textContent = restoreText; }, 1400); }
+    function done(ok) {
+      if (el) {
+        el.textContent = ok ? '복사했어요!' : '복사 실패… 직접 복사해 주세요';
+        setTimeout(function () { el.textContent = restoreText; }, 1600);
+      }
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
-    } else { fallbackCopy(text); done(); }
+      navigator.clipboard.writeText(text).then(
+        function () { done(true); },
+        function () { done(fallbackCopy(text)); });
+    } else { done(fallbackCopy(text)); }
   }
   function fallbackCopy(text) {
     var ta = document.createElement('textarea');
     ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
     document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); } catch (e) {}
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
     document.body.removeChild(ta);
+    return ok;
   }
 
   // ---------- 보드 렌더링 ----------
@@ -304,6 +335,7 @@
         var b = document.createElement('button');
         b.type = 'button';
         b.innerHTML = digit + '<small></small>';
+        b.setAttribute('aria-label', '숫자 ' + digit + ' 입력');
         b.addEventListener('click', function () { inputDigit(p, digit); });
         padBtns.push(b);
         pad.appendChild(b);
@@ -314,7 +346,9 @@
     var noteBtn = toolButton('✏️ 메모', function () {
       p.noteMode = !p.noteMode;
       noteBtn.classList.toggle('on', p.noteMode);
+      noteBtn.setAttribute('aria-pressed', p.noteMode ? 'true' : 'false');
     });
+    noteBtn.setAttribute('aria-pressed', 'false');
     var eraseBtn = toolButton('⌫ 지우기', function () { eraseCell(p); });
     var hintBtn = isHintMode()
       ? toolButton('💡 힌트 (' + p.hintsLeft + ')', function () { useHint(p); }) : null;
@@ -418,11 +452,16 @@
     }
     if (p.values[idx] === digit) { // 같은 숫자 다시 누르면 지우기
       p.values[idx] = 0;
+      p.hintedCells.delete(idx);
       refreshPlayer(p);
       checkFinish(p);
       return;
     }
     p.values[idx] = digit;
+    // A manually entered digit is not a hinted digit. Without this, a wrong
+    // digit typed over (or back into) a hinted cell stayed green and masked
+    // the red wrong-mark in hint mode.
+    p.hintedCells.delete(idx);
     p.notes[idx].clear();
     if (isHintMode()) {
       if (digit !== state.solution[idx]) p.mistakes++;
@@ -493,7 +532,7 @@
     }
     p.els.result.hidden = true;
     p.finished = true;
-    p.finishSeconds = p.seconds;
+    p.finishSeconds = currentSeconds(p);
     refreshPlayer(p);
 
     if (state.mode === 'online') {
@@ -503,6 +542,8 @@
       ob.textContent = '🎉 완성! 서버 확인 중…';
       onlinePost('finish', { seconds: p.finishSeconds, mistakes: isHintMode() ? p.mistakes : 0 })
         .catch(function () {
+          state.over = true;
+          stopTimer();
           ob.textContent = '🏆 승리! ' + statsText(p) +
             ' (서버 연결이 끊겨 상대에게 알리지 못했어요)';
         });
@@ -554,29 +595,40 @@
   }
 
   // ---------- 타이머/일시정지 ----------
+  function currentSeconds(p) {
+    if (state.mode === 'online' && online.startAt) {
+      // 서버가 정한 동시 시작 시각 기준 (기기 시계 차이 보정 포함)
+      return Math.max(0, Math.floor((Date.now() + online.clockOffset - online.startAt) / 1000));
+    }
+    return L.elapsedSeconds(state.startStamp, Date.now(), state.pausedMs, state.pauseStamp);
+  }
   function startTimer() {
     stopTimer();
+    state.startStamp = Date.now();
+    state.pausedMs = 0;
+    state.pauseStamp = 0;
     state.timerId = setInterval(function () {
       if (state.paused || state.over) return;
       state.players.forEach(function (p) {
         if (!p.finished) {
-          if (state.mode === 'online' && online.startAt) {
-            // 서버가 정한 동시 시작 시각 기준 (기기 시계 차이 보정 포함)
-            p.seconds = Math.max(0, Math.floor((Date.now() + online.clockOffset - online.startAt) / 1000));
-          } else {
-            p.seconds++;
-          }
+          p.seconds = currentSeconds(p);
           p.els.time.textContent = L.formatTime(p.seconds);
         }
       });
-    }, 1000);
+    }, 250);
   }
   function stopTimer() {
     if (state.timerId) { clearInterval(state.timerId); state.timerId = null; }
   }
   function setPaused(on) {
-    if ($('gameScreen').hidden) return;
+    if ($('gameScreen').hidden || state.mode === 'online') return;
+    if (on === state.paused) return;
     state.paused = on;
+    if (on) state.pauseStamp = Date.now();
+    else if (state.pauseStamp) {
+      state.pausedMs += Date.now() - state.pauseStamp;
+      state.pauseStamp = 0;
+    }
     $('pauseOverlay').hidden = !on;
     $('pauseBtn').textContent = on ? '▶ 계속하기' : '⏸ 일시정지';
   }
@@ -585,7 +637,8 @@
   var online = {
     server: '', room: null, playerId: null, token: null, myName: '',
     es: null, snapshot: null, startAt: null, clockOffset: 0,
-    startedRound: 0, lastProgressKey: '', progressTimer: null, myReady: false
+    startedRound: 0, lastProgressKey: '', progressTimer: null, myReady: false,
+    restoring: false
   };
 
   function defaultServer() {
@@ -607,16 +660,23 @@
   function onlineError(msg) { $('onlineError').textContent = msg || ''; }
 
   function onlineFetch(path, body) {
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 10000) : null;
     return fetch(online.server + path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body || {})
+      body: JSON.stringify(body || {}),
+      signal: ctrl ? ctrl.signal : undefined
     }).then(function (r) {
+      if (timer) clearTimeout(timer);
       return r.json().catch(function () { return { ok: false, error: '서버 응답을 읽지 못했어요' }; })
         .then(function (data) {
           if (!r.ok || data.ok === false) throw new Error(data.error || ('서버 오류 ' + r.status));
           return data;
         });
+    }, function (e) {
+      if (timer) clearTimeout(timer);
+      throw e && e.name === 'AbortError' ? new Error('서버 응답이 없어요 (시간 초과)') : e;
     });
   }
   function onlinePost(action, extra) {
@@ -647,8 +707,32 @@
     online.token = data.token;
     online.startedRound = 0;
     online.myReady = false;
+    online.restoring = false;
+    // 같은 탭에서 새로고침해도 자기 자리로 돌아올 수 있게 세션에 보관
+    try {
+      sessionStorage.setItem('sudoku-online-session', JSON.stringify({
+        room: online.room, playerId: online.playerId,
+        token: online.token, server: online.server
+      }));
+    } catch (e) {}
     connectEvents();
     applySnapshot(data.room);
+  }
+  function restoreOnlineSession(roomCode, serverParam) {
+    try {
+      var saved = JSON.parse(sessionStorage.getItem('sudoku-online-session') || 'null');
+      if (!saved || saved.room !== roomCode || !saved.playerId || !saved.token) return false;
+      // 링크의 서버 주소가 저장된 것과 다르면 다른 서버의 같은 방 코드일 수 있다
+      if (serverParam && normalizeServer(serverParam) !== normalizeServer(saved.server)) return false;
+      online.room = saved.room;
+      online.playerId = saved.playerId;
+      online.token = saved.token;
+      online.server = normalizeServer(saved.server) || online.server;
+      online.startedRound = 0;
+      online.restoring = true;
+      connectEvents(); // SSE 첫 상태로 대기실/대결/결과 화면 복원
+      return true;
+    } catch (e) { return false; }
   }
   function connectEvents() {
     if (online.es) online.es.close();
@@ -660,6 +744,15 @@
       try { applySnapshot(JSON.parse(e.data)); } catch (err) {}
     });
     online.es.onerror = function () {
+      if (online.restoring && online.es && online.es.readyState === 2) {
+        // 복원할 방이 이미 사라진 경우: 세션을 지우고 참가 화면으로 안내
+        online.restoring = false;
+        try { sessionStorage.removeItem('sudoku-online-session'); } catch (e) {}
+        online.room = null; online.playerId = null; online.token = null;
+        $('onlinePanel').hidden = false;
+        onlineError('이전 방을 찾을 수 없어요. 방 코드를 확인하고 다시 참가해 주세요.');
+        return;
+      }
       // EventSource가 자동 재연결한다. 대기실이면 상태 문구로 알린다.
       if (!$('lobbyScreen').hidden) {
         $('lobbyStatus').textContent = '서버와 연결이 끊겼어요. 재연결 중…';
@@ -667,7 +760,9 @@
     };
   }
   function leaveOnline(goHome) {
+    if (online.progressTimer) { clearTimeout(online.progressTimer); online.progressTimer = null; }
     if (online.es) { online.es.close(); online.es = null; }
+    try { sessionStorage.removeItem('sudoku-online-session'); } catch (e) {}
     if (online.room) {
       var room = online.room;
       onlinePost('leave', {}).catch(function () {});
@@ -693,6 +788,7 @@
     if (mine) { online.myReady = mine.ready; online.myName = mine.name; }
 
     if (snap.status === 'lobby') {
+      online.restoring = false;
       stopTimer();
       state.over = false;
       $('homeScreen').hidden = true;
@@ -703,6 +799,7 @@
       $('lobbyScreen').hidden = false;
       renderLobby(snap);
     } else if (snap.status === 'playing') {
+      online.restoring = false;
       if (online.startedRound !== snap.round) {
         online.startedRound = snap.round;
         online.startAt = snap.startAt;
@@ -713,7 +810,14 @@
       }
     } else if (snap.status === 'finished') {
       renderOpponent();
-      declareOnlineResult(snap);
+      if (online.restoring && $('gameScreen').hidden) {
+        online.restoring = false;
+        online.startAt = snap.startAt;
+        startGame('online', snap.difficulty, snap.seed, snap.helpMode);
+        // startGame 완료 후 finished 스냅샷을 보고 결과를 선언한다
+      } else {
+        declareOnlineResult(snap);
+      }
     }
   }
 
@@ -812,7 +916,9 @@
     banner.classList.toggle('lose', !iWon);
     var winner = snap.players.filter(function (p) { return p.id === snap.winnerId; })[0];
     var roomHint = L.normalizeHelpMode(snap.helpMode) === 'hint';
-    banner.textContent = (iWon
+    banner.textContent = (iWon && snap.endReason === 'leave'
+      ? '🏆 승리! 상대가 방을 나갔어요'
+      : iWon
       ? '🏆 승리! 먼저 완성했어요' + (mine && mine.finishSeconds != null
           ? ' · ' + L.formatTime(mine.finishSeconds) + (roomHint ? ' · 실수 ' + mine.mistakes + '번' : '') : '')
       : '😢 패배… ' + (winner ? winner.name : '상대') + '님이 먼저 완성했어요' +
@@ -832,7 +938,9 @@
     online.lastProgressKey = key;
     if (online.progressTimer) clearTimeout(online.progressTimer);
     online.progressTimer = setTimeout(function () {
-      onlinePost('progress', { filled: filled, mistakes: mistakes }).catch(function () {});
+      onlinePost('progress', { filled: filled, mistakes: mistakes }).catch(function () {
+        if (online.lastProgressKey === key) online.lastProgressKey = '';
+      });
     }, 250);
   }
 
@@ -841,9 +949,8 @@
     var btn = e.target.closest('[data-diff]');
     if (!btn) return;
     state.difficulty = btn.dataset.diff;
-    Array.prototype.forEach.call($('diffRow').children, function (b) {
-      b.classList.toggle('selected', b === btn);
-    });
+    try { localStorage.setItem('sudoku-difficulty', state.difficulty); } catch (err) {}
+    renderDiffRow();
   });
 
   $('helpRow').addEventListener('click', function (e) {
@@ -863,7 +970,10 @@
   });
   $('codeBtn').addEventListener('click', function () {
     $('codePanel').hidden = !$('codePanel').hidden;
-    if (!$('codePanel').hidden) $('codeInput').focus();
+    if (!$('codePanel').hidden) {
+      $('codePanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      $('codeInput').focus({ preventScroll: true });
+    }
   });
   $('codeMakeBtn').addEventListener('click', function () {
     startGame('code', state.difficulty, L.randomSeed());
@@ -886,20 +996,35 @@
     $('onlinePanel').hidden = !$('onlinePanel').hidden;
     if (!$('onlinePanel').hidden) {
       if (!$('serverInput').value) $('serverInput').value = defaultServer();
-      try { $('nameInput').value = localStorage.getItem('sudoku-name') || ''; } catch (e) {}
+      try {
+        if (!$('nameInput').value) $('nameInput').value = localStorage.getItem('sudoku-name') || '';
+      } catch (e) {}
+      // The panel opens below the mode cards and can be off-screen on
+      // phones/landscape tablets; bring it into view.
+      $('onlinePanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
   });
+  var roomBusy = false;
+  function roomRequest(promise) {
+    roomBusy = true;
+    $('roomMakeBtn').disabled = true;
+    $('roomJoinBtn').disabled = true;
+    promise.then(enterRoom).catch(serverFail).then(function () {
+      roomBusy = false;
+      $('roomMakeBtn').disabled = false;
+      $('roomJoinBtn').disabled = false;
+    });
+  }
   $('roomMakeBtn').addEventListener('click', function () {
-    if (!prepareOnline()) return;
-    onlineFetch('/api/rooms', { difficulty: state.difficulty, name: online.myName, helpMode: helpPref })
-      .then(enterRoom).catch(serverFail);
+    if (roomBusy || !prepareOnline()) return;
+    roomRequest(onlineFetch('/api/rooms',
+      { difficulty: state.difficulty, name: online.myName, helpMode: helpPref }));
   });
   $('roomJoinBtn').addEventListener('click', function () {
-    if (!prepareOnline()) return;
+    if (roomBusy || !prepareOnline()) return;
     var code = $('roomInput').value.trim().toUpperCase();
     if (!/^[A-Z0-9]{6}$/.test(code)) { onlineError('방 코드 6자리를 입력해 주세요.'); return; }
-    onlineFetch('/api/rooms/' + code + '/join', { name: online.myName })
-      .then(enterRoom).catch(serverFail);
+    roomRequest(onlineFetch('/api/rooms/' + code + '/join', { name: online.myName }));
   });
   $('roomInput').addEventListener('keydown', function (e) {
     if (e.key === 'Enter') $('roomJoinBtn').click();
@@ -922,6 +1047,7 @@
   $('homeBtn').addEventListener('click', showHome);
   $('pauseBtn').addEventListener('click', function () { setPaused(!state.paused); });
   $('resumeBtn').addEventListener('click', function () { setPaused(false); });
+  $('pauseHomeBtn').addEventListener('click', showHome);
   $('newGameBtn').addEventListener('click', function () {
     startGame(state.mode, state.difficulty, L.randomSeed(), state.helpMode);
   });
@@ -939,8 +1065,19 @@
     var p = state.players[0];
     if (!p) return;
     if (e.key >= '1' && e.key <= '9') inputDigit(p, Number(e.key));
-    else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') eraseCell(p);
-    else if (e.key === 'n' || e.key === 'N') { p.noteMode = !p.noteMode; p.els.noteBtn.classList.toggle('on', p.noteMode); }
+    else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') {
+      e.preventDefault();
+      eraseCell(p);
+    }
+    else if (e.key === 'n' || e.key === 'N') {
+      p.noteMode = !p.noteMode;
+      p.els.noteBtn.classList.toggle('on', p.noteMode);
+      p.els.noteBtn.setAttribute('aria-pressed', p.noteMode ? 'true' : 'false');
+    }
+    else if (e.key.indexOf('Arrow') === 0 && p.selected < 0) {
+      e.preventDefault();
+      selectCell(p, 40); // 가운데 칸부터 시작
+    }
     else if (e.key.indexOf('Arrow') === 0 && p.selected >= 0) {
       e.preventDefault();
       var r = Math.floor(p.selected / 9), c = p.selected % 9;
@@ -955,6 +1092,7 @@
   $('readyStartBtn').addEventListener('click', countdownThenStart);
   $('readyHomeBtn').addEventListener('click', showHome);
 
+  renderDiffRow();
   renderHelpRow();
   renderBestLine();
 
@@ -964,6 +1102,8 @@
       var params = new URLSearchParams(location.search);
       var room = params.get('room');
       if (room && /^[A-Za-z0-9]{6}$/.test(room)) {
+        online.server = normalizeServer(params.get('server')) || defaultServer();
+        if (restoreOnlineSession(room.toUpperCase(), params.get('server'))) return;
         $('onlinePanel').hidden = false;
         $('serverInput').value = normalizeServer(params.get('server')) || defaultServer();
         try { $('nameInput').value = localStorage.getItem('sudoku-name') || ''; } catch (e) {}

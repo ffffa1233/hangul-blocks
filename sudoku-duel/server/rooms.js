@@ -44,6 +44,7 @@ class RoomStore {
       seed: null,
       startAt: null,
       winnerId: null,
+      endReason: null, // 'finish' | 'leave' once finished
       round: 0,
       players: [], // {id, token, name, ready, connected, filled, mistakes, finished, finishSeconds}
       createdAt: this.now(),
@@ -58,7 +59,9 @@ class RoomStore {
     const room = this.rooms.get(String(code || '').toUpperCase());
     if (!room) return err('방을 찾을 수 없어요. 코드를 확인해 주세요', 404);
     if (room.players.length >= MAX_PLAYERS) return err('방이 가득 찼어요 (2명)', 409);
-    if (room.status === 'playing') return err('이미 대결이 시작된 방이에요', 409);
+    // Only lobby rooms accept new players. Joining a finished room (possible
+    // after one player left) would strand the joiner with no lobby/game UI.
+    if (room.status !== 'lobby') return err('이미 대결이 시작된 방이에요', 409);
     const joined = this._addPlayer(room, name, '상대');
     this._touch(room);
     return { ok: true, room: this.snapshot(room), playerId: joined.id, token: joined.token };
@@ -105,6 +108,7 @@ class RoomStore {
     room.seed = randCode(6);
     room.startAt = this.now() + this.countdownMs; // synchronized start moment
     room.winnerId = null;
+    room.endReason = null;
     room.round++;
     room.players.forEach(p => { p.filled = 0; p.mistakes = 0; p.finished = false; p.finishSeconds = null; });
     this._touch(room);
@@ -115,8 +119,12 @@ class RoomStore {
     const a = this.auth(code, playerId, token);
     if (!a.ok) return a;
     if (a.room.status !== 'playing') return err('대결 중이 아니에요', 409);
+    if (this.now() < a.room.startAt) return err('아직 시작 전이에요', 409);
     a.player.filled = Math.max(0, Math.min(81, Math.floor(Number(filled) || 0)));
-    a.player.mistakes = Math.max(0, Math.floor(Number(mistakes) || 0));
+    // No-hint rooms never store mistakes, so correctness cannot leak via the
+    // opponent bar even from a modified client.
+    a.player.mistakes = a.room.helpMode === 'hint'
+      ? Math.max(0, Math.floor(Number(mistakes) || 0)) : 0;
     this._touch(a.room);
     return { ok: true, room: this.snapshot(a.room) };
   }
@@ -130,19 +138,25 @@ class RoomStore {
       if (!a.player.finished) {
         a.player.finished = true;
         a.player.finishSeconds = Math.max(0, Math.floor(Number(seconds) || 0));
-        a.player.mistakes = Math.max(0, Math.floor(Number(mistakes) || 0));
+        a.player.mistakes = room.helpMode === 'hint'
+          ? Math.max(0, Math.floor(Number(mistakes) || 0)) : 0;
         a.player.filled = 81;
         this._touch(room);
       }
       return { ok: true, room: this.snapshot(room), winner: room.winnerId === playerId };
     }
     if (room.status !== 'playing') return err('대결 중이 아니에요', 409);
+    // A finish during the synchronized countdown (before the board opens)
+    // must not declare a winner.
+    if (this.now() < room.startAt) return err('아직 시작 전이에요', 409);
     a.player.finished = true;
     a.player.filled = 81;
     a.player.finishSeconds = Math.max(0, Math.floor(Number(seconds) || 0));
-    a.player.mistakes = Math.max(0, Math.floor(Number(mistakes) || 0));
+    a.player.mistakes = room.helpMode === 'hint'
+      ? Math.max(0, Math.floor(Number(mistakes) || 0)) : 0;
     room.status = 'finished';
     room.winnerId = playerId; // first finisher wins
+    room.endReason = 'finish';
     this._touch(room);
     return { ok: true, room: this.snapshot(room), winner: true };
   }
@@ -156,6 +170,7 @@ class RoomStore {
     room.seed = null;
     room.startAt = null;
     room.winnerId = null;
+    room.endReason = null;
     room.players.forEach(p => {
       p.ready = false; p.filled = 0; p.mistakes = 0;
       p.finished = false; p.finishSeconds = null;
@@ -171,7 +186,11 @@ class RoomStore {
     room.players = room.players.filter(p => p.id !== playerId);
     if (room.players.length === 0) this.rooms.delete(room.code);
     else {
-      if (room.status === 'playing') { room.status = 'finished'; room.winnerId = room.players[0].id; }
+      if (room.status === 'playing') {
+        room.status = 'finished';
+        room.winnerId = room.players[0].id;
+        room.endReason = 'leave'; // winner did not finish the board
+      }
       this._touch(room);
     }
     return { ok: true, room: room.players.length ? this.snapshot(room) : null };
@@ -203,6 +222,7 @@ class RoomStore {
       startAt: room.startAt,
       serverNow: this.now(),
       winnerId: room.winnerId,
+      endReason: room.endReason,
       round: room.round,
       players: room.players.map((p, i) => ({
         id: p.id, name: p.name, isHost: i === 0,
@@ -218,7 +238,11 @@ class RoomStore {
   sweep() {
     const cutoff = this.now() - this.ttlMs;
     for (const [code, room] of this.rooms) {
-      if (room.touchedAt < cutoff) this.rooms.delete(code);
+      // Never expire a room someone is still connected to (e.g. a long
+      // lobby wait); SSE heartbeats do not count as activity.
+      if (room.touchedAt < cutoff && !room.players.some(p => p.connected)) {
+        this.rooms.delete(code);
+      }
     }
   }
 }
