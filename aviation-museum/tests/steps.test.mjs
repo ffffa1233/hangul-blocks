@@ -66,4 +66,21 @@ test("iPad layout: bottom bars in flow, narration single row on wide screens", (
   assert.ok(!/#bottomNav\{[^}]*position:fixed/.test(css), "bottom nav must not overlay content");
 });
 
+test("floating scroll top/bottom buttons for overflowing steps", () => {
+  for (const id of ["scrollJump","scrollTopBtn","scrollBottomBtn"]) {
+    assert.ok(html.includes(`id="${id}"`), id);
+  }
+  assert.ok(html.includes("맨 위로") && html.includes("맨 아래로"), "Korean labels");
+  assert.match(css, /#scrollJump\{position:fixed/);
+  assert.match(css, /bottom:calc\(var\(--nav-h/);
+  assert.match(css, /\.scroll-jump-btn\{[^}]*min-height:56px/);
+  for (const token of ["activeScrollContainer","updateScrollJump","scrollActiveStep","--nav-h","MutationObserver"]) {
+    assert.ok(app.includes(token), token);
+  }
+  // Drag pieces capture touch; board/tray background lets vertical scroll through.
+  assert.match(css, /\.photo-puzzle,\.puzzle-board,\.puzzle-tray,\.puzzle-slot,\.puzzle-silhouette\{touch-action:pan-y\}/);
+  assert.match(css, /\.puzzle-piece\{touch-action:none\}/);
+  assert.ok(html.includes("scrolljump20261214"), "asset version bumped");
+});
+
 console.log(`\n${passed} tests passed`);

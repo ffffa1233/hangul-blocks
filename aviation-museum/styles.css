@@ -810,3 +810,33 @@ body{height:var(--app-h);max-height:var(--app-h);overflow:hidden;
   .puzzle-board{width:min(100%,calc((var(--app-h) - 500px) * 1.5))}
   .coloring-stage{width:min(100%,calc((var(--app-h) - 470px) * 1.5))}
 }
+
+
+/* Floating scroll-to-top/bottom buttons: shown only when the active step
+   actually overflows. Sits above the bottom nav (height synced to --nav-h
+   in app.js) on the right edge, clear of the puzzle tray and Next button. */
+#scrollJump{position:fixed;right:calc(12px + env(safe-area-inset-right));
+  bottom:calc(var(--nav-h,76px) + 12px + env(safe-area-inset-bottom));
+  z-index:40;display:flex;flex-direction:column;gap:8px}
+#scrollJump[hidden]{display:none!important}
+.scroll-jump-btn{font:inherit;font-weight:900;font-size:1em;min-width:118px;min-height:56px;
+  padding:12px 16px;border-radius:999px;border:2px solid rgba(190,225,255,.75);
+  background:rgba(5,18,38,.82);color:#eaf4ff;cursor:pointer;
+  box-shadow:0 10px 26px rgba(0,0,0,.42);backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);touch-action:manipulation}
+.scroll-jump-btn:active{transform:scale(.96)}
+.scroll-jump-btn:disabled{opacity:.38;cursor:default}
+body.child .scroll-jump-btn{min-height:64px;font-size:1.1em;min-width:132px}
+@supports not (backdrop-filter:blur(1px)){ .scroll-jump-btn{backdrop-filter:none;background:rgba(5,18,38,.94)} }
+@media (max-width:720px){
+  #scrollJump{right:calc(10px + env(safe-area-inset-right))}
+  .scroll-jump-btn{min-width:106px;min-height:52px;padding:10px 13px;font-size:.96em}
+}
+
+/* Scroll vs drag: only the pieces themselves capture touch (touch-action:none
+   on .puzzle-piece); the board/tray background and slots let vertical
+   scrolling through so a swipe starting on empty puzzle area scrolls. */
+.step-body{touch-action:pan-y;overscroll-behavior:contain}
+.photo-puzzle,.puzzle-board,.puzzle-tray,.puzzle-slot,.puzzle-silhouette{touch-action:pan-y}
+.puzzle-subjects{touch-action:pan-x pan-y}
+.puzzle-piece{touch-action:none}

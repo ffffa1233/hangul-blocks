@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>하늘박물관 — 항공박물관 웹앱</title>
 <meta name="description" content="어린이부터 일반인까지, 전시와 체험으로 배우는 항공박물관 웹앱">
-<link rel="stylesheet" href="styles.css?v=ipad20261214">
+<link rel="stylesheet" href="styles.css?v=scrolljump20261214">
 </head>
 <body>
 <main id="stage" aria-live="polite">
@@ -14,7 +14,7 @@
   <section class="step" data-step="start" data-title="시작">
     <div class="step-body start-body">
       <div class="hero-photo">
-        <img src="images/boeing747.jpg?v=ipad20261214" alt="청사진 배경 앞에 떠 있는 보잉 747 대형 여객기의 실사풍 모습" fetchpriority="high">
+        <img src="images/boeing747.jpg?v=scrolljump20261214" alt="청사진 배경 앞에 떠 있는 보잉 747 대형 여객기의 실사풍 모습" fetchpriority="high">
         <div class="hero-overlay">
           <p class="eyebrow">AVIATION MUSEUM · 항공박물관</p>
           <h1>하늘박물관</h1>
@@ -217,19 +217,19 @@
         <div class="kiosk-grid">
           <button type="button" class="kiosk-card neon-magenta" data-kiosk="b747">
             <span class="kiosk-tag">BOEING 747</span>
-            <span class="kiosk-img"><img src="images/boeing747.jpg?v=ipad20261214" alt="보잉 747 대형 여객기 실사풍 이미지" loading="lazy"></span>
+            <span class="kiosk-img"><img src="images/boeing747.jpg?v=scrolljump20261214" alt="보잉 747 대형 여객기 실사풍 이미지" loading="lazy"></span>
             <span class="kiosk-name">보잉 747</span>
             <span class="kiosk-sub">대형 여객기</span>
           </button>
           <button type="button" class="kiosk-card neon-cyan" data-kiosk="kla100">
             <span class="kiosk-tag">KLA-100</span>
-            <span class="kiosk-img"><img src="images/light-aircraft.jpg?v=ipad20261214" alt="KLA-100 경량 항공기 실사풍 이미지" loading="lazy"></span>
+            <span class="kiosk-img"><img src="images/light-aircraft.jpg?v=scrolljump20261214" alt="KLA-100 경량 항공기 실사풍 이미지" loading="lazy"></span>
             <span class="kiosk-name">KLA-100</span>
             <span class="kiosk-sub">경량 항공기</span>
           </button>
           <button type="button" class="kiosk-card neon-green" data-kiosk="kuh1">
             <span class="kiosk-tag">KUH-1 SURION</span>
-            <span class="kiosk-img"><img src="images/helicopter.jpg?v=ipad20261214" alt="KUH-1 수리온 헬리콥터 실사풍 이미지" loading="lazy"></span>
+            <span class="kiosk-img"><img src="images/helicopter.jpg?v=scrolljump20261214" alt="KUH-1 수리온 헬리콥터 실사풍 이미지" loading="lazy"></span>
             <span class="kiosk-name">KUH-1 수리온</span>
             <span class="kiosk-sub">헬리콥터</span>
           </button>
@@ -575,6 +575,11 @@
   </section>
 </main>
 
+<div id="scrollJump" hidden aria-label="화면 스크롤 이동">
+  <button type="button" id="scrollTopBtn" class="scroll-jump-btn" aria-label="맨 위로 스크롤">↑ 맨 위로</button>
+  <button type="button" id="scrollBottomBtn" class="scroll-jump-btn" aria-label="맨 아래로 스크롤">↓ 맨 아래로</button>
+</div>
+
 <nav id="bottomNav" aria-label="화면 이동">
   <div class="narration-controls" aria-label="설명 음성">
     <button type="button" id="narrationPlay" class="nav-btn narration-play" aria-label="이 화면 설명 듣기">
@@ -594,12 +599,12 @@
   <button type="button" id="navNext" class="nav-btn primary">다음 →</button>
 </nav>
 
-<script src="logic.js?v=ipad20261214"></script>
-<script src="illustrations.js?v=ipad20261214"></script>
-<script src="data.js?v=ipad20261214"></script>
-<script src="photos1.js?v=ipad20261214"></script>
-<script src="photos2.js?v=ipad20261214"></script>
-<script src="photos3.js?v=ipad20261214"></script>
-<script src="app.js?v=ipad20261214"></script>
+<script src="logic.js?v=scrolljump20261214"></script>
+<script src="illustrations.js?v=scrolljump20261214"></script>
+<script src="data.js?v=scrolljump20261214"></script>
+<script src="photos1.js?v=scrolljump20261214"></script>
+<script src="photos2.js?v=scrolljump20261214"></script>
+<script src="photos3.js?v=scrolljump20261214"></script>
+<script src="app.js?v=scrolljump20261214"></script>
 </body>
 </html>

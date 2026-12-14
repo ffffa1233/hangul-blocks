@@ -1418,6 +1418,7 @@ function gotoStep(idOrIndex, opts) {
   });
   const body = step.querySelector(".step-body");
   if (body) body.scrollTop = 0;
+  requestAnimationFrame(updateScrollJump);
   $("#progressText").textContent = `${idx + 1} / ${STEPS.length}`;
   $("#progressTitle").textContent = step.dataset.title || "";
   $("#progressFill").style.width = ((idx + 1) / STEPS.length * 100) + "%";
@@ -1495,6 +1496,60 @@ stage.addEventListener("touchend", (e) => {
 stage.addEventListener("click", (e) => {
   if (suppressClick) { e.preventDefault(); e.stopPropagation(); }
 }, true);
+
+
+// ---------- Floating scroll-to-top/bottom buttons ----------
+// Shown only when the active step's content overflows its scroll container
+// (puzzle screens on iPad/phone especially, where drag pieces make ordinary
+// swipe-scrolling hard to start).
+function activeScrollContainer() {
+  const step = document.querySelector(".step.active");
+  if (!step) return null;
+  const body = step.querySelector(".step-body");
+  const overflows = el => el && el.scrollHeight - el.clientHeight > 24;
+  if (overflows(body)) return body;
+  const inners = [...step.querySelectorAll(".scroll-region")].filter(overflows);
+  if (inners.length) return inners.sort((x, y) =>
+    (y.scrollHeight - y.clientHeight) - (x.scrollHeight - x.clientHeight))[0];
+  return null;
+}
+function updateScrollJump() {
+  const wrap = $("#scrollJump"), topBtn = $("#scrollTopBtn"), bottomBtn = $("#scrollBottomBtn");
+  const nav = $("#bottomNav");
+  if (nav) document.documentElement.style.setProperty("--nav-h", nav.offsetHeight + "px");
+  if (!wrap || !topBtn || !bottomBtn) return;
+  const box = activeScrollContainer();
+  wrap.hidden = !box;
+  if (!box) return;
+  const max = box.scrollHeight - box.clientHeight;
+  topBtn.disabled = box.scrollTop <= 4;
+  bottomBtn.disabled = box.scrollTop >= max - 4;
+}
+function scrollActiveStep(toBottom) {
+  const box = activeScrollContainer();
+  if (!box) return;
+  const top = toBottom ? box.scrollHeight : 0;
+  if (box.scrollTo) box.scrollTo({ top, behavior: reducedMotion ? "auto" : "smooth" });
+  else box.scrollTop = top;
+  setTimeout(updateScrollJump, reducedMotion ? 30 : 420);
+}
+$("#scrollTopBtn").addEventListener("click", () => scrollActiveStep(false));
+$("#scrollBottomBtn").addEventListener("click", () => scrollActiveStep(true));
+$$(".step-body, .scroll-region").forEach(el =>
+  el.addEventListener("scroll", () => {
+    if (el.closest(".step.active")) requestAnimationFrame(updateScrollJump);
+  }, { passive: true }));
+window.addEventListener("resize", () => requestAnimationFrame(updateScrollJump));
+window.addEventListener("orientationchange", () => setTimeout(updateScrollJump, 80));
+if (window.visualViewport) window.visualViewport.addEventListener("resize", () =>
+  requestAnimationFrame(updateScrollJump));
+// Content rendered after navigation (exhibit detail, puzzle rebuild, stamps)
+// can change overflow without a step change.
+let scrollJumpTimer = 0;
+new MutationObserver(() => {
+  clearTimeout(scrollJumpTimer);
+  scrollJumpTimer = setTimeout(updateScrollJump, 60);
+}).observe($("#stage"), { childList: true, subtree: true });
 
 // ---------- Init ----------
 renderStamps();
