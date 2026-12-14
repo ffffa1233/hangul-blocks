@@ -505,3 +505,9 @@ body.child .nav-btn.primary{min-width:170px;font-size:1.28em}
   .hall-card{min-height:74px}
   #engineCanvas,#bypassCanvas,#thrustCanvas{max-height:36dvh}
 }
+
+/* Exhibit list: prevent grid rows compressing into thin strips */
+.exhibit-grid.scroll-region{grid-auto-rows:max-content;align-items:start}
+.exhibit-grid .exhibit{min-height:190px}
+.exhibit-grid .exhibit .art img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block}
+@media (max-width:720px){.exhibit-grid .exhibit{min-height:168px}}
