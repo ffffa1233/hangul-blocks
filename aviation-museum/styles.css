@@ -469,3 +469,21 @@ body.child .nav-btn.primary{min-width:170px;font-size:1.28em}
   body.child .mode-btn{min-height:64px}
   .docent{font-size:.95em}
 }
+
+/* Mobile fit fixes: bottom bar labels, menu and wind-tunnel height */
+.nav-btn{white-space:nowrap}
+#progressText{white-space:nowrap}
+@media (max-width:720px){
+  #bottomNav{gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+  .nav-btn{min-width:62px;min-height:54px;padding:10px 8px;font-size:.98em}
+  .nav-btn.menu{min-width:54px}
+  .nav-btn.primary{min-width:104px;font-size:1.05em}
+  body.child .nav-btn{min-height:62px;font-size:1.05em}
+  body.child .nav-btn.primary{min-width:116px;font-size:1.18em}
+  .nav-progress{min-width:64px}
+  .hall-card{min-height:82px;padding:10px 12px}
+  .stamp-strip .stamp{width:48px;height:48px}
+  .lab-canvas,canvas.lab{max-height:34dvh}
+  .slider-grid label{font-size:.92em}
+  .step{padding-bottom:6px}
+}
