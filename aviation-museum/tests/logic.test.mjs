@@ -96,8 +96,10 @@ test("photoreal audit: engine/wind canvases composite over photos, future 4/4", 
   assert.match(app, /drawPhotoCover\(ctx, "wind-tunnel"/);
   assert.match(app, /FUTURE_PHOTO = \["images\/electric-plane\.jpg", "images\/evtol\.jpg"/);
   assert.ok(!app.includes("I.heroScene()") && !app.includes("I.objectSvg(\"tower\")"), "no illustrated hero/tower content visuals");
-  const photos = readFileSync(new URL("../photos.js", import.meta.url), "utf8");
-  for (const k of ["engine-cutaway","wind-tunnel","electric-plane","evtol"]) assert.ok(photos.includes(`"${k}"`), k);
+  const photos = [1,2,3].map(i => readFileSync(new URL(`../photos${i}.js`, import.meta.url), "utf8")).join("");
+  for (const k of ["engine-cutaway","wind-tunnel","electric-plane","evtol","part-wing","part-wheel","part-tail","part-prop"]) assert.ok(photos.includes(`"${k}"`), k);
+  assert.ok(!app.includes("I.piece(") && !app.includes("I.icon(") && !app.includes("I.objectSvg(") && !app.includes("I.aircraft"), "no cartoon piece/icon/silhouette content visuals");
+  for (const k of ["part-wing","part-wheel","part-tail","part-prop"]) assert.ok(app.includes(`photo:"${k}"`), k);
 });
 
 console.log(`\n${passed} tests passed`);
