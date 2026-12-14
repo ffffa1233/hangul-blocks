@@ -511,3 +511,10 @@ body.child .nav-btn.primary{min-width:170px;font-size:1.28em}
 .exhibit-grid .exhibit{min-height:190px}
 .exhibit-grid .exhibit .art img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block}
 @media (max-width:720px){.exhibit-grid .exhibit{min-height:168px}}
+
+/* Airport service flow photoreal scenes */
+.flow-photos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.flow-photos figure{margin:0;border-radius:16px;overflow:hidden;border:1px solid var(--border);background:var(--card)}
+.flow-photos img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block}
+.flow-photos figcaption{padding:8px 12px;font-weight:800;text-align:center}
+@media (max-width:560px){.flow-photos{gap:8px}.flow-photos figcaption{font-size:.9em;padding:6px 8px}}

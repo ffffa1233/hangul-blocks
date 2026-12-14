@@ -71,6 +71,8 @@ test("history sorted and grows overall", () => {
 test("content completeness", () => {
   assert.equal(D.halls.length, 8);
   assert.ok(D.jobs.length >= 5 && D.systems.length >= 5 && D.future.length >= 4);
+  assert.equal(D.jobs.filter(j => j.photo).length, 6, "job photoreal coverage 6/6");
+  for (const j of D.jobs) assert.match(j.photo, /^images\/job-[a-z]+\.jpg$/, j.name);
   for (const mode of ["child","youth","adult"]) assert.ok(D.quizzes[mode].length >= 5, mode);
 });
 

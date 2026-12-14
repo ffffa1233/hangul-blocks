@@ -454,7 +454,7 @@ $("#yearSlider").addEventListener("input", () => { updateHistory(); stamp("histo
 // ---------- Jobs / systems / future ----------
 function renderJobs() {
   const card = (j, i) =>
-    `<div class="exhibit"><span class="art">${i === 0 ? I.objectSvg("pilot") : i === 1 ? I.objectSvg("tower") : i === 4 ? I.objectSvg("cart") : I.aircraft(["airliner","airliner","fighter","airliner","airliner","drone"][i])}</span>
+    `<div class="exhibit"><span class="art">${j.photo ? `<img src="${photoSrc(j.photo)}" alt="${j.name} 실사풍 이미지" loading="lazy">` : ""}</span>
      <b>${I.icon(JOB_ICONS[i], 20)}${j.name}</b><span>${mode === "child" ? j.child : j.text}</span></div>`;
   $("#jobGrid1").innerHTML = D.jobs.slice(0, 3).map((j, i) => card(j, i)).join("");
   $("#jobGrid2").innerHTML = D.jobs.slice(3).map((j, i) => card(j, i + 3)).join("");
