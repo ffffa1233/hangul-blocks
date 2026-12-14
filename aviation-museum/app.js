@@ -9,7 +9,10 @@ store.stamps = store.stamps || {};
 store.quiz = store.quiz || {};
 const save = () => localStorage.setItem("aviation-museum:v1", JSON.stringify(store));
 let mode = store.mode;
-let currentHall = "principle";
+let currentHall = null;
+let userInteracted = false;
+addEventListener("pointerdown", () => { userInteracted = true; }, { once:true });
+addEventListener("keydown", () => { userInteracted = true; }, { once:true });
 
 const HALL_ICONS = { principle:"wing", exhibits:"plane", history:"history", airport:"people", systems:"radar", future:"future", kids:"puzzle" };
 const JOB_ICONS = ["plane","headset","wrench","people","briefcase","map"];
@@ -53,15 +56,20 @@ $("#systemDiagram").innerHTML = `<svg viewBox="0 0 1200 300" xmlns="http://www.w
 </svg>`;
 
 function stamp(hallId) {
-  if (!store.stamps[hallId]) { store.stamps[hallId] = true; save(); renderStamps(); }
+  if (!hallId || !userInteracted) return;
+  if (!store.stamps[hallId]) { store.stamps[hallId] = true; save(); renderStamps(); renderHallMenu(); }
 }
 function renderStamps() {
-  $("#stampBoard").innerHTML = D.halls.map(h =>
+  const board = D.halls.map(h =>
     `<div class="stamp ${store.stamps[h.id] ? "done" : ""}"><span><span class="e">${I.icon(HALL_ICONS[h.id], 30)}</span>${h.name}</span></div>`).join("");
+  $("#stampBoard").innerHTML = board;
+  const fin = $("#stampBoardFinal"); if (fin) fin.innerHTML = board;
   const p = L.stampProgress(store.stamps, D.halls.length);
-  $("#stampText").textContent = p.complete
+  const text = p.complete
     ? "축하해요! 모든 전시관 스탬프를 모았어요. 당신은 하늘박물관 명예 관람객!"
-    : `스탬프 ${p.done}/${p.total}개 (${p.percent}%) — 전시관에서 체험하면 스탬프를 받아요.`;
+    : `스탬프 ${p.done}/${p.total}개 (${p.percent}%) — 전시관을 끝까지 관람하면 스탬프를 받아요.`;
+  $("#stampText").textContent = text;
+  const ft = $("#stampTextFinal"); if (ft) ft.textContent = text;
 }
 
 function applyMode() {
@@ -78,20 +86,15 @@ function applyMode() {
     ? "<p>날개 위쪽은 공기가 빨라 압력이 낮아지고, 아래쪽은 압력이 상대적으로 높아 날개를 위로 밉니다(베르누이 원리). 동시에 날개는 공기를 아래로 밀어내며(다운워시) 그 반작용으로도 양력을 얻습니다. 위 압력계와 아래 압력계를 비교해 보세요.</p>"
     : "<p>양력은 날개 표면의 압력 분포 적분으로 설명됩니다. 베르누이 관계는 속도장과 압력장의 관계를 보여주지만, '위아래 공기가 같은 시간에 만난다'는 등시간 통과 설명은 틀렸습니다. 순환(circulation)과 다운워시, 뉴턴 제3법칙 관점이 함께 필요합니다. 받음각이 임계값을 넘으면 흐름이 박리되어 실속합니다.</p>";
   renderExhibits(); renderJobs(); renderFuture(); renderQuiz(); updateHistory(); updateSize(); updateLabReadout();
+  if (typeof renderHallMenu === "function" && document.querySelector("#hallMenu")) renderHallMenu();
 }
 $$(".mode-btn").forEach(b => b.addEventListener("click", () => {
-  mode = b.dataset.mode; store.mode = mode; save(); applyMode();
+  mode = b.dataset.mode; store.mode = mode; save();
+  quizIndex = 0; quizAnswers = {}; quizDone = false;
+  applyMode();
 }));
 
-$("#hallNav").innerHTML = D.halls.map(h =>
-  `<button type="button" data-hall="${h.id}">${I.icon(HALL_ICONS[h.id], 19)}${h.name}</button>`).join("");
-function showHall(id) {
-  currentHall = id;
-  $$(".panel").forEach(p => p.hidden = p.id !== "panel-" + id);
-  $$("#hallNav button").forEach(b => b.classList.toggle("active", b.dataset.hall === id));
-  if (id === "principle") startLabAnimation();
-}
-$$("#hallNav button").forEach(b => b.addEventListener("click", () => showHall(b.dataset.hall)));
+/* Step router is defined near the end of this file (gotoStep). */
 
 // ---------- Animated wind tunnel + venturi ----------
 const lab = { speed: $("#inSpeed"), angle: $("#inAngle"), area: $("#inArea"), alt: $("#inAlt"), weight: $("#inWeight"), thrust: $("#inThrust") };
@@ -337,9 +340,10 @@ if ("IntersectionObserver" in window) {
 }
 function labLoop(now) {
   labState.raf = requestAnimationFrame(labLoop);
-  if (document.hidden || currentHall !== "principle" || !labVisible) return;
-  drawLabFrame(now);
-  drawVenturi(now);
+  if (document.hidden || !labVisible) return;
+  if (currentStepId === "principle-lab") drawLabFrame(now);
+  else if (currentStepId === "principle-bernoulli") drawVenturi(now);
+  else return;
 }
 function startLabAnimation() {
   updateLabReadout();
@@ -358,7 +362,7 @@ function exhibitArt(a) {
 function openExhibit(id) {
   const a = D.aircraft.find(x => x.id === id);
   if (!a) return;
-  const detail = $("#exhibitDetail"); detail.hidden = false;
+  const detail = $("#exhibitDetail");
   detail.innerHTML = `<div class="detail-art">${exhibitArt(a)}</div>
     <h3>${a.name}</h3><p>${a[mode]}</p>
     <div class="spec-grid">
@@ -371,12 +375,9 @@ function openExhibit(id) {
     </div>
     <p>${I.icon("bulb", 20)}${a.fact}</p>`;
   stamp("exhibits");
-  detail.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
+  gotoStep("exhibits-detail");
 }
-$$("[data-kiosk]").forEach(card => card.addEventListener("click", () => {
-  showHall("exhibits");
-  openExhibit(card.dataset.kiosk);
-}));
+$$("[data-kiosk]").forEach(card => card.addEventListener("click", () => openExhibit(card.dataset.kiosk)));
 let typeFilter = "전체";
 function renderExhibits() {
   const types = ["전체", ...new Set(D.aircraft.map(a => a.type))];
@@ -445,9 +446,11 @@ $("#yearSlider").addEventListener("input", () => { updateHistory(); stamp("histo
 
 // ---------- Jobs / systems / future ----------
 function renderJobs() {
-  $("#jobGrid").innerHTML = D.jobs.map((j, i) =>
+  const card = (j, i) =>
     `<div class="exhibit"><span class="art">${i === 0 ? I.objectSvg("pilot") : i === 1 ? I.objectSvg("tower") : i === 4 ? I.objectSvg("cart") : I.aircraft(["airliner","airliner","fighter","airliner","airliner","drone"][i])}</span>
-     <b>${I.icon(JOB_ICONS[i], 20)}${j.name}</b><span>${mode === "child" ? j.child : j.text}</span></div>`).join("");
+     <b>${I.icon(JOB_ICONS[i], 20)}${j.name}</b><span>${mode === "child" ? j.child : j.text}</span></div>`;
+  $("#jobGrid1").innerHTML = D.jobs.slice(0, 3).map((j, i) => card(j, i)).join("");
+  $("#jobGrid2").innerHTML = D.jobs.slice(3).map((j, i) => card(j, i + 3)).join("");
 }
 $("#systemNodes").innerHTML = D.systems.map(s =>
   `<button type="button" class="chip" data-sys="${s.id}">${I.icon(SYSTEM_ICONS[s.id], 19)}${s.name}</button>`).join("");
@@ -459,9 +462,11 @@ function showSystem(id) {
 }
 $$("#systemNodes .chip").forEach(c => c.addEventListener("click", () => showSystem(c.dataset.sys)));
 function renderFuture() {
-  $("#futureGrid").innerHTML = D.future.map((f, i) =>
+  const card = (f, i) =>
     `<div class="exhibit"><span class="art">${I.aircraft(FUTURE_ART[i])}</span><b>${f.name}</b><span>${f.text}</span><br>
-     <span>${I.icon("check", 18)}${f.good}<br>${I.icon("warn", 18)}${f.hard}</span></div>`).join("");
+     <span>${I.icon("check", 18)}${f.good}<br>${I.icon("warn", 18)}${f.hard}</span></div>`;
+  $("#futureGrid1").innerHTML = D.future.slice(0, 2).map((f, i) => card(f, i)).join("");
+  $("#futureGrid2").innerHTML = D.future.slice(2).map((f, i) => card(f, i + 2)).join("");
 }
 
 // ---------- ATC experience ----------
@@ -757,39 +762,174 @@ function setupHidden() {
 }
 $("#hiddenReset").addEventListener("click", setupHidden);
 
-// ---------- Quiz ----------
+// ---------- Quiz: one question at a time ----------
+let quizIndex = 0, quizAnswers = {}, quizDone = false;
 function renderQuiz() {
   const qs = D.quizzes[mode];
   const saved = store.quiz[mode];
-  $("#quizBox").innerHTML = qs.map((q, qi) => `
-    <div class="quiz-q"><b>${qi + 1}. ${q.q}</b>
-      <div class="opts">${q.options.map((o, oi) =>
-        `<button type="button" class="btn" data-q="${qi}" data-o="${oi}">${o}</button>`).join("")}</div>
-      <p class="hint" id="quizWhy${qi}"></p>
-    </div>`).join("");
-  const answers = {};
-  $$("#quizBox button").forEach(b => b.addEventListener("click", () => {
-    const qi = +b.dataset.q, oi = +b.dataset.o;
-    answers[qi] = oi;
-    const q = qs[qi];
-    $("#quizWhy" + qi).innerHTML = `${I.icon(oi === q.answer ? "check" : "warn", 18)}${oi === q.answer ? "정답! " : "아쉬워요. "}${q.why}`;
-    if (Object.keys(answers).length === qs.length) {
-      const s = L.quizScore(qs.map((_, i) => answers[i]), qs);
+  if (quizIndex >= qs.length) quizIndex = 0;
+  const q = qs[quizIndex];
+  const answered = quizAnswers[quizIndex] !== undefined;
+  $("#quizBox").innerHTML = `
+    <p class="quiz-progress">문제 ${quizIndex + 1} / ${qs.length}</p>
+    <div class="quiz-q"><b>${q.q}</b>
+      <div class="opts stack">${q.options.map((o, oi) =>
+        `<button type="button" class="btn big ${answered && oi === q.answer ? "correct" : ""} ${answered && quizAnswers[quizIndex] === oi && oi !== q.answer ? "wrong" : ""}" data-o="${oi}" ${answered ? "disabled" : ""}>${o}</button>`).join("")}</div>
+      <p class="hint" id="quizWhy">${answered ? `${I.icon(quizAnswers[quizIndex] === q.answer ? "check" : "warn", 18)}${quizAnswers[quizIndex] === q.answer ? "정답! " : "아쉬워요. "}${q.why}` : ""}</p>
+    </div>
+    <div class="controls">
+      ${quizIndex > 0 ? '<button type="button" class="btn" id="quizPrev">이전 문제</button>' : ""}
+      ${answered && quizIndex < qs.length - 1 ? '<button type="button" class="btn primary big" id="quizNextQ">다음 문제 →</button>' : ""}
+      ${quizDone ? '<button type="button" class="btn" id="quizRetry">퀴즈 다시 하기</button>' : ""}
+    </div>`;
+  $$("#quizBox .opts button").forEach(b => b.addEventListener("click", () => {
+    quizAnswers[quizIndex] = +b.dataset.o;
+    if (Object.keys(quizAnswers).length === qs.length && !quizDone) {
+      quizDone = true;
+      const s = L.quizScore(qs.map((_, i) => quizAnswers[i]), qs);
       store.quiz[mode] = s; save();
-      $("#quizResult").textContent = `퀴즈 결과: ${s.correct}/${s.total}문제 정답 (${s.percent}%)`;
-      stamp(currentHall);
+      $("#quizResult").textContent = `퀴즈 결과: ${s.correct}/${s.total}문제 정답 (${s.percent}%) — 아래 다음 버튼으로 마무리 화면으로 가요.`;
     }
+    renderQuiz();
   }));
-  $("#quizResult").textContent = saved ? `지난 퀴즈 기록: ${saved.correct}/${saved.total}문제 정답` : "";
+  const prev = $("#quizPrev"); if (prev) prev.addEventListener("click", () => { quizIndex--; renderQuiz(); });
+  const next = $("#quizNextQ"); if (next) next.addEventListener("click", () => { quizIndex++; renderQuiz(); });
+  const retry = $("#quizRetry"); if (retry) retry.addEventListener("click", () => {
+    quizIndex = 0; quizAnswers = {}; quizDone = false; $("#quizResult").textContent = ""; renderQuiz();
+  });
+  if (!quizDone) $("#quizResult").textContent = saved ? `지난 퀴즈 기록: ${saved.correct}/${saved.total}문제 정답` : "";
 }
+
+
+// ---------- Step router: one screen at a time, Next / Prev ----------
+const STEPS = $$(".step");
+const stepIndexById = new Map(STEPS.map((s, i) => [s.dataset.step, i]));
+const HALL_FIRST_STEP = {};
+STEPS.forEach(s => { if (s.dataset.hall && !(s.dataset.hall in HALL_FIRST_STEP)) HALL_FIRST_STEP[s.dataset.hall] = s.dataset.step; });
+let currentStepIndex = 0;
+let currentStepId = STEPS[0].dataset.step;
+
+function renderHallMenu() {
+  const menu = $("#hallMenu"); if (!menu) return;
+  menu.innerHTML = D.halls.map((h, i) => {
+    const count = STEPS.filter(s => s.dataset.hall === h.id).length;
+    const done = !!store.stamps[h.id];
+    return `<button type="button" class="hall-card ${done ? "done" : ""}" data-hall-go="${h.id}">
+      <span class="hall-card-icon">${I.icon(HALL_ICONS[h.id], 30)}</span>
+      <span class="hall-card-text"><b>${i + 1}. ${h.name}</b><small>${h[mode]}</small></span>
+      <span class="hall-card-meta">${done ? "스탬프 완료" : count + "화면"}</span>
+    </button>`;
+  }).join("") + `<button type="button" class="hall-card" data-hall-go="quiz">
+      <span class="hall-card-icon">${I.icon("question", 30)}</span>
+      <span class="hall-card-text"><b>마무리 퀴즈</b><small>오늘 본 내용을 문제로 확인해요.</small></span>
+      <span class="hall-card-meta">퀴즈</span>
+    </button>`;
+  $$("#hallMenu [data-hall-go]").forEach(b => b.addEventListener("click", () => {
+    const id = b.dataset.hallGo;
+    gotoStep(id === "quiz" ? "quiz" : HALL_FIRST_STEP[id]);
+  }));
+}
+
+function nextLabel(step) {
+  if (step.dataset.step === "start") return "전시관 고르기 →";
+  if (step.dataset.step === "menu") return "첫 전시관으로 →";
+  if (step.dataset.end) return step.dataset.end === "kids" ? "마무리 퀴즈로 →" : "다음 전시관으로 →";
+  if (step.dataset.step === "quiz") return "마무리 화면으로 →";
+  if (step.dataset.step === "final") return "처음으로 ↺";
+  return "다음 →";
+}
+
+function gotoStep(idOrIndex) {
+  const idx = typeof idOrIndex === "number" ? idOrIndex : stepIndexById.get(idOrIndex);
+  if (idx === undefined || idx < 0 || idx >= STEPS.length) return;
+  currentStepIndex = idx;
+  const step = STEPS[idx];
+  currentStepId = step.dataset.step;
+  currentHall = step.dataset.hall || null;
+  STEPS.forEach((s, i) => {
+    s.classList.toggle("active", i === idx);
+    s.hidden = i !== idx;
+  });
+  const body = step.querySelector(".step-body");
+  if (body) body.scrollTop = 0;
+  $("#progressText").textContent = `${idx + 1} / ${STEPS.length}`;
+  $("#progressTitle").textContent = step.dataset.title || "";
+  $("#progressFill").style.width = ((idx + 1) / STEPS.length * 100) + "%";
+  const prevBtn = $("#navPrev"), nextBtn = $("#navNext");
+  prevBtn.disabled = idx === 0;
+  nextBtn.textContent = nextLabel(step);
+  store.step = currentStepId; save();
+  try { history.replaceState(null, "", "#" + currentStepId); } catch (e) { /* file:// */ }
+  if (step.dataset.end) {
+    stamp(step.dataset.end);
+    const hall = D.halls.find(h => h.id === step.dataset.end);
+    const el = step.querySelector("[data-end-stamp]");
+    if (el && hall) el.innerHTML =
+      `<div class="stamp done big-stamp"><span><span class="e">${I.icon(HALL_ICONS[hall.id], 40)}</span>${hall.name}<br>스탬프 획득!</span></div>`;
+  }
+  if (currentStepId === "menu" || currentStepId === "final") { renderHallMenu(); renderStamps(); }
+  if (currentStepId === "principle-lab" || currentStepId === "principle-bernoulli") {
+    startLabAnimation();
+    requestAnimationFrame(() => { drawLabFrame(performance.now()); drawVenturi(performance.now()); });
+  }
+  if (currentStepId === "exhibits-detail" && !$("#exhibitDetail").innerHTML) {
+    // Landed here via Next without picking a card: show the first kiosk aircraft.
+    const a = D.aircraft.find(x => x.id === "b747");
+    if (a) { const keep = currentStepId; openExhibit(a.id); currentStepId = keep; }
+  }
+}
+function nextStep() {
+  if (currentStepId === "final") { gotoStep("start"); return; }
+  gotoStep(Math.min(STEPS.length - 1, currentStepIndex + 1));
+}
+function prevStep() { gotoStep(Math.max(0, currentStepIndex - 1)); }
+
+$("#navNext").addEventListener("click", nextStep);
+$("#navPrev").addEventListener("click", prevStep);
+$("#navMenu").addEventListener("click", () => gotoStep("menu"));
+$$("[data-goto]").forEach(b => b.addEventListener("click", () => gotoStep(b.dataset.goto)));
+$$("[data-next]").forEach(b => b.addEventListener("click", nextStep));
+
+document.addEventListener("keydown", (e) => {
+  const t = e.target;
+  if (t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA")) return;
+  if (e.key === "ArrowRight") { e.preventDefault(); nextStep(); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); prevStep(); }
+});
+
+// Swipe left/right to move between screens; never hijack interactive controls.
+let swipeStart = null, suppressClick = false;
+const stage = $("#stage");
+stage.addEventListener("touchstart", (e) => {
+  if (e.touches.length !== 1) { swipeStart = null; return; }
+  if (e.target.closest("input,select,textarea,canvas,.puzzle-stage,.hidden-stage,.maint-stage,.scroll-region,[data-no-swipe]")) {
+    swipeStart = null; return;
+  }
+  swipeStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+}, { passive: true });
+stage.addEventListener("touchend", (e) => {
+  if (!swipeStart) return;
+  const dx = e.changedTouches[0].clientX - swipeStart.x;
+  const dy = e.changedTouches[0].clientY - swipeStart.y;
+  swipeStart = null;
+  if (Math.abs(dx) > 64 && Math.abs(dy) < 48) {
+    suppressClick = true;
+    setTimeout(() => { suppressClick = false; }, 350);
+    if (dx < 0) nextStep(); else prevStep();
+  }
+}, { passive: true });
+stage.addEventListener("click", (e) => {
+  if (suppressClick) { e.preventDefault(); e.stopPropagation(); }
+}, true);
 
 // ---------- Init ----------
 renderStamps();
 applyMode();
-showHall("principle");
 showSystem("atc");
 renderAtc();
 setupPlanePuzzle();
 setupAirportPuzzle();
 setupHidden();
-startLabAnimation();
+renderHallMenu();
+const hashStep = (location.hash || "").replace("#", "");
+gotoStep(stepIndexById.has(hashStep) ? hashStep : (stepIndexById.has(store.step) ? store.step : "start"));

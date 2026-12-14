@@ -2,90 +2,94 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>하늘박물관 — 항공박물관 웹앱</title>
 <meta name="description" content="어린이부터 일반인까지, 전시와 체험으로 배우는 항공박물관 웹앱">
-<link rel="stylesheet" href="styles.css?v=photo20261214">
+<link rel="stylesheet" href="styles.css?v=step20261214">
 </head>
 <body>
-<header class="hero">
-  <div class="hero-photo">
-    <img src="images/boeing747.jpg?v=photo20261214" alt="청사진 배경 앞에 떠 있는 보잉 747 대형 여객기의 실사풍 모습" fetchpriority="high">
-    <div class="hero-overlay">
-      <p class="eyebrow">AVIATION MUSEUM · 항공박물관</p>
-      <h1>하늘박물관</h1>
-      <p class="sub" id="heroSub">전시관을 돌아다니며 보고, 만지고, 실험하는 박물관이에요.</p>
-    </div>
-  </div>
-  <div class="hero-copy">
-    <div class="mode-bar" role="group" aria-label="관람객 모드 선택">
-      <button type="button" data-mode="child" class="mode-btn"><span class="mode-icon" data-icon="child"></span>어린이박물관<br><small>유아~초등 저학년</small></button>
-      <button type="button" data-mode="youth" class="mode-btn"><span class="mode-icon" data-icon="youth"></span>청소년<br><small>초등 고학년·중학생</small></button>
-      <button type="button" data-mode="adult" class="mode-btn"><span class="mode-icon" data-icon="adult"></span>일반<br><small>고등학생·일반인</small></button>
-    </div>
-    <p class="docent"><span class="docent-icon" data-icon="owl"></span><span id="docent">도슨트 부엉이: 안녕! 모드를 고르고 전시관을 골라봐요.</span></p>
-  </div>
-</header>
+<main id="stage" aria-live="polite">
 
-<nav class="hall-nav" id="hallNav" aria-label="전시관"></nav>
-
-<main>
-
-  <section class="kiosk" aria-label="체험할 기체 선택">
-    <div class="kiosk-head">
-      <p class="kiosk-eyebrow">TOUCH EXPERIENCE · 기체 체험</p>
-      <h2>체험할 기체를 선택하여 화면을 터치해 주세요!</h2>
-    </div>
-    <div class="kiosk-grid">
-      <button type="button" class="kiosk-card neon-magenta" data-kiosk="b747">
-        <span class="kiosk-tag">BOEING 747</span>
-        <span class="kiosk-img"><img src="images/boeing747.jpg?v=photo20261214" alt="보잉 747 대형 여객기 실사풍 이미지" loading="lazy"></span>
-        <span class="kiosk-name">보잉 747</span>
-        <span class="kiosk-sub">대형 여객기</span>
-      </button>
-      <button type="button" class="kiosk-card neon-cyan" data-kiosk="kla100">
-        <span class="kiosk-tag">KLA-100</span>
-        <span class="kiosk-img"><img src="images/light-aircraft.jpg?v=photo20261214" alt="KLA-100 경량 항공기 실사풍 이미지" loading="lazy"></span>
-        <span class="kiosk-name">KLA-100</span>
-        <span class="kiosk-sub">경량 항공기</span>
-      </button>
-      <button type="button" class="kiosk-card neon-green" data-kiosk="kuh1">
-        <span class="kiosk-tag">KUH-1 SURION</span>
-        <span class="kiosk-img"><img src="images/helicopter.jpg?v=photo20261214" alt="KUH-1 수리온 헬리콥터 실사풍 이미지" loading="lazy"></span>
-        <span class="kiosk-name">KUH-1 수리온</span>
-        <span class="kiosk-sub">헬리콥터</span>
-      </button>
+  <!-- 시작 화면 -->
+  <section class="step" data-step="start" data-title="시작">
+    <div class="step-body start-body">
+      <div class="hero-photo">
+        <img src="images/boeing747.jpg?v=step20261214" alt="청사진 배경 앞에 떠 있는 보잉 747 대형 여객기의 실사풍 모습" fetchpriority="high">
+        <div class="hero-overlay">
+          <p class="eyebrow">AVIATION MUSEUM · 항공박물관</p>
+          <h1>하늘박물관</h1>
+          <p class="sub" id="heroSub">한 화면씩 넘기며 보고, 만지고, 실험하는 박물관이에요.</p>
+        </div>
+      </div>
+      <p class="start-guide">누가 관람하나요? 모드를 고르고 아래 <b>다음</b> 버튼을 눌러주세요.</p>
+      <div class="mode-bar" role="group" aria-label="관람객 모드 선택">
+        <button type="button" data-mode="child" class="mode-btn"><span class="mode-icon" data-icon="child"></span>어린이박물관<br><small>유아~초등 저학년</small></button>
+        <button type="button" data-mode="youth" class="mode-btn"><span class="mode-icon" data-icon="youth"></span>청소년<br><small>초등 고학년·중학생</small></button>
+        <button type="button" data-mode="adult" class="mode-btn"><span class="mode-icon" data-icon="adult"></span>일반<br><small>고등학생·일반인</small></button>
+      </div>
+      <p class="docent"><span class="docent-icon" data-icon="owl"></span><span id="docent">도슨트 부엉이: 안녕! 모드를 고르고 다음 버튼을 눌러봐요.</span></p>
     </div>
   </section>
 
-  <section class="card stamp-card">
-    <h2><span data-icon="ticket"></span>스탬프 투어</h2>
-    <div id="stampBoard" class="stamp-board"></div>
-    <p id="stampText" class="hint"></p>
+  <!-- 전시관 선택 메뉴 -->
+  <section class="step" data-step="menu" data-title="전시관 선택">
+    <div class="step-head"><p class="step-hall">목차</p><h2>어느 전시관부터 볼까요?</h2></div>
+    <div class="step-body">
+      <div class="mode-bar compact" role="group" aria-label="관람객 모드 바꾸기">
+        <button type="button" data-mode="child" class="mode-btn">어린이박물관</button>
+        <button type="button" data-mode="youth" class="mode-btn">청소년</button>
+        <button type="button" data-mode="adult" class="mode-btn">일반</button>
+      </div>
+      <div class="hall-menu" id="hallMenu"></div>
+      <div class="stamp-strip">
+        <div id="stampBoard" class="stamp-board"></div>
+        <p id="stampText" class="hint"></p>
+      </div>
+      <p class="hint center">그냥 아래 <b>다음</b> 버튼만 계속 눌러도 처음부터 끝까지 관람할 수 있어요.</p>
+    </div>
   </section>
 
-  <section class="panel" id="panel-principle">
-    <div class="hall-banner banner-principle"><div><h2><span data-icon="wing"></span>하늘을 나는 원리</h2><p class="lead" data-mode-text="principle"></p></div><div class="banner-art" data-art="airliner"></div></div>
-    <div class="grid2">
+  <!-- 1. 하늘을 나는 원리 -->
+  <section class="step" data-step="principle-intro" data-hall="principle" data-title="하늘을 나는 원리">
+    <div class="step-head"><p class="step-hall">전시관 1/7</p><h2><span data-icon="wing"></span>하늘을 나는 원리</h2></div>
+    <div class="step-body">
+      <div class="hall-banner banner-principle"><div><p class="lead" data-mode-text="principle"></p>
+        <ul class="step-list">
+          <li>풍동 실험실에서 공기 흐름 보기</li>
+          <li>베르누이 원리와 네 가지 힘</li>
+        </ul></div><div class="banner-art" data-art="airliner"></div></div>
+      <p class="big-guide">슬라이더를 움직여 날개 주변 공기가 어떻게 흐르는지 직접 실험해 보세요.</p>
+    </div>
+  </section>
+
+  <section class="step" data-step="principle-lab" data-hall="principle" data-title="풍동 실험실">
+    <div class="step-head"><p class="step-hall">하늘을 나는 원리</p><h2>풍동 실험실 — 날개 주변 공기 흐름</h2></div>
+    <div class="step-body">
       <div class="box lab-box">
-        <h3>풍동 실험실 — 날개 주변 공기 흐름</h3>
         <canvas id="labCanvas" width="760" height="430" aria-label="애니메이션 풍동: 날개 주변 공기 입자, 압력 색, 힘 화살표"></canvas>
         <div class="legend" aria-label="압력 범례">
           <span><i class="sw low"></i>낮은 압력 (날개 위)</span>
           <span><i class="sw high"></i>높은 압력 (날개 아래)</span>
           <span><i class="sw flow"></i>공기 흐름</span>
         </div>
-        <label>속도 <span id="vSpeed"></span><input type="range" id="inSpeed" min="0" max="320" value="180"></label>
-        <label>받음각 <span id="vAngle"></span><input type="range" id="inAngle" min="-5" max="28" value="6"></label>
-        <label>날개 면적 <span id="vArea"></span><input type="range" id="inArea" min="10" max="200" value="80"></label>
-        <label>고도 <span id="vAlt"></span><input type="range" id="inAlt" min="0" max="10000" step="500" value="0"></label>
-        <label>비행기 무게 <span id="vWeight"></span><input type="range" id="inWeight" min="500" max="60000" step="500" value="20000"></label>
-        <label>추력 세기 <span id="vThrust"></span><input type="range" id="inThrust" min="0" max="100" value="55"></label>
+        <div class="slider-grid">
+          <label>속도 <span id="vSpeed"></span><input type="range" id="inSpeed" min="0" max="320" value="180"></label>
+          <label>받음각 <span id="vAngle"></span><input type="range" id="inAngle" min="-5" max="28" value="6"></label>
+          <label>날개 면적 <span id="vArea"></span><input type="range" id="inArea" min="10" max="200" value="80"></label>
+          <label>고도 <span id="vAlt"></span><input type="range" id="inAlt" min="0" max="10000" step="500" value="0"></label>
+          <label>비행기 무게 <span id="vWeight"></span><input type="range" id="inWeight" min="500" max="60000" step="500" value="20000"></label>
+          <label>추력 세기 <span id="vThrust"></span><input type="range" id="inThrust" min="0" max="100" value="55"></label>
+        </div>
         <p id="labResult" class="result" role="status"></p>
         <div class="force-bars" id="forceBars" aria-label="네 가지 힘 크기"></div>
       </div>
+    </div>
+  </section>
+
+  <section class="step" data-step="principle-bernoulli" data-hall="principle" data-title="베르누이 원리와 네 가지 힘">
+    <div class="step-head"><p class="step-hall">하늘을 나는 원리</p><h2>베르누이 원리 — 좁아지면 빨라지고, 압력은 낮아져요</h2></div>
+    <div class="step-body">
       <div class="box">
-        <h3>베르누이 원리 — 좁아지면 빨라지고, 압력은 낮아져요</h3>
         <canvas id="venturiCanvas" width="760" height="300" aria-label="애니메이션 벤투리관: 좁은 곳에서 빨라지는 공기 입자와 압력계"></canvas>
         <div id="bernoulliText"></div>
         <h3>네 가지 힘</h3>
@@ -95,61 +99,170 @@
           <li><b class="f-thrust">추력</b> 엔진이 앞으로 미는 힘</li>
           <li><b class="f-drag">항력</b> 공기가 뒤로 붙잡는 힘</li>
         </ul>
-        <p class="hint">양력 = ½ × 공기 밀도 × 속도² × 날개 면적 × 양력계수. 속도가 2배면 양력은 4배가 돼요. 받음각을 15도 넘게 올려보면 흐름이 떨어져 나가는 실속을 볼 수 있어요.</p>
+        <p class="hint">양력 = ½ × 공기 밀도 × 속도² × 날개 면적 × 양력계수. 속도가 2배면 양력은 4배가 돼요. 앞 화면에서 받음각을 15도 넘게 올려보면 흐름이 떨어져 나가는 실속을 볼 수 있어요.</p>
       </div>
     </div>
   </section>
 
-  <section class="panel" id="panel-exhibits" hidden>
-    <div class="hall-banner banner-exhibits"><div><h2><span data-icon="plane"></span>항공기 전시실</h2><p class="lead" data-mode-text="exhibits"></p></div><div class="banner-art banner-photo"><img src="images/a380.jpg?v=photo20261214" alt="에어버스 A380 초대형 여객기 실사풍 이미지" loading="lazy"></div></div>
-    <div class="chips" id="typeFilters"></div>
-    <div class="exhibit-grid" id="exhibitGrid"></div>
-    <div class="box" id="exhibitDetail" hidden></div>
-
-    <h3><span data-icon="ruler"></span>실물 크기 비교 — 얼마나 클까요?</h3>
-    <div class="controls">
-      <label>항공기 <select id="sizeAircraft"></select></label>
-      <label>기준
-        <select id="sizeDim"><option value="length">길이</option><option value="wingspan">날개폭</option></select>
-      </label>
+  <section class="step" data-step="principle-end" data-hall="principle" data-end="principle" data-title="전시관 완료">
+    <div class="step-body end-body">
+      <div class="end-stamp" data-end-stamp></div>
+      <h2>하늘을 나는 원리, 관람 완료!</h2>
+      <p class="lead">날개가 공기를 아래로 밀고, 압력 차이가 비행기를 들어 올린다는 걸 실험했어요.</p>
+      <div class="end-actions">
+        <button type="button" class="btn primary big" data-next>다음 전시관으로</button>
+        <button type="button" class="btn big" data-goto="menu">전시관 메뉴로</button>
+      </div>
     </div>
-    <div id="sizeCompare" class="size-compare"></div>
-    <p id="sizeText" class="result"></p>
   </section>
 
-  <section class="panel" id="panel-history" hidden>
-    <div class="hall-banner banner-history"><div><h2><span data-icon="history"></span>항공 역사관</h2><p class="lead" data-mode-text="history"></p></div><div class="banner-art" data-art="wright"></div></div>
-    <h3>역대 비행기 크기 비교</h3>
-    <label class="year-label">연도 <span id="yearLabel"></span>
-      <input type="range" id="yearSlider" min="1903" max="2026" value="1903">
-    </label>
-    <div id="historyStage" class="history-stage"></div>
-    <p id="historyText" class="result"></p>
-    <div class="timeline" id="timeline"></div>
+  <!-- 2. 항공기 전시실 -->
+  <section class="step" data-step="exhibits-intro" data-hall="exhibits" data-title="항공기 전시실">
+    <div class="step-head"><p class="step-hall">전시관 2/7</p><h2><span data-icon="plane"></span>항공기 전시실</h2></div>
+    <div class="step-body">
+      <p class="lead" data-mode-text="exhibits"></p>
+      <div class="kiosk">
+        <div class="kiosk-head">
+          <p class="kiosk-eyebrow">TOUCH EXPERIENCE · 기체 체험</p>
+          <h2>체험할 기체를 선택하여 화면을 터치해 주세요!</h2>
+        </div>
+        <div class="kiosk-grid">
+          <button type="button" class="kiosk-card neon-magenta" data-kiosk="b747">
+            <span class="kiosk-tag">BOEING 747</span>
+            <span class="kiosk-img"><img src="images/boeing747.jpg?v=step20261214" alt="보잉 747 대형 여객기 실사풍 이미지" loading="lazy"></span>
+            <span class="kiosk-name">보잉 747</span>
+            <span class="kiosk-sub">대형 여객기</span>
+          </button>
+          <button type="button" class="kiosk-card neon-cyan" data-kiosk="kla100">
+            <span class="kiosk-tag">KLA-100</span>
+            <span class="kiosk-img"><img src="images/light-aircraft.jpg?v=step20261214" alt="KLA-100 경량 항공기 실사풍 이미지" loading="lazy"></span>
+            <span class="kiosk-name">KLA-100</span>
+            <span class="kiosk-sub">경량 항공기</span>
+          </button>
+          <button type="button" class="kiosk-card neon-green" data-kiosk="kuh1">
+            <span class="kiosk-tag">KUH-1 SURION</span>
+            <span class="kiosk-img"><img src="images/helicopter.jpg?v=step20261214" alt="KUH-1 수리온 헬리콥터 실사풍 이미지" loading="lazy"></span>
+            <span class="kiosk-name">KUH-1 수리온</span>
+            <span class="kiosk-sub">헬리콥터</span>
+          </button>
+        </div>
+      </div>
+      <p class="hint center">기체를 누르면 바로 설명 화면으로 가요. 그냥 다음을 눌러도 돼요.</p>
+    </div>
   </section>
 
-  <section class="panel" id="panel-airport" hidden>
-    <div class="hall-banner banner-airport"><div><h2><span data-icon="people"></span>공항과 사람들</h2><p class="lead" data-mode-text="airport"></p></div><div class="banner-art" data-art="tower"></div></div>
-    <h3>승객의 하루: 공항 서비스 흐름</h3>
-    <ol class="flow">
-      <li><span data-icon="ticket"></span>체크인·짐 맡기기</li>
-      <li><span data-icon="shield"></span>보안검색</li>
-      <li><span data-icon="briefcase"></span>탑승구 대기</li>
-      <li><span data-icon="plane"></span>탑승</li>
-      <li><span data-icon="bag-icon"></span>도착·수하물 찾기</li>
-    </ol>
-    <div class="exhibit-grid" id="jobGrid"></div>
-    <div class="grid2">
+  <section class="step" data-step="exhibits-list" data-hall="exhibits" data-title="전시 기체 목록">
+    <div class="step-head"><p class="step-hall">항공기 전시실</p><h2>전시 기체 16종 — 눌러서 자세히 보기</h2></div>
+    <div class="step-body">
+      <div class="chips" id="typeFilters"></div>
+      <div class="exhibit-grid scroll-region" id="exhibitGrid"></div>
+    </div>
+  </section>
+
+  <section class="step" data-step="exhibits-detail" data-hall="exhibits" data-title="기체 자세히 보기">
+    <div class="step-head"><p class="step-hall">항공기 전시실</p><h2>기체 자세히 보기</h2>
+      <button type="button" class="btn" data-goto="exhibits-list">목록으로 돌아가기</button></div>
+    <div class="step-body">
+      <div class="box" id="exhibitDetail"></div>
+    </div>
+  </section>
+
+  <section class="step" data-step="exhibits-size" data-hall="exhibits" data-title="실물 크기 비교">
+    <div class="step-head"><p class="step-hall">항공기 전시실</p><h2><span data-icon="ruler"></span>실물 크기 비교 — 얼마나 클까요?</h2></div>
+    <div class="step-body">
+      <div class="controls">
+        <label>항공기 <select id="sizeAircraft"></select></label>
+        <label>기준
+          <select id="sizeDim"><option value="length">길이</option><option value="wingspan">날개폭</option></select>
+        </label>
+      </div>
+      <div id="sizeCompare" class="size-compare"></div>
+      <p id="sizeText" class="result"></p>
+    </div>
+  </section>
+
+  <section class="step" data-step="exhibits-end" data-hall="exhibits" data-end="exhibits" data-title="전시관 완료">
+    <div class="step-body end-body">
+      <div class="end-stamp" data-end-stamp></div>
+      <h2>항공기 전시실, 관람 완료!</h2>
+      <p class="lead">여객기부터 헬리콥터, 드론까지 16종의 기체를 만나봤어요.</p>
+      <div class="end-actions">
+        <button type="button" class="btn primary big" data-next>다음 전시관으로</button>
+        <button type="button" class="btn big" data-goto="menu">전시관 메뉴로</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 항공 역사관 -->
+  <section class="step" data-step="history-main" data-hall="history" data-title="항공 역사관">
+    <div class="step-head"><p class="step-hall">전시관 3/7</p><h2><span data-icon="history"></span>항공 역사관 — 역대 비행기 크기 비교</h2></div>
+    <div class="step-body">
+      <p class="lead" data-mode-text="history"></p>
+      <label class="year-label">연도 <span id="yearLabel"></span>
+        <input type="range" id="yearSlider" min="1903" max="2026" value="1903">
+      </label>
+      <div id="historyStage" class="history-stage"></div>
+      <p id="historyText" class="result"></p>
+      <div class="timeline" id="timeline"></div>
+    </div>
+  </section>
+
+  <section class="step" data-step="history-end" data-hall="history" data-end="history" data-title="전시관 완료">
+    <div class="step-body end-body">
+      <div class="end-stamp" data-end-stamp></div>
+      <h2>항공 역사관, 관람 완료!</h2>
+      <p class="lead">1903년 12초 비행부터 오늘의 초대형 여객기까지, 비행기는 계속 커지고 멀리 날게 됐어요.</p>
+      <div class="end-actions">
+        <button type="button" class="btn primary big" data-next>다음 전시관으로</button>
+        <button type="button" class="btn big" data-goto="menu">전시관 메뉴로</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 공항과 사람들 -->
+  <section class="step" data-step="airport-intro" data-hall="airport" data-title="공항과 사람들">
+    <div class="step-head"><p class="step-hall">전시관 4/7</p><h2><span data-icon="people"></span>공항과 사람들</h2></div>
+    <div class="step-body">
+      <div class="hall-banner banner-airport"><div><p class="lead" data-mode-text="airport"></p></div><div class="banner-art" data-art="tower"></div></div>
+      <h3>승객의 하루: 공항 서비스 흐름</h3>
+      <ol class="flow big-flow">
+        <li><span data-icon="ticket"></span>체크인·짐 맡기기</li>
+        <li><span data-icon="shield"></span>보안검색</li>
+        <li><span data-icon="briefcase"></span>탑승구 대기</li>
+        <li><span data-icon="plane"></span>탑승</li>
+        <li><span data-icon="bag-icon"></span>도착·수하물 찾기</li>
+      </ol>
+      <p class="big-guide">다음 화면에서는 공항에서 일하는 사람들을 만나고, 관제사와 정비사 체험도 해요.</p>
+    </div>
+  </section>
+
+  <section class="step" data-step="airport-jobs1" data-hall="airport" data-title="공항에서 일하는 사람들 1">
+    <div class="step-head"><p class="step-hall">공항과 사람들</p><h2>공항에서 일하는 사람들 (1/2)</h2></div>
+    <div class="step-body"><div class="exhibit-grid jobs-grid" id="jobGrid1"></div></div>
+  </section>
+
+  <section class="step" data-step="airport-jobs2" data-hall="airport" data-title="공항에서 일하는 사람들 2">
+    <div class="step-head"><p class="step-hall">공항과 사람들</p><h2>공항에서 일하는 사람들 (2/2)</h2></div>
+    <div class="step-body"><div class="exhibit-grid jobs-grid" id="jobGrid2"></div></div>
+  </section>
+
+  <section class="step" data-step="airport-atc" data-hall="airport" data-title="관제사 체험">
+    <div class="step-head"><p class="step-hall">공항과 사람들</p><h2><span data-icon="headset"></span>관제사 체험</h2></div>
+    <div class="step-body">
       <div class="box">
-        <h3><span data-icon="headset"></span>관제사 체험</h3>
         <p>규칙: <b>긴급한 비행기 → 연료가 적은 비행기 → 먼저 도착한 비행기</b> 순서로 착륙시켜요. 순서대로 눌러보세요.</p>
         <div class="atc-sky" id="atcSky" aria-hidden="true"></div>
         <div id="atcList" class="stack"></div>
         <p id="atcResult" class="result" role="status"></p>
         <button type="button" id="atcReset" class="btn">다시 하기</button>
       </div>
+    </div>
+  </section>
+
+  <section class="step" data-step="airport-maint" data-hall="airport" data-title="정비사 체험">
+    <div class="step-head"><p class="step-hall">공항과 사람들</p><h2><span data-icon="wrench"></span>정비사 체험</h2></div>
+    <div class="step-body">
       <div class="box">
-        <h3><span data-icon="wrench"></span>정비사 체험</h3>
         <p>단서: <b>오른쪽 엔진에서 연기, 왼쪽 바퀴 바람 빠짐, 꼬리날개 흔들림</b>. 이상한 곳 3군데를 눌러보세요.</p>
         <div class="maint-stage" id="maintStage">
           <div class="maint-plane" id="maintPlane"></div>
@@ -164,46 +277,135 @@
     </div>
   </section>
 
-  <section class="panel" id="panel-systems" hidden>
-    <div class="hall-banner banner-systems"><div><h2><span data-icon="radar"></span>항공 시스템관</h2><p class="lead" data-mode-text="systems"></p></div><div class="banner-art" data-art="drone"></div></div>
-    <div class="system-diagram" id="systemDiagram" aria-hidden="true"></div>
-    <div class="chips" id="systemNodes"></div>
-    <div class="box" id="systemDetail"></div>
-  </section>
-
-  <section class="panel" id="panel-future" hidden>
-    <div class="hall-banner banner-future"><div><h2><span data-icon="future"></span>미래 항공관</h2><p class="lead" data-mode-text="future"></p></div><div class="banner-art" data-art="evtol"></div></div>
-    <div class="exhibit-grid" id="futureGrid"></div>
-  </section>
-
-  <section class="panel" id="panel-kids" hidden>
-    <div class="hall-banner banner-kids"><div><h2><span data-icon="puzzle"></span>어린이 체험실</h2><p class="lead" data-mode-text="kids"></p></div><div class="banner-art" data-art="fighter"></div></div>
-
-    <div class="box">
-      <h3>비행기 조립 퍼즐</h3>
-      <p>날개, 바퀴, 꼬리날개 조각을 <b>끌어서</b> 점선 자리에 놓아보세요. 조각을 누른 뒤 자리를 눌러도 돼요.</p>
-      <div class="controls">
-        <label>난이도
-          <select id="puzzleLevel"><option value="easy">쉬움 (4조각)</option><option value="hard">어려움 (7조각)</option></select>
-        </label>
-        <button type="button" class="btn" id="puzzleReset">다시 하기</button>
-        <span id="puzzleProgress" class="hint"></span>
+  <section class="step" data-step="airport-end" data-hall="airport" data-end="airport" data-title="전시관 완료">
+    <div class="step-body end-body">
+      <div class="end-stamp" data-end-stamp></div>
+      <h2>공항과 사람들, 관람 완료!</h2>
+      <p class="lead">비행 한 번 뒤에는 수많은 사람의 손길이 숨어 있어요.</p>
+      <div class="end-actions">
+        <button type="button" class="btn primary big" data-next>다음 전시관으로</button>
+        <button type="button" class="btn big" data-goto="menu">전시관 메뉴로</button>
       </div>
-      <div class="puzzle-stage" id="puzzleStage" aria-label="비행기 조립 퍼즐판"></div>
-      <p id="puzzleResult" class="result" role="status"></p>
     </div>
+  </section>
 
-    <div class="box">
-      <h3>공항 풍경 조립</h3>
-      <p>관제탑, 비행기, 수하물차, 태양, 구름을 제자리에 놓아보세요.</p>
-      <div class="puzzle-stage airport-stage" id="airportStage" aria-label="공항 조립 퍼즐판"></div>
-      <p id="airportResult" class="result" role="status"></p>
-      <button type="button" class="btn" id="airportReset">다시 하기</button>
+  <!-- 5. 항공 시스템관 -->
+  <section class="step" data-step="systems-intro" data-hall="systems" data-title="항공 시스템관">
+    <div class="step-head"><p class="step-hall">전시관 5/7</p><h2><span data-icon="radar"></span>항공 시스템관</h2></div>
+    <div class="step-body">
+      <p class="lead" data-mode-text="systems"></p>
+      <div class="system-diagram" id="systemDiagram" aria-hidden="true"></div>
+      <p class="big-guide">관제탑, 레이더, 항법 장치가 서로 신호를 주고받으며 비행을 지켜요. 다음 화면에서 하나씩 눌러보세요.</p>
     </div>
+  </section>
 
-    <div class="grid2">
+  <section class="step" data-step="systems-detail" data-hall="systems" data-title="시스템 자세히 보기">
+    <div class="step-head"><p class="step-hall">항공 시스템관</p><h2>시스템을 눌러보세요</h2></div>
+    <div class="step-body">
+      <div class="chips" id="systemNodes"></div>
+      <div class="box" id="systemDetail"></div>
+    </div>
+  </section>
+
+  <section class="step" data-step="systems-end" data-hall="systems" data-end="systems" data-title="전시관 완료">
+    <div class="step-body end-body">
+      <div class="end-stamp" data-end-stamp></div>
+      <h2>항공 시스템관, 관람 완료!</h2>
+      <p class="lead">겹겹의 안전 시스템이 하늘길을 지키고 있어요.</p>
+      <div class="end-actions">
+        <button type="button" class="btn primary big" data-next>다음 전시관으로</button>
+        <button type="button" class="btn big" data-goto="menu">전시관 메뉴로</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. 미래 항공관 -->
+  <section class="step" data-step="future-intro" data-hall="future" data-title="미래 항공관">
+    <div class="step-head"><p class="step-hall">전시관 6/7</p><h2><span data-icon="future"></span>미래 항공관</h2></div>
+    <div class="step-body">
+      <div class="hall-banner banner-future"><div><p class="lead" data-mode-text="future"></p>
+        <ul class="step-list">
+          <li>전기·하이브리드 비행기</li>
+          <li>도심항공교통(UAM)</li>
+          <li>지속가능 항공연료(SAF)</li>
+          <li>자율비행·원격 운항</li>
+        </ul></div><div class="banner-art" data-art="evtol"></div></div>
+      <p class="big-guide">좋은 점과 아직 풀어야 할 과제를 함께 살펴봐요.</p>
+    </div>
+  </section>
+
+  <section class="step" data-step="future-cards1" data-hall="future" data-title="미래 항공 1">
+    <div class="step-head"><p class="step-hall">미래 항공관</p><h2>미래 항공 (1/2)</h2></div>
+    <div class="step-body"><div class="exhibit-grid future-grid" id="futureGrid1"></div></div>
+  </section>
+
+  <section class="step" data-step="future-cards2" data-hall="future" data-title="미래 항공 2">
+    <div class="step-head"><p class="step-hall">미래 항공관</p><h2>미래 항공 (2/2)</h2></div>
+    <div class="step-body"><div class="exhibit-grid future-grid" id="futureGrid2"></div></div>
+  </section>
+
+  <section class="step" data-step="future-end" data-hall="future" data-end="future" data-title="전시관 완료">
+    <div class="step-body end-body">
+      <div class="end-stamp" data-end-stamp></div>
+      <h2>미래 항공관, 관람 완료!</h2>
+      <p class="lead">미래 하늘은 더 조용하고 깨끗해지려 노력 중이에요.</p>
+      <div class="end-actions">
+        <button type="button" class="btn primary big" data-next>다음 전시관으로</button>
+        <button type="button" class="btn big" data-goto="menu">전시관 메뉴로</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. 어린이 체험실 -->
+  <section class="step" data-step="kids-intro" data-hall="kids" data-title="어린이 체험실">
+    <div class="step-head"><p class="step-hall">전시관 7/7</p><h2><span data-icon="puzzle"></span>어린이 체험실</h2></div>
+    <div class="step-body">
+      <div class="hall-banner banner-kids"><div><p class="lead" data-mode-text="kids"></p>
+        <ul class="step-list">
+          <li>비행기 조립 퍼즐</li>
+          <li>공항 풍경 조립</li>
+          <li>색칠하기</li>
+          <li>소리 맞히기</li>
+          <li>숨은 그림 찾기</li>
+        </ul></div><div class="banner-art" data-art="fighter"></div></div>
+      <p class="big-guide">한 번에 하나씩, 다음 버튼을 눌러 체험을 바꿔가며 놀아봐요.</p>
+    </div>
+  </section>
+
+  <section class="step" data-step="kids-puzzle" data-hall="kids" data-title="비행기 조립 퍼즐">
+    <div class="step-head"><p class="step-hall">어린이 체험실</p><h2>비행기 조립 퍼즐</h2></div>
+    <div class="step-body">
       <div class="box">
-        <h3><span data-icon="paint"></span>색칠하기</h3>
+        <p>날개, 바퀴, 꼬리날개 조각을 <b>끌어서</b> 점선 자리에 놓아보세요. 조각을 누른 뒤 자리를 눌러도 돼요.</p>
+        <div class="controls">
+          <label>난이도
+            <select id="puzzleLevel"><option value="easy">쉬움 (4조각)</option><option value="hard">어려움 (7조각)</option></select>
+          </label>
+          <button type="button" class="btn" id="puzzleReset">다시 하기</button>
+          <span id="puzzleProgress" class="hint"></span>
+        </div>
+        <div class="puzzle-stage" id="puzzleStage" aria-label="비행기 조립 퍼즐판"></div>
+        <p id="puzzleResult" class="result" role="status"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="step" data-step="kids-airport" data-hall="kids" data-title="공항 풍경 조립">
+    <div class="step-head"><p class="step-hall">어린이 체험실</p><h2>공항 풍경 조립</h2></div>
+    <div class="step-body">
+      <div class="box">
+        <p>관제탑, 비행기, 수하물차, 태양, 구름을 제자리에 놓아보세요.</p>
+        <div class="puzzle-stage airport-stage" id="airportStage" aria-label="공항 조립 퍼즐판"></div>
+        <p id="airportResult" class="result" role="status"></p>
+        <button type="button" class="btn" id="airportReset">다시 하기</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="step" data-step="kids-color" data-hall="kids" data-title="색칠하기">
+    <div class="step-head"><p class="step-hall">어린이 체험실</p><h2><span data-icon="paint"></span>색칠하기</h2></div>
+    <div class="step-body">
+      <div class="box">
         <div class="palette" id="palette"></div>
         <div id="colorWrap"></div>
         <div class="controls">
@@ -211,41 +413,86 @@
           <button type="button" class="btn" id="colorDownload">그림 저장하기</button>
         </div>
       </div>
+    </div>
+  </section>
 
+  <section class="step" data-step="kids-sound" data-hall="kids" data-title="소리 맞히기">
+    <div class="step-head"><p class="step-hall">어린이 체험실</p><h2><span data-icon="sound"></span>소리 맞히기</h2></div>
+    <div class="step-body">
       <div class="box">
-        <h3><span data-icon="sound"></span>소리 맞히기</h3>
         <p>흉내 낸 소리를 듣고 무엇인지 맞혀보세요.</p>
-        <button type="button" class="btn primary" id="soundPlay">소리 듣기</button>
+        <button type="button" class="btn primary big" id="soundPlay">소리 듣기</button>
         <div class="stack" id="soundChoices"></div>
         <p id="soundResult" class="result" role="status"></p>
         <div class="sound-art" id="soundArt" aria-hidden="true"></div>
       </div>
     </div>
+  </section>
 
-    <div class="box">
-      <h3><span data-icon="search"></span>숨은 그림 찾기</h3>
-      <p>그림 속에서 <b id="hiddenList"></b> 를 찾아 눌러보세요.</p>
-      <div class="hidden-stage" id="hiddenStage"></div>
-      <p id="hiddenResult" class="result" role="status"></p>
-      <button type="button" class="btn" id="hiddenReset">다시 하기</button>
+  <section class="step" data-step="kids-hidden" data-hall="kids" data-title="숨은 그림 찾기">
+    <div class="step-head"><p class="step-hall">어린이 체험실</p><h2><span data-icon="search"></span>숨은 그림 찾기</h2></div>
+    <div class="step-body">
+      <div class="box">
+        <p>그림 속에서 <b id="hiddenList"></b> 를 찾아 눌러보세요.</p>
+        <div class="hidden-stage" id="hiddenStage"></div>
+        <p id="hiddenResult" class="result" role="status"></p>
+        <button type="button" class="btn" id="hiddenReset">다시 하기</button>
+      </div>
     </div>
   </section>
 
-  <section class="card">
-    <h2><span data-icon="question"></span>박물관 퀴즈</h2>
-    <div id="quizBox"></div>
-    <p id="quizResult" class="result" role="status"></p>
+  <section class="step" data-step="kids-end" data-hall="kids" data-end="kids" data-title="전시관 완료">
+    <div class="step-body end-body">
+      <div class="end-stamp" data-end-stamp></div>
+      <h2>어린이 체험실, 관람 완료!</h2>
+      <p class="lead">조립하고, 색칠하고, 듣고, 찾느라 수고했어요.</p>
+      <div class="end-actions">
+        <button type="button" class="btn primary big" data-next>마무리 퀴즈로</button>
+        <button type="button" class="btn big" data-goto="menu">전시관 메뉴로</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 마무리 퀴즈 + 완료 -->
+  <section class="step" data-step="quiz" data-title="박물관 퀴즈">
+    <div class="step-head"><p class="step-hall">마무리</p><h2><span data-icon="question"></span>박물관 퀴즈</h2></div>
+    <div class="step-body">
+      <div id="quizBox"></div>
+      <p id="quizResult" class="result" role="status"></p>
+    </div>
+  </section>
+
+  <section class="step" data-step="final" data-title="관람 완료">
+    <div class="step-body end-body">
+      <h2>관람을 마쳤어요!</h2>
+      <div id="stampBoardFinal" class="stamp-board center"></div>
+      <p id="stampTextFinal" class="hint"></p>
+      <div class="end-actions">
+        <button type="button" class="btn primary big" data-goto="menu">전시관 메뉴로</button>
+        <button type="button" class="btn big" data-goto="start">처음부터 다시</button>
+      </div>
+      <footer>
+        <p>하늘박물관 웹앱 · 주요 항공기 이미지는 AI로 생성한 실사풍 일러스트이며 특정 항공사 로고는 쓰지 않았습니다. 나머지 항공기는 직접 그린 일러스트입니다. 전시 설명은 직접 쓴 글이고, 제원은 공개 자료의 대표값입니다. 소리는 흉내 낸 합성음이고, 비행 실험은 단순화한 모형입니다.</p>
+      </footer>
+    </div>
   </section>
 </main>
 
-<footer>
-  <p>하늘박물관 웹앱 · 주요 항공기 이미지는 AI로 생성한 실사풍 일러스트이며 특정 항공사 로고는 쓰지 않았습니다. 나머지 항공기는 직접 그린 일러스트입니다. 전시 설명은 직접 쓴 글이고, 제원은 공개 자료의 대표값입니다. 소리는 흉내 낸 합성음이고, 비행 실험은 단순화한 모형입니다.</p>
-</footer>
+<nav id="bottomNav" aria-label="화면 이동">
+  <button type="button" id="navPrev" class="nav-btn">← 이전</button>
+  <button type="button" id="navMenu" class="nav-btn menu">목차</button>
+  <div class="nav-progress" aria-label="진행 상황">
+    <span id="progressText">1 / 1</span>
+    <span id="progressTitle"></span>
+    <div class="progress-track"><div id="progressFill"></div></div>
+  </div>
+  <button type="button" id="navNext" class="nav-btn primary">다음 →</button>
+</nav>
 
-<script src="logic.js?v=photo20261214"></script>
-<script src="illustrations.js?v=photo20261214"></script>
-<script src="data.js?v=photo20261214"></script>
-<script src="photos.js?v=photo20261214"></script>
-<script src="app.js?v=photo20261214"></script>
+<script src="logic.js?v=step20261214"></script>
+<script src="illustrations.js?v=step20261214"></script>
+<script src="data.js?v=step20261214"></script>
+<script src="photos.js?v=step20261214"></script>
+<script src="app.js?v=step20261214"></script>
 </body>
 </html>
