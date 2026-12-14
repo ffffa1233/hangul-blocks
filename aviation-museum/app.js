@@ -9,6 +9,230 @@ store.stamps = store.stamps || {};
 store.quiz = store.quiz || {};
 const save = () => localStorage.setItem("aviation-museum:v1", JSON.stringify(store));
 let mode = store.mode;
+
+// ---------- Narration voice (Web Speech API, ko-KR) ----------
+store.narration = store.narration || {};
+let narrationEnabled = !!store.narration.enabled;
+let narrationUnlocked = false; // becomes true after a user gesture in this session
+let narrationState = "idle"; // idle | speaking | paused
+let narrationUtterances = [];
+let narrationSession = 0;
+let uiAudioCtx = null;
+let lastChimeAt = 0;
+const speechSupported = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+
+function narrationVoice() {
+  if (!speechSupported) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  return voices.find(v => /^ko(-|_)/i.test(v.lang || ""))
+    || voices.find(v => /korean|한국/i.test(v.name || ""))
+    || voices.find(v => (v.lang || "").toLowerCase().startsWith("ko"))
+    || null;
+}
+function updateNarrationControls(statusText) {
+  const play = $("#narrationPlay"), toggle = $("#narrationToggle"), status = $("#narrationStatus");
+  if (!play || !toggle) return;
+  toggle.setAttribute("aria-pressed", String(narrationEnabled));
+  toggle.textContent = narrationEnabled ? "자동 읽기 켜짐" : "자동 읽기 꺼짐";
+  play.classList.toggle("speaking", narrationState === "speaking");
+  const label = $("#narrationPlayLabel");
+  if (label) label.textContent = narrationState === "speaking" ? "일시정지"
+    : narrationState === "paused" ? "계속 듣기" : "설명 듣기";
+  play.setAttribute("aria-label", narrationState === "speaking" ? "설명 일시정지"
+    : narrationState === "paused" ? "설명 계속 듣기" : "이 화면 설명 듣기");
+  if (!speechSupported) {
+    play.disabled = true; toggle.disabled = true;
+    if (label) label.textContent = "음성 미지원";
+    if (status) status.textContent = "이 브라우저는 음성 읽기를 지원하지 않아요.";
+    return;
+  }
+  if (status && statusText !== undefined) status.textContent = statusText;
+}
+function setNarrationEnabled(enabled, speakNow) {
+  narrationEnabled = !!enabled;
+  store.narration.enabled = narrationEnabled; save();
+  if (!narrationEnabled) stopNarration("자동 읽기를 껐어요.");
+  else {
+    narrationUnlocked = true;
+    updateNarrationControls("자동 읽기가 켜졌어요. 다음 화면부터 설명을 읽어드려요.");
+    if (speakNow) speakCurrentStep();
+  }
+  updateNarrationControls();
+}
+function stopNarration(statusText) {
+  narrationSession++;
+  narrationUtterances = [];
+  narrationState = "idle";
+  if (speechSupported) window.speechSynthesis.cancel();
+  updateNarrationControls(statusText || "");
+}
+function speakText(text, statusText) {
+  if (!speechSupported) { updateNarrationControls(); return false; }
+  const chunks = L.narrationChunks(text, mode === "child" ? 145 : 175);
+  if (!chunks.length) return false;
+  stopNarration();
+  const session = narrationSession;
+  narrationState = "speaking";
+  updateNarrationControls(statusText || "설명을 읽고 있어요.");
+  const voice = narrationVoice();
+  narrationUtterances = chunks.map((chunk, i) => {
+    const u = new SpeechSynthesisUtterance(chunk);
+    u.lang = "ko-KR";
+    if (voice) u.voice = voice;
+    u.rate = mode === "child" ? 0.95 : 1.0;
+    u.pitch = mode === "child" ? 1.12 : 1.0;
+    u.onend = () => {
+      if (session !== narrationSession) return;
+      if (i === chunks.length - 1) {
+        narrationState = "idle"; narrationUtterances = [];
+        updateNarrationControls("설명을 다 들었어요.");
+      }
+    };
+    u.onerror = (e) => {
+      if (session !== narrationSession) return;
+      if (e.error === "canceled" || e.error === "interrupted") return;
+      narrationState = "idle"; narrationUtterances = [];
+      updateNarrationControls("음성을 재생하지 못했어요. 설명 듣기를 다시 눌러보세요.");
+    };
+    return u;
+  });
+  // Some mobile browsers drop a queue spoken in the same tick as cancel().
+  setTimeout(() => {
+    if (session !== narrationSession || narrationState !== "speaking") return;
+    narrationUtterances.forEach(u => window.speechSynthesis.speak(u));
+    if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+  }, 60);
+  return true;
+}
+function narrationTextForStep(step) {
+  if (!step) return "";
+  const parts = [step.dataset.title || ""];
+  if (step.dataset.step === "menu") {
+    parts.push("어느 전시관부터 볼까요?");
+    parts.push(D.halls.map(h => h.name).join(", ") + ", 그리고 마무리 퀴즈가 있어요.");
+    parts.push("전시관을 누르거나 아래 다음 버튼을 눌러주세요.");
+    return L.buildNarrationText(parts, mode === "child" ? 650 : 900);
+  }
+  const clone = step.cloneNode(true);
+  clone.querySelectorAll([
+    "button", "input", "select", "textarea", "canvas", "svg", "img", "footer",
+    ".mode-bar", ".hall-menu", ".stamp-board", ".controls", ".end-actions", ".chips",
+    ".legend", ".slider-grid", ".force-bars", ".palette", ".kiosk-grid", ".type-filters",
+    ".puzzle-stage", ".hidden-stage", ".maint-stage", ".atc-sky", ".system-diagram",
+    ".quiz-q .opts", ".step-hall", ".eyebrow", ".kiosk-eyebrow", "[aria-hidden='true']"
+  ].join(",")).forEach(el => el.remove());
+  const blocks = clone.querySelectorAll(
+    "h1, h2, h3, p, li, figcaption, .history-info, .quiz-q > b, #engineStageDetail, #systemDetail, .exhibit"
+  );
+  blocks.forEach(el => {
+    if (el.closest(".exhibit") && !el.classList.contains("exhibit")) return;
+    let text = el.innerText || el.textContent || "";
+    if (el.classList && el.classList.contains("exhibit")) {
+      text = text.replace(/\s+/g, " ").trim();
+    }
+    parts.push(text);
+  });
+  const specs = step.querySelectorAll("#exhibitDetail .spec");
+  if (specs.length) {
+    parts.push("제원입니다. " + [...specs].map(sp => (sp.innerText || sp.textContent).replace(/\s+/g, " ").trim()).join(", ") + ".");
+  }
+  return L.buildNarrationText(parts, mode === "child" ? 780 : 1100);
+}
+function speakCurrentStep() {
+  const step = document.querySelector(".step.active") || document.querySelector(`[data-step="${currentStepId}"]`);
+  const text = narrationTextForStep(step);
+  return speakText(text, "이 화면 설명을 읽고 있어요.");
+}
+function playUiSound(kind) {
+  if (!narrationEnabled) return;
+  if (kind === "chime") {
+    const nowMs = Date.now();
+    if (nowMs - lastChimeAt < 800) return;
+    lastChimeAt = nowMs;
+  }
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    uiAudioCtx = uiAudioCtx || new Ctx();
+    if (uiAudioCtx.state === "suspended") uiAudioCtx.resume();
+    const now = uiAudioCtx.currentTime;
+    const notes = kind === "chime" ? [659.25, 783.99, 1046.5] : [440];
+    notes.forEach((freq, i) => {
+      const o = uiAudioCtx.createOscillator(), g = uiAudioCtx.createGain();
+      o.type = "sine"; o.frequency.value = freq;
+      const t = now + i * (kind === "chime" ? 0.11 : 0);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(kind === "chime" ? 0.10 : 0.045, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (kind === "chime" ? 0.34 : 0.09));
+      o.connect(g); g.connect(uiAudioCtx.destination);
+      o.start(t); o.stop(t + (kind === "chime" ? 0.38 : 0.11));
+    });
+  } catch (e) { /* sound is optional */ }
+}
+function initNarrationControls() {
+  const play = $("#narrationPlay"), toggle = $("#narrationToggle");
+  if (!play || !toggle) return;
+  if (speechSupported && window.speechSynthesis.addEventListener) {
+    window.speechSynthesis.addEventListener("voiceschanged", () => updateNarrationControls());
+  }
+  play.addEventListener("click", () => {
+    narrationUnlocked = true;
+    if (!speechSupported) return;
+    if (narrationState === "speaking") {
+      window.speechSynthesis.pause();
+      narrationState = "paused";
+      updateNarrationControls("설명을 잠시 멈췄어요.");
+      return;
+    }
+    if (narrationState === "paused") {
+      window.speechSynthesis.resume();
+      narrationState = "speaking";
+      updateNarrationControls("설명을 계속 읽고 있어요.");
+      return;
+    }
+    if (!narrationEnabled) setNarrationEnabled(true, false);
+    playUiSound("click");
+    speakCurrentStep();
+  });
+  toggle.addEventListener("click", () => {
+    narrationUnlocked = true;
+    setNarrationEnabled(!narrationEnabled, !narrationEnabled);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!speechSupported) return;
+    if (document.hidden && narrationState === "speaking") window.speechSynthesis.pause();
+    else if (!document.hidden && narrationState === "speaking") window.speechSynthesis.resume();
+  });
+  addEventListener("beforeunload", () => { if (speechSupported) window.speechSynthesis.cancel(); });
+  // Tapping explanation cards/chips reads just that explanation when enabled.
+  document.addEventListener("click", (e) => {
+    if (!narrationEnabled || !narrationUnlocked) return;
+    if (e.target.closest("#quizBox .opts button, #engineQuizBox .opts button")) {
+      setTimeout(() => {
+        const why = $("#quizWhy") || $("#engineQuizBox .hint");
+        const result = $("#quizResult") || $("#engineQuizResult");
+        speakText(L.buildNarrationText([why && (why.innerText || why.textContent), result && (result.innerText || result.textContent)], 650));
+      }, 30);
+      return;
+    }
+    if (e.target.closest("#quizPrev, #quizNextQ, #engineQuizPrev, #engineQuizNext")) {
+      setTimeout(() => speakCurrentStep(), 30);
+      return;
+    }
+    const card = e.target.closest("#jobGrid1 .exhibit, #jobGrid2 .exhibit, #futureGrid1 .exhibit, #futureGrid2 .exhibit, #engineTypeGrid .exhibit");
+    if (card) { speakText(L.buildNarrationText([card.innerText || card.textContent], 700)); return; }
+    if (e.target.closest("#engineStageChips .chip")) {
+      const detail = $("#engineStageDetail");
+      if (detail) speakText(detail.innerText || detail.textContent);
+      return;
+    }
+    if (e.target.closest("#systemNodes .chip")) {
+      const detail = $("#systemDetail");
+      if (detail) speakText(detail.innerText || detail.textContent);
+    }
+  });
+  updateNarrationControls(narrationEnabled ? "자동 읽기가 켜져 있어요. 설명 듣기를 누르면 바로 읽어요." : "설명 듣기를 누르면 이 화면을 읽어드려요.");
+}
 let currentHall = null;
 let userInteracted = false;
 addEventListener("pointerdown", () => { userInteracted = true; }, { once:true });
@@ -81,7 +305,7 @@ $("#systemDiagram").innerHTML = `<div class="system-photo">${photoImg("job-contr
 
 function stamp(hallId) {
   if (!hallId || !userInteracted) return;
-  if (!store.stamps[hallId]) { store.stamps[hallId] = true; save(); renderStamps(); renderHallMenu(); }
+  if (!store.stamps[hallId]) { store.stamps[hallId] = true; save(); renderStamps(); renderHallMenu(); playUiSound("chime"); }
 }
 function renderStamps() {
   const board = D.halls.map(h =>
@@ -117,6 +341,8 @@ $$(".mode-btn").forEach(b => b.addEventListener("click", () => {
   mode = b.dataset.mode; store.mode = mode; save();
   quizIndex = 0; quizAnswers = {}; quizDone = false;
   applyMode();
+  narrationUnlocked = true;
+  if (narrationEnabled) speakCurrentStep();
 }));
 
 /* Step router is defined near the end of this file (gotoStep). */
@@ -545,7 +771,7 @@ function makePuzzle(stageEl, pieces, resultEl, progressEl, onComplete, photoKey)
         placed++;
         if (progressEl) progressEl.textContent = `${placed}/${pieces.length} 완성`;
         if (resultEl) resultEl.textContent = placed === pieces.length ? "" : `좋아요! ${p.label}을(를) 제자리에 놓았어요.`;
-        if (placed === pieces.length) { stageEl.classList.add("puzzle-complete"); onComplete(stageEl); }
+        if (placed === pieces.length) { stageEl.classList.add("puzzle-complete"); playUiSound("chime"); onComplete(stageEl); }
         return true;
       }
       return false;
@@ -689,6 +915,7 @@ function playSynth(id) {
 $("#soundChoices").innerHTML = sounds.map(s =>
   `<button type="button" class="btn" data-sound="${s.id}">${s.label} 소리</button>`).join("");
 $("#soundPlay").addEventListener("click", () => {
+  stopNarration();
   soundAnswer = sounds[Math.floor(Math.random() * sounds.length)];
   playSynth(soundAnswer.id);
   $("#soundResult").textContent = "무슨 소리일까요? 골라보세요!";
@@ -989,9 +1216,12 @@ function nextLabel(step) {
   return "다음 →";
 }
 
-function gotoStep(idOrIndex) {
+function gotoStep(idOrIndex, opts) {
+  opts = opts || {};
   const idx = typeof idOrIndex === "number" ? idOrIndex : stepIndexById.get(idOrIndex);
   if (idx === undefined || idx < 0 || idx >= STEPS.length) return;
+  const stepChanged = idx !== currentStepIndex || opts.forceNarrationStop;
+  if (stepChanged && opts.narration !== false) stopNarration();
   currentStepIndex = idx;
   const step = STEPS[idx];
   currentStepId = step.dataset.step;
@@ -1023,21 +1253,28 @@ function gotoStep(idOrIndex) {
     requestAnimationFrame(() => { drawLabFrame(performance.now()); drawVenturi(performance.now()); });
   }
   if (currentStepId.startsWith("engine-")) startEngineAnimation();
+  let detailOpened = false;
   if (currentStepId === "exhibits-detail" && !$("#exhibitDetail").innerHTML) {
     // Landed here via Next without picking a card: show the first kiosk aircraft.
     const a = D.aircraft.find(x => x.id === "b747");
-    if (a) { const keep = currentStepId; openExhibit(a.id); currentStepId = keep; }
+    if (a) { const keep = currentStepId; openExhibit(a.id); currentStepId = keep; detailOpened = true; }
+  }
+  if (!detailOpened && narrationEnabled && narrationUnlocked && opts.autoNarration !== false) {
+    setTimeout(() => {
+      if (STEPS[currentStepIndex] === step) speakCurrentStep();
+    }, 90);
   }
 }
 function nextStep() {
+  playUiSound("click");
   if (currentStepId === "final") { gotoStep("start"); return; }
   gotoStep(Math.min(STEPS.length - 1, currentStepIndex + 1));
 }
-function prevStep() { gotoStep(Math.max(0, currentStepIndex - 1)); }
+function prevStep() { playUiSound("click"); gotoStep(Math.max(0, currentStepIndex - 1)); }
 
 $("#navNext").addEventListener("click", nextStep);
 $("#navPrev").addEventListener("click", prevStep);
-$("#navMenu").addEventListener("click", () => gotoStep("menu"));
+$("#navMenu").addEventListener("click", () => { playUiSound("click"); gotoStep("menu"); });
 $$("[data-goto]").forEach(b => b.addEventListener("click", () => gotoStep(b.dataset.goto)));
 $$("[data-next]").forEach(b => b.addEventListener("click", nextStep));
 
@@ -1082,5 +1319,6 @@ setupPlanePuzzle();
 setupAirportPuzzle();
 setupHidden();
 renderHallMenu();
+initNarrationControls();
 const hashStep = (location.hash || "").replace("#", "");
-gotoStep(stepIndexById.has(hashStep) ? hashStep : (stepIndexById.has(store.step) ? store.step : "start"));
+gotoStep(stepIndexById.has(hashStep) ? hashStep : (stepIndexById.has(store.step) ? store.step : "start"), { autoNarration: false, forceNarrationStop: true });

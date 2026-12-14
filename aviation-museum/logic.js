@@ -78,5 +78,66 @@
       posY: h >= 100 ? 0 : ty / (100 - h) * 100
     };
   }
-  return { clamp, photoCrop, liftCoefficient, airDensity, liftForce, flightState, sizeRatio, comparePhrase, isSnapped, stampProgress, quizScore, aircraftAtYear, validateAircraft };
+
+  // ----- Narration (speech) text helpers -----
+  function cleanNarrationText(text) {
+    return String(text || "")
+      .replace(/https?:\/\/\S+/g, " ")
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, " ")
+      .replace(/\s+/g, " ")
+      .replace(/\s+([,.!?])/g, "$1")
+      .trim();
+  }
+  function buildNarrationText(parts, maxChars) {
+    const cap = maxChars || 1000;
+    const seen = new Set(); const out = [];
+    for (const part of parts || []) {
+      const t = cleanNarrationText(part);
+      if (t.length < 2 || seen.has(t)) continue;
+      seen.add(t); out.push(t);
+      if (out.join(" ").length >= cap) break;
+    }
+    let text = out.join(" ");
+    if (text.length > cap) {
+      text = text.slice(0, cap);
+      const cut = Math.max(text.lastIndexOf(". "), text.lastIndexOf("! "), text.lastIndexOf("? "));
+      if (cut > cap * 0.55) text = text.slice(0, cut + 1);
+    }
+    return text.trim();
+  }
+  function narrationChunks(text, maxChunk) {
+    const limit = maxChunk || 170;
+    const clean = cleanNarrationText(text);
+    if (!clean) return [];
+    const sentences = clean.match(/[^.!?。]+[.!?。]+|[^.!?。]+$/g) || [clean];
+    const chunks = [];
+    let current = "";
+    const pushLong = (sentence) => {
+      let rest = sentence.trim();
+      while (rest.length > limit) {
+        let cut = rest.lastIndexOf(", ", limit);
+        if (cut < limit * 0.45) cut = rest.lastIndexOf(" ", limit);
+        if (cut < 20) cut = limit;
+        chunks.push(rest.slice(0, cut + 1).trim());
+        rest = rest.slice(cut + 1).trim();
+      }
+      if (rest) current = current ? current + " " + rest : rest;
+    };
+    for (const raw of sentences) {
+      const sentence = raw.trim();
+      if (!sentence) continue;
+      if (sentence.length > limit) {
+        if (current) { chunks.push(current); current = ""; }
+        pushLong(sentence);
+      } else if ((current + " " + sentence).trim().length <= limit) {
+        current = current ? current + " " + sentence : sentence;
+      } else {
+        if (current) chunks.push(current);
+        current = sentence;
+      }
+    }
+    if (current) chunks.push(current);
+    return chunks.filter(Boolean);
+  }
+  return { clamp, photoCrop, cleanNarrationText, buildNarrationText, narrationChunks, liftCoefficient, airDensity, liftForce, flightState, sizeRatio, comparePhrase, isSnapped, stampProgress, quizScore, aircraftAtYear, validateAircraft };
 });

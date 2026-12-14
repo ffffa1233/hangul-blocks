@@ -119,4 +119,23 @@ test("puzzle pieces are crops cut from the original photo", () => {
   assert.match(app, /backgroundImage = `url\("\$\{photo\}"\)`/);
 });
 
+test("narration text cleanup, cap and sentence chunks", () => {
+  assert.equal(L.cleanNarrationText("  안녕   하세요.  https://example.com  "), "안녕 하세요.");
+  const built = L.buildNarrationText(["제목", "첫 설명입니다.", "첫 설명입니다.", "둘째 설명입니다."], 100);
+  assert.equal(built, "제목 첫 설명입니다. 둘째 설명입니다.");
+  const capped = L.buildNarrationText(["가".repeat(80) + ".", "나".repeat(80) + "."], 90);
+  assert.ok(capped.length <= 90);
+  const chunks = L.narrationChunks("첫 문장입니다! 둘째 문장입니다? " + "긴 설명, ".repeat(40) + "끝입니다.", 70);
+  assert.ok(chunks.length > 2);
+  assert.ok(chunks.every(c => c.length <= 72), chunks.join("|"));
+  assert.deepEqual(L.narrationChunks("   "), []);
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /id="narrationPlay"/);
+  assert.match(html, /id="narrationToggle"/);
+  assert.match(app, /speechSynthesis/);
+  assert.match(app, /u\.lang = "ko-KR"/);
+  assert.match(app, /store\.narration\.enabled/);
+});
+
 console.log(`\n${passed} tests passed`);
