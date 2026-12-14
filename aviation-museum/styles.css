@@ -487,3 +487,21 @@ body.child .nav-btn.primary{min-width:170px;font-size:1.28em}
   .slider-grid label{font-size:.92em}
   .step{padding-bottom:6px}
 }
+
+/* Photoreal images across halls + engine hall */
+.banner-photo img{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:16px;display:block}
+.step-photo{border-radius:18px;overflow:hidden;margin:0 0 12px;line-height:0;background:#0a1c38}
+.step-photo img{width:100%;height:auto;aspect-ratio:21/9;object-fit:cover;display:block}
+.step-photo.slim img{aspect-ratio:21/6}
+.end-body .step-photo{width:min(640px,100%)}
+#engineCanvas,#bypassCanvas,#thrustCanvas{width:100%;height:auto;max-height:44dvh;border-radius:16px;display:block;background:#0a1c38}
+.force-row{display:grid;grid-template-columns:170px 1fr 52px;gap:10px;align-items:center;margin:6px 0;font-weight:720}
+.force-track{height:14px;border-radius:999px;background:var(--soft);overflow:hidden}
+.force-fill{height:100%;border-radius:999px;transition:width .25s ease}
+@media (max-width:720px){
+  .step-photo img{aspect-ratio:16/8}
+  .step-photo.slim img{aspect-ratio:16/5}
+  .force-row{grid-template-columns:118px 1fr 44px;font-size:.9em}
+  .hall-card{min-height:74px}
+  #engineCanvas,#bypassCanvas,#thrustCanvas{max-height:36dvh}
+}

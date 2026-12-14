@@ -23,7 +23,7 @@ test("step flow starts with start/menu and ends with quiz/final", () => {
 });
 
 test("every hall has steps and an end screen", () => {
-  for (const hall of ["principle","exhibits","history","airport","systems","future","kids"]) {
+  for (const hall of ["principle","engine","exhibits","history","airport","systems","future","kids"]) {
     assert.ok(steps.some(s => s.startsWith(hall + "-")), hall);
     assert.ok(html.includes(`data-end="${hall}"`), `${hall} end screen`);
   }
@@ -49,7 +49,8 @@ test("all interactive feature anchors survived the redesign", () => {
   for (const id of ["labCanvas","venturiCanvas","exhibitGrid","exhibitDetail","sizeCompare",
     "yearSlider","historyStage","jobGrid1","jobGrid2","atcList","maintStage","systemNodes",
     "futureGrid1","futureGrid2","puzzleStage","airportStage","palette","colorWrap",
-    "soundPlay","soundChoices","hiddenStage","quizBox","stampBoard","hallMenu"]) {
+    "soundPlay","soundChoices","hiddenStage","quizBox","stampBoard","hallMenu",
+    "engineCanvas","engineStageChips","bypassCanvas","bypassSlider","engineTypeGrid","thrustCanvas","throttleSlider","engineQuizBox","historyPhoto","sizePhoto"]) {
     assert.ok(html.includes(`id="${id}"`), id);
   }
   assert.equal((html.match(/data-kiosk=/g) || []).length, 3, "kiosk cards");

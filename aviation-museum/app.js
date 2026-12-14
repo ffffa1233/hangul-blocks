@@ -14,10 +14,11 @@ let userInteracted = false;
 addEventListener("pointerdown", () => { userInteracted = true; }, { once:true });
 addEventListener("keydown", () => { userInteracted = true; }, { once:true });
 
-const HALL_ICONS = { principle:"wing", exhibits:"plane", history:"history", airport:"people", systems:"radar", future:"future", kids:"puzzle" };
+const HALL_ICONS = { principle:"wing", engine:"plane", exhibits:"plane", history:"history", airport:"people", systems:"radar", future:"future", kids:"puzzle" };
 const JOB_ICONS = ["plane","headset","wrench","people","briefcase","map"];
 const SYSTEM_ICONS = { atc:"tower", radar:"radar", nav:"compass", weather:"weather", safety:"shield", "airport-sys":"building" };
 const FUTURE_ART = ["electric","evtol","airliner","drone"];
+const FUTURE_PHOTO = [null, null, "images/b787.jpg", "images/drone.jpg"];
 const docentLines = {
   child:"도슨트 부엉이: 안녕! 조각을 끌어다 놓고, 색칠하고, 소리도 맞혀봐요!",
   youth:"도슨트 부엉이: 풍동 실험실에서 날개 각도를 바꿔보며 공기 흐름과 양력을 직접 확인해 보세요.",
@@ -86,6 +87,7 @@ function applyMode() {
     ? "<p>날개 위쪽은 공기가 빨라 압력이 낮아지고, 아래쪽은 압력이 상대적으로 높아 날개를 위로 밉니다(베르누이 원리). 동시에 날개는 공기를 아래로 밀어내며(다운워시) 그 반작용으로도 양력을 얻습니다. 위 압력계와 아래 압력계를 비교해 보세요.</p>"
     : "<p>양력은 날개 표면의 압력 분포 적분으로 설명됩니다. 베르누이 관계는 속도장과 압력장의 관계를 보여주지만, '위아래 공기가 같은 시간에 만난다'는 등시간 통과 설명은 틀렸습니다. 순환(circulation)과 다운워시, 뉴턴 제3법칙 관점이 함께 필요합니다. 받음각이 임계값을 넘으면 흐름이 박리되어 실속합니다.</p>";
   renderExhibits(); renderJobs(); renderFuture(); renderQuiz(); updateHistory(); updateSize(); updateLabReadout();
+  if (typeof renderEngineStage === "function") { renderEngineStage(); renderEngineTypes(); updateBypass(); updateThrust(); renderEngineQuiz(); }
   if (typeof renderHallMenu === "function" && document.querySelector("#hallMenu")) renderHallMenu();
 }
 $$(".mode-btn").forEach(b => b.addEventListener("click", () => {
@@ -412,6 +414,9 @@ function updateSize() {
   }).join("");
   const bus = D.compareObjects.find(o => o.id === "bus");
   const field = D.compareObjects.find(o => o.id === "field");
+  const sp = $("#sizePhoto");
+  if (sp && a.photo) { sp.src = photoSrc(a.photo); sp.alt = a.name + " 실사풍 이미지"; sp.parentElement.style.display = ""; }
+  else if (sp) sp.parentElement.style.display = "none";
   $("#sizeText").textContent = mode === "child"
     ? `${a.name}의 ${dim === "length" ? "길이" : "날개폭"}는 버스 약 ${(value / bus.size).toFixed(1)}대를 이어 붙인 만큼 커요! 그림은 모두 같은 축척이에요.`
     : `${a.name} ${dim === "length" ? "길이" : "날개폭"} ${value}m = ${L.comparePhrase(value, bus.size, "버스", "대")}, 축구장 길이의 약 ${Math.round(value / field.size * 100)}%입니다. 모든 실루엣은 같은 축척입니다.`;
@@ -433,6 +438,8 @@ function updateHistory() {
      <div class="history-info"><b>${a.name}</b><br>${a.year}년 · 길이 ${a.length}m · 날개폭 ${a.wingspan}m<br>
      좌석 ${a.seats} · 속도 약 ${a.speed.toLocaleString()}km/h<br>항속거리 약 ${a.range.toLocaleString()}km<br>
      <span class="hint">옆의 사람은 키 1.7m, 같은 축척이에요.</span></div>`;
+  const hp = $("#historyPhoto");
+  if (hp) { const eraPhoto = a.photo || (a.year < 1950 ? "images/wright.jpg" : a.year < 1970 ? "images/concorde.jpg" : a.year < 2000 ? "images/boeing747.jpg" : a.year < 2010 ? "images/a380.jpg" : "images/b787.jpg"); hp.src = photoSrc(eraPhoto); hp.alt = a.name + " 실사풍 이미지"; }
   $("#historyText").textContent = mode === "child"
     ? `${a.year}년의 ${a.name}는 버스 약 ${(a.length / 11).toFixed(1)}대 길이예요. ${a.child}`
     : a[mode];
@@ -463,7 +470,7 @@ function showSystem(id) {
 $$("#systemNodes .chip").forEach(c => c.addEventListener("click", () => showSystem(c.dataset.sys)));
 function renderFuture() {
   const card = (f, i) =>
-    `<div class="exhibit"><span class="art">${I.aircraft(FUTURE_ART[i])}</span><b>${f.name}</b><span>${f.text}</span><br>
+    `<div class="exhibit"><span class="art">${FUTURE_PHOTO[i] ? `<img src="${photoSrc(FUTURE_PHOTO[i])}" alt="${f.name} 실사풍 이미지" loading="lazy">` : I.aircraft(FUTURE_ART[i])}</span><b>${f.name}</b><span>${f.text}</span><br>
      <span>${I.icon("check", 18)}${f.good}<br>${I.icon("warn", 18)}${f.hard}</span></div>`;
   $("#futureGrid1").innerHTML = D.future.slice(0, 2).map((f, i) => card(f, i)).join("");
   $("#futureGrid2").innerHTML = D.future.slice(2).map((f, i) => card(f, i + 2)).join("");
@@ -801,6 +808,252 @@ function renderQuiz() {
 }
 
 
+
+// ---------- Engine hall: cutaway, bypass, types, thrust, quiz ----------
+let engineStageId = "fan";
+let engineQuizIndex = 0, engineQuizAnswers = {};
+const engineParticles = Array.from({ length: 90 }, (_, i) => ({ x: (i * 37) % 760, y: 60 + (i * 53) % 220, core: i % 3 !== 0 }));
+
+function renderEngineStage() {
+  const wrap = $("#engineStageChips"); if (!wrap) return;
+  wrap.innerHTML = D.engineStages.map(st =>
+    `<button type="button" class="chip ${st.id === engineStageId ? "active" : ""}" data-stage="${st.id}">${st.name}</button>`).join("");
+  $$("#engineStageChips .chip").forEach(c => c.addEventListener("click", () => {
+    engineStageId = c.dataset.stage; renderEngineStage(); stamp("engine");
+  }));
+  const st = D.engineStages.find(x => x.id === engineStageId) || D.engineStages[0];
+  $("#engineStageDetail").innerHTML = `<b>${st.name}</b> — ${st[mode]}`;
+}
+function renderEngineTypes() {
+  const grid = $("#engineTypeGrid"); if (!grid) return;
+  const art = ["light-aircraft","b787","concorde","a380","helicopter","kf21","boeing747"];
+  grid.innerHTML = D.engineTypes.map((t, i) =>
+    `<div class="exhibit"><span class="art"><img src="${photoSrc("images/" + art[i] + ".jpg")}" alt="${t.name} 대표 기체 실사풍 이미지" loading="lazy"></span>
+     <b>${t.name}</b><span>쓰이는 곳: ${t.where}<br>속도 영역: ${t.speed}<br>좋은 점: ${t.good}<br>아쉬운 점: ${t.hard}</span></div>`).join("");
+}
+function updateBypass() {
+  const slider = $("#bypassSlider"); if (!slider) return;
+  const bpr = +slider.value;
+  $("#bypassLabel").textContent = bpr.toFixed(1) + " : 1";
+  const fanShare = Math.round(bpr / (bpr + 1) * 100);
+  const eff = Math.min(98, Math.round(45 + bpr * 4.5));
+  const noise = Math.max(8, Math.round(95 - bpr * 7));
+  $("#bypassBars").innerHTML = [
+    ["팬으로 밀어내는 공기", fanShare, "#22d3ee"],
+    ["추진 효율 (근사)", eff, "#3dff7a"],
+    ["소음 (근사, 낮을수록 조용)", noise, "#ff7847"],
+  ].map(([label, v, color]) =>
+    `<div class="force-row"><span>${label}</span><div class="force-track"><div class="force-fill" style="width:${v}%;background:${color}"></div></div><b>${v}%</b></div>`).join("");
+  $("#bypassText").textContent = mode === "child"
+    ? `공기 100개 중 ${fanShare}개는 큰 팬이 뒤로 밀고, 나머지만 엔진 속에서 불타요. 팬이 클수록 조용하고 기름을 아껴요!`
+    : `바이패스비 ${bpr.toFixed(1)}:1 — 팬 공기 ${fanShare}%가 코어를 우회합니다. ${bpr >= 8 ? "현대 대형 여객기급으로 효율과 소음이 좋습니다." : bpr >= 3 ? "중형 터보팬 수준입니다." : "전투기·초기 제트에 가까운 낮은 바이패스입니다. 고속에는 유리하지만 효율과 소음은 불리합니다."}`;
+}
+function updateThrust() {
+  const slider = $("#throttleSlider"); if (!slider) return;
+  const t = +slider.value;
+  $("#throttleLabel").textContent = t + "%";
+  const thrustKn = Math.round(15 + 330 * Math.pow(t / 100, 1.35));
+  const exhaust = Math.round(60 + 340 * (t / 100));
+  $("#thrustText").textContent = mode === "child"
+    ? `스로틀 ${t}%! 공기를 뒤로 세게 뿜을수록 비행기가 앞으로 세게 밀려요. 지금 힘은 코끼리 약 ${Math.max(1, Math.round(thrustKn / 50))}마리 무게를 들어 올리는 정도예요.`
+    : `스로틀 ${t}% · 추력 약 ${thrustKn}kN (약 ${(thrustKn / 9.81).toFixed(1)}톤 무게에 해당하는 힘) · 배기 속도 약 ${exhaust}m/s (교육용 근사)`;
+}
+function renderEngineQuiz() {
+  const box = $("#engineQuizBox"); if (!box) return;
+  const qs = D.engineQuiz, q = qs[engineQuizIndex];
+  const picked = engineQuizAnswers[engineQuizIndex];
+  box.innerHTML = `<p class="quiz-progress">엔진 퀴즈 ${engineQuizIndex + 1} / ${qs.length}</p>
+    <h3>${q.q}</h3>
+    <div class="stack opts">${q.options.map((o, i) =>
+      `<button type="button" class="btn ${picked === i ? (i === q.answer ? "correct" : "wrong") : ""}" data-o="${i}">${o}</button>`).join("")}</div>
+    ${picked !== undefined ? `<p class="result">${picked === q.answer ? "정답이에요!" : "아쉬워요."} ${q.why}</p>` : ""}
+    <div class="controls">
+      ${engineQuizIndex > 0 ? '<button type="button" class="btn" id="engineQuizPrev">이전 문제</button>' : ""}
+      ${picked !== undefined && engineQuizIndex < qs.length - 1 ? '<button type="button" class="btn primary big" id="engineQuizNext">다음 문제 →</button>' : ""}
+    </div>`;
+  $$("#engineQuizBox .opts button").forEach(b => b.addEventListener("click", () => {
+    engineQuizAnswers[engineQuizIndex] = +b.dataset.o; stamp("engine"); renderEngineQuiz();
+    if (Object.keys(engineQuizAnswers).length === qs.length) {
+      const correct = qs.filter((qq, i) => engineQuizAnswers[i] === qq.answer).length;
+      $("#engineQuizResult").textContent = `엔진 퀴즈 결과: ${correct}/${qs.length}문제 정답 — 아래 다음 버튼으로 전시관을 마무리해요.`;
+    }
+  }));
+  const prev = $("#engineQuizPrev"); if (prev) prev.addEventListener("click", () => { engineQuizIndex--; renderEngineQuiz(); });
+  const next = $("#engineQuizNext"); if (next) next.addEventListener("click", () => { engineQuizIndex++; renderEngineQuiz(); });
+}
+
+function drawEngineCutaway(now) {
+  const cv = $("#engineCanvas"); if (!cv) return;
+  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height, cy = H / 2;
+  ctx.clearRect(0, 0, W, H);
+  const bg = ctx.createLinearGradient(0, 0, W, 0);
+  bg.addColorStop(0, "#0a1c38"); bg.addColorStop(1, "#12294d");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "rgba(90,160,255,.18)"; ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 38) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y < H; y += 38) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  // nacelle
+  ctx.strokeStyle = "#9fd0ff"; ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(70, cy - 105); ctx.quadraticCurveTo(40, cy, 70, cy + 105);
+  ctx.lineTo(560, cy + 78); ctx.quadraticCurveTo(640, cy + 60, 690, cy + 34);
+  ctx.lineTo(690, cy - 34); ctx.quadraticCurveTo(640, cy - 60, 560, cy - 78);
+  ctx.closePath(); ctx.stroke();
+  // core body
+  ctx.fillStyle = "rgba(30,60,110,.85)";
+  ctx.beginPath();
+  ctx.moveTo(215, cy - 46); ctx.lineTo(600, cy - 30); ctx.lineTo(660, cy); ctx.lineTo(600, cy + 30); ctx.lineTo(215, cy + 46);
+  ctx.closePath(); ctx.fill(); ctx.strokeStyle = "#5aa0ff"; ctx.lineWidth = 2; ctx.stroke();
+  // shaft
+  ctx.strokeStyle = "#ffd23d"; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(150, cy); ctx.lineTo(590, cy); ctx.stroke();
+  const spin = reducedMotion ? 0.6 : now / 90;
+  const blades = (x, r, n, color, speed) => {
+    ctx.strokeStyle = color; ctx.lineWidth = 5; ctx.lineCap = "round";
+    for (let i = 0; i < n; i++) {
+      const a = spin * speed + i * Math.PI * 2 / n;
+      ctx.beginPath(); ctx.moveTo(x, cy);
+      ctx.lineTo(x + Math.cos(a) * r * 0.32, cy + Math.sin(a) * r); ctx.stroke();
+    }
+    ctx.fillStyle = "#e8f4ff"; ctx.beginPath(); ctx.arc(x, cy, 9, 0, 7); ctx.fill();
+  };
+  blades(150, 96, 9, "#bfe3ff", 1);            // fan
+  blades(300, 44, 8, "#8fd0ff", 1.6);          // compressor
+  blades(345, 40, 8, "#8fd0ff", 1.6);
+  blades(520, 42, 8, "#ffb03a", 1.6);          // turbine
+  blades(560, 38, 8, "#ff7847", 1.6);
+  // combustor flame
+  const flick = reducedMotion ? 0 : Math.sin(now / 60) * 8;
+  const flame = ctx.createRadialGradient(430, cy, 4, 430, cy, 70 + flick);
+  flame.addColorStop(0, "rgba(255,240,180,.95)"); flame.addColorStop(0.45, "rgba(255,140,40,.75)"); flame.addColorStop(1, "rgba(255,60,20,0)");
+  ctx.fillStyle = flame;
+  ctx.beginPath(); ctx.ellipse(445, cy, 78 + flick, 34, 0, 0, 7); ctx.fill();
+  // particles: bypass (top/bottom) + core (heating color)
+  engineParticles.forEach(pt => {
+    if (!reducedMotion) {
+      pt.x += pt.core ? 3.4 + Math.max(0, pt.x - 380) / 90 : 4.6;
+      if (pt.x > W + 10) { pt.x = -10; pt.y = 60 + Math.random() * 220; }
+    }
+    const inCore = Math.abs(pt.y - cy) < 42 && pt.x > 200;
+    const heat = inCore ? Math.min(1, Math.max(0, (pt.x - 360) / 220)) : 0;
+    ctx.fillStyle = heat > 0.05 ? `rgba(255,${Math.round(190 - heat * 110)},60,.95)` : "rgba(140,220,255,.9)";
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, inCore ? 3 : 2.4, 0, 7); ctx.fill();
+  });
+  // labels
+  ctx.fillStyle = "#e8f4ff"; ctx.font = "bold 17px system-ui"; ctx.textAlign = "center";
+  [["흡입구", 82], ["팬", 150], ["압축기", 322], ["연소실", 445], ["터빈", 540], ["배기 노즐", 665]]
+    .forEach(([label, x]) => ctx.fillText(label, x, 34));
+  ctx.fillStyle = "#ffd23d"; ctx.font = "bold 14px system-ui";
+  ctx.fillText("축: 터빈이 팬·압축기를 돌려요", 380, H - 16);
+}
+function drawBypass(now) {
+  const cv = $("#bypassCanvas"); if (!cv) return;
+  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height, cy = H / 2;
+  const bpr = +($("#bypassSlider") ? $("#bypassSlider").value : 9);
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#0a1c38"; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "rgba(90,160,255,.18)";
+  for (let x = 0; x < W; x += 38) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  const fanR = 52 + bpr * 5.2;
+  ctx.strokeStyle = "#9fd0ff"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(210, cy, 34, fanR + 16, 0, 0, 7); ctx.stroke();
+  const spin = reducedMotion ? 0.6 : now / 80;
+  ctx.strokeStyle = "#bfe3ff"; ctx.lineWidth = 6; ctx.lineCap = "round";
+  for (let i = 0; i < 9; i++) {
+    const a = spin + i * Math.PI * 2 / 9;
+    ctx.beginPath(); ctx.moveTo(210, cy); ctx.lineTo(210 + Math.cos(a) * 16, cy + Math.sin(a) * fanR); ctx.stroke();
+  }
+  ctx.fillStyle = "#e8f4ff"; ctx.beginPath(); ctx.arc(210, cy, 10, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(30,60,110,.9)";
+  ctx.beginPath(); ctx.moveTo(300, cy - 34); ctx.lineTo(620, cy - 20); ctx.lineTo(680, cy); ctx.lineTo(620, cy + 20); ctx.lineTo(300, cy + 34); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "#5aa0ff"; ctx.lineWidth = 2; ctx.stroke();
+  const flame = ctx.createRadialGradient(480, cy, 3, 480, cy, 52);
+  flame.addColorStop(0, "rgba(255,240,180,.95)"); flame.addColorStop(1, "rgba(255,80,20,0)");
+  ctx.fillStyle = flame; ctx.beginPath(); ctx.ellipse(490, cy, 58, 24, 0, 0, 7); ctx.fill();
+  const coreShare = 1 / (bpr + 1);
+  for (let i = 0; i < 110; i++) {
+    const seed = i * 61.7;
+    const speed = 2.6 + (i % 5) * 0.35;
+    const x = reducedMotion ? (seed % W) : (seed + now / 16 * speed) % (W + 30) - 15;
+    const lane = ((i * 37) % 100) / 100;
+    const isCore = lane < coreShare;
+    let y;
+    if (x < 210) y = cy + (lane - 0.5) * fanR * 1.9;
+    else if (isCore) y = cy + (lane / Math.max(coreShare, 0.01) - 0.5) * 52;
+    else y = cy + Math.sign(lane - 0.5 || 1) * (fanR * 0.72 + (lane - coreShare) * 60);
+    ctx.fillStyle = isCore && x > 430 ? "rgba(255,150,60,.95)" : "rgba(140,220,255,.9)";
+    ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fill();
+  }
+  ctx.fillStyle = "#e8f4ff"; ctx.font = "bold 16px system-ui"; ctx.textAlign = "center";
+  ctx.fillText("큰 팬", 210, 30);
+  ctx.fillText("바이패스 공기 (추력의 대부분)", 500, 30);
+  ctx.fillStyle = "#ffb03a"; ctx.fillText("코어: 압축·연소·터빈", 500, H - 14);
+}
+function drawThrust(now) {
+  const cv = $("#thrustCanvas"); if (!cv) return;
+  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height, cy = H / 2;
+  const t = +($("#throttleSlider") ? $("#throttleSlider").value : 35) / 100;
+  ctx.clearRect(0, 0, W, H);
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#0a1c38"); bg.addColorStop(1, "#173763");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "rgba(90,160,255,.16)";
+  for (let x = 0; x < W; x += 38) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  const bob = reducedMotion ? 0 : Math.sin(now / 420) * 5;
+  const px = 430 + t * 60, py = cy + bob;
+  // exhaust particles
+  for (let i = 0; i < 80; i++) {
+    const life = reducedMotion ? (i % 20) / 20 : ((now / (900 - t * 620) + i / 80) % 1);
+    const x = px - 150 - life * (140 + t * 300);
+    const spread = (Math.sin(i * 39.7) * (8 + life * 46));
+    ctx.fillStyle = `rgba(255,${Math.round(210 - life * 130)},70,${0.95 - life * 0.8})`;
+    ctx.beginPath(); ctx.arc(x, py + 34 + spread * 0.5, 2 + life * 7 * (0.4 + t), 0, 7); ctx.fill();
+  }
+  // simple detailed airliner silhouette
+  ctx.fillStyle = "#e8f4ff"; ctx.strokeStyle = "#7db8e8"; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(px - 190, py + 6); ctx.quadraticCurveTo(px - 150, py - 26, px - 60, py - 30);
+  ctx.lineTo(px + 130, py - 26); ctx.quadraticCurveTo(px + 205, py - 18, px + 215, py + 2);
+  ctx.quadraticCurveTo(px + 205, py + 22, px + 120, py + 26);
+  ctx.lineTo(px - 120, py + 26); ctx.quadraticCurveTo(px - 180, py + 22, px - 190, py + 6);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#cfe6ff";
+  ctx.beginPath(); ctx.moveTo(px - 30, py + 18); ctx.lineTo(px - 105, py + 78); ctx.lineTo(px - 58, py + 80); ctx.lineTo(px + 28, py + 24); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(px - 175, py - 8); ctx.lineTo(px - 215, py - 62); ctx.lineTo(px - 178, py - 64); ctx.lineTo(px - 140, py - 22); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#274b73";
+  for (let i = 0; i < 12; i++) { ctx.beginPath(); ctx.arc(px - 90 + i * 19, py - 8, 4.4, 0, 7); ctx.fill(); }
+  ctx.fillStyle = "#3d6ea5";
+  ctx.beginPath(); ctx.ellipse(px - 118, py + 38, 34, 17, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#0a1c38"; ctx.beginPath(); ctx.ellipse(px - 146, py + 38, 9, 13, 0, 0, 7); ctx.fill();
+  // thrust arrow
+  const arrowLen = 40 + t * 190;
+  ctx.strokeStyle = "#3dff7a"; ctx.lineWidth = 7; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(px + 235, py); ctx.lineTo(px + 235 + arrowLen * 0.55, py); ctx.stroke();
+  ctx.fillStyle = "#3dff7a";
+  ctx.beginPath(); ctx.moveTo(px + 245 + arrowLen * 0.55, py); ctx.lineTo(px + 222 + arrowLen * 0.55, py - 13); ctx.lineTo(px + 222 + arrowLen * 0.55, py + 13); ctx.closePath(); ctx.fill();
+  ctx.font = "bold 17px system-ui"; ctx.textAlign = "center";
+  ctx.fillText("추력", px + 235 + arrowLen * 0.28, py - 24);
+  ctx.fillStyle = "#ffb03a"; ctx.fillText("배기 → 뒤로", px - 240, py + 96);
+}
+let engineRaf = null;
+function engineLoop(now) {
+  engineRaf = requestAnimationFrame(engineLoop);
+  if (document.hidden) return;
+  if (currentStepId === "engine-cutaway") drawEngineCutaway(now);
+  else if (currentStepId === "engine-bypass") drawBypass(now);
+  else if (currentStepId === "engine-thrust") drawThrust(now);
+}
+function startEngineAnimation() {
+  renderEngineStage(); renderEngineTypes(); updateBypass(); updateThrust(); renderEngineQuiz();
+  if (reducedMotion) { drawEngineCutaway(0); drawBypass(0); drawThrust(0); return; }
+  if (!engineRaf) engineRaf = requestAnimationFrame(engineLoop);
+}
+const bypassSliderEl = $("#bypassSlider");
+if (bypassSliderEl) bypassSliderEl.addEventListener("input", () => { updateBypass(); stamp("engine"); });
+const throttleSliderEl = $("#throttleSlider");
+if (throttleSliderEl) throttleSliderEl.addEventListener("input", () => { updateThrust(); stamp("engine"); });
+
+
 // ---------- Step router: one screen at a time, Next / Prev ----------
 const STEPS = $$(".step");
 const stepIndexById = new Map(STEPS.map((s, i) => [s.dataset.step, i]));
@@ -872,6 +1125,7 @@ function gotoStep(idOrIndex) {
     startLabAnimation();
     requestAnimationFrame(() => { drawLabFrame(performance.now()); drawVenturi(performance.now()); });
   }
+  if (currentStepId.startsWith("engine-")) startEngineAnimation();
   if (currentStepId === "exhibits-detail" && !$("#exhibitDetail").innerHTML) {
     // Landed here via Next without picking a card: show the first kiosk aircraft.
     const a = D.aircraft.find(x => x.id === "b747");

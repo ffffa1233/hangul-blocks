@@ -50,7 +50,7 @@ test("aircraft data sanity", () => {
   for (const a of D.aircraft) assert.ok(a.child && a.youth && a.adult, a.name);
 });
 test("kiosk aircraft with photoreal images", () => {
-  for (const id of ["b747","a380","kla100","kuh1"]) {
+  for (const id of ["b747","a380","kla100","kuh1","wright","concorde","b787","kf21","dc3","b707","a350","f35","uh60","seaplane","drone","spaceship"]) {
     const a = D.aircraft.find(x => x.id === id);
     assert.ok(a, id);
     assert.match(a.photo, /^images\/[a-z0-9-]+\.jpg$/, id);
@@ -69,9 +69,22 @@ test("history sorted and grows overall", () => {
   assert.equal(L.aircraftAtYear(D.history, 2026).id, "a350");
 });
 test("content completeness", () => {
-  assert.equal(D.halls.length, 7);
+  assert.equal(D.halls.length, 8);
   assert.ok(D.jobs.length >= 5 && D.systems.length >= 5 && D.future.length >= 4);
   for (const mode of ["child","youth","adult"]) assert.ok(D.quizzes[mode].length >= 5, mode);
+});
+
+
+test("engine hall content", () => {
+  assert.deepEqual(D.engineStages.map(s => s.id), ["intake","fan","compressor","combustor","turbine","nozzle"]);
+  for (const st of D.engineStages) assert.ok(st.child && st.youth && st.adult, st.id);
+  assert.ok(D.engineTypes.length >= 7);
+  assert.equal(D.engineQuiz.length, 3);
+  assert.ok(D.halls.some(h => h.id === "engine"));
+  const withPhoto = D.aircraft.filter(a => a.photo);
+  assert.equal(withPhoto.length, 16, "photoreal coverage 16/16");
+  assert.equal(withPhoto.length, D.aircraft.length, "every exhibit has a photoreal image");
+  assert.deepEqual(D.aircraft.filter(a => !a.photo).map(a => a.id), [], "no SVG-only exhibits remain");
 });
 
 console.log(`\n${passed} tests passed`);
