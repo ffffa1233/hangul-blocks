@@ -18,7 +18,8 @@ const HALL_ICONS = { principle:"wing", engine:"plane", exhibits:"plane", history
 const JOB_ICONS = ["plane","headset","wrench","people","briefcase","map"];
 const SYSTEM_ICONS = { atc:"tower", radar:"radar", nav:"compass", weather:"weather", safety:"shield", "airport-sys":"building" };
 const FUTURE_ART = ["electric","evtol","airliner","drone"];
-const FUTURE_PHOTO = [null, null, "images/b787.jpg", "images/drone.jpg"];
+const FUTURE_PHOTO = ["images/electric-plane.jpg", "images/evtol.jpg", "images/b787.jpg", "images/drone.jpg"];
+const HALL_PHOTO = { principle:"wind-tunnel", engine:"engine-cutaway", exhibits:"boeing747", history:"wright", airport:"airport-checkin", systems:"job-controller", future:"evtol", kids:"light-aircraft" };
 const docentLines = {
   child:"도슨트 부엉이: 안녕! 조각을 끌어다 놓고, 색칠하고, 소리도 맞혀봐요!",
   youth:"도슨트 부엉이: 풍동 실험실에서 날개 각도를 바꿔보며 공기 흐름과 양력을 직접 확인해 보세요.",
@@ -27,34 +28,55 @@ const docentLines = {
 
 const photoSrc = (path) => { const key = String(path).split("/").pop().replace(/\.jpg.*$/, ""); return (window.AircraftPhotos && window.AircraftPhotos[key]) || path; };
 $$("img[src^='images/']").forEach(img => { img.src = photoSrc(img.getAttribute("src")); });
+const photoImg = (key, alt, cls) => `<img ${cls ? `class="${cls}" ` : ""}src="${photoSrc("images/" + key + ".jpg")}" alt="${alt}" loading="lazy">`;
+const photoImages = {};
+function getPhotoImage(key) {
+  if (!photoImages[key]) { const img = new Image(); img.src = photoSrc("images/" + key + ".jpg"); photoImages[key] = img; }
+  return photoImages[key];
+}
+["engine-cutaway", "wind-tunnel", "boeing747"].forEach(getPhotoImage);
+function drawPhotoCover(ctx, key, W, H, darken) {
+  const img = getPhotoImage(key);
+  if (img.complete && img.naturalWidth) {
+    const s = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+    const w = img.naturalWidth * s, h = img.naturalHeight * s;
+    ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+  } else { ctx.fillStyle = "#0a1c38"; ctx.fillRect(0, 0, W, H); }
+  if (darken) { ctx.fillStyle = `rgba(4,12,28,${darken})`; ctx.fillRect(0, 0, W, H); }
+}
+function labelPill(ctx, text, x, y, color) {
+  ctx.font = "bold 16px system-ui"; ctx.textAlign = "center";
+  const w = ctx.measureText(text).width + 22;
+  ctx.fillStyle = "rgba(4,16,36,.78)";
+  ctx.beginPath(); ctx.roundRect(x - w / 2, y - 20, w, 28, 14); ctx.fill();
+  ctx.strokeStyle = color || "rgba(140,220,255,.8)"; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = "#eaf6ff"; ctx.fillText(text, x, y);
+}
 // Static illustrated chrome
-const heroSceneEl = $("#heroScene"); if (heroSceneEl) heroSceneEl.innerHTML = I.heroScene();
+const heroSceneEl = $("#heroScene"); if (heroSceneEl) heroSceneEl.innerHTML = photoImg("boeing747", "보잉 747 실사풍 이미지");
 $$("[data-icon]").forEach(el => {
   const name = el.dataset.icon === "bag-icon" ? "briefcase" : el.dataset.icon;
   el.innerHTML = I.icon(name, el.closest("h2,h3") ? 26 : 22);
 });
 $$("[data-art]").forEach(el => {
   const art = el.dataset.art;
-  el.innerHTML = art === "tower" ? I.objectSvg("tower") : I.aircraft(art);
+  el.innerHTML = photoImg(art === "tower" ? "job-controller" : art, "실사풍 이미지");
 });
-$("#maintPlane").innerHTML = I.aircraft("airliner");
-$("#colorWrap").innerHTML = I.coloringSvg();
-$("#soundArt").innerHTML = I.aircraft("airliner");
+$("#maintPlane").innerHTML = photoImg("boeing747", "정비 점검 중인 보잉 747 실사풍 이미지", "maint-photo");
+$("#colorWrap").innerHTML = `<figure class="color-ref">${photoImg("boeing747", "색칠 참고용 보잉 747 실사풍 이미지")}<figcaption>실제 모습을 보며 색칠해요</figcaption></figure><div class="color-line">${I.coloringSvg()}</div>`;
+$("#soundArt").innerHTML = photoImg("boeing747", "제트 여객기 실사풍 이미지");
 $("#atcSky").innerHTML =
-  `<div class="atc-plane p1">${I.aircraft("b787")}</div><div class="atc-plane p2">${I.aircraft("fighter")}</div>`;
-$("#systemDiagram").innerHTML = `<svg viewBox="0 0 1200 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="관제탑 레이더와 비행기가 연결된 항공 시스템 그림">
-  <rect width="1200" height="300" fill="#bfe3ff"/>
-  <g class="cloud-drift" fill="#fff"><ellipse cx="220" cy="58" rx="86" ry="26"/><ellipse cx="268" cy="42" rx="58" ry="30"/></g>
-  <g transform="translate(120 18) scale(.62)">${I.aircraft("airliner").replace(/<svg[^>]*>|<\/svg>/g,"")}</g>
-  <g transform="translate(700 6) scale(.5)">${I.aircraft("fighter").replace(/<svg[^>]*>|<\/svg>/g,"")}</g>
-  <path d="M0 252 L1200 252 L1200 300 L0 300Z" fill="#5b6b84"/>
-  <g transform="translate(880 54) scale(.82)">${I.objectSvg("tower").replace(/<svg[^>]*>|<\/svg>/g,"")}</g>
-  <g transform="translate(430 150)"><path d="M0 102 L18 34 L34 34 L52 102Z" fill="#dbe7f2" stroke="#7d93ab" stroke-width="4"/>
-    <g class="radar-sweep"><path d="M26 34 L96 -34 A96 96 0 0 1 122 34Z" fill="#38b6d3" opacity=".28"/></g>
-    <ellipse cx="26" cy="30" rx="46" ry="14" fill="#e8eef5" stroke="#7d93ab" stroke-width="4" transform="rotate(-18 26 30)"/></g>
-  <g fill="none" stroke="#0b6bcb" stroke-width="4" stroke-dasharray="10 10" opacity=".75">
-    <path d="M470 92 Q650 30 900 92"/><path d="M500 150 Q700 96 920 128"/></g>
-</svg>`;
+  `<div class="atc-plane p1">${photoImg("b787", "보잉 787 실사풍 이미지")}</div><div class="atc-plane p2">${photoImg("kf21", "KF-21 실사풍 이미지")}</div>`;
+$("#systemDiagram").innerHTML = `<div class="system-photo">${photoImg("job-controller", "관제탑에서 근무하는 관제사 실사풍 이미지")}
+  <svg class="system-overlay" viewBox="0 0 1200 300" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <g fill="none" stroke="#38e1ff" stroke-width="4" stroke-dasharray="10 10" opacity=".9">
+    <path d="M120 210 Q420 60 760 130"/><path d="M180 250 Q560 120 980 170"/><path d="M760 130 Q900 90 1040 210"/></g>
+  <g class="radar-sweep" style="transform-origin:980px 210px"><path d="M980 210 L1080 120 A120 120 0 0 1 1100 210Z" fill="#38e1ff" opacity=".30"/></g>
+  <g fill="#38e1ff"><circle cx="120" cy="210" r="10"/><circle cx="760" cy="130" r="10"/><circle cx="980" cy="210" r="10"/></g>
+  </svg>
+  <span class="system-tag" style="left:6%;top:62%">항공기</span>
+  <span class="system-tag" style="left:58%;top:34%">데이터 링크</span>
+  <span class="system-tag" style="left:79%;top:62%">관제탑·레이더</span></div>`;
 
 function stamp(hallId) {
   if (!hallId || !userInteracted) return;
@@ -143,35 +165,6 @@ function updateLabReadout() {
   if (reducedMotion) drawLabFrame(0);
 }
 
-function drawCanvasPlane(ctx, x, y, scale, pitch, bob) {
-  ctx.save(); ctx.translate(x, y + bob); ctx.rotate(pitch); ctx.scale(scale, scale);
-  ctx.fillStyle = "rgba(20,55,95,.18)";
-  ctx.beginPath(); ctx.ellipse(0, 58, 118, 10, 0, 0, Math.PI * 2); ctx.fill();
-  // tail + fuselage + wing + engine + windows: detailed silhouette
-  ctx.fillStyle = "#0b6bcb";
-  ctx.beginPath(); ctx.moveTo(-96, -8); ctx.lineTo(-72, -52); ctx.lineTo(-52, -50); ctx.lineTo(-44, -6); ctx.closePath(); ctx.fill();
-  const grad = ctx.createLinearGradient(0, -34, 0, 30);
-  grad.addColorStop(0, "#ffffff"); grad.addColorStop(.6, "#eef4fa"); grad.addColorStop(1, "#b9cddd");
-  ctx.fillStyle = grad; ctx.strokeStyle = "#7d93ab"; ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.moveTo(-118, 4); ctx.quadraticCurveTo(-112, -24, -62, -28); ctx.lineTo(58, -28);
-  ctx.quadraticCurveTo(104, -24, 126, 2); ctx.quadraticCurveTo(104, 24, 52, 26);
-  ctx.lineTo(-72, 24); ctx.quadraticCurveTo(-112, 20, -118, 4); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = "#0b8a7a"; ctx.lineWidth = 6;
-  ctx.beginPath(); ctx.moveTo(-104, 14); ctx.quadraticCurveTo(0, 26, 116, 8); ctx.stroke();
-  ctx.fillStyle = "#173a5e";
-  ctx.beginPath(); ctx.moveTo(76, -22); ctx.quadraticCurveTo(104, -16, 118, 0); ctx.lineTo(88, 2); ctx.quadraticCurveTo(78, -8, 76, -22); ctx.fill();
-  for (let i = 0; i < 9; i++) {
-    ctx.beginPath(); ctx.roundRect(-66 + i * 15, -14, 8, 11, 4); ctx.fill();
-  }
-  ctx.fillStyle = "#cfdeee"; ctx.strokeStyle = "#7d93ab"; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(-28, 16); ctx.lineTo(42, 10); ctx.lineTo(88, 52); ctx.lineTo(22, 42); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#e8eef5";
-  ctx.beginPath(); ctx.ellipse(42, 38, 30, 15, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#13283f"; ctx.beginPath(); ctx.ellipse(66, 38, 8, 12, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
-}
-
 function drawLabFrame(now) {
   const cv = $("#labCanvas"); if (!cv) return;
   const ctx = cv.getContext("2d");
@@ -180,13 +173,9 @@ function drawLabFrame(now) {
   const t = now / 1000;
   const stall = v.angle > 15;
   ctx.clearRect(0, 0, W, H);
-  // tunnel walls + grid
-  ctx.strokeStyle = "rgba(70,110,150,.20)"; ctx.lineWidth = 1;
-  for (let x = 40; x < W; x += 56) { ctx.beginPath(); ctx.moveTo(x, 18); ctx.lineTo(x, H - 54); ctx.stroke(); }
-  for (let y = 36; y < H - 40; y += 46) { ctx.beginPath(); ctx.moveTo(14, y); ctx.lineTo(W - 14, y); ctx.stroke(); }
-  ctx.fillStyle = "rgba(70,110,150,.75)"; ctx.font = "700 17px sans-serif";
-  ctx.fillText("바람 →", 22, 34);
-  ctx.fillText(stall ? "흐름 박리 · 난류 후류" : "다운워시: 공기가 아래로 꺾여요", W - 292, 34);
+  drawPhotoCover(ctx, "wind-tunnel", W, H, .34);
+  labelPill(ctx, "바람 →", 62, 34, "#38e1ff");
+  labelPill(ctx, stall ? "흐름 박리 · 난류 후류" : "다운워시: 공기가 아래로 꺾여요", W - 172, 34, stall ? "#ff7847" : "#38e1ff");
 
   const cx = W * .47, cy = H * .52;
   const buffet = stall && !reducedMotion ? Math.sin(t * 34) * 3.2 : 0;
@@ -198,9 +187,8 @@ function drawLabFrame(now) {
   pg = ctx.createRadialGradient(cx, cy + 72, 10, cx, cy + 72, 230);
   pg.addColorStop(0, `rgba(239,68,68,${.26 + liftRatio * .18})`); pg.addColorStop(1, "rgba(239,68,68,0)");
   ctx.fillStyle = pg; ctx.beginPath(); ctx.ellipse(cx, cy + 72, 240, 86, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.font = "800 16px sans-serif";
-  ctx.fillStyle = "#1d4ed8"; ctx.fillText("낮은 압력", cx - 42, cy - 128);
-  ctx.fillStyle = "#dc2626"; ctx.fillText("높은 압력", cx - 42, cy + 142);
+  labelPill(ctx, "낮은 압력", cx, cy - 122, "#38b6ff");
+  labelPill(ctx, "높은 압력", cx, cy + 150, "#ff6b6b");
 
   // streamlines
   const flowSpeed = .018 + v.speed / 320 * .11;
@@ -235,8 +223,8 @@ function drawLabFrame(now) {
   // airfoil pitched by angle of attack
   ctx.save(); ctx.translate(cx, cy + buffet); ctx.rotate(-v.angle * Math.PI / 180);
   const ag = ctx.createLinearGradient(0, -58, 0, 30);
-  ag.addColorStop(0, "#ffb03a"); ag.addColorStop(.55, "#ff8a3d"); ag.addColorStop(1, "#d95f1e");
-  ctx.fillStyle = ag; ctx.strokeStyle = "#9a4a12"; ctx.lineWidth = 3;
+  ag.addColorStop(0, "rgba(210,228,245,.92)"); ag.addColorStop(.5, "rgba(120,160,200,.88)"); ag.addColorStop(1, "rgba(70,100,140,.92)");
+  ctx.fillStyle = ag; ctx.strokeStyle = "rgba(220,240,255,.95)"; ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(-188, 4);
   ctx.bezierCurveTo(-120, -54, 30, -62, 150, -22);
@@ -247,15 +235,8 @@ function drawLabFrame(now) {
   ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.moveTo(-150, -18); ctx.quadraticCurveTo(-20, -48, 130, -20); ctx.stroke();
   ctx.restore();
-  ctx.fillStyle = "#7a3c08"; ctx.font = "800 16px sans-serif";
-  ctx.fillText(`날개 단면 · 받음각 ${v.angle}°`, cx - 82, cy + 66 + buffet);
-
-  // detailed plane pitching/bobbing by state, top-right
-  const pitch = labState.state === "climb" ? -.16 : labState.state === "stall" ? .20 : labState.state === "sink" ? .10 : -.03;
-  const bob = reducedMotion ? 0 : Math.sin(t * (stall ? 9 : 2.1)) * (stall ? 5 : 4);
-  drawCanvasPlane(ctx, W - 150, 92, .62, pitch, bob);
-  ctx.fillStyle = "#33506e"; ctx.font = "800 15px sans-serif";
-  ctx.fillText({ climb:"상승 중", level:"수평 비행", sink:"가라앉는 중", stall:"실속 · 흔들림" }[labState.state], W - 196, 162);
+  labelPill(ctx, `날개 단면 · 받음각 ${v.angle}°`, cx, cy + 72 + buffet, "#ffd23d");
+  labelPill(ctx, { climb:"상승 중", level:"수평 비행", sink:"가라앉는 중", stall:"실속 · 흔들림" }[labState.state], W - 92, 78, stall ? "#ff7847" : "#3dff7a");
 
   // force arrows scaled
   const arrow = (x, y, dx, dy, color, label) => {
@@ -282,6 +263,7 @@ function drawVenturi(now) {
   const ctx = cv.getContext("2d");
   const W = cv.width, H = cv.height, t = now / 1000;
   ctx.clearRect(0, 0, W, H);
+  drawPhotoCover(ctx, "wind-tunnel", W, H, .52);
   const midY = 138, tube = (x) => {
     const narrow = Math.exp(-Math.pow((x - W / 2) / 118, 2));
     return 86 - narrow * 52;
@@ -293,7 +275,7 @@ function drawVenturi(now) {
     ctx.fillStyle = `rgba(${Math.round(56 + narrow * 10)},${Math.round(150 - narrow * 40)},${Math.round(220 - narrow * 30)},${.20 + narrow * .25})`;
     ctx.fillRect(x, midY - half, 9, half * 2);
   }
-  ctx.strokeStyle = "#33506e"; ctx.lineWidth = 5;
+  ctx.strokeStyle = "rgba(190,230,255,.95)"; ctx.lineWidth = 5;
   ctx.beginPath();
   for (let x = 24; x <= W - 24; x += 8) { const y = midY - tube(x); x === 24 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
   ctx.stroke();
@@ -315,9 +297,8 @@ function drawVenturi(now) {
     ctx.lineWidth = 3.4; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + stretch, py); ctx.stroke();
   }
-  ctx.fillStyle = "#33506e"; ctx.font = "800 16px sans-serif";
-  ctx.fillText("넓은 곳: 느리고 압력 높음", 34, 34);
-  ctx.fillStyle = "#1d4ed8"; ctx.fillText("좁은 곳: 빠르고 압력 낮음", W / 2 - 104, 34);
+  labelPill(ctx, "넓은 곳: 느리고 압력 높음", 138, 34, "#ff6b6b");
+  labelPill(ctx, "좁은 곳: 빠르고 압력 낮음", W / 2, 34, "#38b6ff");
   // pressure gauges
   const gauge = (x, label, frac, color) => {
     ctx.save(); ctx.translate(x, 248);
@@ -521,15 +502,8 @@ $$("#maintStage .hotspot").forEach(h => h.addEventListener("click", () => {
 }));
 
 // ---------- Drag puzzle (shaped illustrated pieces) ----------
-function puzzleBackdrop() {
-  return `<svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <rect width="1200" height="420" fill="#a8dcff"/>
-    <g class="cloud-drift" fill="#ffffff"><ellipse cx="180" cy="70" rx="90" ry="30"/><ellipse cx="240" cy="52" rx="64" ry="34"/></g>
-    <g class="cloud-drift" fill="#ffffff" opacity=".9"><ellipse cx="940" cy="96" rx="104" ry="34"/><ellipse cx="1010" cy="76" rx="70" ry="38"/></g>
-    <circle cx="1080" cy="62" r="40" fill="#ffd23f"/>
-    <path d="M0 300 L1200 300 L1200 420 L0 420Z" fill="#5b6b84"/>
-    <g fill="#ffffff">${Array.from({length:8},(_,i)=>`<rect x="${50+i*148}" y="356" width="82" height="11" rx="5"/>`).join("")}</g>
-  </svg>`;
+function puzzleBackdrop(key) {
+  return `<img class="backdrop-photo" src="${photoSrc("images/" + (key || "boeing747") + ".jpg")}" alt="" aria-hidden="true"><div class="backdrop-shade"></div>`;
 }
 function makePuzzle(stageEl, pieces, resultEl, progressEl, onComplete) {
   stageEl.innerHTML = "";
@@ -618,8 +592,8 @@ const planeHardExtra = [
 function setupPlanePuzzle() {
   const hard = $("#puzzleLevel").value === "hard";
   const stage = $("#puzzleStage");
-  stage.innerHTML = `<div class="puzzle-backdrop">${puzzleBackdrop()}</div>
-    <div class="puzzle-ghost">${I.aircraft("dc3")}</div>`;
+  stage.innerHTML = `<div class="puzzle-backdrop">${puzzleBackdrop("boeing747")}</div>
+    <div class="puzzle-ghost">${photoImg("dc3", "완성할 프로펠러 비행기 실사풍 이미지")}</div>`;
   const holder = document.createElement("div");
   holder.style.cssText = "position:absolute;inset:0";
   stage.appendChild(holder);
@@ -637,8 +611,7 @@ $("#puzzleLevel").addEventListener("change", setupPlanePuzzle);
 
 function setupAirportPuzzle() {
   const stage = $("#airportStage");
-  stage.innerHTML = `<div class="puzzle-backdrop">${puzzleBackdrop()}</div>
-    <div style="position:absolute;left:24%;bottom:24%;width:34%;line-height:0;opacity:.9">${I.objectSvg("terminal")}</div>`;
+  stage.innerHTML = `<div class="puzzle-backdrop">${puzzleBackdrop("airport-checkin")}</div>`;
   const holder = document.createElement("div");
   holder.style.cssText = "position:absolute;inset:0";
   stage.appendChild(holder);
@@ -682,10 +655,10 @@ $("#colorDownload").addEventListener("click", () => {
 
 // ---------- Sound guessing (synthesized) ----------
 const sounds = [
-  { id:"prop", label:"프로펠러 비행기", art:() => I.aircraft("dc3") },
-  { id:"jet", label:"제트 여객기", art:() => I.aircraft("airliner") },
-  { id:"heli", label:"헬리콥터", art:() => I.aircraft("helicopter") },
-  { id:"bell", label:"공항 안내 종소리", art:() => I.objectSvg("tower") }
+  { id:"prop", label:"프로펠러 비행기", art:() => photoImg("dc3", "프로펠러 비행기 실사풍 이미지") },
+  { id:"jet", label:"제트 여객기", art:() => photoImg("boeing747", "제트 여객기 실사풍 이미지") },
+  { id:"heli", label:"헬리콥터", art:() => photoImg("helicopter", "헬리콥터 실사풍 이미지") },
+  { id:"bell", label:"공항 안내 종소리", art:() => photoImg("airport-checkin", "공항 체크인 카운터 실사풍 이미지") }
 ];
 let soundAnswer = null, soundScore = 0, soundRounds = 0;
 function playSynth(id) {
@@ -735,29 +708,23 @@ $$("#soundChoices button").forEach(b => b.addEventListener("click", () => {
 
 // ---------- Hidden objects in a drawn airport scene ----------
 const hiddenItems = [
-  { id:"plane", label:"비행기", art:() => I.aircraft("airliner"), x:8, y:12, w:150 },
-  { id:"tower", label:"관제탑", art:() => I.objectSvg("tower"), x:80, y:22, w:76 },
-  { id:"wheel", label:"바퀴", art:() => I.piece("wheel"), x:43, y:72, w:72 },
-  { id:"pilot", label:"조종사", art:() => I.objectSvg("pilot"), x:63, y:52, w:74 },
-  { id:"bag", label:"여행 가방", art:() => I.objectSvg("bag"), x:24, y:60, w:76 }
+  { id:"plane", label:"비행기", art:() => photoImg("boeing747", "비행기 실사풍 이미지"), x:8, y:12, w:150 },
+  { id:"tower", label:"관제탑", art:() => photoImg("job-controller", "관제탑 실사풍 이미지"), x:80, y:22, w:96 },
+  { id:"wheel", label:"바퀴", art:() => photoImg("job-ground", "지상조업 실사풍 이미지"), x:43, y:72, w:96 },
+  { id:"pilot", label:"조종사", art:() => photoImg("job-pilot", "조종사 실사풍 이미지"), x:63, y:52, w:96 },
+  { id:"bag", label:"여행 가방", art:() => photoImg("airport-baggage", "수하물 실사풍 이미지"), x:24, y:60, w:96 }
 ];
 let hiddenFound = new Set();
 function setupHidden() {
   hiddenFound = new Set();
   $("#hiddenList").textContent = hiddenItems.map(i => i.label).join(", ");
   const decoys = [
-    ["cloud", 34, 6, 110], ["sun", 88, 2, 70], ["tree", 4, 58, 84],
-    ["house", 52, 30, 104], ["car", 70, 76, 120], ["bird", 58, 8, 84], ["cart", 12, 78, 110]
+    ["drone", 34, 6, 110], ["light-aircraft", 88, 2, 100], ["helicopter", 4, 58, 110],
+    ["electric-plane", 52, 30, 120], ["evtol", 70, 76, 120], ["kf21", 58, 8, 110]
   ].map(([name, x, y, w]) =>
-    `<span class="hidden-item decoy" style="left:${x}%;top:${y}%;width:${w}px" aria-hidden="true">${I.objectSvg(name)}</span>`).join("");
+    `<span class="hidden-item decoy" style="left:${x}%;top:${y}%;width:${w}px" aria-hidden="true">${photoImg(name, "")}</span>`).join("");
   $("#hiddenStage").innerHTML =
-    `<div class="hidden-backdrop"><svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-       <rect width="1200" height="420" fill="#a8dcff"/>
-       <path d="M0 268 L1200 268 L1200 420 L0 420Z" fill="#8fce7a"/>
-       <path d="M0 330 L1200 318 L1200 420 L0 420Z" fill="#5b6b84"/>
-       <g fill="#ffffff">${Array.from({length:8},(_,i)=>`<rect x="${50+i*148}" y="368" width="82" height="11" rx="5"/>`).join("")}</g>
-       <g transform="translate(760 150) scale(.72)">${I.objectSvg("terminal").replace(/<svg[^>]*>|<\/svg>/g,"")}</g>
-     </svg></div>` + decoys + hiddenItems.map(i =>
+    `<div class="hidden-backdrop">${puzzleBackdrop("airport-checkin")}</div>` + decoys + hiddenItems.map(i =>
     `<button type="button" class="hidden-item" data-hidden="${i.id}" style="left:${i.x}%;top:${i.y}%;width:${i.w}px" aria-label="${i.label}">${i.art()}</button>`).join("");
   $("#hiddenResult").textContent = "";
   $$("#hiddenStage [data-hidden]").forEach(b => b.addEventListener("click", () => {
@@ -886,154 +853,83 @@ function drawEngineCutaway(now) {
   const cv = $("#engineCanvas"); if (!cv) return;
   const ctx = cv.getContext("2d"), W = cv.width, H = cv.height, cy = H / 2;
   ctx.clearRect(0, 0, W, H);
-  const bg = ctx.createLinearGradient(0, 0, W, 0);
-  bg.addColorStop(0, "#0a1c38"); bg.addColorStop(1, "#12294d");
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = "rgba(90,160,255,.18)"; ctx.lineWidth = 1;
-  for (let x = 0; x < W; x += 38) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-  for (let y = 0; y < H; y += 38) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-  // nacelle
-  ctx.strokeStyle = "#9fd0ff"; ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(70, cy - 105); ctx.quadraticCurveTo(40, cy, 70, cy + 105);
-  ctx.lineTo(560, cy + 78); ctx.quadraticCurveTo(640, cy + 60, 690, cy + 34);
-  ctx.lineTo(690, cy - 34); ctx.quadraticCurveTo(640, cy - 60, 560, cy - 78);
-  ctx.closePath(); ctx.stroke();
-  // core body
-  ctx.fillStyle = "rgba(30,60,110,.85)";
-  ctx.beginPath();
-  ctx.moveTo(215, cy - 46); ctx.lineTo(600, cy - 30); ctx.lineTo(660, cy); ctx.lineTo(600, cy + 30); ctx.lineTo(215, cy + 46);
-  ctx.closePath(); ctx.fill(); ctx.strokeStyle = "#5aa0ff"; ctx.lineWidth = 2; ctx.stroke();
-  // shaft
-  ctx.strokeStyle = "#ffd23d"; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.moveTo(150, cy); ctx.lineTo(590, cy); ctx.stroke();
-  const spin = reducedMotion ? 0.6 : now / 90;
-  const blades = (x, r, n, color, speed) => {
-    ctx.strokeStyle = color; ctx.lineWidth = 5; ctx.lineCap = "round";
-    for (let i = 0; i < n; i++) {
-      const a = spin * speed + i * Math.PI * 2 / n;
-      ctx.beginPath(); ctx.moveTo(x, cy);
-      ctx.lineTo(x + Math.cos(a) * r * 0.32, cy + Math.sin(a) * r); ctx.stroke();
-    }
-    ctx.fillStyle = "#e8f4ff"; ctx.beginPath(); ctx.arc(x, cy, 9, 0, 7); ctx.fill();
-  };
-  blades(150, 96, 9, "#bfe3ff", 1);            // fan
-  blades(300, 44, 8, "#8fd0ff", 1.6);          // compressor
-  blades(345, 40, 8, "#8fd0ff", 1.6);
-  blades(520, 42, 8, "#ffb03a", 1.6);          // turbine
-  blades(560, 38, 8, "#ff7847", 1.6);
-  // combustor flame
-  const flick = reducedMotion ? 0 : Math.sin(now / 60) * 8;
-  const flame = ctx.createRadialGradient(430, cy, 4, 430, cy, 70 + flick);
-  flame.addColorStop(0, "rgba(255,240,180,.95)"); flame.addColorStop(0.45, "rgba(255,140,40,.75)"); flame.addColorStop(1, "rgba(255,60,20,0)");
+  drawPhotoCover(ctx, "engine-cutaway", W, H, .12);
+  // combustion glow pulse over the photo's hot core (right-of-center)
+  const flick = reducedMotion ? 0 : Math.sin(now / 70) * 10;
+  const flame = ctx.createRadialGradient(W * .55, cy, 4, W * .55, cy, 95 + flick);
+  flame.addColorStop(0, "rgba(255,220,140,.55)"); flame.addColorStop(.5, "rgba(255,130,30,.30)"); flame.addColorStop(1, "rgba(255,60,20,0)");
   ctx.fillStyle = flame;
-  ctx.beginPath(); ctx.ellipse(445, cy, 78 + flick, 34, 0, 0, 7); ctx.fill();
-  // particles: bypass (top/bottom) + core (heating color)
+  ctx.beginPath(); ctx.ellipse(W * .55, cy, 105 + flick, 62, 0, 0, 7); ctx.fill();
+  // airflow particles: blue in, orange out, flowing left -> right through engine
   engineParticles.forEach(pt => {
     if (!reducedMotion) {
-      pt.x += pt.core ? 3.4 + Math.max(0, pt.x - 380) / 90 : 4.6;
-      if (pt.x > W + 10) { pt.x = -10; pt.y = 60 + Math.random() * 220; }
+      pt.x += pt.core ? 3.2 + Math.max(0, pt.x - W * .5) / 70 : 4.4;
+      if (pt.x > W + 10) { pt.x = -10; pt.y = 40 + Math.random() * (H - 80); }
     }
-    const inCore = Math.abs(pt.y - cy) < 42 && pt.x > 200;
-    const heat = inCore ? Math.min(1, Math.max(0, (pt.x - 360) / 220)) : 0;
-    ctx.fillStyle = heat > 0.05 ? `rgba(255,${Math.round(190 - heat * 110)},60,.95)` : "rgba(140,220,255,.9)";
-    ctx.beginPath(); ctx.arc(pt.x, pt.y, inCore ? 3 : 2.4, 0, 7); ctx.fill();
+    const heat = Math.min(1, Math.max(0, (pt.x - W * .42) / (W * .34)));
+    const y = cy + (pt.y - 170) * .82;
+    ctx.strokeStyle = heat > .05 ? `rgba(255,${Math.round(200 - heat * 110)},60,.95)` : "rgba(140,225,255,.95)";
+    ctx.lineWidth = pt.core ? 3.4 : 2.6; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(pt.x, y); ctx.lineTo(pt.x + 13 + heat * 14, y); ctx.stroke();
   });
-  // labels
-  ctx.fillStyle = "#e8f4ff"; ctx.font = "bold 17px system-ui"; ctx.textAlign = "center";
-  [["흡입구", 82], ["팬", 150], ["압축기", 322], ["연소실", 445], ["터빈", 540], ["배기 노즐", 665]]
-    .forEach(([label, x]) => ctx.fillText(label, x, 34));
-  ctx.fillStyle = "#ffd23d"; ctx.font = "bold 14px system-ui";
-  ctx.fillText("축: 터빈이 팬·압축기를 돌려요", 380, H - 16);
+  // stage labels aligned to photo: fan left, core center, nozzle right
+  [["흡입구", .07], ["팬", .17], ["압축기", .36], ["연소실", .55], ["터빈", .72], ["배기 노즐", .91]]
+    .forEach(([label, fx]) => labelPill(ctx, label, W * fx, 30, label === "연소실" ? "#ffb03a" : "#38e1ff"));
+  labelPill(ctx, "축: 터빈이 팬·압축기를 돌려요", W / 2, H - 18, "#ffd23d");
 }
 function drawBypass(now) {
   const cv = $("#bypassCanvas"); if (!cv) return;
   const ctx = cv.getContext("2d"), W = cv.width, H = cv.height, cy = H / 2;
   const bpr = +($("#bypassSlider") ? $("#bypassSlider").value : 9);
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = "#0a1c38"; ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = "rgba(90,160,255,.18)";
-  for (let x = 0; x < W; x += 38) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-  const fanR = 52 + bpr * 5.2;
-  ctx.strokeStyle = "#9fd0ff"; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.ellipse(210, cy, 34, fanR + 16, 0, 0, 7); ctx.stroke();
-  const spin = reducedMotion ? 0.6 : now / 80;
-  ctx.strokeStyle = "#bfe3ff"; ctx.lineWidth = 6; ctx.lineCap = "round";
-  for (let i = 0; i < 9; i++) {
-    const a = spin + i * Math.PI * 2 / 9;
-    ctx.beginPath(); ctx.moveTo(210, cy); ctx.lineTo(210 + Math.cos(a) * 16, cy + Math.sin(a) * fanR); ctx.stroke();
-  }
-  ctx.fillStyle = "#e8f4ff"; ctx.beginPath(); ctx.arc(210, cy, 10, 0, 7); ctx.fill();
-  ctx.fillStyle = "rgba(30,60,110,.9)";
-  ctx.beginPath(); ctx.moveTo(300, cy - 34); ctx.lineTo(620, cy - 20); ctx.lineTo(680, cy); ctx.lineTo(620, cy + 20); ctx.lineTo(300, cy + 34); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = "#5aa0ff"; ctx.lineWidth = 2; ctx.stroke();
-  const flame = ctx.createRadialGradient(480, cy, 3, 480, cy, 52);
-  flame.addColorStop(0, "rgba(255,240,180,.95)"); flame.addColorStop(1, "rgba(255,80,20,0)");
-  ctx.fillStyle = flame; ctx.beginPath(); ctx.ellipse(490, cy, 58, 24, 0, 0, 7); ctx.fill();
+  drawPhotoCover(ctx, "engine-cutaway", W, H, .30);
+  const fanR = 46 + bpr * 6.4;
+  // translucent fan-size ring over photo intake showing relative fan diameter
+  ctx.strokeStyle = "rgba(56,225,255,.95)"; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.ellipse(W * .16, cy, fanR * .42, fanR, 0, 0, 7); ctx.stroke();
+  ctx.fillStyle = "rgba(56,225,255,.14)";
+  ctx.beginPath(); ctx.ellipse(W * .16, cy, fanR * .42, fanR, 0, 0, 7); ctx.fill();
   const coreShare = 1 / (bpr + 1);
-  for (let i = 0; i < 110; i++) {
+  for (let i = 0; i < 120; i++) {
     const seed = i * 61.7;
     const speed = 2.6 + (i % 5) * 0.35;
     const x = reducedMotion ? (seed % W) : (seed + now / 16 * speed) % (W + 30) - 15;
     const lane = ((i * 37) % 100) / 100;
     const isCore = lane < coreShare;
     let y;
-    if (x < 210) y = cy + (lane - 0.5) * fanR * 1.9;
-    else if (isCore) y = cy + (lane / Math.max(coreShare, 0.01) - 0.5) * 52;
-    else y = cy + Math.sign(lane - 0.5 || 1) * (fanR * 0.72 + (lane - coreShare) * 60);
-    ctx.fillStyle = isCore && x > 430 ? "rgba(255,150,60,.95)" : "rgba(140,220,255,.9)";
-    ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fill();
+    if (x < W * .16) y = cy + (lane - 0.5) * fanR * 1.9;
+    else if (isCore) y = cy + (lane / Math.max(coreShare, 0.01) - 0.5) * 54;
+    else y = cy + Math.sign(lane - 0.5 || 1) * (fanR * 0.78 + (lane - coreShare) * 56);
+    ctx.strokeStyle = isCore && x > W * .5 ? "rgba(255,160,60,.95)" : "rgba(140,225,255,.92)";
+    ctx.lineWidth = 3; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 14, y); ctx.stroke();
   }
-  ctx.fillStyle = "#e8f4ff"; ctx.font = "bold 16px system-ui"; ctx.textAlign = "center";
-  ctx.fillText("큰 팬", 210, 30);
-  ctx.fillText("바이패스 공기 (추력의 대부분)", 500, 30);
-  ctx.fillStyle = "#ffb03a"; ctx.fillText("코어: 압축·연소·터빈", 500, H - 14);
+  labelPill(ctx, "큰 팬", W * .16, 30, "#38e1ff");
+  labelPill(ctx, "바이패스 공기 (추력의 대부분)", W * .62, 30, "#38e1ff");
+  labelPill(ctx, "코어: 압축·연소·터빈", W * .62, H - 18, "#ffb03a");
 }
 function drawThrust(now) {
   const cv = $("#thrustCanvas"); if (!cv) return;
   const ctx = cv.getContext("2d"), W = cv.width, H = cv.height, cy = H / 2;
   const t = +($("#throttleSlider") ? $("#throttleSlider").value : 35) / 100;
   ctx.clearRect(0, 0, W, H);
-  const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, "#0a1c38"); bg.addColorStop(1, "#173763");
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = "rgba(90,160,255,.16)";
-  for (let x = 0; x < W; x += 38) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-  const bob = reducedMotion ? 0 : Math.sin(now / 420) * 5;
-  const px = 430 + t * 60, py = cy + bob;
-  // exhaust particles
-  for (let i = 0; i < 80; i++) {
-    const life = reducedMotion ? (i % 20) / 20 : ((now / (900 - t * 620) + i / 80) % 1);
-    const x = px - 150 - life * (140 + t * 300);
-    const spread = (Math.sin(i * 39.7) * (8 + life * 46));
-    ctx.fillStyle = `rgba(255,${Math.round(210 - life * 130)},70,${0.95 - life * 0.8})`;
-    ctx.beginPath(); ctx.arc(x, py + 34 + spread * 0.5, 2 + life * 7 * (0.4 + t), 0, 7); ctx.fill();
+  drawPhotoCover(ctx, "boeing747", W, H, .22);
+  // exhaust particles streaming left from engine area, faster/longer with throttle
+  for (let i = 0; i < 90; i++) {
+    const life = reducedMotion ? (i % 20) / 20 : ((now / (950 - t * 650) + i / 90) % 1);
+    const x = W * .62 - life * (170 + t * 360);
+    const y = cy + 52 + Math.sin(i * 39.7) * (6 + life * 52);
+    ctx.fillStyle = `rgba(255,${Math.round(215 - life * 135)},70,${(0.95 - life * 0.82) * (0.35 + t * 0.65)})`;
+    ctx.beginPath(); ctx.arc(x, y, 2 + life * 8 * (0.4 + t), 0, 7); ctx.fill();
   }
-  // simple detailed airliner silhouette
-  ctx.fillStyle = "#e8f4ff"; ctx.strokeStyle = "#7db8e8"; ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(px - 190, py + 6); ctx.quadraticCurveTo(px - 150, py - 26, px - 60, py - 30);
-  ctx.lineTo(px + 130, py - 26); ctx.quadraticCurveTo(px + 205, py - 18, px + 215, py + 2);
-  ctx.quadraticCurveTo(px + 205, py + 22, px + 120, py + 26);
-  ctx.lineTo(px - 120, py + 26); ctx.quadraticCurveTo(px - 180, py + 22, px - 190, py + 6);
-  ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#cfe6ff";
-  ctx.beginPath(); ctx.moveTo(px - 30, py + 18); ctx.lineTo(px - 105, py + 78); ctx.lineTo(px - 58, py + 80); ctx.lineTo(px + 28, py + 24); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(px - 175, py - 8); ctx.lineTo(px - 215, py - 62); ctx.lineTo(px - 178, py - 64); ctx.lineTo(px - 140, py - 22); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#274b73";
-  for (let i = 0; i < 12; i++) { ctx.beginPath(); ctx.arc(px - 90 + i * 19, py - 8, 4.4, 0, 7); ctx.fill(); }
-  ctx.fillStyle = "#3d6ea5";
-  ctx.beginPath(); ctx.ellipse(px - 118, py + 38, 34, 17, 0, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#0a1c38"; ctx.beginPath(); ctx.ellipse(px - 146, py + 38, 9, 13, 0, 0, 7); ctx.fill();
-  // thrust arrow
-  const arrowLen = 40 + t * 190;
-  ctx.strokeStyle = "#3dff7a"; ctx.lineWidth = 7; ctx.lineCap = "round";
-  ctx.beginPath(); ctx.moveTo(px + 235, py); ctx.lineTo(px + 235 + arrowLen * 0.55, py); ctx.stroke();
+  // thrust arrow to the right, length with throttle
+  const arrowLen = 50 + t * 210, ax = W * .70, ay = 56;
+  ctx.strokeStyle = "#3dff7a"; ctx.lineWidth = 8; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + arrowLen * .72, ay); ctx.stroke();
   ctx.fillStyle = "#3dff7a";
-  ctx.beginPath(); ctx.moveTo(px + 245 + arrowLen * 0.55, py); ctx.lineTo(px + 222 + arrowLen * 0.55, py - 13); ctx.lineTo(px + 222 + arrowLen * 0.55, py + 13); ctx.closePath(); ctx.fill();
-  ctx.font = "bold 17px system-ui"; ctx.textAlign = "center";
-  ctx.fillText("추력", px + 235 + arrowLen * 0.28, py - 24);
-  ctx.fillStyle = "#ffb03a"; ctx.fillText("배기 → 뒤로", px - 240, py + 96);
+  ctx.beginPath(); ctx.moveTo(ax + arrowLen * .72 + 18, ay); ctx.lineTo(ax + arrowLen * .72 - 8, ay - 14); ctx.lineTo(ax + arrowLen * .72 - 8, ay + 14); ctx.closePath(); ctx.fill();
+  labelPill(ctx, "추력 → 앞으로", ax + arrowLen * .36, ay - 26, "#3dff7a");
+  labelPill(ctx, "배기 ← 뒤로 세게", W * .30, H - 22, "#ffb03a");
 }
 let engineRaf = null;
 function engineLoop(now) {
@@ -1068,12 +964,12 @@ function renderHallMenu() {
     const count = STEPS.filter(s => s.dataset.hall === h.id).length;
     const done = !!store.stamps[h.id];
     return `<button type="button" class="hall-card ${done ? "done" : ""}" data-hall-go="${h.id}">
-      <span class="hall-card-icon">${I.icon(HALL_ICONS[h.id], 30)}</span>
+      <span class="hall-card-thumb">${photoImg(HALL_PHOTO[h.id], h.name + " 대표 실사풍 이미지")}</span>
       <span class="hall-card-text"><b>${i + 1}. ${h.name}</b><small>${h[mode]}</small></span>
       <span class="hall-card-meta">${done ? "스탬프 완료" : count + "화면"}</span>
     </button>`;
   }).join("") + `<button type="button" class="hall-card" data-hall-go="quiz">
-      <span class="hall-card-icon">${I.icon("question", 30)}</span>
+      <span class="hall-card-thumb">${photoImg("concorde", "마무리 퀴즈 대표 실사풍 이미지")}</span>
       <span class="hall-card-text"><b>마무리 퀴즈</b><small>오늘 본 내용을 문제로 확인해요.</small></span>
       <span class="hall-card-meta">퀴즈</span>
     </button>`;
