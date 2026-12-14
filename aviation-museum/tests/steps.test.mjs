@@ -80,7 +80,7 @@ test("floating scroll top/bottom buttons for overflowing steps", () => {
   // Drag pieces capture touch; board/tray background lets vertical scroll through.
   assert.match(css, /\.photo-puzzle,\.puzzle-board,\.puzzle-tray,\.puzzle-slot,\.puzzle-silhouette\{touch-action:pan-y\}/);
   assert.match(css, /\.puzzle-piece\{touch-action:none\}/);
-  assert.ok(html.includes("jigsaw20261214"), "asset version bumped");
+  assert.ok(html.includes("docent20261214"), "asset version bumped");
 });
 
 console.log(`\n${passed} tests passed`);

@@ -12,6 +12,7 @@
   if (window.visualViewport) window.visualViewport.addEventListener("resize", set);
 })();
 const D = window.MuseumData, L = window.MuseumLogic, I = window.MuseumIllustrations;
+const DOC = window.DocentScripts || null;
 const $ = (s, root) => (root || document).querySelector(s);
 const $$ = (s, root) => [...(root || document).querySelectorAll(s)];
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -45,7 +46,7 @@ function updateNarrationControls(statusText) {
   const play = $("#narrationPlay"), toggle = $("#narrationToggle"), status = $("#narrationStatus");
   if (!play || !toggle) return;
   toggle.setAttribute("aria-pressed", String(narrationEnabled));
-  toggle.textContent = narrationEnabled ? "자동 읽기 켜짐" : "자동 읽기 꺼짐";
+  toggle.textContent = narrationEnabled ? "자동 해설 켜짐" : "자동 해설 꺼짐";
   play.classList.toggle("speaking", narrationState === "speaking");
   const label = $("#narrationPlayLabel");
   if (label) label.textContent = narrationState === "speaking" ? "일시정지"
@@ -63,10 +64,10 @@ function updateNarrationControls(statusText) {
 function setNarrationEnabled(enabled, speakNow) {
   narrationEnabled = !!enabled;
   store.narration.enabled = narrationEnabled; save();
-  if (!narrationEnabled) stopNarration("자동 읽기를 껐어요.");
+  if (!narrationEnabled) stopNarration("자동 해설을 껐어요.");
   else {
     narrationUnlocked = true;
-    updateNarrationControls("자동 읽기가 켜졌어요. 다음 화면부터 설명을 읽어드려요.");
+    updateNarrationControls("자동 해설이 켜졌어요. 다음 화면부터 도슨트가 해설해 드려요.");
     if (speakNow) speakCurrentStep();
   }
   updateNarrationControls();
@@ -118,6 +119,9 @@ function speakText(text, statusText) {
 }
 function narrationTextForStep(step) {
   if (!step) return "";
+  // Written docent script for this step + mode (spoken style, not screen text).
+  const script = DOC && DOC.scriptFor(step.dataset.step, mode);
+  if (script) return script;
   const parts = [step.dataset.title || ""];
   if (step.dataset.step === "menu") {
     parts.push("어느 전시관부터 볼까요?");
@@ -153,7 +157,7 @@ function narrationTextForStep(step) {
 function speakCurrentStep() {
   const step = document.querySelector(".step.active") || document.querySelector(`[data-step="${currentStepId}"]`);
   const text = narrationTextForStep(step);
-  return speakText(text, "이 화면 설명을 읽고 있어요.");
+  return speakText(text, "도슨트가 설명하고 있어요.");
 }
 function playUiSound(kind) {
   if (!narrationEnabled) return;
@@ -199,7 +203,7 @@ function initNarrationControls() {
     if (narrationState === "paused") {
       window.speechSynthesis.resume();
       narrationState = "speaking";
-      updateNarrationControls("설명을 계속 읽고 있어요.");
+      updateNarrationControls("해설을 계속 듣고 있어요.");
       return;
     }
     if (!narrationEnabled) setNarrationEnabled(true, false);
@@ -223,7 +227,9 @@ function initNarrationControls() {
       setTimeout(() => {
         const why = $("#quizWhy") || $("#engineQuizBox .hint");
         const result = $("#quizResult") || $("#engineQuizResult");
-        speakText(L.buildNarrationText([why && (why.innerText || why.textContent), result && (result.innerText || result.textContent)], 650));
+        const whyText = why ? (why.innerText || why.textContent) : "";
+        const lead = /정답/.test(whyText) ? "딩동댕! 잘 맞혔어요. " : "아쉽지만 괜찮아요. 같이 알아볼까요? ";
+        speakText(L.buildNarrationText([lead + whyText.replace(/^(정답!|아쉬워요\.)\s*/, "")], 650));
       }, 30);
       return;
     }
@@ -231,19 +237,42 @@ function initNarrationControls() {
       setTimeout(() => speakCurrentStep(), 30);
       return;
     }
-    const card = e.target.closest("#jobGrid1 .exhibit, #jobGrid2 .exhibit, #futureGrid1 .exhibit, #futureGrid2 .exhibit, #engineTypeGrid .exhibit");
-    if (card) { speakText(L.buildNarrationText([card.innerText || card.textContent], 700)); return; }
-    if (e.target.closest("#engineStageChips .chip")) {
+    const docentLine = (group, key) => {
+      const line = DOC && DOC.cardLines && DOC.cardLines[group] && DOC.cardLines[group][key];
+      return line ? (line[mode] || line.adult || "") : "";
+    };
+    const stageChip = e.target.closest("#engineStageChips .chip");
+    if (stageChip) {
+      const line = docentLine("engineStages", stageChip.dataset.stage);
+      if (line) { speakText(line); return; }
       const detail = $("#engineStageDetail");
       if (detail) speakText(detail.innerText || detail.textContent);
       return;
     }
-    if (e.target.closest("#systemNodes .chip")) {
+    const sysChip = e.target.closest("#systemNodes .chip");
+    if (sysChip) {
+      const line = docentLine("systems", sysChip.dataset.sys);
+      if (line) { speakText(line); return; }
       const detail = $("#systemDetail");
       if (detail) speakText(detail.innerText || detail.textContent);
+      return;
+    }
+    const card = e.target.closest("#jobGrid1 .exhibit, #jobGrid2 .exhibit, #futureGrid1 .exhibit, #futureGrid2 .exhibit, #engineTypeGrid .exhibit");
+    if (card) {
+      const nameEl = card.querySelector("b");
+      const name = nameEl ? nameEl.textContent.trim() : "";
+      const group = card.closest("#engineTypeGrid") ? "engineTypes"
+        : card.closest("#futureGrid1, #futureGrid2") ? "future" : "jobs";
+      // future/engine cards show plain child names in child mode; map back via data
+      let key = name;
+      if (group === "future") { const f = D.future.find(x => x.name === name || x.childName === name); if (f) key = f.name; }
+      if (group === "engineTypes") { const t = D.engineTypes.find(x => x.name === name || x.childName === name); if (t) key = t.name; }
+      const line = docentLine(group, key);
+      if (line) { speakText(line); return; }
+      speakText(L.buildNarrationText([card.innerText || card.textContent], 700));
     }
   });
-  updateNarrationControls(narrationEnabled ? "자동 읽기가 켜져 있어요. 설명 듣기를 누르면 바로 읽어요." : "설명 듣기를 누르면 이 화면을 읽어드려요.");
+  updateNarrationControls(narrationEnabled ? "자동 해설이 켜져 있어요. 설명 듣기를 누르면 바로 시작해요." : "설명 듣기를 누르면 도슨트가 해설해 드려요.");
 }
 let currentHall = null;
 let userInteracted = false;
@@ -326,12 +355,69 @@ function renderStamps() {
   const p = L.stampProgress(store.stamps, D.halls.length);
   const text = p.complete
     ? "축하해요! 모든 전시관 스탬프를 모았어요. 당신은 하늘박물관 명예 관람객!"
+    : mode === "child"
+    ? `스탬프 ${p.done}개를 모았어요. 전시관을 끝까지 보면 스탬프를 받아요.`
     : `스탬프 ${p.done}/${p.total}개 (${p.percent}%) — 전시관을 끝까지 관람하면 스탬프를 받아요.`;
   $("#stampText").textContent = text;
   const ft = $("#stampTextFinal"); if (ft) ft.textContent = text;
 }
 
+
+// 어린이 모드: 어려운 말·단위를 쉬운 말로 바꿔 보여줍니다 (청소년/일반은 원문).
+const CHILD_SWAPS = [
+  ['[data-step="principle-intro"] .step-list li:nth-child(2)', "네 가지 힘 알아보기"],
+  ['[data-step="principle-lab"] h2', "바람 실험실 — 날개 주변 공기 흐름"],
+  ['[data-step="principle-lab"] .legend span:nth-child(1)', '<i class="sw low"></i>위쪽 공기가 빨라요'],
+  ['[data-step="principle-lab"] .legend span:nth-child(2)', '<i class="sw high"></i>아래쪽 공기가 밀어 올려요'],
+  ['[data-step="principle-bernoulli"] h2', "좁은 곳에서는 공기가 빨라져요"],
+  ['[data-step="principle-bernoulli"] .forces li:nth-child(1)', '<b class="f-lift">위로 들어 올리는 힘</b> 비행기를 하늘로 띄워요'],
+  ['[data-step="principle-bernoulli"] .forces li:nth-child(3)', '<b class="f-thrust">앞으로 미는 힘</b> 엔진이 밀어줘요'],
+  ['[data-step="principle-bernoulli"] .forces li:nth-child(4)', '<b class="f-drag">뒤로 붙잡는 힘</b> 공기가 붙잡아요'],
+  ['[data-step="principle-bernoulli"] p.hint', "빠르게 달릴수록 위로 드는 힘이 세져요. 날개를 너무 기울이면 공기가 떨어져 나가서 힘이 약해져요."],
+  ['[data-step="principle-end"] p.lead', "날개가 공기를 아래로 밀어서 비행기가 떠오른다는 걸 실험했어요."],
+  ['[data-step="engine-intro"] .step-list li:nth-child(2)', "큰 선풍기 엔진 실험"],
+  ['[data-step="engine-intro"] .step-list li:nth-child(3)', "엔진 종류 비교와 불꽃 더 세게 뿜기"],
+  ['[data-step="engine-intro"] .step-list li:nth-child(4)', "힘 조절 막대를 올려보기"],
+  ['[data-step="engine-bypass"] h2', "큰 선풍기 엔진 — 왜 팬이 이렇게 클까요?"],
+  ['[data-step="engine-bypass"] .engine-legend span:nth-child(2)', "바깥으로 가는 공기 — 힘의 대부분"],
+  ['[data-step="engine-bypass"] .engine-legend span:nth-child(3)', "속 부분: 공기를 눌러서 태우기"],
+  ['[data-step="engine-bypass"] p.hint', "막대가 길수록 그만큼 많다는 뜻이에요. 바깥으로 가는 공기가 많을수록 조용하고 기름을 아껴요."],
+  ['[data-step="engine-types"] p.hint', "<b>불꽃 더 세게 뿜기</b>: 전투기가 뒤쪽에 기름을 더 뿌려 태우면 엄청 빨라져요. 대신 기름을 금방 먹어요."],
+  ['[data-step="engine-thrust"] h2', "힘 체험 — 막대를 올려보세요"],
+  ['[data-step="engine-thrust"] .engine-legend span:nth-child(1)', "앞으로 미는 힘 →"],
+  ['[data-step="engine-thrust"] p.hint', "공기를 뒤로 세게 밀면, 비행기는 앞으로 밀려요. 풍선에서 바람이 빠지면 풍선이 앞으로 날아가는 것과 같아요."],
+  ['[data-step="engine-end"] p.lead', "공기를 모아 눌러서 태우고 뒤로 뿜으면 비행기가 앞으로 간다는 걸 봤어요."],
+  ['[data-step="systems-intro"] p.big-guide', "하늘의 교통경찰과 하늘을 보는 눈, 길 안내 장치가 서로 신호를 주고받으며 비행을 지켜요. 다음 화면에서 하나씩 눌러보세요."],
+  ['[data-step="future-intro"] .step-list li:nth-child(1)', "전기로 나는 비행기"],
+  ['[data-step="future-intro"] .step-list li:nth-child(2)', "하늘 택시"],
+  ['[data-step="future-intro"] .step-list li:nth-child(3)', "깨끗한 비행기 기름"],
+  ['[data-step="future-intro"] .step-list li:nth-child(4)', "스스로 나는 비행기"],
+  ['#sizeDim option[value="wingspan"]', "날개 너비"],
+];
+const CHILD_LABEL_SWAPS = [
+  ['[data-step="principle-lab"] .slider-grid label:nth-child(2)', "날개 기울기 "],
+  ['[data-step="principle-lab"] .slider-grid label:nth-child(3)', "날개 크기 "],
+  ['[data-step="principle-lab"] .slider-grid label:nth-child(4)', "높이 "],
+  ['[data-step="principle-lab"] .slider-grid label:nth-child(6)', "앞으로 미는 힘 "],
+  ['[data-step="engine-bypass"] .year-label', "바깥 공기 양 "],
+  ['[data-step="engine-thrust"] .year-label', "힘 조절 "],
+];
+function applyChildSwaps() {
+  const child = mode === "child";
+  CHILD_SWAPS.forEach(([sel, childHtml]) => {
+    const el = $(sel); if (!el) return;
+    if (el.dataset.origHtml === undefined) el.dataset.origHtml = el.innerHTML;
+    el.innerHTML = child ? childHtml : el.dataset.origHtml;
+  });
+  CHILD_LABEL_SWAPS.forEach(([sel, childText]) => {
+    const el = $(sel); if (!el || !el.firstChild) return;
+    if (el.dataset.origLabel === undefined) el.dataset.origLabel = el.firstChild.textContent;
+    el.firstChild.textContent = child ? childText : el.dataset.origLabel;
+  });
+}
+
 function applyMode() {
+  applyChildSwaps();
   document.body.className = mode === "child" ? "child" : "";
   $$(".mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
   $("#docent").textContent = docentLines[mode];
@@ -344,7 +430,7 @@ function applyMode() {
     : mode === "youth"
     ? "<p>날개 위쪽은 공기가 빨라 압력이 낮아지고, 아래쪽은 압력이 상대적으로 높아 날개를 위로 밉니다(베르누이 원리). 동시에 날개는 공기를 아래로 밀어내며(다운워시) 그 반작용으로도 양력을 얻습니다. 위 압력계와 아래 압력계를 비교해 보세요.</p>"
     : "<p>양력은 날개 표면의 압력 분포 적분으로 설명됩니다. 베르누이 관계는 속도장과 압력장의 관계를 보여주지만, '위아래 공기가 같은 시간에 만난다'는 등시간 통과 설명은 틀렸습니다. 순환(circulation)과 다운워시, 뉴턴 제3법칙 관점이 함께 필요합니다. 받음각이 임계값을 넘으면 흐름이 박리되어 실속합니다.</p>";
-  renderExhibits(); renderJobs(); renderFuture(); renderQuiz(); updateHistory(); updateSize(); updateLabReadout();
+  renderExhibits(); renderJobs(); renderFuture(); renderQuiz(); updateHistory(); updateSize(); updateLabReadout(); renderSystemNodes(); showSystem(currentSystemId);
   if (typeof renderEngineStage === "function") { renderEngineStage(); renderEngineTypes(); updateBypass(); updateThrust(); renderEngineQuiz(); }
   if (typeof renderHallMenu === "function" && document.querySelector("#hallMenu")) renderHallMenu();
 }
@@ -374,31 +460,52 @@ function labValues() {
 }
 function updateLabReadout() {
   const v = labValues();
-  $("#vSpeed").textContent = v.speed + " km/h";
-  $("#vAngle").textContent = v.angle + "°";
-  $("#vArea").textContent = v.area + " m²";
-  $("#vAlt").textContent = v.alt.toLocaleString() + " m";
-  $("#vWeight").textContent = v.weight.toLocaleString() + " kg";
-  $("#vThrust").textContent = v.thrust + "%";
+  if (mode === "child") {
+    $("#vSpeed").textContent = v.speed < 90 ? "느려요" : v.speed < 190 ? "보통이에요" : v.speed < 270 ? "빨라요" : "아주 빨라요";
+    $("#vAngle").textContent = v.angle <= 2 ? "거의 평평해요" : v.angle <= 12 ? "조금 기울었어요" : v.angle <= 17 ? "많이 기울었어요" : "너무 기울었어요";
+    $("#vArea").textContent = v.area < 60 ? "작아요" : v.area < 140 ? "보통이에요" : "커요";
+    $("#vAlt").textContent = v.alt < 1500 ? "땅 가까이" : v.alt < 6000 ? "구름 근처" : "구름 위";
+    $("#vWeight").textContent = "버스 약 " + Math.max(1, Math.round(v.weight / 12000)) + "대 무게";
+    $("#vThrust").textContent = v.thrust < 35 ? "약하게" : v.thrust < 75 ? "보통으로" : "세게";
+  } else {
+    $("#vSpeed").textContent = v.speed + " km/h";
+    $("#vAngle").textContent = v.angle + "°";
+    $("#vArea").textContent = v.area + " m²";
+    $("#vAlt").textContent = v.alt.toLocaleString() + " m";
+    $("#vWeight").textContent = v.weight.toLocaleString() + " kg";
+    $("#vThrust").textContent = v.thrust + "%";
+  }
   const lift = L.liftForce({ speedKmh: v.speed, angleDeg: v.angle, wingArea: v.area, altitudeM: v.alt });
   const state = L.flightState({ liftN: lift, weightKg: v.weight, angleDeg: v.angle });
   const drag = lift * (0.045 + Math.max(0, v.angle) * 0.006 + (v.angle > 15 ? .16 : 0));
   const thrustN = v.thrust / 100 * Math.max(lift, v.weight * 9.81) * .42;
   Object.assign(labState, { lift, weightN: v.weight * 9.81, drag, thrustN, state, values: v });
-  const stateText = {
+  const childMode = mode === "child";
+  const stateText = (childMode ? {
+    climb: "위로 드는 힘이 무게보다 세서 떠올라요!",
+    level: "위로 드는 힘과 무게가 비슷해서 평평하게 날아요!",
+    sink: "위로 드는 힘이 약해서 가라앉아요. 더 빠르게 하거나 날개를 키워보세요.",
+    stall: "날개를 너무 기울여서 공기가 떨어져 나갔어요. 조금만 기울여 봐요."
+  } : {
     climb: "양력이 무게보다 커서 떠올라요!",
     level: "양력과 무게가 비슷해 수평 비행!",
     sink: "양력이 부족해서 가라앉아요. 속도를 높이거나 날개를 키워보세요.",
     stall: "실속! 받음각이 너무 커서 흐름이 떨어져 나가고 양력이 줄었어요."
-  }[state];
-  $("#labResult").textContent = `양력 약 ${Math.round(lift).toLocaleString()} N (무게 약 ${Math.round(labState.weightN).toLocaleString()} N) · ${stateText}`;
+  })[state];
+  const busForce = 12000 * 9.81; // 버스 한 대 무게만큼의 힘 (어린이 비교용)
+  $("#labResult").textContent = childMode
+    ? `위로 드는 힘은 버스 약 ${(lift / busForce).toFixed(1)}대 무게만큼이에요. ${stateText}`
+    : `양력 약 ${Math.round(lift).toLocaleString()} N (무게 약 ${Math.round(labState.weightN).toLocaleString()} N) · ${stateText}`;
   const maxF = Math.max(lift, labState.weightN, thrustN, drag, 1);
-  const bars = [
+  const bars = childMode ? [
+    ["위로 드는 힘", lift, "#12805c"], ["무게", labState.weightN, "#d64545"],
+    ["앞으로 미는 힘", thrustN, "#0b6bcb"], ["뒤로 붙잡는 힘", drag, "#7a4fd0"]
+  ] : [
     ["양력", lift, "#12805c"], ["무게", labState.weightN, "#d64545"],
     ["추력", thrustN, "#0b6bcb"], ["항력", drag, "#7a4fd0"]
   ];
   $("#forceBars").innerHTML = bars.map(([name, val, color]) =>
-    `<div class="force-bar"><span>${name}</span><div class="force-track"><div class="force-fill" style="width:${Math.max(2, val / maxF * 100)}%;background:${color}"></div></div><span>${Math.round(val).toLocaleString()} N</span></div>`).join("");
+    `<div class="force-bar"><span>${name}</span><div class="force-track"><div class="force-fill" style="width:${Math.max(2, val / maxF * 100)}%;background:${color}"></div></div><span>${childMode ? "버스 약 " + (val / busForce).toFixed(1) + "대만큼" : Math.round(val).toLocaleString() + " N"}</span></div>`).join("");
   if (state === "climb" || state === "level") stamp("principle");
   if (reducedMotion) drawLabFrame(0);
 }
@@ -413,7 +520,7 @@ function drawLabFrame(now) {
   ctx.clearRect(0, 0, W, H);
   drawPhotoCover(ctx, "wind-tunnel", W, H, .34);
   labelPill(ctx, "바람 →", 62, 34, "#38e1ff");
-  labelPill(ctx, stall ? "흐름 박리 · 난류 후류" : "다운워시: 공기가 아래로 꺾여요", W - 172, 34, stall ? "#ff7847" : "#38e1ff");
+  labelPill(ctx, mode === "child" ? (stall ? "공기가 떨어져 나가요" : "공기가 아래로 꺾여요") : (stall ? "흐름 박리 · 난류 후류" : "다운워시: 공기가 아래로 꺾여요"), W - 172, 34, stall ? "#ff7847" : "#38e1ff");
 
   const cx = W * .47, cy = H * .52;
   const buffet = stall && !reducedMotion ? Math.sin(t * 34) * 3.2 : 0;
@@ -425,8 +532,8 @@ function drawLabFrame(now) {
   pg = ctx.createRadialGradient(cx, cy + 72, 10, cx, cy + 72, 230);
   pg.addColorStop(0, `rgba(239,68,68,${.26 + liftRatio * .18})`); pg.addColorStop(1, "rgba(239,68,68,0)");
   ctx.fillStyle = pg; ctx.beginPath(); ctx.ellipse(cx, cy + 72, 240, 86, 0, 0, Math.PI * 2); ctx.fill();
-  labelPill(ctx, "낮은 압력", cx, cy - 122, "#38b6ff");
-  labelPill(ctx, "높은 압력", cx, cy + 150, "#ff6b6b");
+  labelPill(ctx, mode === "child" ? "위쪽은 빠르게" : "낮은 압력", cx, cy - 122, "#38b6ff");
+  labelPill(ctx, mode === "child" ? "아래쪽이 밀어 올려요" : "높은 압력", cx, cy + 150, "#ff6b6b");
 
   // streamlines
   const flowSpeed = .018 + v.speed / 320 * .11;
@@ -473,8 +580,8 @@ function drawLabFrame(now) {
   ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.moveTo(-150, -18); ctx.quadraticCurveTo(-20, -48, 130, -20); ctx.stroke();
   ctx.restore();
-  labelPill(ctx, `날개 단면 · 받음각 ${v.angle}°`, cx, cy + 72 + buffet, "#ffd23d");
-  labelPill(ctx, { climb:"상승 중", level:"수평 비행", sink:"가라앉는 중", stall:"실속 · 흔들림" }[labState.state], W - 92, 78, stall ? "#ff7847" : "#3dff7a");
+  labelPill(ctx, mode === "child" ? "날개" : `날개 단면 · 받음각 ${v.angle}°`, cx, cy + 72 + buffet, "#ffd23d");
+  labelPill(ctx, (mode === "child" ? { climb:"떠오르는 중", level:"평평하게 나는 중", sink:"가라앉는 중", stall:"흔들흔들!" } : { climb:"상승 중", level:"수평 비행", sink:"가라앉는 중", stall:"실속 · 흔들림" })[labState.state], W - 92, 78, stall ? "#ff7847" : "#3dff7a");
 
   // force arrows scaled
   const arrow = (x, y, dx, dy, color, label) => {
@@ -490,10 +597,10 @@ function drawLabFrame(now) {
     ctx.font = "850 19px sans-serif"; ctx.fillText(label, x + dx + 12, y + dy + 6);
   };
   const maxF = Math.max(labState.lift, labState.weightN, 1);
-  arrow(cx - 44, cy - 8, 0, -Math.max(24, labState.lift / maxF * 132), "#12805c", "양력");
+  arrow(cx - 44, cy - 8, 0, -Math.max(24, labState.lift / maxF * 132), "#12805c", mode === "child" ? "위로 드는 힘" : "양력");
   arrow(cx + 52, cy + 12, 0, Math.max(24, labState.weightN / maxF * 132), "#d64545", "무게");
-  arrow(cx + 150, cy + 28, 34 + v.thrust * .95, 0, "#0b6bcb", "추력");
-  arrow(cx - 150, cy + 28, -(30 + Math.min(105, labState.drag / maxF * 260)), 0, "#7a4fd0", "항력");
+  arrow(cx + 150, cy + 28, 34 + v.thrust * .95, 0, "#0b6bcb", mode === "child" ? "앞으로 미는 힘" : "추력");
+  arrow(cx - 150, cy + 28, -(30 + Math.min(105, labState.drag / maxF * 260)), 0, "#7a4fd0", mode === "child" ? "뒤로 붙잡는 힘" : "항력");
 }
 
 function drawVenturi(now) {
@@ -535,8 +642,8 @@ function drawVenturi(now) {
     ctx.lineWidth = 3.4; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + stretch, py); ctx.stroke();
   }
-  labelPill(ctx, "넓은 곳: 느리고 압력 높음", 138, 34, "#ff6b6b");
-  labelPill(ctx, "좁은 곳: 빠르고 압력 낮음", W / 2, 34, "#38b6ff");
+  labelPill(ctx, mode === "child" ? "넓은 곳: 천천히" : "넓은 곳: 느리고 압력 높음", 138, 34, "#ff6b6b");
+  labelPill(ctx, mode === "child" ? "좁은 곳: 빠르게 쑥!" : "좁은 곳: 빠르고 압력 낮음", W / 2, 34, "#38b6ff");
   // pressure gauges
   const gauge = (x, label, frac, color) => {
     ctx.save(); ctx.translate(x, 248);
@@ -584,8 +691,15 @@ function openExhibit(id) {
   const a = D.aircraft.find(x => x.id === id);
   if (!a) return;
   const detail = $("#exhibitDetail");
-  detail.innerHTML = `<div class="detail-art">${exhibitArt(a)}</div>
-    <h3>${a.name}</h3><p>${a[mode]}</p>
+  const specGrid = mode === "child" ? `
+    <div class="spec-grid">
+      <div class="spec"><small>길이</small><b>버스 약 ${(a.length / 11).toFixed(1)}대</b></div>
+      <div class="spec"><small>날개 너비</small><b>버스 약 ${(a.wingspan / 11).toFixed(1)}대</b></div>
+      <div class="spec"><small>탈 수 있는 사람</small><b>${a.seats ? a.seats + "명" : "사람이 타지 않아요"}</b></div>
+      <div class="spec"><small>빠르기</small><b>${a.speed < 120 ? "자동차처럼" : a.speed < 600 ? "기차보다 빠르게" : a.speed < 1200 ? "엄청 빠르게" : "소리보다 빠르게"}</b></div>
+      <div class="spec"><small>멀리 가기</small><b>${a.range < 100 ? "가까운 곳까지" : a.range < 3000 ? "다른 나라까지" : "바다 건너 먼 나라까지"}</b></div>
+      <div class="spec"><small>처음 난 해</small><b>${a.year}년</b></div>
+    </div>` : `
     <div class="spec-grid">
       <div class="spec"><small>길이</small><b>${a.length}m</b></div>
       <div class="spec"><small>날개폭</small><b>${a.wingspan}m</b></div>
@@ -593,8 +707,10 @@ function openExhibit(id) {
       <div class="spec"><small>속도</small><b>약 ${a.speed.toLocaleString()}km/h</b></div>
       <div class="spec"><small>항속거리</small><b>약 ${a.range.toLocaleString()}km</b></div>
       <div class="spec"><small>첫 비행·등장</small><b>${a.year}년</b></div>
-    </div>
-    <p class="fact-line">${photoThumb("wind-tunnel", "")}<span>${a.fact}</span></p>`;
+    </div>`;
+  detail.innerHTML = `<div class="detail-art">${exhibitArt(a)}</div>
+    <h3>${a.name}</h3><p>${a[mode]}</p>${specGrid}
+    ${mode === "child" ? "" : `<p class="fact-line">${photoThumb("wind-tunnel", "")}<span>${a.fact}</span></p>`}`;
   stamp("exhibits");
   gotoStep("exhibits-detail");
 }
@@ -607,7 +723,7 @@ function renderExhibits() {
   $$("#typeFilters .chip").forEach(c => c.addEventListener("click", () => { typeFilter = c.dataset.type; renderExhibits(); }));
   const list = D.aircraft.filter(a => typeFilter === "전체" || a.type === typeFilter);
   $("#exhibitGrid").innerHTML = list.map(a =>
-    `<button type="button" class="exhibit" data-id="${a.id}" style="--neon:${TYPE_NEON[a.type] || "#22d3ee"}"><span class="art">${exhibitArt(a)}</span><b>${a.name}</b><span>${a.type} · ${a.year}년 · 길이 ${a.length}m · 날개폭 ${a.wingspan}m</span></button>`).join("");
+    `<button type="button" class="exhibit" data-id="${a.id}" style="--neon:${TYPE_NEON[a.type] || "#22d3ee"}"><span class="art">${exhibitArt(a)}</span><b>${a.name}</b><span>${mode === "child" ? `${a.type} · 버스 약 ${(a.length / 11).toFixed(1)}대 길이` : `${a.type} · ${a.year}년 · 길이 ${a.length}m · 날개폭 ${a.wingspan}m`}</span></button>`).join("");
   $$("#exhibitGrid .exhibit").forEach(card => card.addEventListener("click", () => openExhibit(card.dataset.id)));
 }
 
@@ -628,8 +744,8 @@ function updateSize() {
     const pct = Math.max(3.2, r.size / max * 100);
     return `<div class="size-row"><span class="who">${r.name}</span>
       <div><div class="size-stage"><div class="size-art" style="width:${pct}%">${r.art}</div></div>
-      <div class="size-dim" style="width:${pct}%"><span>${r.size}m</span></div></div>
-      <b class="val">${r.size}m</b></div>`;
+      <div class="size-dim" style="width:${pct}%"><span>${mode === "child" ? "" : r.size + "m"}</span></div></div>
+      <b class="val">${mode === "child" ? (r.name === a.name ? "버스 약 " + (r.size / 11).toFixed(1) + "대" : "") : r.size + "m"}</b></div>`;
   }).join("");
   const bus = D.compareObjects.find(o => o.id === "bus");
   const field = D.compareObjects.find(o => o.id === "field");
@@ -637,7 +753,7 @@ function updateSize() {
   if (sp && a.photo) { sp.src = photoSrc(a.photo); sp.alt = a.name + " 실사풍 이미지"; sp.parentElement.style.display = ""; }
   else if (sp) sp.parentElement.style.display = "none";
   $("#sizeText").textContent = mode === "child"
-    ? `${a.name}의 ${dim === "length" ? "길이" : "날개폭"}는 버스 약 ${(value / bus.size).toFixed(1)}대를 이어 붙인 만큼 커요! 사진과 막대는 모두 같은 축척이에요.`
+    ? `${a.name}의 ${dim === "length" ? "길이" : "날개 너비"}는 버스 약 ${(value / bus.size).toFixed(1)}대를 이어 붙인 만큼 커요!`
     : `${a.name} ${dim === "length" ? "길이" : "날개폭"} ${value}m = ${L.comparePhrase(value, bus.size, "버스", "대")}, 축구장 길이의 약 ${Math.round(value / field.size * 100)}%입니다. 사진과 막대는 같은 축척입니다.`;
   stamp("exhibits");
 }
@@ -653,10 +769,12 @@ function updateHistory() {
   const humanPct = Math.max(3.4, 1.7 / 82 * 100);
   $("#historyStage").innerHTML =
     `<div class="history-plane" style="width:${pct}%"><img src="${photoSrc(a.photo || "images/boeing747.jpg")}" alt="${a.name} 실사풍 이미지" loading="lazy"></div>
-     <div class="history-human" style="width:${humanPct}%"><span class="human-bar" role="img" aria-label="키 1.7m 사람 막대"></span><small>사람 1.7m</small></div>
-     <div class="history-info"><b>${a.name}</b><br>${a.year}년 · 길이 ${a.length}m · 날개폭 ${a.wingspan}m<br>
+     <div class="history-human" style="width:${humanPct}%"><span class="human-bar" role="img" aria-label="키 1.7m 사람 막대"></span><small>${mode === "child" ? "사람" : "사람 1.7m"}</small></div>
+     <div class="history-info"><b>${a.name}</b><br>${mode === "child"
+       ? `${a.year}년에 처음 날았어요.<br>길이는 버스 약 ${(a.length / 11).toFixed(1)}대만큼이에요.<br><span class="hint">옆의 작은 막대는 사람 크기예요.</span>`
+       : `${a.year}년 · 길이 ${a.length}m · 날개폭 ${a.wingspan}m<br>
      좌석 ${a.seats} · 속도 약 ${a.speed.toLocaleString()}km/h<br>항속거리 약 ${a.range.toLocaleString()}km<br>
-     <span class="hint">옆의 사람은 키 1.7m, 같은 축척이에요.</span></div>`;
+     <span class="hint">옆의 사람은 키 1.7m, 같은 축척이에요.</span>`}</div>`;
   const hp = $("#historyPhoto");
   if (hp) { const eraPhoto = a.photo || (a.year < 1950 ? "images/wright.jpg" : a.year < 1970 ? "images/concorde.jpg" : a.year < 2000 ? "images/boeing747.jpg" : a.year < 2010 ? "images/a380.jpg" : "images/b787.jpg"); hp.src = photoSrc(eraPhoto); hp.alt = a.name + " 실사풍 이미지"; }
   $("#historyText").textContent = mode === "child"
@@ -678,19 +796,25 @@ function renderJobs() {
   $("#jobGrid1").innerHTML = D.jobs.slice(0, 3).map((j, i) => card(j, i)).join("");
   $("#jobGrid2").innerHTML = D.jobs.slice(3).map((j, i) => card(j, i + 3)).join("");
 }
-$("#systemNodes").innerHTML = D.systems.map(s =>
-  `<button type="button" class="chip" data-sys="${s.id}">${photoThumb({atc:"job-controller",radar:"job-controller",nav:"b787",weather:"wind-tunnel",safety:"job-mechanic","airport-sys":"airport-checkin"}[s.id] || "boeing747", "")}${s.name}</button>`).join("");
+const SYSTEM_CHILD_NAMES = { atc:"하늘의 교통경찰", radar:"하늘을 보는 눈", nav:"길 안내 장치", weather:"날씨 소식", safety:"안전 경보와 약속", "airport-sys":"공항 흐름" };
+function renderSystemNodes() {
+  $("#systemNodes").innerHTML = D.systems.map(s =>
+    `<button type="button" class="chip" data-sys="${s.id}">${photoThumb({atc:"job-controller",radar:"job-controller",nav:"b787",weather:"wind-tunnel",safety:"job-mechanic","airport-sys":"airport-checkin"}[s.id] || "boeing747", "")}${mode === "child" ? SYSTEM_CHILD_NAMES[s.id] : s.name}</button>`).join("");
+  $$("#systemNodes .chip").forEach(c => c.addEventListener("click", () => showSystem(c.dataset.sys)));
+}
+let currentSystemId = "atc";
 function showSystem(id) {
+  currentSystemId = id;
   const s = D.systems.find(x => x.id === id) || D.systems[0];
   $$("#systemNodes .chip").forEach(c => c.classList.toggle("active", c.dataset.sys === s.id));
-  $("#systemDetail").innerHTML = `<h3>${s.name}</h3><p>${mode === "child" ? s.text.split(".")[0] + "." : s.text}</p>`;
+  $("#systemDetail").innerHTML = `<h3>${mode === "child" ? SYSTEM_CHILD_NAMES[s.id] : s.name}</h3><p>${mode === "child" ? s.child : s.text}</p>`;
   stamp("systems");
 }
-$$("#systemNodes .chip").forEach(c => c.addEventListener("click", () => showSystem(c.dataset.sys)));
+renderSystemNodes();
 function renderFuture() {
   const card = (f, i) =>
-    `<div class="exhibit"><span class="art">${FUTURE_PHOTO[i] ? `<img src="${photoSrc(FUTURE_PHOTO[i])}" alt="${f.name} 실사풍 이미지" loading="lazy">` : photoImg("evtol", f.name + " 실사풍 이미지")}</span><b>${f.name}</b><span>${f.text}</span><br>
-     <span>좋은 점: ${f.good}<br>주의: ${f.hard}</span></div>`;
+    `<div class="exhibit"><span class="art">${FUTURE_PHOTO[i] ? `<img src="${photoSrc(FUTURE_PHOTO[i])}" alt="${f.name} 실사풍 이미지" loading="lazy">` : photoImg("evtol", f.name + " 실사풍 이미지")}</span><b>${mode === "child" ? f.childName : f.name}</b><span>${mode === "child" ? f.child : f.text}</span><br>
+     <span>좋은 점: ${mode === "child" ? f.childGood : f.good}<br>${mode === "child" ? "아직 어려운 점" : "주의"}: ${mode === "child" ? f.childHard : f.hard}</span></div>`;
   $("#futureGrid1").innerHTML = D.future.slice(0, 2).map((f, i) => card(f, i)).join("");
   $("#futureGrid2").innerHTML = D.future.slice(2).map((f, i) => card(f, i + 2)).join("");
 }
@@ -741,7 +865,7 @@ $$("#maintStage .hotspot").forEach(h => h.addEventListener("click", () => {
 
 // ---------- Photo puzzle: true jigsaw pieces cut from the ORIGINAL photo --
 // 20 subjects, 4/7/10/13 pieces with round tab/blank interlock (암수 걸림).
-// Black board, dark silhouette target with dashed jigsaw slot outlines;
+// Navy board, lighter silhouette target with bright dashed jigsaw outlines;
 // each piece is an SVG-clipped crop of the same photo (tab overflow
 // included) and aligns exactly when placed. See L.jigsawPath in logic.js.
 let puzzleUid = 0;
@@ -914,7 +1038,7 @@ function createPhotoPuzzle(root, defaultKey) {
         } else if (inBoard) {
           hintWrong(piece); // wrong slot: piece stays in tray
         } else {
-          resultEl.textContent = "조각을 검은 퍼즐판 위 실루엣 자리에 놓아봐요.";
+          resultEl.textContent = "조각을 파란 퍼즐판 위 실루엣 자리에 놓아봐요.";
         }
       };
       document.addEventListener("pointermove", move);
@@ -1173,7 +1297,9 @@ function renderQuiz() {
       quizDone = true;
       const s = L.quizScore(qs.map((_, i) => quizAnswers[i]), qs);
       store.quiz[mode] = s; save();
-      $("#quizResult").textContent = `퀴즈 결과: ${s.correct}/${s.total}문제 정답 (${s.percent}%) — 아래 다음 버튼으로 마무리 화면으로 가요.`;
+      $("#quizResult").textContent = mode === "child"
+        ? `${s.total}문제 중 ${s.correct}문제를 맞혔어요! 아래 다음 버튼을 눌러보세요.`
+        : `퀴즈 결과: ${s.correct}/${s.total}문제 정답 (${s.percent}%) — 아래 다음 버튼으로 마무리 화면으로 가요.`;
     }
     renderQuiz();
   }));
@@ -1195,50 +1321,58 @@ const engineParticles = Array.from({ length: 90 }, (_, i) => ({ x: (i * 37) % 76
 function renderEngineStage() {
   const wrap = $("#engineStageChips"); if (!wrap) return;
   wrap.innerHTML = D.engineStages.map(st =>
-    `<button type="button" class="chip ${st.id === engineStageId ? "active" : ""}" data-stage="${st.id}">${D.engineStages.indexOf(st) + 1}. ${st.name.split(" (")[0]}</button>`).join("");
+    `<button type="button" class="chip ${st.id === engineStageId ? "active" : ""}" data-stage="${st.id}">${D.engineStages.indexOf(st) + 1}. ${mode === "child" ? ({intake:"공기 입구",fan:"큰 선풍기",compressor:"공기 눌러 담기",combustor:"불 붙이는 곳",turbine:"바람개비",nozzle:"뒤로 뿜는 곳"}[st.id]) : st.name.split(" (")[0]}</button>`).join("");
   $$("#engineStageChips .chip").forEach(c => c.addEventListener("click", () => {
     engineStageId = c.dataset.stage; renderEngineStage(); stamp("engine");
   }));
   const st = D.engineStages.find(x => x.id === engineStageId) || D.engineStages[0];
-  $("#engineStageDetail").innerHTML = `<b>${st.name}</b> — ${st[mode]}`;
+  $("#engineStageDetail").innerHTML = `<b>${mode === "child" ? ({intake:"공기 입구",fan:"큰 선풍기",compressor:"공기 눌러 담기",combustor:"불 붙이는 곳",turbine:"바람개비",nozzle:"뒤로 뿜는 곳"}[st.id]) : st.name}</b> — ${st[mode]}`;
 }
 function renderEngineTypes() {
   const grid = $("#engineTypeGrid"); if (!grid) return;
   const art = ["light-aircraft","b787","concorde","a380","helicopter","kf21","boeing747"];
   grid.innerHTML = D.engineTypes.map((t, i) =>
     `<div class="exhibit"><span class="art"><img src="${photoSrc("images/" + art[i] + ".jpg")}" alt="${t.name} 대표 기체 실사풍 이미지" loading="lazy"></span>
-     <b>${t.name}</b><span>쓰이는 곳: ${t.where}<br>속도 영역: ${t.speed}<br>좋은 점: ${t.good}<br>아쉬운 점: ${t.hard}</span></div>`).join("");
+     <b>${mode === "child" ? t.childName : t.name}</b><span>${mode === "child"
+       ? `쓰이는 곳: ${t.childWhere}<br>빠르기: ${t.childSpeed}<br>좋은 점: ${t.childGood}<br>아쉬운 점: ${t.childHard}`
+       : `쓰이는 곳: ${t.where}<br>속도 영역: ${t.speed}<br>좋은 점: ${t.good}<br>아쉬운 점: ${t.hard}`}</span></div>`).join("");
 }
 function updateBypass() {
   const slider = $("#bypassSlider"); if (!slider) return;
   const bpr = +slider.value;
-  $("#bypassLabel").textContent = bpr.toFixed(1) + " : 1";
+  $("#bypassLabel").textContent = mode === "child" ? (bpr < 3 ? "조금" : bpr < 8 ? "많이" : "아주 많이") : bpr.toFixed(1) + " : 1";
   const fanShare = Math.round(bpr / (bpr + 1) * 100);
   const eff = Math.min(98, Math.round(45 + bpr * 4.5));
   const noise = Math.max(8, Math.round(95 - bpr * 7));
-  $("#bypassBars").innerHTML = [
+  $("#bypassBars").innerHTML = (mode === "child" ? [
+    ["큰 선풍기가 미는 공기", fanShare, "#22d3ee"],
+    ["기름 아끼기", eff, "#3dff7a"],
+    ["시끄러운 정도 (짧을수록 조용해요)", noise, "#ff7847"],
+  ] : [
     ["팬으로 밀어내는 공기", fanShare, "#22d3ee"],
     ["추진 효율 (근사)", eff, "#3dff7a"],
     ["소음 (근사, 낮을수록 조용)", noise, "#ff7847"],
-  ].map(([label, v, color]) =>
-    `<div class="force-row"><span>${label}</span><div class="force-track"><div class="force-fill" style="width:${v}%;background:${color}"></div></div><b>${v}%</b></div>`).join("");
+  ]).map(([label, v, color]) =>
+    `<div class="force-row"><span>${label}</span><div class="force-track"><div class="force-fill" style="width:${v}%;background:${color}"></div></div><b>${mode === "child" ? "" : v + "%"}</b></div>`).join("");
   $("#bypassText").textContent = mode === "child"
-    ? `공기 100개 중 ${fanShare}개는 큰 팬이 뒤로 밀고, 나머지만 엔진 속에서 불타요. 팬이 클수록 조용하고 기름을 아껴요!`
+    ? `공기 대부분은 큰 선풍기가 뒤로 밀고, 조금만 엔진 속에서 불타요. 선풍기가 클수록 조용하고 기름을 아껴요!`
     : `바이패스비 ${bpr.toFixed(1)}:1 — 팬 공기 ${fanShare}%가 코어를 우회합니다. ${bpr >= 8 ? "현대 대형 여객기급으로 효율과 소음이 좋습니다." : bpr >= 3 ? "중형 터보팬 수준입니다." : "전투기·초기 제트에 가까운 낮은 바이패스입니다. 고속에는 유리하지만 효율과 소음은 불리합니다."}`;
 }
 function updateThrust() {
   const slider = $("#throttleSlider"); if (!slider) return;
   const t = +slider.value;
-  $("#throttleLabel").textContent = t + "%";
+  $("#throttleLabel").textContent = mode === "child" ? (t < 35 ? "약하게" : t < 75 ? "보통으로" : "세게") : t + "%";
   const thrustKn = Math.round(15 + 330 * Math.pow(t / 100, 1.35));
   const exhaust = Math.round(60 + 340 * (t / 100));
   $("#thrustText").textContent = mode === "child"
-    ? `스로틀 ${t}%! 공기를 뒤로 세게 뿜을수록 비행기가 앞으로 세게 밀려요. 지금 힘은 코끼리 약 ${Math.max(1, Math.round(thrustKn / 50))}마리 무게를 들어 올리는 정도예요.`
+    ? `공기를 뒤로 세게 뿜을수록 비행기가 앞으로 세게 밀려요. 지금 힘은 코끼리 약 ${Math.max(1, Math.round(thrustKn / 50))}마리 무게를 들어 올리는 정도예요!`
     : `스로틀 ${t}% · 추력 약 ${thrustKn}kN (약 ${(thrustKn / 9.81).toFixed(1)}톤 무게에 해당하는 힘) · 배기 속도 약 ${exhaust}m/s (교육용 근사)`;
 }
 function renderEngineQuiz() {
   const box = $("#engineQuizBox"); if (!box) return;
-  const qs = D.engineQuiz, q = qs[engineQuizIndex];
+  const qs = mode === "child" ? D.engineQuizChild : D.engineQuiz;
+  if (engineQuizIndex >= qs.length) engineQuizIndex = 0;
+  const q = qs[engineQuizIndex];
   const picked = engineQuizAnswers[engineQuizIndex];
   box.innerHTML = `<p class="quiz-progress">엔진 퀴즈 ${engineQuizIndex + 1} / ${qs.length}</p>
     <h3>${q.q}</h3>
@@ -1264,7 +1398,7 @@ const ENGINE_STAGE_SPOTS = { intake:.06, fan:.15, compressor:.37, combustor:.55,
 function drawEngineCutaway(now) {
   const cv = $("#engineCanvas"); if (!cv) return;
   const ctx = cv.getContext("2d"), W = cv.width, H = cv.height, cy = H * .52;
-  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#0a1f45"; ctx.fillRect(0, 0, W, H);
   drawPhotoCover(ctx, "engine-cutaway", W, H, .05);
   // fan rotation hint: translucent rotating sweep over the fan face (left)
   if (ctx.createConicGradient) {
@@ -1313,7 +1447,7 @@ function drawBypass(now) {
   const cv = $("#bypassCanvas"); if (!cv) return;
   const ctx = cv.getContext("2d"), W = cv.width, H = cv.height, cy = H / 2;
   const bpr = +($("#bypassSlider") ? $("#bypassSlider").value : 9);
-  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#0a1f45"; ctx.fillRect(0, 0, W, H);
   drawPhotoCover(ctx, "engine-cutaway", W, H, .18);
   const fanR = 46 + bpr * 6.4;
   // translucent fan-size ring over photo intake showing relative fan diameter
@@ -1341,7 +1475,7 @@ function drawThrust(now) {
   const cv = $("#thrustCanvas"); if (!cv) return;
   const ctx = cv.getContext("2d"), W = cv.width, H = cv.height, cy = H / 2;
   const t = +($("#throttleSlider") ? $("#throttleSlider").value : 35) / 100;
-  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#0a1f45"; ctx.fillRect(0, 0, W, H);
   drawPhotoCover(ctx, "boeing747", W, H, .14);
   // exhaust particles streaming left from engine area, faster/longer with throttle
   for (let i = 0; i < 90; i++) {

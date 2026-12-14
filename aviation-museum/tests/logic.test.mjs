@@ -182,8 +182,12 @@ test("photo puzzle: 20 subjects, 4/7/10/13 jigsaw layouts tile the original phot
   assert.ok(!app.includes("planeEasy") && !app.includes("makePuzzle"), "old part puzzle removed");
   assert.match(html, /data-default-subject="boeing747"/);
   assert.match(html, /data-default-subject="engine-cutaway"/);
-  assert.match(css, /\.puzzle-board\{[^}]*background:#000/);
-  assert.match(css, /\.puzzle-silhouette\{[^}]*brightness\(\.34\)/);
+  // contrast: navy gradient board (not pure black), lighter silhouette, popping pieces
+  assert.match(css, /\.puzzle-board\{background:[\s\S]*?radial-gradient\(120% 130% at 50% 0%,#1d4480/);
+  assert.match(css, /\.puzzle-silhouette\{filter:grayscale\(\.45\) brightness\(\.68\)/);
+  assert.match(css, /\.puzzle-tray\{background:linear-gradient\(165deg,#1a3f74/);
+  assert.match(css, /\.puzzle-piece \.jigsaw-outline\{stroke:#ffffff;stroke-width:1\.9\}/);
+  assert.match(css, /\.puzzle-piece\.selected\{[\s\S]*?drop-shadow\(0 0 7px rgba\(56,225,255,1\)\)/);
   assert.match(css, /\.puzzle-tray\{/);
   assert.match(css, /\.puzzle-slots \.slot-outline\{[^}]*stroke-dasharray/);
   assert.match(css, /\.puzzle-piece \.jigsaw-outline\{/);
@@ -216,6 +220,54 @@ test("narration text cleanup, cap and sentence chunks", () => {
   assert.match(app, /speechSynthesis/);
   assert.match(app, /u\.lang = "ko-KR"/);
   assert.match(app, /store\.narration\.enabled/);
+});
+
+test("docent scripts: every step x 3 modes, spoken style, child plain words", () => {
+  const DOC = require("../docent.js");
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const stepIds = [...html.matchAll(/data-step="([^"]+)"/g)].map(m => m[1]);
+  assert.equal(stepIds.length, 42);
+  const forbidden = ["뉴턴", "베르누이", "바이패스", "스로틀", "받음각", "실속", "항력", "추력", "양력",
+    "km/h", "kg", "kN", "m/s", "%", "압력계", "다운워시", "터보팬", "애프터버너", "로터"];
+  for (const id of stepIds) {
+    for (const mode of ["child", "youth", "adult"]) {
+      const script = DOC.scriptFor(id, mode);
+      assert.ok(script && script.length >= 120, `${id}/${mode} script too short: ${script && script.length}`);
+    }
+    const child = DOC.scriptFor(id, "child");
+    for (const word of forbidden) assert.ok(!child.includes(word), `${id} child script has jargon: ${word}`);
+    assert.ok(!/\d\s*N(?![a-zA-Z])/.test(child), `${id} child script has N unit`);
+  }
+  // card lines for chips/cards, child plain too
+  for (const group of ["engineStages", "systems", "jobs", "future", "engineTypes"]) {
+    assert.ok(DOC.cardLines[group] && Object.keys(DOC.cardLines[group]).length >= 4, group);
+    for (const [key, line] of Object.entries(DOC.cardLines[group])) {
+      for (const mode of ["child", "youth", "adult"]) assert.ok(line[mode] && line[mode].length > 15, `${group}/${key}/${mode}`);
+      for (const word of forbidden) assert.ok(!line.child.includes(word), `${group}/${key} child line jargon: ${word}`);
+    }
+  }
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(app, /DOC\.scriptFor\(step\.dataset\.step, mode\)/, "narration uses docent script");
+  assert.match(app, /DOC\.cardLines/, "card taps use docent lines");
+  assert.match(html, /docent\.js\?v=docent20261214/);
+});
+
+test("child mode jargon audit: plain words, comparisons instead of units", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  // wind tunnel readout: child branch has no units, uses bus comparison
+  assert.match(app, /위로 드는 힘은 버스 약/);
+  assert.match(app, /CHILD_SWAPS/);
+  assert.match(app, /applyChildSwaps\(\)/);
+  // child quiz / engine quiz plain
+  const forbidden = ["양력", "로터", "추력", "터보팬", "애프터버너", "바이패스", "스로틀"];
+  for (const q of [...D.quizzes.child, ...D.engineQuizChild]) {
+    const all = q.q + q.options.join(" ") + q.why;
+    for (const word of forbidden) assert.ok(!all.includes(word), `child quiz jargon ${word}: ${q.q}`);
+  }
+  for (const st of D.engineStages) for (const word of forbidden) assert.ok(!st.child.includes(word), `engine child ${st.id}: ${word}`);
+  for (const sys of D.systems) assert.ok(sys.child, sys.id);
+  for (const f of D.future) assert.ok(f.child && f.childName, f.name);
+  for (const t of D.engineTypes) assert.ok(t.childName && t.childWhere, t.name);
 });
 
 console.log(`\n${passed} tests passed`);
