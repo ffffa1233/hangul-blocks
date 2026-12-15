@@ -1,10 +1,22 @@
 :root{
-  --bg:#0d1b2e; --panel:#16283f; --panel2:#1d3350; --text:#f2f7ff; --muted:#a9bed6;
-  --accent:#38bdf8; --accent2:#facc15; --good:#4ade80; --bad:#f87171;
-  --cell:#f8fafc; --cell-text:#0f172a; --given:#dbeafe; --hl:#bae6fd; --same:#fde68a; --sel:#38bdf8;
+  /* 앱은 자체 다크 테마 + 밝은 판으로 고정한다. color-scheme을 선언해야
+     폰 다크모드에서 브라우저가 자동 반전/어둡게 만들지 않는다. */
+  color-scheme:dark;
+  --bg:#0d1b2e; --panel:#16283f; --panel2:#1d3350; --text:#f2f7ff; --muted:#b8cce2;
+  --accent:#38bdf8; --accent2:#facc15; --good:#4ade80; --bad:#fca5a5;
+  --cell:#ffffff; --given-bg:#e2e8f0; --given-text:#0b1220;
+  --user-text:#0057d9; --hinted-text:#166534; --wrong-text:#b91c1c;
+  --hl:#e0f2fe; --same:#fef3c7; --sel:#7dd3fc;
   --p1:#38bdf8; --p2:#fb923c;
   /* 3 pad buttons of 44px + 2 gaps of 6px: pad buttons stay >=44px wide */
   --side-w:144px;
+}
+/* 폰이 다크모드든 라이트모드든 같은 색을 쓴다 (자동 다크닝 반전 방지) */
+@media (prefers-color-scheme:dark){
+  :root{color-scheme:dark}
+}
+@media (prefers-color-scheme:light){
+  :root{color-scheme:dark}
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
@@ -88,7 +100,23 @@ button:disabled{cursor:default}
   padding:6px 14px; border-radius:999px; font-size:17px; letter-spacing:1px; cursor:pointer; min-height:44px;
 }
 .game-info .info-tip{font-size:14px; color:var(--muted); font-weight:600}
-@media (max-width:700px){ .game-info .info-tip{display:none} }
+.digit-legend{display:inline-flex; align-items:center; gap:5px; font-size:14px; font-weight:700; color:var(--text)}
+.digit-legend .lg{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:24px; height:24px; border-radius:6px; font-size:16px; border:2px solid #94a3b8;
+}
+.digit-legend .lg-given{background:var(--given-bg); color:var(--given-text); font-weight:900}
+.digit-legend .lg-user{background:#ffffff; color:var(--user-text); font-weight:800}
+.digit-legend .lg-hinted{background:#ffffff; color:var(--hinted-text); font-weight:800}
+@media (max-width:700px){
+  .game-info .info-tip{display:none}
+  .digit-legend{font-size:12px; gap:4px}
+  .digit-legend .lg{width:20px; height:20px; font-size:14px}
+}
+/* 짧은 휴대폰 2인 대결은 두 판 높이가 우선이라 범례를 접는다 (색·굵기 구분은 그대로) */
+@media (max-width:560px) and (max-height:780px){
+  body:has(.boards.duel) .digit-legend{display:none}
+}
 .winner-banner{
   text-align:center; font-size:23px; font-weight:900; padding:12px; margin:0 auto 12px; max-width:960px;
   background:#14532d; border:3px solid var(--good); border-radius:16px; color:#ecfdf5; line-height:1.35;
@@ -119,26 +147,30 @@ button:disabled{cursor:default}
   touch-action:manipulation; user-select:none; -webkit-user-select:none;
 }
 .cell{
-  background:var(--cell); color:var(--cell-text); border:1px solid #cbd5e1;
+  background:var(--cell); color:var(--given-text); border:1px solid #94a3b8;
   display:flex; align-items:center; justify-content:center; position:relative;
   font-size:clamp(18px,4.6vw,30px); font-weight:700; cursor:pointer; padding:0; min-height:0;
 }
 .boards.duel .cell{font-size:clamp(13px,3.4vw,26px)}
-.cell.given{background:var(--given); font-weight:900; color:#1e3a8a}
+/* 원래 숫자: 회색 칸 + 검고 가장 굵게. 내가 쓴 숫자: 흰 칸 + 파란색.
+   배경·색·굵기 세 가지로 구분해 다크모드/강조 상태에서도 헷갈리지 않는다. */
+.cell.given{background:var(--given-bg); font-weight:900; color:var(--given-text)}
+.cell.user{color:var(--user-text); font-weight:800}
 .cell.hl{background:var(--hl)}
 .cell.same{background:var(--same)}
-/* Dark digit on the sky selection: white on #38bdf8 was only 2.1:1 contrast */
-.cell.selected{background:var(--sel); color:#06283d; box-shadow:inset 0 0 0 3px #075985}
-/* #dc2626 keeps the wrong-mark readable on white/highlight (was 2.1-2.6:1) */
-.cell.wrong{color:#dc2626}
+.cell.given.hl{background:#cbd5e1}
+.cell.given.same{background:#fde68a}
+.cell.selected{background:var(--sel); color:var(--given-text); box-shadow:inset 0 0 0 3px #075985}
+.cell.selected.user{color:#0040a0; text-decoration:underline; text-decoration-thickness:3px; text-underline-offset:3px}
+.cell.wrong{color:var(--wrong-text)}
 .cell.selected.wrong{color:#991b1b}
-.cell.hinted{color:#15803d}
-.cell.selected.hinted{color:#14532d}
+.cell.hinted{color:var(--hinted-text); font-weight:800}
+.cell.selected.hinted{color:#14532d; text-decoration:underline; text-decoration-thickness:3px; text-underline-offset:3px}
 .cell.br{border-right:3px solid #0f172a}
 .cell.bb{border-bottom:3px solid #0f172a}
 .cell .notes{
   position:absolute; inset:1px; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr);
-  font-size:clamp(7px,1.7vw,12px); font-weight:600; color:#475569; line-height:1;
+  font-size:clamp(7px,1.7vw,12px); font-weight:700; color:#334155; line-height:1;
 }
 .cell .notes span{display:flex; align-items:center; justify-content:center}
 
@@ -151,13 +183,14 @@ button:disabled{cursor:default}
 .pad button small{
   position:absolute; right:4px; bottom:2px; font-size:10px; font-weight:700; color:var(--muted);
 }
-.pad button.done{opacity:.45}
+.pad button.done{opacity:.6}
 .tool-btn{
   min-height:48px; font-size:15px; font-weight:800; cursor:pointer; padding:6px 4px;
   background:#0a1626; color:var(--text); border:2px solid #33567c; border-radius:12px;
 }
 .tool-btn.on{background:var(--accent2); color:#422006; border-color:var(--accent2)}
-.tool-btn:disabled{opacity:.45}
+.tool-btn.reset-btn{border-color:#b45309; color:#fde68a}
+.tool-btn:disabled{opacity:.5}
 .game-actions{display:flex; gap:12px; justify-content:center; margin-top:12px; flex-wrap:wrap}
 .game-actions .secondary-btn{min-height:50px}
 .result-line{margin-top:10px; text-align:center; font-size:16px; font-weight:700; line-height:1.6}
@@ -194,8 +227,9 @@ button:disabled{cursor:default}
   .boards.duel .board{width:auto; flex:1}
   .boards.duel .side-controls{width:var(--side-w); flex-direction:row; flex-wrap:wrap}
   .boards.duel .pad{flex:1 1 100%; grid-template-columns:repeat(3,1fr)}
-  .boards.duel .pad button{min-height:42px; font-size:20px}
-  .boards.duel .tool-btn{flex:1; min-height:44px; font-size:13px; padding:4px 2px}
+  /* 리셋까지 도구 3~4개가 2줄로 들어가도록 압축 (360x740에서도 두 판 유지) */
+  .boards.duel .pad button{min-height:38px; font-size:20px}
+  .boards.duel .tool-btn{flex:1 1 42%; min-height:34px; font-size:12px; padding:3px 2px}
 }
 
 @media (max-width:560px) and (max-height:780px){

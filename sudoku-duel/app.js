@@ -182,6 +182,12 @@
       : state.mode === 'online' ? '🌐 온라인 실시간 대결 · 방 ' + (online.room || '') : '혼자 풀기';
     label.textContent = modeLabel + ' · 난이도 ' + DIFF_LABEL[state.difficulty] + ' · ' + helpLabel() + ' · 처음 숫자 ' + clues + '개';
     info.appendChild(label);
+    var legend = document.createElement('span');
+    legend.className = 'digit-legend';
+    legend.innerHTML = '<span class="lg lg-given">5</span> 원래 숫자 ' +
+      '<span class="lg lg-user">5</span> 내가 쓴 숫자' +
+      (isHintMode() ? ' <span class="lg lg-hinted">5</span> 힌트 숫자' : '');
+    info.appendChild(legend);
     if (state.mode === 'code') {
       var linkBtn = document.createElement('button');
       linkBtn.type = 'button';
@@ -352,9 +358,15 @@
     var eraseBtn = toolButton('⌫ 지우기', function () { eraseCell(p); });
     var hintBtn = isHintMode()
       ? toolButton('💡 힌트 (' + p.hintsLeft + ')', function () { useHint(p); }) : null;
+    var resetBtn = toolButton('↺ 리셋', function () { resetPlayer(p); });
+    resetBtn.classList.add('reset-btn');
+    resetBtn.title = state.mode === 'solo'
+      ? '내가 쓴 숫자와 메모를 지우고 타이머도 처음부터 다시 시작해요'
+      : '내 판만 처음 상태로 되돌려요. 타이머는 계속 흘러요';
     side.appendChild(noteBtn);
     side.appendChild(eraseBtn);
     if (hintBtn) side.appendChild(hintBtn);
+    side.appendChild(resetBtn);
     play.appendChild(side);
     root.appendChild(play);
 
@@ -368,7 +380,7 @@
       time: stats.querySelector('.st-time'),
       mist: stats.querySelector('.st-mist'),
       prog: stats.querySelector('.st-prog'),
-      fill: fill, noteBtn: noteBtn, hintBtn: hintBtn, result: result
+      fill: fill, noteBtn: noteBtn, hintBtn: hintBtn, resetBtn: resetBtn, result: result
     };
     return root;
   }
@@ -398,6 +410,9 @@
       cell.classList.toggle('selected', i === sel);
       cell.classList.toggle('wrong', isHintMode() && v !== 0 && state.puzzle[i] === 0 && v !== state.solution[i]);
       cell.classList.toggle('hinted', p.hintedCells.has(i));
+      // 원래 숫자(given, 검고 굵게)와 내가 쓴 숫자(user, 파란색)를 색+굵기로 구분.
+      // 힌트 숫자는 초록이 따로 있으므로 user에서 제외한다.
+      cell.classList.toggle('user', v !== 0 && state.puzzle[i] === 0 && !p.hintedCells.has(i));
       if (v !== 0) {
         cell.textContent = v;
       } else if (p.notes[i].size > 0) {
@@ -428,6 +443,7 @@
       p.els.hintBtn.textContent = '💡 힌트 (' + p.hintsLeft + ')';
       p.els.hintBtn.disabled = p.hintsLeft <= 0 || p.finished || state.over;
     }
+    if (p.els.resetBtn) p.els.resetBtn.disabled = p.finished || state.over;
     if (state.mode === 'online' && p === state.players[0]) {
       onlineSendProgress(prog, isHintMode() ? p.mistakes : 0);
     }
@@ -493,6 +509,43 @@
     p.hintedCells.delete(idx);
     refreshPlayer(p);
     checkFinish(p);
+  }
+
+  // 리셋: 내가 쓴 숫자와 메모만 지워 원래 문제 상태로 되돌린다.
+  // 혼자 풀기는 타이머·실수·힌트도 처음부터, 대결(같은 화면/링크/온라인)은
+  // 내 판만 되돌리고 타이머는 계속 흐르며 실수·힌트 사용 기록도 남는다.
+  function resetPlayer(p) {
+    if (state.paused || state.over || p.finished) return;
+    var hasProgress = false;
+    for (var i = 0; i < 81; i++) {
+      if ((state.puzzle[i] === 0 && p.values[i] !== 0) || p.notes[i].size > 0) {
+        hasProgress = true; break;
+      }
+    }
+    if (!hasProgress) return;
+    var msg = state.mode === 'solo'
+      ? '내가 쓴 숫자와 메모를 모두 지우고 타이머도 처음부터 다시 시작할까요?'
+      : p.name + ' 판에서 내가 쓴 숫자와 메모를 모두 지울까요?\n타이머는 계속 흘러요.';
+    if (!window.confirm(msg)) return;
+    p.values = state.puzzle.slice();
+    p.notes = Array.from({ length: 81 }, function () { return new Set(); });
+    p.hintedCells.clear();
+    p.noteMode = false;
+    if (p.els.noteBtn) {
+      p.els.noteBtn.classList.remove('on');
+      p.els.noteBtn.setAttribute('aria-pressed', 'false');
+    }
+    p.els.result.hidden = true;
+    if (state.mode === 'solo') {
+      p.mistakes = 0;
+      p.hintsLeft = HINTS;
+      p.hintsUsed = 0;
+      p.seconds = 0;
+      state.startStamp = Date.now();
+      state.pausedMs = 0;
+      state.pauseStamp = 0;
+    }
+    refreshPlayer(p); // 온라인이면 진행률 0에 가깝게 상대에게도 전파됨
   }
 
   function useHint(p) {
