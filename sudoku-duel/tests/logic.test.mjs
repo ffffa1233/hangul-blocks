@@ -93,4 +93,10 @@ ok('elapsedSeconds: timestamp timer excludes paused time', () => {
   assert.equal(L.elapsedSeconds(61000, 1000, 0, 0), 0); // clock skew never negative
 });
 
+ok('stable app height: height-only change ignored, width change re-measures', () => {
+  assert.equal(L.shouldUpdateAppHeight(390, 390), false); // 주소창만 변한 경우
+  assert.equal(L.shouldUpdateAppHeight(390, 844), true);  // 회전
+  assert.equal(L.shouldUpdateAppHeight(0, 390), true);    // 최초 측정
+});
+
 console.log(`\n${passed} tests passed`);

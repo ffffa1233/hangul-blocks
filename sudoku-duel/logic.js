@@ -222,6 +222,13 @@
     return Math.max(0, Math.floor((nowMs - startMs - paused) / 1000));
   }
 
+  // Stable app height: mobile address-bar show/hide changes only the
+  // viewport height. Re-measure only when the width changes (rotation /
+  // window resize), so the board never resizes while scrolling.
+  function shouldUpdateAppHeight(prevW, newW) {
+    return !prevW || Math.abs(newW - prevW) > 1;
+  }
+
   function formatTime(sec) {
     sec = Math.max(0, Math.floor(sec));
     var m = Math.floor(sec / 60), s = sec % 60;
@@ -244,6 +251,7 @@
     normalizeHelpMode: normalizeHelpMode,
     helpModeLabel: helpModeLabel,
     elapsedSeconds: elapsedSeconds,
+    shouldUpdateAppHeight: shouldUpdateAppHeight,
     formatTime: formatTime
   };
 

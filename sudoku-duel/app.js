@@ -3,6 +3,28 @@
   var L = window.SudokuLogic;
   var $ = function (id) { return document.getElementById(id); };
 
+  // ---------- 고정 앱 높이 (스크롤 시 판 크기 흔들림 방지) ----------
+  // 주소창이 나타났다 사라지면 뷰포트 높이만 바뀐다. 그때마다 셸 높이를
+  // 다시 재면 판이 줄었다 늘었다 하므로, 너비가 바뀔 때(회전/창 크기)만
+  // 다시 잰다. 짧은 화면/한 화면 맞춤 판정도 이 고정 높이를 쓴다.
+  var appW = 0;
+  function measureAppHeight() {
+    var w = window.innerWidth;
+    if (!L.shouldUpdateAppHeight(appW, w)) return;
+    appW = w;
+    var h = window.innerHeight;
+    var root = document.documentElement;
+    root.style.setProperty('--app-h', h + 'px');
+    root.classList.toggle('app-short', h <= 780);
+    root.classList.toggle('app-fit', h >= 600);
+  }
+  measureAppHeight();
+  window.addEventListener('resize', measureAppHeight);
+  window.addEventListener('orientationchange', function () {
+    appW = 0; // 회전 직후 너비가 아직 옛 값일 수 있어 다음 resize에서 재측정
+    setTimeout(measureAppHeight, 60);
+  });
+
   var state = {
     mode: 'solo',            // solo | duel | code | online
     difficulty: 'medium',

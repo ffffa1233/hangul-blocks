@@ -6,7 +6,14 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0d1b2e">
 <title>스도쿠 대결</title>
-<link rel="stylesheet" href="styles.css?v=sudoku-reset20261216">
+<script>
+/* 고정 앱 높이 초기값: 주소창 변화로 판이 흔들리지 않게 첫 페인트 전에 잡는다 */
+(function(){var h=window.innerHeight,r=document.documentElement;
+r.style.setProperty('--app-h',h+'px');
+if(h<=780)r.classList.add('app-short');
+if(h>=600)r.classList.add('app-fit');})();
+</script>
+<link rel="stylesheet" href="styles.css?v=sudoku-stable20261216">
 </head>
 <body>
 <header class="topbar">
@@ -142,7 +149,7 @@
 
 <footer>스도쿠 대결 · 문제는 기기 안에서 무제한으로 생성됩니다</footer>
 
-<script src="logic.js?v=sudoku-reset20261216"></script>
-<script src="app.js?v=sudoku-reset20261216"></script>
+<script src="logic.js?v=sudoku-stable20261216"></script>
+<script src="app.js?v=sudoku-stable20261216"></script>
 </body>
 </html>

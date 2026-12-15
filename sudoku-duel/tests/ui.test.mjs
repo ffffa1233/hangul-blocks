@@ -148,14 +148,14 @@ check('본문/보조 글자 대비 4.5:1 이상 (다크 패널 위)', () => {
   assert.ok(contrast('#fde68a', '#0a1626') >= 4.5); // 리셋 버튼
 });
 check('게임 화면 한 화면 맞춤 규칙 존재', () => {
-  assert.match(css, /body:has\(#gameScreen:not\(\[hidden\]\)\)\{height:100dvh; overflow:hidden\}/);
+  assert.match(css, /html\.app-fit body:has\(#gameScreen:not\(\[hidden\]\)\)\{height:100vh; height:min\(var\(--app-h,100svh\),100svh\); overflow:hidden\}/);
   assert.match(css, /width:min\(calc\(100cqw - var\(--side-w\) - 12px\), 100cqh\)/);
   assert.match(css, /body:has\(#gameScreen:not\(\[hidden\]\)\) footer\{display:none\}/);
   assert.match(css, /body:has\(#winnerBanner:not\(\[hidden\]\)\) \.side-controls\{display:none\}/);
 });
 check('휴대폰 패드: 기본 5열, 짧은 화면 9열, 2인 대결은 옆 패드', () => {
   assert.match(css, /\.pad\{flex:1 1 100%; grid-template-columns:repeat\(5,1fr\)\}/);
-  assert.match(css, /max-height:780px\)\{\s*\n\s*\.boards:not\(\.duel\) \.pad\{grid-template-columns:repeat\(9,1fr\)\}/);
+  assert.match(css, /html\.app-short \.boards:not\(\.duel\) \.pad\{grid-template-columns:repeat\(9,1fr\)\}/);
   assert.match(css, /\.boards\.duel \.play-area\{flex-direction:row/);
 });
 
@@ -217,3 +217,11 @@ for (const [vw, vh] of [[390, 844], [360, 740]]) {
 }
 
 console.log('\nui: ' + passed + ' passed');
+
+check('스크롤/주소창 변화로 판 크기 고정 (dvh·높이 미디어쿼리 없음)', () => {
+  assert.ok(!css.includes('100dvh'), 'dvh는 주소창 따라 변하므로 금지');
+  assert.ok(!/@media[^}]*\b(?:max|min)-height/.test(css), '높이 미디어쿼리는 주소창 따라 뒤집히므로 금지');
+  assert.match(css, /overscroll-behavior:none/);
+  assert.match(app, /shouldUpdateAppHeight\(appW, w\)/);
+  assert.match(html, /--app-h/);
+});
