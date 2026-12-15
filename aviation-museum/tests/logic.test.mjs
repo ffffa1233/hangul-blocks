@@ -249,7 +249,7 @@ test("docent scripts: every step x 3 modes, spoken style, child plain words", ()
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.match(app, /DOC\.scriptFor\(step\.dataset\.step, mode\)/, "narration uses docent script");
   assert.match(app, /DOC\.cardLines/, "card taps use docent lines");
-  assert.match(html, /docent\.js\?v=sidecontrols20261214/);
+  assert.match(html, /docent\.js\?v=lazyphotos20261215/);
 });
 
 test("child mode jargon audit: plain words, comparisons instead of units", () => {

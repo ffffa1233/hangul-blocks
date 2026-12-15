@@ -292,14 +292,149 @@ const docentLines = {
   adult:"도슨트 부엉이: 제원과 시스템, 물리를 깊이 있게 살펴보실 수 있습니다."
 };
 
-const photoSrc = (path) => { const key = String(path).split("/").pop().replace(/\.jpg.*$/, ""); return (window.AircraftPhotos && window.AircraftPhotos[key]) || path; };
-$$("img[src^='images/']").forEach(img => { img.src = photoSrc(img.getAttribute("src")); });
-const photoImg = (key, alt, cls) => `<img ${cls ? `class="${cls}" ` : ""}src="${photoSrc("images/" + key + ".jpg")}" alt="${alt}" loading="lazy">`;
+// ---------- Lazy photo loading (fast first paint) ----------
+// photos1~3.js (base64 photo data, ~2MB each) are NOT synchronous scripts
+// any more: the first screen renders from HTML/CSS/JS alone, then the three
+// data files load in parallel in the background (photos2 first, it holds
+// the boeing747 hero) and each file's photos fill in as soon as it arrives.
+// Until a photo arrives, photoSrc() returns a transparent placeholder --
+// never an images/*.jpg path -- so no 404 request is made for a photo that
+// is not here yet. Every <img>/SVG <image> carries data-photo-key so the
+// arrival refresh can swap the real photo in place (puzzle progress, hidden
+// items found, coloring strokes etc. are never rebuilt or lost).
+const PHOTO_ASSET_VERSION = "lazyphotos20261215";
+const PHOTO_PLACEHOLDER = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+const PHOTO_FILES = ["photos2.js", "photos1.js", "photos3.js"]; // hero first
+const photoKeyOf = (path) => String(path).split("/").pop().replace(/\.jpg.*$/, "");
+const photoReady = (key) => !!(window.AircraftPhotos && window.AircraftPhotos[key]);
+const photoSrc = (path) => {
+  const key = photoKeyOf(path);
+  return photoReady(key) ? window.AircraftPhotos[key] : PHOTO_PLACEHOLDER;
+};
+const photoPendingClass = (key, cls) => [cls, photoReady(key) ? "" : "photo-pending"].filter(Boolean).join(" ");
+const photoImg = (key, alt, cls) =>
+  `<img class="${photoPendingClass(key, cls)}" data-photo-key="${key}" src="${photoSrc("images/" + key + ".jpg")}" alt="${alt}" loading="lazy">`;
+const photoImgFromPath = (path, alt, cls, extra) => photoImg(photoKeyOf(path), alt, cls).replace(" loading=", (extra ? " " + extra : "") + " loading=");
+// Point an existing <img> at a (possibly not-yet-arrived) photo, remembering
+// its key so the arrival refresh can fill it in later.
+function setPhotoImg(img, path) {
+  if (!img) return;
+  img.dataset.photoKey = photoKeyOf(path);
+  img.src = photoSrc(path);
+  img.classList.toggle("photo-pending", !photoReady(img.dataset.photoKey));
+}
+// Static HTML photos already carry data-photo-key + placeholder src (so the
+// browser never requests images/*.jpg); fill any that are somehow ready.
+$$("img[data-photo-key]").forEach(img => setPhotoImg(img, "images/" + img.dataset.photoKey + ".jpg"));
+
+const photoArrivalHandlers = [];
+const onPhotosArrived = (fn) => photoArrivalHandlers.push(fn);
+// Swap every waiting photo in place: plain imgs, SVG puzzle-piece images,
+// cached canvas background images, then feature-specific refreshers.
+function refreshArrivedPhotos() {
+  $$("img[data-photo-key]").forEach(img => {
+    const key = img.dataset.photoKey;
+    if (photoReady(key) && img.getAttribute("src") !== window.AircraftPhotos[key]) {
+      img.src = window.AircraftPhotos[key];
+      img.classList.remove("photo-pending");
+    }
+  });
+  $$("image[data-photo-key]").forEach(el => {
+    const key = el.dataset.photoKey;
+    if (photoReady(key) && el.getAttribute("href") !== window.AircraftPhotos[key]) {
+      el.setAttribute("href", window.AircraftPhotos[key]);
+    }
+  });
+  Object.keys(photoImages).forEach(key => {
+    const img = photoImages[key];
+    if (photoReady(key) && img.getAttribute("src") !== window.AircraftPhotos[key]) {
+      img.onload = () => redrawPhotoCanvases();
+      img.src = window.AircraftPhotos[key];
+    }
+  });
+  photoArrivalHandlers.forEach(fn => { try { fn(); } catch (e) { /* one refresher must not block the rest */ } });
+  redrawPhotoCanvases();
+}
+// Canvas screens composite over a photo background. Their rAF loops pick the
+// photo up on the next frame; this redraw covers the static/reduced-motion
+// draw of whichever canvas screen is currently showing.
+function redrawPhotoCanvases() {
+  try {
+    if (typeof currentStepId !== "string") return;
+    if (currentStepId === "principle-lab") drawLabFrame(performance.now());
+    else if (currentStepId === "principle-bernoulli") drawVenturi(performance.now());
+    else if (currentStepId === "engine-cutaway") drawEngineCutaway(performance.now());
+    else if (currentStepId === "engine-bypass") drawBypass(performance.now());
+    else if (currentStepId === "engine-thrust") drawThrust(performance.now());
+  } catch (e) { /* canvases not initialised yet; navigation will draw them */ }
+}
+
+// Small loading pill: fixed in the top corner, never covers the bottom nav,
+// the puzzle board or any picture. Hidden once every photo file arrived;
+// on failure it stays as a retry button instead of failing silently.
+let photoStatusEl = null;
+function setPhotoStatus(text, retryFiles) {
+  if (!photoStatusEl) {
+    photoStatusEl = document.createElement("button");
+    photoStatusEl.type = "button";
+    photoStatusEl.id = "photoStatus";
+    photoStatusEl.className = "photo-status";
+    photoStatusEl.setAttribute("role", "status");
+    photoStatusEl.setAttribute("aria-live", "polite");
+    document.body.appendChild(photoStatusEl);
+  }
+  if (!text) { photoStatusEl.hidden = true; photoStatusEl.onclick = null; return; }
+  photoStatusEl.hidden = false;
+  photoStatusEl.textContent = text;
+  photoStatusEl.classList.toggle("photo-status-retry", !!(retryFiles && retryFiles.length));
+  photoStatusEl.tabIndex = (retryFiles && retryFiles.length) ? 0 : -1;
+  photoStatusEl.onclick = (retryFiles && retryFiles.length)
+    ? () => { setPhotoStatus("사진 불러오는 중…"); retryFiles.forEach(f => loadPhotoFile(f, 1)); }
+    : null;
+}
+const photoFileState = {}; // file -> "loading" | "done" | "failed"
+function updatePhotoStatus() {
+  const states = PHOTO_FILES.map(f => photoFileState[f]);
+  const failed = PHOTO_FILES.filter(f => photoFileState[f] === "failed");
+  if (states.every(s => s === "done")) setPhotoStatus("");
+  else if (failed.length && !states.includes("loading")) setPhotoStatus("사진을 못 불러왔어요. 눌러서 다시 시도", failed);
+  else setPhotoStatus("사진 불러오는 중…");
+}
+function loadPhotoFile(file, attempt) {
+  photoFileState[file] = "loading";
+  const script = document.createElement("script");
+  script.async = true; // parallel download; each file applies on arrival
+  script.src = file + "?v=" + PHOTO_ASSET_VERSION + (attempt > 1 ? "&retry=" + attempt : "");
+  script.onload = () => {
+    photoFileState[file] = "done";
+    script.remove();
+    refreshArrivedPhotos();
+    updatePhotoStatus();
+  };
+  script.onerror = () => {
+    script.remove();
+    if (attempt < 3) {
+      setTimeout(() => loadPhotoFile(file, attempt + 1), 600 * attempt);
+    } else {
+      photoFileState[file] = "failed";
+      updatePhotoStatus();
+    }
+  };
+  document.head.appendChild(script);
+}
+function startLazyPhotoLoading() {
+  setPhotoStatus("사진 불러오는 중…");
+  PHOTO_FILES.forEach(file => loadPhotoFile(file, 1));
+}
 const ICON_PHOTO = { child:"light-aircraft", youth:"kf21", adult:"boeing747", owl:"job-crew", wing:"part-wing", plane:"boeing747", ruler:"a380", history:"wright", people:"airport-checkin", headset:"job-controller", wrench:"job-mechanic", radar:"job-controller", future:"evtol", puzzle:"part-prop", paint:"boeing747", sound:"dc3", search:"airport-baggage", question:"concorde", ticket:"airport-checkin", shield:"job-controller", briefcase:"airport-baggage", "bag-icon":"airport-baggage", engine:"engine-cutaway" };
 const photoThumb = (key, alt) => `<span class="photo-thumb">${photoImg(key, alt || "")}</span>`;
 const photoImages = {};
 function getPhotoImage(key) {
-  if (!photoImages[key]) { const img = new Image(); img.src = photoSrc("images/" + key + ".jpg"); photoImages[key] = img; }
+  if (!photoImages[key]) {
+    const img = new Image();
+    img.src = photoSrc("images/" + key + ".jpg"); // placeholder until the data file arrives
+    photoImages[key] = img;
+  }
   return photoImages[key];
 }
 ["engine-cutaway", "wind-tunnel", "boeing747"].forEach(getPhotoImage);
@@ -722,7 +857,7 @@ Object.values(lab).forEach(el => el.addEventListener("input", updateLabReadout))
 const TYPE_NEON = { "여객기":"#ff4fd8", "전투기":"#ff7847", "헬리콥터":"#3dff7a", "경량항공기":"#22d3ee",
   "수상비행기":"#38b6d3", "드론":"#b78bff", "우주":"#ffd23d", "역사":"#ffb03a" };
 function exhibitArt(a) {
-  if (a.photo) return `<img src="${photoSrc(a.photo)}" alt="${a.name} 실사풍 이미지" loading="lazy">`;
+  if (a.photo) return photoImgFromPath(a.photo, a.name + " 실사풍 이미지");
   return photoImg("boeing747", a.name + " 실사풍 이미지");
 }
 function openExhibit(id) {
@@ -777,7 +912,7 @@ function updateSize() {
   const dim = $("#sizeDim").value;
   const value = a[dim];
   const rows = [
-    { name: a.name, size: value, art: `<img class="size-photo" src="${photoSrc(a.photo || "images/boeing747.jpg")}" alt="${a.name} 실사풍 이미지" loading="lazy">` },
+    { name: a.name, size: value, art: photoImgFromPath(a.photo || "images/boeing747.jpg", a.name + " 실사풍 이미지", "size-photo") },
     ...D.compareObjects.map(o => ({ name: mode === "child"
         ? ({ train:"기차 한 칸", whale:"아주 큰 고래", apt:"아파트 높이", field:"축구장" }[o.id] || o.name)
         : o.name,
@@ -794,7 +929,7 @@ function updateSize() {
   const bus = D.compareObjects.find(o => o.id === "bus");
   const field = D.compareObjects.find(o => o.id === "field");
   const sp = $("#sizePhoto");
-  if (sp && a.photo) { sp.src = photoSrc(a.photo); sp.alt = a.name + " 실사풍 이미지"; sp.parentElement.style.display = ""; }
+  if (sp && a.photo) { setPhotoImg(sp, a.photo); sp.alt = a.name + " 실사풍 이미지"; sp.parentElement.style.display = ""; }
   else if (sp) sp.parentElement.style.display = "none";
   $("#sizeText").textContent = mode === "child"
     ? `${a.name}의 ${dim === "length" ? "길이" : "날개 너비"}는 버스 약 ${(value / bus.size).toFixed(1)}대를 이어 붙인 만큼 커요!`
@@ -812,7 +947,7 @@ function updateHistory() {
   const pct = Math.max(8, a.length / 82 * 100);
   const humanPct = Math.max(3.4, 1.7 / 82 * 100);
   $("#historyStage").innerHTML =
-    `<div class="history-plane" style="width:${pct}%"><img src="${photoSrc(a.photo || "images/boeing747.jpg")}" alt="${a.name} 실사풍 이미지" loading="lazy"></div>
+    `<div class="history-plane" style="width:${pct}%">${photoImgFromPath(a.photo || "images/boeing747.jpg", a.name + " 실사풍 이미지")}</div>
      <div class="history-human" style="width:${humanPct}%"><span class="human-bar" role="img" aria-label="키 1.7m 사람 막대"></span><small>${mode === "child" ? "사람" : "사람 1.7m"}</small></div>
      <div class="history-info"><b>${a.name}</b><br>${mode === "child"
        ? `${a.year}년에 처음 날았어요.<br>길이는 버스 약 ${(a.length / 11).toFixed(1)}대만큼이에요.<br><span class="hint">옆의 작은 막대는 사람 크기예요.</span>`
@@ -820,7 +955,7 @@ function updateHistory() {
      좌석 ${a.seats} · 속도 약 ${a.speed.toLocaleString()}km/h<br>항속거리 약 ${a.range.toLocaleString()}km<br>
      <span class="hint">옆의 사람은 키 1.7m, 같은 축척이에요.</span>`}</div>`;
   const hp = $("#historyPhoto");
-  if (hp) { const eraPhoto = a.photo || (a.year < 1950 ? "images/wright.jpg" : a.year < 1970 ? "images/concorde.jpg" : a.year < 2000 ? "images/boeing747.jpg" : a.year < 2010 ? "images/a380.jpg" : "images/b787.jpg"); hp.src = photoSrc(eraPhoto); hp.alt = a.name + " 실사풍 이미지"; }
+  if (hp) { const eraPhoto = a.photo || (a.year < 1950 ? "images/wright.jpg" : a.year < 1970 ? "images/concorde.jpg" : a.year < 2000 ? "images/boeing747.jpg" : a.year < 2010 ? "images/a380.jpg" : "images/b787.jpg"); setPhotoImg(hp, eraPhoto); hp.alt = a.name + " 실사풍 이미지"; }
   $("#historyText").textContent = mode === "child"
     ? `${a.year}년의 ${a.name}는 버스 약 ${(a.length / 11).toFixed(1)}대 길이예요. ${a.child}`
     : a[mode];
@@ -835,7 +970,7 @@ $("#yearSlider").addEventListener("input", () => { updateHistory(); stamp("histo
 // ---------- Jobs / systems / future ----------
 function renderJobs() {
   const card = (j, i) =>
-    `<div class="exhibit"><span class="art">${j.photo ? `<img src="${photoSrc(j.photo)}" alt="${j.name} 실사풍 이미지" loading="lazy">` : ""}</span>
+    `<div class="exhibit"><span class="art">${j.photo ? photoImgFromPath(j.photo, j.name + " 실사풍 이미지") : ""}</span>
      <b>${mode === "child" ? (j.childName || j.name) : j.name}</b><span>${mode === "child" ? j.child : j.text}</span></div>`;
   $("#jobGrid1").innerHTML = D.jobs.slice(0, 3).map((j, i) => card(j, i)).join("");
   $("#jobGrid2").innerHTML = D.jobs.slice(3).map((j, i) => card(j, i + 3)).join("");
@@ -859,7 +994,7 @@ function renderFuture() {
   const child = mode === "child";
   const row = (label, value) => `<span class="future-row"><b>${label}</b>${value}</span>`;
   const card = (f, i) =>
-    `<div class="exhibit future-card"><span class="art">${FUTURE_PHOTO[i] ? `<img src="${photoSrc(FUTURE_PHOTO[i])}" alt="${f.name} 실사풍 이미지" loading="lazy">` : photoImg("evtol", f.name + " 실사풍 이미지")}</span><b>${child ? f.childName : f.name}</b>` +
+    `<div class="exhibit future-card"><span class="art">${FUTURE_PHOTO[i] ? photoImgFromPath(FUTURE_PHOTO[i], f.name + " 실사풍 이미지") : photoImg("evtol", f.name + " 실사풍 이미지")}</span><b>${child ? f.childName : f.name}</b>` +
     row(child ? "어떻게 날까요?" : "원리", child ? f.child : f.text) +
     row("좋은 점", child ? f.childGood : f.good) +
     row(child ? "아직 어려운 점" : "한계·과제", child ? f.childHard : f.hard) +
@@ -926,18 +1061,18 @@ $$("#maintStage .hotspot").forEach(h => h.addEventListener("click", () => {
 // each piece is an SVG-clipped crop of the same photo (tab overflow
 // included) and aligns exactly when placed. See L.jigsawPath in logic.js.
 let puzzleUid = 0;
-function jigsawPieceSvg(piece, photo, uid) {
+function jigsawPieceSvg(piece, photo, uid, photoKey) {
   const T = L.PUZZLE_TAB;
   const viewW = piece.w * 1.5 + 2 * T, viewH = piece.h + 2 * T;
   const d = L.jigsawPath(piece, T, T);
   const clipId = `jg-${uid}-${piece.id}`;
   return `<svg class="jigsaw-svg" viewBox="0 0 ${viewW} ${viewH}" preserveAspectRatio="none" aria-hidden="true">` +
     `<defs><clipPath id="${clipId}"><path d="${d}"/></clipPath></defs>` +
-    `<image href="${photo}" x="${-(piece.tx * 1.5 - T)}" y="${-(piece.ty - T)}" width="150" height="100" preserveAspectRatio="none" clip-path="url(#${clipId})"/>` +
+    `<image data-photo-key="${photoKey}" href="${photo}" x="${-(piece.tx * 1.5 - T)}" y="${-(piece.ty - T)}" width="150" height="100" preserveAspectRatio="none" clip-path="url(#${clipId})"/>` +
     `<path class="jigsaw-outline" d="${d}"/></svg>`;
 }
 function puzzleBackdrop(key) {
-  return `<img class="backdrop-photo" src="${photoSrc("images/" + (key || "boeing747") + ".jpg")}" alt="" aria-hidden="true"><div class="backdrop-shade"></div>`;
+  return photoImg(key || "boeing747", "", "backdrop-photo").replace(" loading=", ' aria-hidden="true" loading=') + `<div class="backdrop-shade"></div>`;
 }
 function shufflePieces(list) {
   const a = [...list];
@@ -957,7 +1092,7 @@ function createPhotoPuzzle(root, defaultKey) {
   root.innerHTML = `
     <div class="puzzle-subjects" role="listbox" aria-label="퍼즐 사진 고르기">
       ${subjects.map(s => `<button type="button" class="puzzle-subject" data-key="${s.key}" role="option" aria-label="${s.name} 퍼즐">
-        <img src="${photoSrc("images/" + s.key + ".jpg")}" alt="" loading="lazy"><span>${s.name}</span></button>`).join("")}
+        ${photoImg(s.key, "")}<span>${s.name}</span></button>`).join("")}
     </div>
     <div class="puzzle-controls">
       <div class="puzzle-difficulty" role="group" aria-label="조각 수 고르기">
@@ -1000,7 +1135,7 @@ function createPhotoPuzzle(root, defaultKey) {
     const photo = photoSrc("images/" + subject.key + ".jpg");
     const pieces = L.puzzleLayout(count);
     const uid = ++puzzleUid;
-    board.innerHTML = `<img class="puzzle-silhouette" src="${photo}" alt="" aria-hidden="true">` +
+    board.innerHTML = photoImg(subject.key, "", "puzzle-silhouette").replace(" loading=", ' aria-hidden="true" loading=') +
       `<svg class="puzzle-slots" viewBox="0 0 150 100" preserveAspectRatio="none" aria-hidden="true">` +
       pieces.map(p => `<path class="slot-outline" data-id="${p.id}" d="${L.jigsawPath(p, p.tx * 1.5, p.ty)}"/>`).join("") + `</svg>` +
       pieces.map((p, i) => `<button type="button" class="puzzle-slot" data-id="${p.id}" aria-label="${i + 1}번 자리"
@@ -1012,7 +1147,7 @@ function createPhotoPuzzle(root, defaultKey) {
       piece.className = "puzzle-piece";
       piece.dataset.id = p.id;
       piece.setAttribute("aria-label", `${subject.name} 사진 조각 ${pieces.indexOf(p) + 1}번`);
-      piece.innerHTML = jigsawPieceSvg(p, photo, uid);
+      piece.innerHTML = jigsawPieceSvg(p, photo, uid, subject.key);
       piece.style.aspectRatio = `${(p.w * 1.5 + 2 * L.PUZZLE_TAB)} / ${(p.h + 2 * L.PUZZLE_TAB)}`;
       tray.appendChild(piece);
       wirePiece(piece, p);
@@ -1022,8 +1157,24 @@ function createPhotoPuzzle(root, defaultKey) {
       if (selected.dataset.id === slot.dataset.id) placePiece(selected, pieces.find(p => p.id === slot.dataset.id));
       else hintWrong(selected);
     }));
+    updatePhotoWaiting();
     renderControls();
   }
+
+  // Before this subject's photo arrives the pieces are transparent outlines:
+  // keep them unplayable with a short notice, then enable them in place when
+  // the photo lands (already-placed pieces keep their progress).
+  function updatePhotoWaiting() {
+    const waiting = !photoReady(subject.key);
+    root.classList.toggle("puzzle-photo-waiting", waiting);
+    $$(".puzzle-piece", root).forEach(piece => {
+      if (!piece.classList.contains("placed")) piece.disabled = waiting;
+    });
+    $$(".puzzle-slot", board).forEach(slot => { slot.disabled = waiting; });
+    if (waiting) resultEl.textContent = "사진이 오고 있어요. 잠깐만 기다려 주세요.";
+    else if (resultEl.textContent === "사진이 오고 있어요. 잠깐만 기다려 주세요.") resultEl.textContent = "";
+  }
+  onPhotosArrived(updatePhotoWaiting);
 
   function hintWrong(piece) {
     resultEl.textContent = "그 자리가 아니에요. 흐린 그림 모양을 보고 다시 찾아봐요!";
@@ -1159,7 +1310,7 @@ function clearPaint() {
 }
 function setColoringSubject(subject) {
   coloringSubject = subject;
-  $("#coloringLineArt").src = photoSrc("images/" + subject.id + ".jpg");
+  setPhotoImg($("#coloringLineArt"), "images/" + subject.id + ".jpg");
   $("#coloringLineArt").alt = subject.label + " 색칠 선화";
   $("#coloringRef").innerHTML = photoImg(subject.ref, subject.refAlt) + "<figcaption>실제 모습</figcaption>";
   $$("#coloringSubjects .coloring-subject").forEach(b =>
@@ -1235,6 +1386,7 @@ $("#colorUndo").addEventListener("click", () => {
 });
 $("#colorReset").addEventListener("click", () => { pushUndo(); clearPaint(); });
 $("#colorDownload").addEventListener("click", () => {
+  if (!photoReady(coloringSubject.id)) { setPhotoStatus("사진이 아직 오고 있어요. 잠깐 뒤에 저장해 주세요."); setTimeout(updatePhotoStatus, 2600); return; }
   const out = document.createElement("canvas");
   out.width = paintCanvas.width; out.height = paintCanvas.height;
   const ctx = out.getContext("2d");
@@ -1328,6 +1480,7 @@ function setupHidden() {
     `<div class="hidden-backdrop">${puzzleBackdrop("airport-checkin")}</div>` + decoys + hiddenItems.map(i =>
     `<button type="button" class="hidden-item" data-hidden="${i.id}" style="left:${i.x}%;top:${i.y}%;width:${i.w}%" aria-label="${i.label}">${i.art()}</button>`).join("");
   $("#hiddenResult").textContent = "";
+  updateHiddenPhotoWaiting();
   $$("#hiddenStage [data-hidden]").forEach(b => b.addEventListener("click", () => {
     hiddenFound.add(b.dataset.hidden); b.classList.add("found");
     $("#hiddenResult").textContent = hiddenFound.size === hiddenItems.length
@@ -1336,6 +1489,23 @@ function setupHidden() {
   }));
 }
 $("#hiddenReset").addEventListener("click", setupHidden);
+// Hidden items/decoys are photos: before they arrive the stage would be
+// invisible targets, so keep unfound items disabled with a short notice and
+// enable each one in place as its photo lands (found items stay found).
+function updateHiddenPhotoWaiting() {
+  const stage = $("#hiddenStage"); if (!stage || !stage.innerHTML) return;
+  let waiting = 0;
+  $$("#hiddenStage [data-hidden]").forEach(b => {
+    const img = b.querySelector("img[data-photo-key]");
+    const ready = !img || photoReady(img.dataset.photoKey);
+    if (!ready) waiting++;
+    if (!b.classList.contains("found")) b.disabled = !ready;
+  });
+  const result = $("#hiddenResult");
+  if (waiting) result.textContent = "사진이 오고 있어요. 잠깐만 기다려 주세요.";
+  else if (result.textContent === "사진이 오고 있어요. 잠깐만 기다려 주세요.") result.textContent = "";
+}
+onPhotosArrived(updateHiddenPhotoWaiting);
 
 // ---------- Quiz: one question at a time ----------
 let quizIndex = 0, quizAnswers = {}, quizDone = false;
@@ -1398,7 +1568,7 @@ function renderEngineTypes() {
   const grid = $("#engineTypeGrid"); if (!grid) return;
   const art = ["light-aircraft","b787","concorde","a380","helicopter","kf21","boeing747"];
   grid.innerHTML = D.engineTypes.map((t, i) =>
-    `<div class="exhibit"><span class="art"><img src="${photoSrc("images/" + art[i] + ".jpg")}" alt="${t.name} 대표 기체 실사풍 이미지" loading="lazy"></span>
+    `<div class="exhibit"><span class="art">${photoImg(art[i], t.name + " 대표 기체 실사풍 이미지")}</span>
      <b>${mode === "child" ? t.childName : t.name}</b><span>${mode === "child"
        ? `쓰이는 곳: ${t.childWhere}<br>빠르기: ${t.childSpeed}<br>좋은 점: ${t.childGood}<br>아쉬운 점: ${t.childHard}`
        : `쓰이는 곳: ${t.where}<br>속도 영역: ${t.speed}<br>좋은 점: ${t.good}<br>아쉬운 점: ${t.hard}`}</span></div>`).join("");
@@ -1782,3 +1952,5 @@ renderHallMenu();
 initNarrationControls();
 const hashStep = (location.hash || "").replace("#", "");
 gotoStep(stepIndexById.has(hashStep) ? hashStep : (stepIndexById.has(store.step) ? store.step : "start"), { autoNarration: false, forceNarrationStop: true });
+// First screen is up; now fetch the photo data files in the background.
+startLazyPhotoLoading();

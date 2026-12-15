@@ -1400,3 +1400,17 @@ body.child #quizBox .opts .btn,body.child #engineQuizBox .opts .btn{min-height:6
   .f-lift{color:#4ade80}.f-weight{color:#fca5a5}.f-drag{color:#c4b5fd}
 }
 .narration-play{background:linear-gradient(135deg,#0b6bcb,#06707f)}
+
+/* Lazy photos: placeholder until photos1~3.js arrive in the background.
+   The pending gradient keeps hero/banner contrast while the real photo is
+   on its way; line art and the puzzle silhouette stay transparent so the
+   paint canvas / puzzle board underneath remain visible. */
+img.photo-pending{background:linear-gradient(135deg,#12325e,#2a6db0)}
+#coloringLineArt.photo-pending,.puzzle-silhouette.photo-pending{background:transparent}
+.puzzle-photo-waiting .puzzle-piece{opacity:.55}
+/* Small photo-loading pill in the top corner: it must never cover the
+   bottom nav, the puzzle board or a picture, so it stays tiny, sits above
+   the safe-area inset and ignores touches unless it becomes a retry. */
+.photo-status{position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));z-index:60;max-width:62vw;padding:5px 11px;border:1px solid rgba(140,220,255,.55);border-radius:999px;background:rgba(7,20,38,.82);color:#eaf6ff;font:inherit;font-size:12.5px;font-weight:750;line-height:1.35;pointer-events:none;box-shadow:0 3px 12px rgba(4,12,28,.35)}
+.photo-status[hidden]{display:none!important}
+.photo-status-retry{pointer-events:auto;cursor:pointer;min-height:40px;background:rgba(122,32,32,.92);border-color:rgba(255,170,150,.7)}

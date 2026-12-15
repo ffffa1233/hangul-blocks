@@ -80,7 +80,7 @@ test("floating scroll top/bottom buttons for overflowing steps", () => {
   // Drag pieces capture touch; board/tray background lets vertical scroll through.
   assert.match(css, /\.photo-puzzle,\.puzzle-board,\.puzzle-tray,\.puzzle-slot,\.puzzle-silhouette\{touch-action:pan-y\}/);
   assert.match(css, /\.puzzle-piece\{touch-action:none\}/);
-  assert.ok(html.includes("sidecontrols20261214"), "asset version bumped");
+  assert.ok(html.includes("lazyphotos20261215"), "asset version bumped");
 });
 
 
@@ -172,7 +172,7 @@ test("coloring palette beside canvas in right-hand tool column", () => {
   assert.match(css, /\.coloring-box\{flex:1 1 auto;min-height:0;display:flex;flex-direction:column/);
   // Touch targets never below 44px, even on short phones.
   assert.match(css, /@media \(max-width:720px\) and \(max-height:800px\)\{[\s\S]*?\.coloring-side \.swatch,body\.child \.coloring-side \.swatch\{width:44px;height:44px\}/);
-  assert.ok(html.includes("sidecontrols20261214"), "asset version bumped");
+  assert.ok(html.includes("lazyphotos20261215"), "asset version bumped");
 });
 
 test("side-by-side controls audit: lab/engine/puzzle controls beside canvas", () => {
@@ -209,7 +209,7 @@ test("side-by-side controls audit: lab/engine/puzzle controls beside canvas", ()
   // Touch targets: sliders 44px tall; sound choices stay two-column on phone.
   assert.match(css, /input\[type=range\]\{min-height:44px\}/);
   assert.match(css, /#soundChoices\{grid-template-columns:1fr 1fr;gap:8px\}/);
-  assert.ok(html.includes("sidecontrols20261214"), "asset version bumped");
+  assert.ok(html.includes("lazyphotos20261215"), "asset version bumped");
   assert.ok(!html.includes("coloringpalette20261214"), "old asset version gone");
 });
 
