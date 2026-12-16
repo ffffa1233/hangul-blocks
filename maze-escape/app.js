@@ -11,10 +11,13 @@
     { hero: 'rocket', goal: 'star', title: '로켓이 별까지 가요!', wall: '#283593', floor: '#eef0ff', trail: '#f9a825' }
   ];
 
+  function storeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function storeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  var savedWins = parseInt(storeGet('maze-wins'), 10);
   var state = {
-    level: +(localStorage.getItem('maze-level') || 1),
-    sound: localStorage.getItem('maze-sound') !== 'off',
-    wins: +(localStorage.getItem('maze-wins') || 0),
+    level: +(storeGet('maze-level') || 1),
+    sound: storeGet('maze-sound') !== 'off',
+    wins: isFinite(savedWins) && savedWins > 0 ? savedWins : 0,
     alarms: 0, maze: null, segments: [], theme: THEMES[0],
     trail: [], drawing: false, pointerId: null, done: false,
     alarmSeg: null, alarmUntil: 0, alarmCooldownUntil: 0, alarmSeq: 0,
@@ -60,7 +63,7 @@
       b.innerHTML = '★'.repeat(cfg.level) + '<small>' + cfg.level + '단계 · ' + cfg.label + '</small>';
       b.addEventListener('click', function () {
         state.level = cfg.level;
-        localStorage.setItem('maze-level', String(cfg.level));
+        storeSet('maze-level', String(cfg.level));
         syncLevelButtons(); popSound();
         if (!$('game').hidden) newMaze();
       });
@@ -98,8 +101,8 @@
     var wrap = canvas.parentElement;
     var availW = wrap.clientWidth || 320;
     var availH = wrap.clientHeight || 320;
-    // 배너 자리 확보
-    var reserve = 76;
+    // 배너 자리 확보 (좁은 화면에서는 배너 글자가 두 줄로 접힌다)
+    var reserve = availW < 520 ? 124 : 76;
     var size = Math.max(220, Math.min(availW, availH - reserve));
     boardPx = Math.floor(size);
     var dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -367,7 +370,7 @@
 
   function complete() {
     state.done = true; state.drawing = false;
-    state.wins++; localStorage.setItem('maze-wins', String(state.wins));
+    state.wins++; storeSet('maze-wins', String(state.wins));
     syncScore();
     $('winBanner').hidden = false;
     setStatus('탈출 성공! 잘했어요 🎉');
@@ -377,11 +380,11 @@
   }
 
   canvas.addEventListener('pointerdown', function (e) {
-    if (!state.maze || state.done) return;
+    if (!state.maze || state.done || state.drawing) return; // 다른 손가락이 자취를 초기화하지 않게
     e.preventDefault(); ensureAudio();
     var p = toCell(e);
     var head = state.trail.length ? state.trail[state.trail.length - 1] : null;
-    if (near(p, state.maze.start, 0.75)) {
+    if (near(p, state.maze.start, 0.75) && (!head || near(head, state.maze.start, 0.75))) {
       state.trail = [{ x: state.maze.start.x, y: state.maze.start.y }];
     } else if (head && near(p, head, 0.75)) {
       // 이어서 그리기
@@ -404,6 +407,14 @@
       var last = state.trail[state.trail.length - 1];
       if (Math.hypot(p.x - last.x, p.y - last.y) < 0.03) continue;
       var hit = L.segmentHit(state.maze, state.segments, last.x, last.y, p.x, p.y);
+      // 빠르게 그어 목표를 지나쳐 벽까지 닿아도, 목표를 먼저 지났으면 탈출로 인정한다
+      var goalDist = L.pointSegmentDistance(state.maze.goal.x, state.maze.goal.y,
+        { x1: last.x, y1: last.y, x2: p.x, y2: p.y });
+      if (goalDist <= 0.48 && (!hit.hit ||
+          Math.hypot(state.maze.goal.x - last.x, state.maze.goal.y - last.y) <
+          Math.hypot(hit.x - last.x, hit.y - last.y))) {
+        state.trail.push(p); complete(); return;
+      }
       if (hit.hit) {
         triggerAlarm(hit.segment, safePointBefore(last, { x: hit.x, y: hit.y }));
         return;
@@ -411,7 +422,7 @@
       // 왔던 길을 되돌아가면 자취를 그 지점까지 줄인다
       var backtracked = false;
       var from = state.trail.length - 8;
-      var to = Math.max(0, state.trail.length - 300);
+      var to = 0; // 긴 막다른 길도 끝까지 되돌아갈 수 있게 전체 자취를 본다
       for (var j = from; j >= to; j--) {
         if (near(p, state.trail[j], 0.09)) {
           state.trail.length = j + 1;
@@ -421,8 +432,11 @@
       }
       if (backtracked) continue;
       state.trail.push(p);
-      if (state.trail.length > 4000) state.trail.splice(0, 1000);
-      if (near(p, state.maze.goal, 0.48)) { complete(); return; }
+      if (state.trail.length > 6000) { // 시작 부분을 버리지 않고 촘촘한 점만 솎는다
+        var kept = state.trail.filter(function (_, idx) { return idx % 2 === 0; });
+        kept.push(state.trail[state.trail.length - 1]);
+        state.trail = kept;
+      }
     }
     draw();
   });
@@ -483,7 +497,7 @@
   }
   soundBtn.addEventListener('click', function () {
     state.sound = !state.sound;
-    localStorage.setItem('maze-sound', state.sound ? 'on' : 'off');
+    storeSet('maze-sound', state.sound ? 'on' : 'off');
     syncSound(); if (state.sound) popSound();
   });
 

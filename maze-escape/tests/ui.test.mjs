@@ -59,4 +59,30 @@ test('자산 버전이 일관되게 범프됐다', () => {
   assert.notStrictEqual(versions[0], 'maze20261216');
 });
 
+test('다른 손가락/출발점 탭으로 자취가 초기화되지 않는다', () => {
+  assert.match(app, /state\.done \|\| state\.drawing\) return/);
+  assert.match(app, /near\(head, state\.maze\.start, 0\.75\)/);
+});
+
+test('목표를 빠르게 지나쳐도 탈출로 인정한다', () => {
+  assert.match(app, /pointSegmentDistance\(state\.maze\.goal\.x/);
+  assert.match(app, /goalDist <= 0\.48/);
+});
+
+test('긴 막다른 길도 끝까지 되돌아간다', () => {
+  assert.match(app, /var to = 0;/);
+  assert.doesNotMatch(app, /splice\(0, 1000\)/);
+});
+
+test('휴대폰 가로에서 조작 열이 잘리지 않는다', () => {
+  assert.match(css, /orientation:landscape\) and \(max-height:560px\)/);
+  assert.match(css, /\.side\{overflow-y:auto/);
+});
+
+test('저장값이 깨져도 앱이 죽지 않는다', () => {
+  assert.match(app, /function storeGet/);
+  assert.match(app, /isFinite\(savedWins\)/);
+  assert.doesNotMatch(app, /localStorage\.setItem\('maze-/);
+});
+
 console.log(`\n${passed} passed`);
