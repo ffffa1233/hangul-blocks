@@ -22,11 +22,17 @@
   const floorShares = (budget, price) =>
     price > 0 && budget > 0 ? Math.max(0, Math.floor(budget / price)) : 0;
   const round2 = (v) => Math.round(v * 100) / 100;
+  // 극단 입력에서도 음수·0원 주문가나 NaN이 나오지 않게 범위를 강제한다.
+  const clampNum = (v, lo, hi, fallback) => clamp(num(v, fallback), lo, hi);
+  // 주문가는 센트 단위로 확정하고, 수량·금액도 이 가격 기준으로 계산해
+  // 표의 가격×수량과 금액이 어긋나지 않게 한다.
+  const price2 = (v) => (v > 0 ? Math.max(0.01, round2(v)) : 0);
 
   /* ---------------- RSI (Wilder) ---------------- */
   function computeRSI(closes, period = 14) {
-    const p = Math.max(2, Math.floor(num(period, 14)));
+    const p = clamp(Math.floor(num(period, 14)) || 14, 2, 500);
     if (!Array.isArray(closes) || closes.length < p + 1) return null;
+    if (closes.some((c) => !Number.isFinite(Number(c)))) return null;
     let gain = 0;
     let loss = 0;
     for (let i = 1; i <= p; i++) {
@@ -74,10 +80,11 @@
     const shares = Math.max(0, Math.floor(num(input.shares)));
     const avgCost = Math.max(0, num(input.avgCost));
     const splits = clamp(Math.floor(num(input.splits, 40)) || 40, 2, 200);
-    const targetPct = num(input.targetPct, 15);
+    // 목표%가 ±100을 넘으면 별지점/목표가가 음수가 되므로 가격 양수 범위(-99~99)로 제한
+    const targetPct = clampNum(input.targetPct, -99, 99, 15);
     const T = clamp(num(input.T), 0, splits);
     const prevClose = Math.max(0, num(input.prevClose));
-    const markup = num(input.firstBuyMarkupPct, 12);
+    const markup = clampNum(input.firstBuyMarkupPct, -99, 1000, 12);
     const D = muhanDailyAmount(cash, splits, T);
     const starPct = muhanStarPct(targetPct, splits, T);
     const starPrice = avgCost > 0 ? avgCost * (1 + starPct / 100) : 0;
@@ -86,17 +93,22 @@
     let phase;
     let note = "";
 
-    const addBuy = (label, price, budget) => {
-      const qty = floorShares(Math.min(budget, cash), price);
+    const addBuy = (label, rawPrice, rawBudget) => {
+      const price = price2(rawPrice);
+      // T가 분할에 가까우면 1회 매수금 공식값이 남은 현금을 넘을 수 있다.
+      // 실제 주문 예산은 남은 현금으로 제한해 표시한다.
+      const budget = clamp(num(rawBudget), 0, cash);
+      const qty = floorShares(budget, price);
       buyOrders.push({
-        label, side: "buy", type: "LOC", price: round2(price),
+        label, side: "buy", type: "LOC", price,
         qty, budget: round2(budget), amount: round2(qty * price),
       });
     };
-    const addSell = (label, type, price, qty) => {
-      qty = clamp(Math.floor(qty), 0, shares);
+    const addSell = (label, type, rawPrice, qty) => {
+      const price = price2(rawPrice);
+      qty = price > 0 ? clamp(Math.floor(qty), 0, shares) : 0;
       sellOrders.push({
-        label, side: "sell", type, price: round2(price),
+        label, side: "sell", type, price,
         qty, amount: round2(qty * price),
       });
     };
@@ -125,8 +137,12 @@
       phase = "첫 매수";
       const price = prevClose * (1 + markup / 100);
       addBuy(`첫 매수 (전일 종가 +${markup}% LOC)`, price, D);
-      note = "보유 주식이 없어 1회 매수금 전액을 큰수 가격 LOC로 겁니다. 종가가 그 아래면 종가로 체결됩니다.";
-      return finishMuhan({ phase, D, T, splits, starPct, starPrice, buyOrders, sellOrders, cash, note });
+      note = shares > 0
+        ? "보유 수량은 있지만 평단가가 없어 매도 주문을 만들 수 없습니다. 평단가를 입력해 주세요. 아래는 첫 매수 기준 계산입니다."
+        : "보유 주식이 없어 1회 매수금 전액을 큰수 가격 LOC로 겁니다. 종가가 그 아래면 종가로 체결됩니다.";
+      if (prevClose <= 0) note += " 전일 종가가 없어 주문 가격을 정할 수 없습니다.";
+      // 보유가 없으면 별지점은 의미가 없으므로 표시하지 않는다.
+      return finishMuhan({ phase, D, T, splits, starPct, starPrice: 0, buyOrders, sellOrders, cash, note });
     }
 
     const firstHalf = T < splits / 2;
@@ -189,8 +205,35 @@
     ],
   };
 
+  // 저장 파일·가져오기 JSON·극단 입력이 깨져 있어도 앱이 죽거나
+  // 음수 주문이 나오지 않게 기준값을 검증·제한한다.
+  function sanitizeDongpaParams(raw) {
+    const src = raw && typeof raw === "object" ? raw : {};
+    const bands = Array.isArray(src.bands) && src.bands.length
+      ? src.bands.filter((b) => b && typeof b === "object").map((b) => ({
+          minReturnPct: clampNum(b.minReturnPct, -100, 1000, -100),
+          buyRatio: clampNum(b.buyRatio, 0, 10, 0),
+          sellRatio: clampNum(b.sellRatio, 0, 1, 0),
+        }))
+      : [];
+    return {
+      // 분할 수 0/음수를 1로 올리면 전액 매수가 되므로 기본값으로 되돌린다.
+      splits: num(src.splits, 0) >= 1 ? clamp(Math.floor(num(src.splits)), 1, 200) : DONGPA_DEFAULTS.splits,
+      rsiPeriod: num(src.rsiPeriod, 0) >= 2 ? clamp(Math.floor(num(src.rsiPeriod)), 2, 100) : DONGPA_DEFAULTS.rsiPeriod,
+      rsiSafetyThreshold: clampNum(src.rsiSafetyThreshold, 0, 100, DONGPA_DEFAULTS.rsiSafetyThreshold),
+      safetyBuyMultiplier: clampNum(src.safetyBuyMultiplier, 0, 10, DONGPA_DEFAULTS.safetyBuyMultiplier),
+      safetySellMultiplier: clampNum(src.safetySellMultiplier, 0, 10, DONGPA_DEFAULTS.safetySellMultiplier),
+      safetySellAddPct: clampNum(src.safetySellAddPct, -100, 100, DONGPA_DEFAULTS.safetySellAddPct),
+      targetSellPct: clampNum(src.targetSellPct, -99, 1000, DONGPA_DEFAULTS.targetSellPct),
+      firstBuyMarkupPct: clampNum(src.firstBuyMarkupPct, -99, 1000, DONGPA_DEFAULTS.firstBuyMarkupPct),
+      bands: bands.length ? bands : structuredCloneSafe(DONGPA_DEFAULTS.bands),
+    };
+  }
+  function structuredCloneSafe(v) { return JSON.parse(JSON.stringify(v)); }
+
   function dongpaBand(bands, returnPct) {
-    const sorted = [...bands].sort((a, b) => a.minReturnPct - b.minReturnPct);
+    const safe = sanitizeDongpaParams({ bands }).bands;
+    const sorted = [...safe].sort((a, b) => a.minReturnPct - b.minReturnPct);
     let chosen = sorted[0];
     for (const band of sorted) {
       if (returnPct >= band.minReturnPct) chosen = band;
@@ -203,25 +246,25 @@
    * input: { capital, cash, shares, avgCost, prevClose, currentPrice, rsi, params }
    */
   function dongpaOrders(input) {
-    const params = { ...DONGPA_DEFAULTS, ...(input.params || {}) };
-    const capital = Math.max(0, num(input.capital, num(input.cash)));
+    const params = sanitizeDongpaParams(input.params);
     const cash = Math.max(0, num(input.cash));
     const shares = Math.max(0, Math.floor(num(input.shares)));
     const avgCost = Math.max(0, num(input.avgCost));
     const prevClose = Math.max(0, num(input.prevClose));
     const currentPrice = Math.max(0, num(input.currentPrice, prevClose)) || prevClose;
-    const rsi = input.rsi == null ? null : num(input.rsi);
+    const rsi = input.rsi == null || !Number.isFinite(Number(input.rsi))
+      ? null : clamp(Number(input.rsi), 0, 100);
     const safetyMode = rsi != null && rsi >= params.rsiSafetyThreshold;
     const returnPct = shares > 0 && avgCost > 0 ? (currentPrice / avgCost - 1) * 100 : 0;
     const band = dongpaBand(params.bands, returnPct);
-    const baseBuyAmount = params.splits > 0 ? cash / params.splits : 0;
+    const baseBuyAmount = cash / params.splits;
 
     let buyRatio = band.buyRatio;
     if (safetyMode) buyRatio *= params.safetyBuyMultiplier;
-    const buyBudget = Math.min(cash, baseBuyAmount * buyRatio);
-    const buyPrice = shares > 0 && avgCost > 0
+    const buyBudget = clamp(baseBuyAmount * buyRatio, 0, cash);
+    const buyPrice = price2(shares > 0 && avgCost > 0
       ? avgCost
-      : prevClose * (1 + params.firstBuyMarkupPct / 100);
+      : prevClose * (1 + params.firstBuyMarkupPct / 100));
     const buyQty = floorShares(buyBudget, buyPrice);
 
     let sellRatio = band.sellRatio;
@@ -230,17 +273,19 @@
         (returnPct > 0 ? params.safetySellAddPct / 100 : 0);
     }
     sellRatio = clamp(sellRatio, 0, 1);
+    // 보유가 없거나 평단가가 없으면 매도 비율·주문을 표시하지 않는다.
+    if (shares === 0 || avgCost <= 0) sellRatio = 0;
     const sellQty = Math.floor(shares * sellRatio);
-    const sellPrice = avgCost > 0 ? avgCost * (1 + params.targetSellPct / 100) : 0;
+    const sellPrice = price2(avgCost > 0 ? avgCost * (1 + params.targetSellPct / 100) : 0);
 
     const buyOrders = [{
-      label: shares > 0 ? "평단가 LOC 매수" : "첫 매수 LOC",
-      side: "buy", type: "LOC", price: round2(buyPrice),
+      label: shares > 0 && avgCost > 0 ? "평단가 LOC 매수" : "첫 매수 LOC",
+      side: "buy", type: "LOC", price: buyPrice,
       qty: buyQty, budget: round2(buyBudget), amount: round2(buyQty * buyPrice),
     }];
-    const sellOrders = shares > 0 ? [{
+    const sellOrders = shares > 0 && avgCost > 0 ? [{
       label: `목표가 매도 (평단 +${params.targetSellPct}%)`,
-      side: "sell", type: "지정가", price: round2(sellPrice),
+      side: "sell", type: "지정가", price: sellPrice,
       qty: sellQty, amount: round2(sellQty * sellPrice),
     }] : [];
 
@@ -258,15 +303,17 @@
       sellOrders,
       estimatedBuyTotal: round2(buyQty * buyPrice),
       leftoverCashIfAllBuyFill: round2(Math.max(0, cash - buyQty * buyPrice)),
-      note: safetyMode
+      note: (shares > 0 && avgCost <= 0
+        ? "보유 수량은 있지만 평단가가 없어 매도 주문을 만들 수 없습니다. 평단가를 입력해 주세요. "
+        : "") + (safetyMode
         ? `RSI ${round2(rsi)} ≥ 기준 ${params.rsiSafetyThreshold}이라 안전모드입니다. 매수는 ×${params.safetyBuyMultiplier}로 줄이고 매도 비율은 키웁니다.`
-        : `평단 대비 ${round2(returnPct)}% 구간(매수 배율 ${band.buyRatio}, 매도 비율 ${band.sellRatio})을 적용했습니다.`,
+        : `평단 대비 ${round2(returnPct)}% 구간(매수 배율 ${band.buyRatio}, 매도 비율 ${band.sellRatio})을 적용했습니다.`),
     };
   }
 
   /* ---------------- 합성 가격 시나리오 ---------------- */
   function mulberry32(seed) {
-    let a = (Math.floor(num(seed, 42)) >>> 0) || 42;
+    let a = Math.floor(num(seed, 42)) >>> 0; // 시드 0도 42와 다른 수열이어야 한다
     return function () {
       a |= 0; a = (a + 0x6d2b79f5) | 0;
       let t = Math.imul(a ^ (a >>> 15), 1 | a);
@@ -279,16 +326,18 @@
     up: { label: "꾸준한 상승", driftPct: 0.18, volPct: 2.2 },
     down: { label: "꾸준한 하락", driftPct: -0.22, volPct: 2.6 },
     sideways: { label: "횡보 파도", driftPct: 0, volPct: 2.0 },
-    crashRecovery: { label: "급락 후 회복", driftPct: 0.05, volPct: 3.2 },
+    // 급락/회복 패턴 자체가 추세를 만들므로 기본 추가 추세는 0.
+    // 사용자가 일 추세를 바꾸면 패턴에 더해진다.
+    crashRecovery: { label: "급락 후 회복", driftPct: 0, volPct: 3.2 },
     volatile: { label: "고변동성", driftPct: 0, volPct: 6.0 },
   };
 
   function syntheticSeries(options = {}) {
     const days = clamp(Math.floor(num(options.days, 250)), 10, 5000);
-    const startPrice = Math.max(0.01, num(options.startPrice, 50));
+    const startPrice = clampNum(options.startPrice, 0.01, 1e9, 50);
     const scenario = SCENARIOS[options.scenario] || SCENARIOS.sideways;
-    const drift = num(options.driftPct, scenario.driftPct) / 100;
-    const vol = Math.max(0, num(options.volPct, scenario.volPct)) / 100;
+    const drift = clampNum(options.driftPct, -20, 20, scenario.driftPct) / 100;
+    const vol = clampNum(options.volPct, 0, 50, scenario.volPct) / 100;
     const rng = mulberry32(options.seed == null ? 42 : options.seed);
     const closes = [startPrice];
     // Box-Muller 정규분포
@@ -303,29 +352,65 @@
       if (options.scenario === "sideways") {
         dayDrift += Math.sin(i / 18) * 0.004;
       } else if (options.scenario === "crashRecovery") {
-        dayDrift = i < days * 0.3 ? -0.012 : 0.0045;
+        dayDrift += i < days * 0.3 ? -0.012 : 0.0045;
       }
       const ret = dayDrift + gauss() * vol;
-      closes.push(Math.max(0.01, closes[i - 1] * (1 + ret)));
+      const next = closes[i - 1] * (1 + ret);
+      closes.push(Number.isFinite(next) ? clamp(next, 0.01, 1e12) : 1e12);
     }
     return closes.map((c) => round2(c));
+  }
+
+  function splitCSVLine(line) {
+    // 따옴표 안의 쉼표(예: "1,234.56")를 구분자로 보지 않는다.
+    const parts = [];
+    let cur = "";
+    let quoted = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (quoted && line[i + 1] === '"') { cur += '"'; i++; }
+        else quoted = !quoted;
+      } else if (!quoted && (ch === "," || ch === "\t" || ch === ";")) {
+        parts.push(cur.trim());
+        cur = "";
+      } else cur += ch;
+    }
+    parts.push(cur.trim());
+    return parts;
   }
 
   function parseCSVCloses(text) {
     const closes = [];
     const dates = [];
+    let closeIdx = null; // 헤더에 Close/종가 열이 있으면 그 열을 쓴다(OHLCV 파일 대응)
+    const toNumber = (p) => Number(String(p).replace(/[$₩,\s]/g, ""));
     for (const rawLine of String(text || "").split(/\r?\n/)) {
       const line = rawLine.trim();
       if (!line) continue;
-      const parts = line.split(/[,\t;]/).map((s) => s.trim());
-      const numeric = parts
-        .map((p) => Number(p.replace(/[$₩\s]/g, "")))
-        .filter((n) => Number.isFinite(n));
-      if (!numeric.length) continue; // 헤더 행 건너뜀
-      const close = numeric[numeric.length - 1];
+      const parts = splitCSVLine(line);
+      const headerIdx = parts.findIndex((p) =>
+        /^(close|종가)$/i.test(p.trim()));
+      const adjIdx = parts.findIndex((p) => /^adj(usted)?\s*close$/i.test(p.trim()));
+      if (headerIdx >= 0 || adjIdx >= 0) {
+        closeIdx = headerIdx >= 0 ? headerIdx : adjIdx;
+        continue;
+      }
+      let close;
+      if (closeIdx != null && parts[closeIdx] != null) {
+        close = toNumber(parts[closeIdx]);
+        if (!Number.isFinite(close)) continue;
+      } else {
+        const numeric = parts.map(toNumber).filter((n) => Number.isFinite(n));
+        if (!numeric.length) continue; // 헤더 행 건너뜀
+        close = numeric[numeric.length - 1];
+      }
       if (close > 0) {
         closes.push(close);
-        dates.push(parts.length > 1 && Number.isNaN(Number(parts[0])) ? parts[0] : "");
+        const first = parts[0] || "";
+        const looksDate = /\d{4}[-/]\d{1,2}[-/]\d{1,2}/.test(first) ||
+          /^\d{8}$/.test(first) || Number.isNaN(toNumber(first));
+        dates.push(parts.length > 1 && looksDate ? first : "");
       }
     }
     return { closes, dates };
@@ -415,8 +500,8 @@
   }
 
   function runStrategy(strategy, closes, dates, options) {
-    const capital = Math.max(0, num(options.capital, 10000));
-    const feePct = Math.max(0, num(options.feePct, 0.07));
+    const capital = clampNum(options.capital, 0, 1e12, 10000);
+    const feePct = clampNum(options.feePct, 0, 10, 0.07); // 수수료 100% 초과 같은 극단 입력 방지
     const state = createState(capital);
     const muhanParams = { ...MUHAN_DEFAULTS, ...(options.muhan || {}) };
     const dongpaParams = { ...DONGPA_DEFAULTS, ...(options.dongpa || {}) };
@@ -470,7 +555,9 @@
       }
 
       state.equityCurve.push(round2(state.cash + state.shares * close));
-      state.deployedCurve.push(round2(state.shares * close));
+      // 투입 금액은 평가액이 아니라 보유 원가(수량×평단)다.
+      // 평가액으로 재면 주가가 오른 것만으로 투입 비중이 200%가 될 수 있다.
+      state.deployedCurve.push(round2(state.shares * state.avgCost));
     }
     return state;
   }
@@ -484,15 +571,15 @@
       peak = Math.max(peak, equity);
       if (peak > 0) mdd = Math.min(mdd, (equity / peak - 1) * 100);
     }
+    const maxDeployed = state.deployedCurve.reduce((a, v) => Math.max(a, v), 0);
     const wins = state.closedCycleProfits.filter((p) => p > 0).length;
     const losses = state.closedCycleProfits.filter((p) => p <= 0).length;
     return {
       finalEquity: round2(finalEquity),
       totalReturnPct: capital > 0 ? round2((finalEquity / capital - 1) * 100) : 0,
       mddPct: round2(mdd),
-      maxDeployed: round2(Math.max(0, ...state.deployedCurve)),
-      maxDeployedPct: capital > 0
-        ? round2(Math.max(0, ...state.deployedCurve) / capital * 100) : 0,
+      maxDeployed: round2(maxDeployed),
+      maxDeployedPct: capital > 0 ? round2(maxDeployed / capital * 100) : 0,
       trades: state.trades.length,
       cycles: state.cycles,
       cycleWins: wins,
@@ -511,16 +598,23 @@
         { strategy: "hold", day: 1, date: "", label: "첫날 전액 매수" });
       for (const close of closes) {
         state.equityCurve.push(round2(state.cash + state.shares * close));
-        state.deployedCurve.push(round2(state.shares * close));
+        state.deployedCurve.push(round2(state.shares * state.avgCost));
       }
     }
     return state;
   }
 
-  function simulate(closes, options = {}) {
-    const capital = Math.max(0, num(options.capital, 10000));
-    const feePct = Math.max(0, num(options.feePct, 0.07));
-    const dates = options.dates || [];
+  function simulate(rawCloses, options = {}) {
+    const capital = clampNum(options.capital, 0, 1e12, 10000);
+    const feePct = clampNum(options.feePct, 0, 10, 0.07); // 수수료 100% 초과 같은 극단 입력 방지
+    const rawDates = options.dates || [];
+    const closes = [];
+    const dates = [];
+    (Array.isArray(rawCloses) ? rawCloses : []).forEach((c, i) => {
+      const n = Number(c);
+      if (Number.isFinite(n) && n > 0) { closes.push(n); dates.push(rawDates[i] || ""); }
+    });
+    options = { ...options, capital, feePct };
     const muhanState = runStrategy("muhan", closes, dates, options);
     const dongpaState = runStrategy("dongpa", closes, dates, options);
     const holdState = buyAndHold(closes, capital, feePct);
@@ -535,7 +629,7 @@
   return {
     clamp, round2, computeRSI,
     MUHAN_DEFAULTS, muhanStarPct, muhanDailyAmount, muhanOrders,
-    DONGPA_DEFAULTS, dongpaBand, dongpaOrders,
+    DONGPA_DEFAULTS, sanitizeDongpaParams, dongpaBand, dongpaOrders,
     SCENARIOS, syntheticSeries, parseCSVCloses,
     simulate, metrics,
   };

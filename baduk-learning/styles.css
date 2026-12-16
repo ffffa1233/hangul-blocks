@@ -20,6 +20,9 @@
     --border: #3a342b;
     --accent: #fb923c;
     --accent-soft: #33241a;
+    /* Light-mode ok/bad are only 3.3:1 / 2.6:1 on the dark card. */
+    --ok: #4ade80;
+    --bad: #f87171;
     --shadow: 0 8px 28px rgba(0, 0, 0, .35);
   }
 }
@@ -85,7 +88,7 @@ body {
   background: var(--card); border: 1px solid var(--border); border-radius: 16px;
   padding: 16px 18px; margin-bottom: 10px;
 }
-.lesson summary { cursor: pointer; font-weight: 800; font-size: 17px; }
+.lesson summary { cursor: pointer; font-weight: 800; font-size: 17px; padding: 8px 0; }
 .lesson .body { margin: 12px 0; }
 .lesson ul { margin: 8px 0; padding-left: 20px; color: var(--muted); }
 .term-tags { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
@@ -93,7 +96,7 @@ body {
   background: var(--accent-soft); color: var(--accent);
   padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 700;
 }
-.done-label { display: flex; gap: 8px; align-items: center; font-weight: 700; cursor: pointer; margin-top: 8px; }
+.done-label { display: flex; gap: 8px; align-items: center; font-weight: 700; cursor: pointer; margin-top: 8px; min-height: 44px; }
 .done-label input { width: 19px; height: 19px; accent-color: var(--accent); }
 
 button, select, input[type="search"], input[type="number"] {
@@ -111,7 +114,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
 .toolbar input[type="search"] { flex: 1 1 240px; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.chip { border-radius: 999px; padding: 7px 14px; font-size: 14px; }
+.chip { border-radius: 999px; padding: 10px 14px; font-size: 14px; }
 .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 @media (prefers-color-scheme: dark) { .chip.active { color: #1d1206; } }
 
@@ -123,12 +126,24 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .term-card p strong { color: var(--text); }
 
 .play-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
-.board-wrap { min-width: 0; }
+/* Keep the board on screen while the controls/feedback below (or beside)
+   it are scrolled to — on a phone the side panel starts below the fold. */
+.board-wrap {
+  min-width: 0;
+  position: sticky; top: 64px; z-index: 4;
+  background: var(--bg); padding: 6px 0 8px;
+}
 canvas {
   display: block; width: 100%; max-width: 680px; aspect-ratio: 1;
   border-radius: 14px; box-shadow: var(--shadow);
   touch-action: manipulation; cursor: pointer;
   margin: 0 auto;
+}
+/* On short viewports (e.g. iPad landscape) cap the board by height so the
+   sticky board plus a strip of controls fit together. Guarded by
+   min-height so a landscape phone never gets a tiny board. */
+@media (min-height: 640px) {
+  canvas { max-width: min(680px, calc(100dvh - 210px)); }
 }
 .board-note { color: var(--muted); font-size: 14px; max-width: 680px; margin: 12px auto 0; }
 .side h2 { margin-top: 0; }
@@ -151,9 +166,19 @@ canvas {
 footer { max-width: 1080px; margin: 0 auto; padding: 0 16px 36px; color: var(--muted); font-size: 14px; }
 
 @media (max-width: 860px) {
-  .play-layout { grid-template-columns: 1fr; }
-  .side { order: 2; }
-  canvas { max-width: 100%; }
+  /* Block, not a 1-column grid: a sticky grid item is confined to its own
+     row and could not stay on screen while the side panel scrolls. */
+  .play-layout { display: block; }
+  .side { padding: 16px; margin-top: 14px; }
+  /* Compact header so the board starts higher on phones/tablets. */
+  .hero { padding: 20px 16px 16px; }
+  .hero h1 { font-size: 32px; }
+  .hero .sub { margin: 8px 0 10px; font-size: 15px; }
+  .hero-stats span { padding: 4px 10px; font-size: 13px; }
+  .tabs { padding: 8px 10px; }
+  .app { padding: 14px 12px 32px; }
+  .board-note { font-size: 13px; margin-top: 8px; }
+  .move-list { max-height: 120px; }
 }
 
 .problem-tools label { display: flex; align-items: center; gap: 8px; font-weight: 700; }

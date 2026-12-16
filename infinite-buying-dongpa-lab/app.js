@@ -5,7 +5,7 @@
   const STORAGE_KEY = "infinite-buying-dongpa-lab:v1";
 
   const INPUT_IDS = [
-    "inCapital", "inCash", "inShares", "inAvgCost", "inPrevClose", "inCurrentPrice",
+    "inCash", "inShares", "inAvgCost", "inPrevClose", "inCurrentPrice",
     "inRsi", "inPreset", "inSplits", "inTargetPct", "inT", "inFirstMarkup",
     "inReverse", "inFirstReverse", "inReverseStar",
     "simSource", "simScenario", "simDays", "simStartPrice", "simVol", "simDrift",
@@ -18,10 +18,14 @@
   let lastSim = null;
   let logStrategy = "muhan";
 
-  const money = (v) => "$" + Number(v || 0).toLocaleString("en-US", {
-    minimumFractionDigits: 2, maximumFractionDigits: 2,
-  });
-  const pct = (v) => `${Number(v || 0).toLocaleString("ko-KR", { maximumFractionDigits: 2 })}%`;
+  const money = (v) => Number.isFinite(Number(v))
+    ? "$" + Number(v).toLocaleString("en-US", {
+        minimumFractionDigits: 2, maximumFractionDigits: 2,
+      })
+    : "$—";
+  const pct = (v) => Number.isFinite(Number(v))
+    ? `${Number(v).toLocaleString("ko-KR", { maximumFractionDigits: 2 })}%`
+    : "—%";
   const esc = (v) => String(v ?? "")
     .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;").replaceAll("'", "&#039;");
@@ -36,27 +40,40 @@
     }
     return inputs;
   }
+  function sanitizeJournal(raw) {
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter((e) => e && typeof e === "object")
+      .map((e, i) => ({
+        id: Number(e.id) || Date.now() + i,
+        date: String(e.date ?? ""),
+        memo: String(e.memo ?? ""),
+        text: String(e.text ?? ""),
+      }));
+  }
   function save() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         inputs: collectInputs(), dongpaParams, journal,
       }));
-    } catch { /* 저장 실패는 무시 */ }
+      return true;
+    } catch { return false; }
   }
   function load() {
     try {
       const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
       if (!parsed) return;
-      if (parsed.dongpaParams) {
-        dongpaParams = { ...structuredClone(E.DONGPA_DEFAULTS), ...parsed.dongpaParams };
-      }
-      if (Array.isArray(parsed.journal)) journal = parsed.journal;
-      if (parsed.inputs) {
+      // 깨진 저장/가져오기 데이터가 앱을 죽이지 않게 검증해서 복원한다.
+      dongpaParams = E.sanitizeDongpaParams(parsed.dongpaParams);
+      journal = sanitizeJournal(parsed.journal);
+      if (parsed.inputs && typeof parsed.inputs === "object") {
         for (const id of INPUT_IDS) {
           if (!(id in parsed.inputs)) continue;
+          const v = parsed.inputs[id];
+          if (!["string", "number", "boolean"].includes(typeof v)) continue;
           const el = document.getElementById(id);
-          if (el.type === "checkbox") el.checked = Boolean(parsed.inputs[id]);
-          else el.value = parsed.inputs[id];
+          if (el.type === "checkbox") el.checked = Boolean(v);
+          else el.value = v;
         }
       }
     } catch { /* 손상된 저장은 무시 */ }
@@ -103,7 +120,7 @@
 
   function calculate() {
     const shared = {
-      capital: val("inCapital"), cash: val("inCash"), shares: val("inShares"),
+      cash: val("inCash"), shares: val("inShares"),
       avgCost: val("inAvgCost"), prevClose: val("inPrevClose"),
       currentPrice: val("inCurrentPrice"),
     };
@@ -125,7 +142,7 @@
       <span class="stat">단계<strong>${esc(muhan.phase)}</strong></span>
       <span class="stat">1회 매수금<strong>${money(muhan.dailyAmount)}</strong></span>
       <span class="stat">별%<strong>${pct(muhan.starPct)}</strong></span>
-      <span class="stat">별지점<strong>${muhan.starPrice ? money(muhan.starPrice) : "-"}</strong></span>
+      <span class="stat">${muhan.reverseStarPrice != null ? "리버스 별지점" : "별지점"}<strong>${muhan.reverseStarPrice != null ? money(muhan.reverseStarPrice) : muhan.starPrice ? money(muhan.starPrice) : "-"}</strong></span>
       <span class="stat">T값<strong>${muhan.T} / ${muhan.splits}</strong></span>`);
 
     $("#dongpaSheet").innerHTML = sheetHtml(dongpa, `
@@ -144,7 +161,11 @@
   });
   INPUT_IDS.forEach((id) => {
     const el = document.getElementById(id);
-    if (el && id.startsWith("in")) el.addEventListener("change", calculate);
+    if (!el) return;
+    // 시뮬레이션 입력도 실행 버튼을 누르기 전에 저장되게 한다.
+    el.addEventListener("input", save);
+    el.addEventListener("change", save);
+    if (id.startsWith("in")) el.addEventListener("change", calculate);
   });
 
   /* ---------- 동파법형 설정 ---------- */
@@ -167,11 +188,18 @@
   }
 
   function readDongpaSettings() {
-    for (const [id, key] of DP_FIELDS) dongpaParams[key] = val(id);
+    // 빈칸을 0으로 읽으면 분할 수 0→전액 매수 같은 사고가 나므로 기존 값을 유지한다.
+    for (const [id, key] of DP_FIELDS) {
+      const raw = document.getElementById(id).value;
+      if (raw !== "" && Number.isFinite(Number(raw))) dongpaParams[key] = Number(raw);
+    }
     document.querySelectorAll("#bandTable input").forEach((input) => {
+      if (input.value === "" || !Number.isFinite(Number(input.value))) return;
       dongpaParams.bands[Number(input.dataset.band)][input.dataset.field] =
-        Number(input.value) || 0;
+        Number(input.value);
     });
+    dongpaParams = E.sanitizeDongpaParams(dongpaParams);
+    renderDongpaSettings(); // 제한된 값을 화면에도 그대로 보여준다
   }
 
   $("#applyDongpaBtn").addEventListener("click", () => {
@@ -268,8 +296,14 @@
       `시나리오·시드·기준값을 바꾸면 순위는 쉽게 뒤집힐 수 있으며, 어느 쪽이 더 낫다는 결론은 이 한 번의 계산으로 낼 수 없습니다.`;
   }
 
+  const LOG_LIMIT = 1000;
   function renderLog() {
-    const trades = lastSim[logStrategy].state.trades;
+    const allTrades = lastSim[logStrategy].state.trades;
+    // 수천 건을 한 번에 그리면 모바일에서 화면이 멈추므로 최근 것만 표시한다.
+    const trades = allTrades.slice(-LOG_LIMIT);
+    $("#logNote").textContent = allTrades.length > LOG_LIMIT
+      ? `전체 ${allTrades.length.toLocaleString("ko-KR")}건 중 최근 ${LOG_LIMIT.toLocaleString("ko-KR")}건만 표시합니다.`
+      : "";
     $("#tradeLog").innerHTML = `
       <thead><tr><th>일차</th><th>구분</th><th>주문</th><th>체결가</th><th>수량</th><th>금액</th><th>보유</th><th>현금</th></tr></thead>
       <tbody>${trades.length ? trades.map((t) => `
@@ -301,36 +335,42 @@
     const dpr = window.devicePixelRatio || 1;
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
+    if (!width || !height || !lastSim) return;
     canvas.width = width * dpr;
     canvas.height = height * dpr;
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, width, height);
 
+    const darkMode = window.matchMedia("(prefers-color-scheme: dark)").matches;
     const series = [
-      { data: lastSim.muhan.state.equityCurve, color: "#4f46e5" },
-      { data: lastSim.dongpa.state.equityCurve, color: "#0891b2" },
+      { data: lastSim.muhan.state.equityCurve, color: darkMode ? "#a5b4fc" : "#4f46e5" },
+      { data: lastSim.dongpa.state.equityCurve, color: darkMode ? "#22d3ee" : "#0891b2" },
       { data: lastSim.hold.state.equityCurve, color: "#9ca3af" },
     ];
-    const all = series.flatMap((s) => s.data);
+    const all = series.flatMap((s) => s.data).filter(Number.isFinite);
+    if (!all.length) return;
     let min = Math.min(...all);
     let max = Math.max(...all);
     if (min === max) { min -= 1; max += 1; }
     const pad = (max - min) * 0.08;
     min -= pad; max += pad;
-    const left = 64, right = 12, top = 12, bottom = 26;
+    const fmtAxis = (v) => Math.abs(v) >= 1e6
+      ? "$" + (v / 1e6).toLocaleString("en-US", { maximumFractionDigits: 2 }) + "M"
+      : "$" + Math.round(v).toLocaleString("en-US");
+    ctx.font = "12px system-ui, sans-serif";
+    const left = Math.max(48, ...[min, max].map((v) => ctx.measureText(fmtAxis(v)).width + 12));
+    const right = 12, top = 12, bottom = 26;
     const x = (i, n) => left + (width - left - right) * (n <= 1 ? 0 : i / (n - 1));
     const y = (v) => top + (height - top - bottom) * (1 - (v - min) / (max - min));
 
-    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    ctx.strokeStyle = dark ? "#2c3040" : "#e3e6ef";
-    ctx.fillStyle = dark ? "#a4aabe" : "#687084";
-    ctx.font = "12px system-ui, sans-serif";
+    ctx.strokeStyle = darkMode ? "#2c3040" : "#e3e6ef";
+    ctx.fillStyle = darkMode ? "#a4aabe" : "#687084";
     ctx.lineWidth = 1;
     for (let i = 0; i <= 4; i++) {
       const value = min + (max - min) * i / 4;
       const yy = y(value);
       ctx.beginPath(); ctx.moveTo(left, yy); ctx.lineTo(width - right, yy); ctx.stroke();
-      ctx.fillText("$" + Math.round(value).toLocaleString("en-US"), 4, yy + 4);
+      ctx.fillText(fmtAxis(value), 4, yy + 4);
     }
     for (const s of series) {
       ctx.strokeStyle = s.color;
@@ -355,7 +395,8 @@
 
   $("#saveJournalBtn").addEventListener("click", () => {
     if (!lastSheets) calculate();
-    const memo = prompt("기록 메모 (선택)", "") ?? "";
+    const memo = prompt("기록 메모 (선택)", "");
+    if (memo === null) return; // 취소하면 저장하지 않는다
     journal.unshift({
       id: Date.now(),
       date: new Date().toLocaleString("ko-KR"),
@@ -363,8 +404,9 @@
       text: `${sheetSummary("무한매수법", lastSheets.muhan)}\n\n${sheetSummary("동파법형", lastSheets.dongpa)}`,
     });
     renderJournal();
-    save();
-    alert("기록 탭에 저장했어요.");
+    alert(save()
+      ? "기록 탭에 저장했어요."
+      : "기록을 화면에는 남겼지만 브라우저 저장에 실패했어요. 저장 공간을 확인해 주세요.");
   });
 
   function renderJournal() {
@@ -386,6 +428,7 @@
 
   /* ---------- 백업 ---------- */
   $("#exportBtn").addEventListener("click", () => {
+    readDongpaSettings(); // 적용 전 편집도 화면 값 기준으로 백업한다
     const blob = new Blob([JSON.stringify({
       inputs: collectInputs(), dongpaParams, journal,
     }, null, 2)], { type: "application/json" });
@@ -401,7 +444,12 @@
     if (!file) return;
     try {
       const parsed = JSON.parse(await file.text());
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+      if (!parsed || typeof parsed !== "object") throw new Error("invalid backup");
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        inputs: parsed.inputs && typeof parsed.inputs === "object" ? parsed.inputs : {},
+        dongpaParams: E.sanitizeDongpaParams(parsed.dongpaParams),
+        journal: sanitizeJournal(parsed.journal),
+      }));
       location.reload();
     } catch {
       alert("백업 파일을 읽지 못했어요.");
@@ -411,6 +459,15 @@
     if (!confirm("입력값, 동파법형 기준값, 기록을 모두 초기화할까요?")) return;
     localStorage.removeItem(STORAGE_KEY);
     location.reload();
+  });
+
+  document.querySelectorAll(".file-label").forEach((label) => {
+    label.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        label.querySelector("input[type=file]")?.click();
+      }
+    });
   });
 
   /* ---------- 초기화 ---------- */

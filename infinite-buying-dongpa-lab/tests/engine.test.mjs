@@ -190,4 +190,101 @@ test("하락장에서 무한매수법은 분할을 소진하며 투입 비중이
   assert.ok(result.muhan.metrics.totalReturnPct < 0);
 });
 
+
+test("극단 입력에서도 음수 주문가·NaN이 나오지 않는다", () => {
+  const m = E.muhanOrders({
+    cash: 8000, shares: 40, avgCost: 50, T: 40, splits: 40,
+    targetPct: 150, prevClose: 48, firstBuyMarkupPct: -150,
+  });
+  for (const o of [...m.buyOrders, ...m.sellOrders]) {
+    assert.ok(o.price >= 0 && o.amount >= 0 && Number.isFinite(o.amount), JSON.stringify(o));
+  }
+  const first = E.muhanOrders({
+    cash: 10000, shares: 0, avgCost: 50, T: 0, splits: 40,
+    targetPct: 15, prevClose: 50, firstBuyMarkupPct: -150,
+  });
+  assert.ok(first.buyOrders[0].price > 0);
+  assert.equal(first.starPrice, 0); // 보유 없으면 별지점 없음
+
+  const d = E.dongpaOrders({
+    cash: 8000, shares: 40, avgCost: 50, prevClose: 56, currentPrice: 56, rsi: 999,
+    params: { splits: -5, targetSellPct: -150, safetyBuyMultiplier: -1 },
+  });
+  assert.equal(d.rsi, 100);
+  assert.ok(d.sellOrders[0].price > 0 && d.sellOrders[0].amount >= 0);
+  assert.ok(d.buyOrders[0].budget >= 0);
+});
+
+test("깨진 동파법형 기준값(빈 구간표 등)도 죽지 않고 기본값으로 복원된다", () => {
+  for (const bands of [[], "x", [null], [{ buyRatio: "abc" }]]) {
+    const d = E.dongpaOrders({
+      cash: 8000, shares: 40, avgCost: 50, prevClose: 45, currentPrice: 45,
+      rsi: 50, params: { bands },
+    });
+    assert.ok(Number.isFinite(d.buyOrders[0].amount), JSON.stringify(bands));
+    assert.ok(Number.isFinite(d.sellOrders[0].qty));
+  }
+  const clean = E.sanitizeDongpaParams({ splits: 0, bands: [] });
+  assert.equal(clean.splits, 20);
+  assert.equal(clean.bands.length, E.DONGPA_DEFAULTS.bands.length);
+});
+
+test("보유만 있고 평단가가 없으면 매도 주문 없이 경고를 보여준다", () => {
+  const m = E.muhanOrders({
+    cash: 8000, shares: 40, avgCost: 0, T: 8, splits: 40, targetPct: 15, prevClose: 48,
+  });
+  assert.equal(m.sellOrders.length, 0);
+  assert.match(m.note, /평단가/);
+  const d = E.dongpaOrders({
+    cash: 8000, shares: 40, avgCost: 0, prevClose: 50, currentPrice: 50, rsi: 50,
+  });
+  assert.equal(d.sellOrders.length, 0);
+  assert.equal(d.sellRatio, 0);
+  assert.match(d.note, /평단가/);
+  const none = E.dongpaOrders({
+    cash: 8000, shares: 0, avgCost: 0, prevClose: 50, currentPrice: 50, rsi: 50,
+  });
+  assert.equal(none.sellRatio, 0); // 보유 없으면 매도 비율 0 표시
+});
+
+test("주문표 가격×수량 = 금액, 예산은 남은 현금을 넘지 않는다", () => {
+  const m = E.muhanOrders({
+    cash: 1000, shares: 100, avgCost: 50.123, T: 39.9, splits: 40,
+    targetPct: 15, prevClose: 48,
+  });
+  for (const o of [...m.buyOrders, ...m.sellOrders]) {
+    approx(o.amount, o.price * o.qty, 0.011);
+  }
+  assert.ok(m.buyOrders[0].budget <= 1000);
+});
+
+test("최대 투입 금액은 평가액이 아니라 보유 원가 기준이다", () => {
+  const r = E.simulate([50, 100, 100], { capital: 10000, feePct: 0 });
+  approx(r.hold.metrics.maxDeployed, 10000); // 주가 2배여도 투입은 원금까지
+  approx(r.hold.metrics.maxDeployedPct, 100);
+});
+
+test("수수료 극단 입력은 제한되고, 합성 시나리오는 유한한 가격만 만든다", () => {
+  const r = E.simulate([50, 80, 80], { capital: 10000, feePct: 200 });
+  assert.ok(r.muhan.metrics.totalFees <= 100, `fees ${r.muhan.metrics.totalFees}`);
+  const boom = E.syntheticSeries({ scenario: "up", days: 500, seed: 1, driftPct: 1000, volPct: 500 });
+  assert.ok(boom.every((c) => Number.isFinite(c) && c > 0));
+  const a = E.syntheticSeries({ scenario: "crashRecovery", days: 50, seed: 42, driftPct: 0, volPct: 0 });
+  const b = E.syntheticSeries({ scenario: "crashRecovery", days: 50, seed: 42, driftPct: 1, volPct: 0 });
+  assert.notDeepEqual(a, b); // 급락 후 회복에서도 일 추세 입력이 반영된다
+  const s0 = E.syntheticSeries({ scenario: "sideways", days: 20, seed: 0 });
+  const s42 = E.syntheticSeries({ scenario: "sideways", days: 20, seed: 42 });
+  assert.notDeepEqual(s0, s42); // 시드 0 ≠ 시드 42
+});
+
+test("CSV: OHLCV는 Close 열, 따옴표 천단위, YYYYMMDD 날짜를 읽는다", () => {
+  const ohlcv = E.parseCSVCloses(
+    "Date,Open,High,Low,Close,Volume\n2026-01-02,49,52,48,50.12,1234567\n2026-01-05,50,53,49,51.03,987654");
+  assert.deepEqual(ohlcv.closes, [50.12, 51.03]); // 거래량을 종가로 읽지 않는다
+  const quoted = E.parseCSVCloses('2026-01-02,"1,234.56"\n2026-01-05,"1,300.00"');
+  assert.deepEqual(quoted.closes, [1234.56, 1300]);
+  const ymd = E.parseCSVCloses("20260102,50.12\n20260105,51.03");
+  assert.deepEqual(ymd.dates, ["20260102", "20260105"]);
+});
+
 console.log(`\n${passed} tests passed`);

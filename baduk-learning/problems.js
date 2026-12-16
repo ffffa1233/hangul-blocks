@@ -584,6 +584,98 @@
     return false;
   }
 
+  // Does one move achieve the problem's stated effect? Returns
+  // {ok:true, captured, game} or {ok:false, reason}.
+  function checkMove(p, base, ax, ay, fast) {
+    const mover = p.toMove || E.BLACK, enemy = E.opponent(mover);
+    const r = E.applyMove(base, mover, { x: ax, y: ay });
+    if (!r.ok) return { ok: false, reason: "answer illegal: " + r.reason };
+    const after = r.game, c = p.check;
+    const fail = (reason) => ({ ok: false, reason });
+    if (c.type === "capture") {
+      if (r.captured < c.min) return fail("capture too small");
+    } else if (c.type === "atari") {
+      const g = E.groupAt(after.board, p.size, c.target[0], c.target[1]);
+      if (!g || g.liberties.size !== 1) return fail("target not in atari");
+    } else if (c.type === "liberties") {
+      const g = E.groupAt(after.board, p.size, c.target[0], c.target[1]);
+      if (!g || g.liberties.size < c.min) return fail("not enough liberties");
+    } else if (c.type === "connect") {
+      const g = E.groupAt(after.board, p.size, c.points[0][0], c.points[0][1]);
+      if (!g || !g.stones.some(([x, y]) => x === c.points[1][0] && y === c.points[1][1])) return fail("not connected");
+    } else if (c.type === "cut") {
+      for (const [bx, by] of c.blockers) {
+        if (after.board[E.idx(p.size, bx, by)] !== mover) return fail("blocker missing");
+      }
+      const g = E.groupAt(after.board, p.size, c.points[0][0], c.points[0][1]);
+      if (g && g.stones.some(([x, y]) => x === c.points[1][0] && y === c.points[1][1])) return fail("still connected");
+    } else if (c.type === "eyes") {
+      const eyes = eyeCount(after.board, p.size, c.color);
+      if (c.min != null && eyes < c.min) return fail("too few eyes");
+      if (c.max != null && eyes > c.max) return fail("too many eyes");
+    } else if (c.type === "koCapture") {
+      if (r.captured !== 1) return fail("ko capture count");
+      const own = E.groupAt(after.board, p.size, ax, ay);
+      if (!own || own.liberties.size !== 1) return fail("ko shape");
+      const li = [...own.liberties][0];
+      const recap = E.applyMove(after, enemy, { x: li % p.size, y: Math.floor(li / p.size) });
+      if (recap.ok || recap.reason !== "ko") return fail("recapture not ko");
+    } else if (c.type === "doubleAtari") {
+      for (const [tx, ty] of c.targets) {
+        const g = E.groupAt(after.board, p.size, tx, ty);
+        if (!g || g.liberties.size !== 1) return fail("double atari target");
+      }
+    } else if (c.type === "semeai") {
+      const g = E.groupAt(after.board, p.size, c.target[0], c.target[1]);
+      const own = E.groupAt(after.board, p.size, ax, ay);
+      if (!g || g.liberties.size !== c.enemyLiberties) return fail("semeai liberties");
+      if (!own || own.liberties.size <= g.liberties.size) return fail("semeai not winning");
+    } else if (c.type === "snapback") {
+      const own = E.groupAt(after.board, p.size, ax, ay);
+      if (!own || own.liberties.size !== 1) return fail("snapback sacrifice not in atari");
+      const li = [...own.liberties][0];
+      const cap = E.applyMove(after, enemy, { x: li % p.size, y: Math.floor(li / p.size) });
+      if (!cap.ok || cap.captured < 1) return fail("snapback opponent capture");
+      const recap = E.applyMove(cap.game, mover, { x: ax, y: ay });
+      if (!recap.ok || recap.captured < c.recaptureMin) return fail("snapback recapture");
+    } else if (c.type === "ladder") {
+      const g = E.groupAt(after.board, p.size, c.target[0], c.target[1]);
+      if (!g || g.liberties.size !== 1) return fail("ladder not atari");
+      if (!fast && !ladderCaptures(after, c.target, mover, 60)) return fail("ladder does not capture");
+    } else if (c.type === "net") {
+      const g = E.groupAt(after.board, p.size, c.target[0], c.target[1]);
+      if (!g || g.liberties.size > c.maxLiberties) return fail("net liberties");
+      for (const li of g.liberties) {
+        const mv = { x: li % p.size, y: Math.floor(li / p.size) };
+        const esc = E.applyMove(after, enemy, mv);
+        if (!esc.ok) continue;
+        const g2 = E.groupAt(esc.game.board, p.size, c.target[0], c.target[1]);
+        if (!g2) continue;
+        let answered = false;
+        for (const li2 of g2.liberties) {
+          const resp = E.applyMove(esc.game, mover,
+            { x: li2 % p.size, y: Math.floor(li2 / p.size) });
+          if (!resp.ok) continue;
+          const g3 = E.groupAt(resp.game.board, p.size, c.target[0], c.target[1]);
+          if (!g3 || g3.liberties.size === 1) { answered = true; break; }
+        }
+        if (!answered) return fail("net escape exists");
+      }
+    } else if (c.type === "value") {
+      const gain = scoreGain(base, mover, { x: ax, y: ay });
+      if (gain == null || gain < c.minGain) return fail("value gain too small");
+      for (let y = 0; !fast && y < p.size; y++) for (let x = 0; x < p.size; x++) {
+        if (x === ax && y === ay) continue;
+        if (base.board[E.idx(p.size, x, y)] !== E.EMPTY) continue;
+        const other = scoreGain(base, mover, { x, y });
+        if (other != null && other >= gain) return fail(`value move not strictly best: other ${x},${y} gain ${other} >= answer gain ${gain}`);
+      }
+    } else {
+      return fail("unknown check type " + c.type);
+    }
+    return { ok: true, captured: r.captured, game: after };
+  }
+
   function verifyProblem(p, options) {
     const fast = !!(options && options.fast);
     const seen = new Set();
@@ -601,95 +693,31 @@
       grp.stones.forEach(([sx, sy]) => checked.add(E.idx(p.size, sx, sy)));
       if (grp.liberties.size === 0) return { ok: false, reason: `setup group has no liberties at ${x},${y} color ${v} size ${grp.stones.length}` };
     }
-    const mover = p.toMove || E.BLACK, enemy = E.opponent(mover);
     for (const [ax, ay] of p.answers) {
-      const r = E.applyMove(base, mover, { x: ax, y: ay });
-      if (!r.ok) return { ok: false, reason: "answer illegal: " + r.reason };
-      const after = r.game, c = p.check;
-      const fail = (reason) => ({ ok: false, reason });
-      if (c.type === "capture") {
-        if (r.captured < c.min) return fail("capture too small");
-      } else if (c.type === "atari") {
-        const g = E.groupAt(after.board, p.size, c.target[0], c.target[1]);
-        if (!g || g.liberties.size !== 1) return fail("target not in atari");
-      } else if (c.type === "liberties") {
-        const g = E.groupAt(after.board, p.size, c.target[0], c.target[1]);
-        if (!g || g.liberties.size < c.min) return fail("not enough liberties");
-      } else if (c.type === "connect") {
-        const g = E.groupAt(after.board, p.size, c.points[0][0], c.points[0][1]);
-        if (!g || !g.stones.some(([x, y]) => x === c.points[1][0] && y === c.points[1][1])) return fail("not connected");
-      } else if (c.type === "cut") {
-        for (const [bx, by] of c.blockers) {
-          if (after.board[E.idx(p.size, bx, by)] !== mover) return fail("blocker missing");
-        }
-        const g = E.groupAt(after.board, p.size, c.points[0][0], c.points[0][1]);
-        if (g && g.stones.some(([x, y]) => x === c.points[1][0] && y === c.points[1][1])) return fail("still connected");
-      } else if (c.type === "eyes") {
-        const eyes = eyeCount(after.board, p.size, c.color);
-        if (c.min != null && eyes < c.min) return fail("too few eyes");
-        if (c.max != null && eyes > c.max) return fail("too many eyes");
-      } else if (c.type === "koCapture") {
-        if (r.captured !== 1) return fail("ko capture count");
-        const own = E.groupAt(after.board, p.size, ax, ay);
-        if (!own || own.liberties.size !== 1) return fail("ko shape");
-        const li = [...own.liberties][0];
-        const recap = E.applyMove(after, enemy, { x: li % p.size, y: Math.floor(li / p.size) });
-        if (recap.ok || recap.reason !== "ko") return fail("recapture not ko");
-      } else if (c.type === "doubleAtari") {
-        for (const [tx, ty] of c.targets) {
-          const g = E.groupAt(after.board, p.size, tx, ty);
-          if (!g || g.liberties.size !== 1) return fail("double atari target");
-        }
-      } else if (c.type === "semeai") {
-        const g = E.groupAt(after.board, p.size, c.target[0], c.target[1]);
-        const own = E.groupAt(after.board, p.size, ax, ay);
-        if (!g || g.liberties.size !== c.enemyLiberties) return fail("semeai liberties");
-        if (!own || own.liberties.size <= g.liberties.size) return fail("semeai not winning");
-      } else if (c.type === "snapback") {
-        const own = E.groupAt(after.board, p.size, ax, ay);
-        if (!own || own.liberties.size !== 1) return fail("snapback sacrifice not in atari");
-        const li = [...own.liberties][0];
-        const cap = E.applyMove(after, enemy, { x: li % p.size, y: Math.floor(li / p.size) });
-        if (!cap.ok || cap.captured < 1) return fail("snapback opponent capture");
-        const recap = E.applyMove(cap.game, mover, { x: ax, y: ay });
-        if (!recap.ok || recap.captured < c.recaptureMin) return fail("snapback recapture");
-      } else if (c.type === "ladder") {
-        const g = E.groupAt(after.board, p.size, c.target[0], c.target[1]);
-        if (!g || g.liberties.size !== 1) return fail("ladder not atari");
-        if (!fast && !ladderCaptures(after, c.target, mover, 60)) return fail("ladder does not capture");
-      } else if (c.type === "net") {
-        const g = E.groupAt(after.board, p.size, c.target[0], c.target[1]);
-        if (!g || g.liberties.size > c.maxLiberties) return fail("net liberties");
-        for (const li of g.liberties) {
-          const mv = { x: li % p.size, y: Math.floor(li / p.size) };
-          const esc = E.applyMove(after, enemy, mv);
-          if (!esc.ok) continue;
-          const g2 = E.groupAt(esc.game.board, p.size, c.target[0], c.target[1]);
-          if (!g2) continue;
-          let answered = false;
-          for (const li2 of g2.liberties) {
-            const resp = E.applyMove(esc.game, mover,
-              { x: li2 % p.size, y: Math.floor(li2 / p.size) });
-            if (!resp.ok) continue;
-            const g3 = E.groupAt(resp.game.board, p.size, c.target[0], c.target[1]);
-            if (!g3 || g3.liberties.size === 1) { answered = true; break; }
-          }
-          if (!answered) return fail("net escape exists");
-        }
-      } else if (c.type === "value") {
-        const gain = scoreGain(base, mover, { x: ax, y: ay });
-        if (gain == null || gain < c.minGain) return fail("value gain too small");
-        for (let y = 0; !fast && y < p.size; y++) for (let x = 0; x < p.size; x++) {
-          if (x === ax && y === ay) continue;
-          if (base.board[E.idx(p.size, x, y)] !== E.EMPTY) continue;
-          const other = scoreGain(base, mover, { x, y });
-          if (other != null && other >= gain) return fail(`value move not strictly best: other ${x},${y} gain ${other} >= answer gain ${gain}`);
-        }
-      } else {
-        return fail("unknown check type " + c.type);
-      }
+      const r = checkMove(p, base, ax, ay, fast);
+      if (!r.ok) return { ok: false, reason: r.reason };
     }
     return { ok: true };
+  }
+
+  /*
+   * Answer judging for the UI. A listed answer is always correct. For check
+   * types whose descriptor exactly states the required effect (capture,
+   * atari, connect, ladder, net, ...), any other move achieving the same
+   * verified effect is also correct — e.g. a ladder can often be chased in
+   * either direction, and a net can be closed from either side. The
+   * "eyes", "cut" and "value" descriptors are only proxies for the vital
+   * point / strictly-best move (an eye-kill check passes for almost any
+   * move), so those accept listed answers only.
+   */
+  const EFFECT_CHECK_TYPES = new Set([
+    "capture", "atari", "liberties", "connect", "koCapture",
+    "doubleAtari", "semeai", "snapback", "ladder", "net",
+  ]);
+  function isCorrectMove(p, x, y) {
+    if (p.answers.some(([ax, ay]) => ax === x && ay === y)) return true;
+    if (!EFFECT_CHECK_TYPES.has(p.check.type)) return false;
+    return checkMove(p, setupGame(p), x, y, false).ok;
   }
 
   // ---------- transform / placement / decoys ----------
@@ -986,7 +1014,7 @@
   return {
     GENERATED_PER_LEVEL, PER_CATEGORY,
     categories: CATEGORIES.map((cats) => cats.map((c) => c.name)),
-    generateLevel, getAll, counts, verifyProblem, handcrafted,
+    generateLevel, getAll, counts, verifyProblem, isCorrectMove, handcrafted,
     isLevelCached: (level) => levelCache.has(level),
   };
 });

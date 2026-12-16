@@ -19,7 +19,7 @@
         <button id="exportBtn" class="ghost" type="button">백업 내보내기</button>
         <label class="ghost file-label">
           백업 가져오기
-          <input id="importInput" type="file" accept="application/json" hidden />
+          <input id="importInput" class="visually-hidden" type="file" accept="application/json" />
         </label>
       </div>
     </header>
@@ -106,10 +106,10 @@
       <section class="card list-card">
         <div class="list-head">
           <h2>내 구독</h2>
-          <input id="search" type="search" placeholder="이름·분류·메모 검색" />
+          <input id="search" type="search" placeholder="이름·분류·메모 검색" aria-label="구독 검색" />
         </div>
         <div id="list" class="list"></div>
-        <p id="empty" class="empty">아직 등록된 구독이 없어요. 왼쪽에서 첫 구독을 추가해 보세요.</p>
+        <p id="empty" class="empty">아직 등록된 구독이 없어요. 첫 구독을 추가해 보세요.</p>
       </section>
     </section>
 

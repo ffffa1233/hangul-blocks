@@ -35,9 +35,6 @@
       <div class="card">
         <h2>내 상태 입력</h2>
         <div class="grid inputs">
-          <label>원금 (비교 기준, $)
-            <input id="inCapital" type="number" min="0" step="any" value="10000" />
-          </label>
           <label>남은 현금 ($)
             <input id="inCash" type="number" min="0" step="any" value="8000" />
           </label>
@@ -75,13 +72,13 @@
             </select>
           </label>
           <label>목표 수익률 (%)
-            <input id="inTargetPct" type="number" step="any" value="15" />
+            <input id="inTargetPct" type="number" min="-99" max="99" step="any" value="15" />
           </label>
           <label>T값 (지금까지 산 회분)
             <input id="inT" type="number" min="0" step="any" value="8" />
           </label>
           <label>첫 매수 큰수 (%)
-            <input id="inFirstMarkup" type="number" step="any" value="12" />
+            <input id="inFirstMarkup" type="number" min="-99" step="any" value="12" />
           </label>
           <label class="check">
             <input id="inReverse" type="checkbox" /> 리버스모드
@@ -90,7 +87,7 @@
             <input id="inFirstReverse" type="checkbox" /> 리버스 첫날
           </label>
           <label>리버스 별지점 ($, 비우면 전일 종가)
-            <input id="inReverseStar" type="number" min="0" step="any" placeholder="최근 5일 평균" />
+            <input id="inReverseStar" type="number" min="0" step="any" placeholder="비우면 전일 종가" />
           </label>
         </div>
         <p class="hint">프리셋 종목명은 목표% 기본값 예시일 뿐, 특정 종목 매수 추천이 아닙니다. 수량은 정수 주 단위로 내림 계산합니다.</p>
@@ -123,28 +120,28 @@
         </p>
         <div class="grid inputs">
           <label>기본 분할 수 (1회 매수금 = 남은 현금 ÷ 분할)
-            <input id="dpSplits" type="number" min="1" step="1" />
+            <input id="dpSplits" type="number" min="1" max="200" step="1" />
           </label>
           <label>RSI 기간
-            <input id="dpRsiPeriod" type="number" min="2" step="1" />
+            <input id="dpRsiPeriod" type="number" min="2" max="100" step="1" />
           </label>
           <label>안전모드 RSI 기준
             <input id="dpRsiThreshold" type="number" min="0" max="100" step="any" />
           </label>
           <label>안전모드 매수 배율
-            <input id="dpSafetyBuyMult" type="number" min="0" step="any" />
+            <input id="dpSafetyBuyMult" type="number" min="0" max="10" step="any" />
           </label>
           <label>안전모드 매도 배율
-            <input id="dpSafetySellMult" type="number" min="0" step="any" />
+            <input id="dpSafetySellMult" type="number" min="0" max="10" step="any" />
           </label>
           <label>안전모드 매도 가산 (%p, 수익 구간)
             <input id="dpSafetySellAdd" type="number" step="any" />
           </label>
           <label>매도 목표가 (평단 + %)
-            <input id="dpTargetSellPct" type="number" step="any" />
+            <input id="dpTargetSellPct" type="number" min="-99" step="any" />
           </label>
           <label>첫 매수 큰수 (%)
-            <input id="dpFirstMarkup" type="number" step="any" />
+            <input id="dpFirstMarkup" type="number" min="-99" step="any" />
           </label>
         </div>
 
@@ -169,7 +166,7 @@
         <p class="intro">입력값, 동파법형 기준값, 기록은 이 브라우저에만 저장됩니다.</p>
         <div class="actions">
           <button type="button" class="ghost" id="exportBtn">JSON 내보내기</button>
-          <label class="ghost file-label">JSON 가져오기
+          <label class="ghost file-label" tabindex="0" role="button" aria-label="JSON 가져오기">JSON 가져오기
             <input id="importInput" type="file" accept="application/json" hidden />
           </label>
           <button type="button" class="ghost danger" id="resetAllBtn">전부 초기화</button>
@@ -204,10 +201,10 @@
             <input id="simStartPrice" type="number" min="0.01" step="any" value="50" />
           </label>
           <label>일 변동성 (%)
-            <input id="simVol" type="number" min="0" step="any" value="2" />
+            <input id="simVol" type="number" min="0" max="50" step="any" value="2" />
           </label>
           <label>일 추세 (%)
-            <input id="simDrift" type="number" step="any" value="0" />
+            <input id="simDrift" type="number" min="-20" max="20" step="any" value="0" />
           </label>
           <label>무작위 시드
             <input id="simSeed" type="number" step="1" value="42" />
@@ -216,14 +213,14 @@
             <input id="simCapital" type="number" min="0" step="any" value="10000" />
           </label>
           <label>매매 수수료 (%)
-            <input id="simFee" type="number" min="0" step="any" value="0.07" />
+            <input id="simFee" type="number" min="0" max="10" step="any" value="0.07" />
           </label>
         </div>
         <div id="csvWrap" hidden>
-          <label>CSV 종가 (한 줄에 날짜,종가 또는 종가만)
+          <label>CSV 종가 (한 줄에 날짜,종가 또는 종가만 · Close 열이 있는 OHLCV 파일도 가능)
             <textarea id="simCsv" rows="7" placeholder="2026-01-02,50.12&#10;2026-01-05,49.80&#10;2026-01-06,51.03"></textarea>
           </label>
-          <label class="ghost file-label">CSV 파일 불러오기
+          <label class="ghost file-label" tabindex="0" role="button" aria-label="CSV 파일 불러오기">CSV 파일 불러오기
             <input id="csvFile" type="file" accept=".csv,text/csv,text/plain" hidden />
           </label>
         </div>
@@ -256,6 +253,7 @@
           <button type="button" class="chip" data-log="dongpa">동파법형</button>
           <button type="button" class="chip" data-log="hold">그냥 보유</button>
         </div>
+        <p id="logNote" class="hint"></p>
         <div class="table-wrap log-wrap">
           <table id="tradeLog"></table>
         </div>

@@ -30,22 +30,77 @@ const els = {
 
 let subscriptions = load();
 
+function makeId() {
+  // crypto.randomUUID는 보안 컨텍스트(https/localhost)에서만 있어, LAN http 접속 시 없을 수 있다.
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  return `id-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 function load() {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    return Array.isArray(parsed) ? parsed : [];
+    return sanitizeSubscriptions(parsed);
   } catch {
     return [];
   }
 }
 
 function save() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(subscriptions));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(subscriptions));
+  } catch {
+    alert("브라우저에 저장하지 못했어요. 저장 공간이 가득 찼거나 시크릿 모드일 수 있어요. 백업 내보내기로 보관해 주세요.");
+  }
+}
+
+// localStorage/백업 파일의 손상된 항목이 화면 전체를 깨뜨리지 않도록 정규화한다.
+// 이름이 없거나 날짜가 실제로 존재하지 않는 항목은 버리고, 나머지는 안전한 값으로 바꾼다.
+function sanitizeSubscriptions(list) {
+  if (!Array.isArray(list)) return [];
+  const cycles = ["monthly", "yearly", "weekly", "custom"];
+  const currencies = ["KRW", "USD", "JPY", "EUR"];
+  const remindOptions = [0, 1, 3, 7, 14, 30];
+  const seenIds = new Set();
+  const clean = [];
+  for (const raw of list) {
+    if (!raw || typeof raw !== "object") continue;
+    const name = typeof raw.name === "string" || typeof raw.name === "number" ? String(raw.name).trim() : "";
+    if (!name || !isValidDateString(raw.renewalDate)) continue;
+    let id = typeof raw.id === "string" && raw.id ? raw.id : makeId();
+    if (seenIds.has(id)) id = makeId();
+    seenIds.add(id);
+    const cycle = cycles.includes(raw.cycle) ? raw.cycle : "monthly";
+    const customDaysValue = Math.floor(Number(raw.customDays));
+    const priceValue = typeof raw.price === "number" || typeof raw.price === "string" ? Number(raw.price) : NaN;
+    const anchorValue = Math.floor(Number(raw.anchorDay));
+    clean.push({
+      id,
+      name,
+      renewalDate: raw.renewalDate,
+      cycle,
+      customDays: cycle === "custom" ? (customDaysValue >= 1 ? customDaysValue : 30) : null,
+      price: raw.price === null || raw.price === "" || raw.price === undefined || !Number.isFinite(priceValue) || priceValue < 0 ? null : priceValue,
+      currency: currencies.includes(raw.currency) ? raw.currency : "KRW",
+      category: typeof raw.category === "string" ? raw.category : "",
+      remindDays: remindOptions.includes(Number(raw.remindDays)) ? Number(raw.remindDays) : 3,
+      autoRenew: Boolean(raw.autoRenew),
+      memo: typeof raw.memo === "string" ? raw.memo : "",
+      anchorDay: anchorValue >= 1 && anchorValue <= 31 ? anchorValue : parseDate(raw.renewalDate).getDate(),
+    });
+  }
+  return clean;
 }
 
 function parseDate(value) {
-  const [y, m, d] = value.split("-").map(Number);
-  return new Date(y, m - 1, d);
+  const [y, m, d] = String(value).split("-").map(Number);
+  const date = new Date(2000, m - 1, d);
+  date.setFullYear(y); // new Date(99, ...)가 1999년이 되는 문제 방지
+  return date;
+}
+
+function isValidDateString(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  return formatDateInput(parseDate(value)) === value; // 2026-02-31 같은 없는 날짜 제외
 }
 
 function formatDateInput(date) {
@@ -60,25 +115,52 @@ function todayStart() {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
+// 해당 연·월에서 anchorDay일에 가장 가까운 날. 말일이 짧은 달은 말일로 당긴다.
+// (1/31 매월 → 2/28, 3/31 / 2/29 매년 → 평년 2/28, 윤년 2/29)
+function anchoredDate(year, monthIndex, anchorDay) {
+  const first = new Date(2000, monthIndex, 1);
+  first.setFullYear(year + Math.floor(monthIndex / 12));
+  const lastDay = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  first.setDate(Math.min(anchorDay, lastDay));
+  return first;
+}
+
+function anchorDayOf(sub, fallbackDate) {
+  const value = Math.floor(Number(sub.anchorDay));
+  return value >= 1 && value <= 31 ? value : fallbackDate.getDate();
+}
+
 function addCycle(date, sub) {
   const next = new Date(date);
   if (sub.cycle === "weekly") next.setDate(next.getDate() + 7);
-  else if (sub.cycle === "yearly") next.setFullYear(next.getFullYear() + 1);
   else if (sub.cycle === "custom") next.setDate(next.getDate() + Math.max(1, Number(sub.customDays) || 30));
-  else next.setMonth(next.getMonth() + 1);
+  else if (sub.cycle === "yearly") return anchoredDate(date.getFullYear() + 1, date.getMonth(), anchorDayOf(sub, date));
+  else return anchoredDate(date.getFullYear(), date.getMonth() + 1, anchorDayOf(sub, date));
   return next;
 }
 
 function nextRenewal(sub) {
-  let date = parseDate(sub.renewalDate);
-  if (!sub.autoRenew) return date;
+  const date = parseDate(sub.renewalDate);
   const today = todayStart();
-  let guard = 0;
-  while (date < today && guard < 1000) {
-    date = addCycle(date, sub);
-    guard += 1;
+  if (!sub.autoRenew || date >= today) return date;
+  // 오래된 시작일도 한 번에 계산한다 (반복 횟수 제한에 걸려 과거에 머무르지 않도록).
+  if (sub.cycle === "weekly" || sub.cycle === "custom") {
+    const step = sub.cycle === "weekly" ? 7 : Math.max(1, Number(sub.customDays) || 30);
+    const diffDays = Math.round((today - date) / 86400000);
+    const next = new Date(date);
+    next.setDate(next.getDate() + Math.ceil(diffDays / step) * step);
+    return next;
   }
-  return date;
+  const anchorDay = anchorDayOf(sub, date);
+  if (sub.cycle === "yearly") {
+    let candidate = anchoredDate(today.getFullYear(), date.getMonth(), anchorDay);
+    if (candidate < today) candidate = anchoredDate(today.getFullYear() + 1, date.getMonth(), anchorDay);
+    return candidate;
+  }
+  const months = (today.getFullYear() - date.getFullYear()) * 12 + today.getMonth() - date.getMonth();
+  let candidate = anchoredDate(date.getFullYear(), date.getMonth() + months, anchorDay);
+  if (candidate < today) candidate = anchoredDate(date.getFullYear(), date.getMonth() + months + 1, anchorDay);
+  return candidate;
 }
 
 function daysUntil(date) {
@@ -99,6 +181,12 @@ function monthlyEquivalent(sub) {
   if (sub.cycle === "yearly") return price / 12;
   if (sub.cycle === "custom") return price * 30.44 / Math.max(1, Number(sub.customDays) || 30);
   return price;
+}
+
+// 월 환산 합계 반올림: 원·엔은 1단위, 달러·유로는 센트 단위까지만 (달러 단위로 뭉개지 않음)
+function roundMonthly(amount, currency) {
+  const factor = currency === "KRW" || currency === "JPY" ? 1 : 100;
+  return Math.round(amount * factor) / factor;
 }
 
 function formatMoney(amount, currency) {
@@ -150,19 +238,19 @@ function render() {
     if (amount) monthlyByCurrency[sub.currency] = (monthlyByCurrency[sub.currency] || 0) + amount;
   }
   const monthlyText = Object.entries(monthlyByCurrency)
-    .map(([currency, amount]) => formatMoney(Math.round(amount), currency))
+    .map(([currency, amount]) => formatMoney(roundMonthly(amount, currency), currency))
     .join(" + ");
   els.statMonthly.textContent = monthlyText || "-";
 
   els.empty.hidden = visible.length > 0;
   els.empty.textContent = all.length
     ? "검색 결과가 없어요."
-    : "아직 등록된 구독이 없어요. 왼쪽에서 첫 구독을 추가해 보세요.";
+    : "아직 등록된 구독이 없어요. 첫 구독을 추가해 보세요.";
 
   els.list.innerHTML = visible.map((sub) => {
     const badgeClass = sub._days < 0 ? "expired" : sub._days <= Number(sub.remindDays || 0) ? "urgent" : sub._days <= 30 ? "soon" : "";
     const badgeText = sub._days < 0 ? `${Math.abs(sub._days)}일 지남` : sub._days === 0 ? "오늘 갱신" : `D-${sub._days}`;
-    const priceText = Number(sub.price) ? formatMoney(Number(sub.price), sub.currency) : "금액 미입력";
+    const priceText = sub.price === null || sub.price === undefined || sub.price === "" ? "금액 미입력" : formatMoney(Number(sub.price), sub.currency);
     const dateText = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "short" }).format(sub._date);
 
     return `
@@ -178,9 +266,9 @@ function render() {
           ${sub.memo ? `<div class="memo">${escapeHtml(sub.memo)}</div>` : ""}
         </div>
         <div class="item-actions">
-          <button type="button" data-action="renewed" data-id="${sub.id}">갱신 완료</button>
-          <button type="button" data-action="edit" data-id="${sub.id}">수정</button>
-          <button type="button" data-action="delete" data-id="${sub.id}">삭제</button>
+          <button type="button" data-action="renewed" data-id="${escapeHtml(sub.id)}">갱신 완료</button>
+          <button type="button" data-action="edit" data-id="${escapeHtml(sub.id)}">수정</button>
+          <button type="button" data-action="delete" data-id="${escapeHtml(sub.id)}">삭제</button>
         </div>
       </article>`;
   }).join("");
@@ -195,6 +283,7 @@ function resetForm() {
   els.submitBtn.textContent = "추가하기";
   els.cancelEditBtn.hidden = true;
   els.customDaysWrap.hidden = true;
+  els.customDays.required = false; // 숨긴 필수 입력이 다음 제출을 막지 않도록
 }
 
 els.cycle.addEventListener("change", () => {
@@ -205,7 +294,7 @@ els.cycle.addEventListener("change", () => {
 els.form.addEventListener("submit", (event) => {
   event.preventDefault();
   const data = {
-    id: els.editId.value || crypto.randomUUID(),
+    id: els.editId.value || makeId(),
     name: els.name.value.trim(),
     renewalDate: els.renewalDate.value,
     cycle: els.cycle.value,
@@ -216,7 +305,38 @@ els.form.addEventListener("submit", (event) => {
     remindDays: Number(els.remindDays.value),
     autoRenew: els.autoRenew.checked,
     memo: els.memo.value.trim(),
+    anchorDay: isValidDateString(els.renewalDate.value) ? parseDate(els.renewalDate.value).getDate() : 1,
   };
+
+  if (!data.name) {
+    alert("서비스 이름을 입력해 주세요.");
+    els.name.focus();
+    return;
+  }
+  if (!isValidDateString(data.renewalDate)) {
+    alert("다음 갱신일을 올바르게 입력해 주세요.");
+    els.renewalDate.focus();
+    return;
+  }
+  if (data.cycle === "custom" && (!Number.isInteger(data.customDays) || data.customDays < 1)) {
+    alert("주기 일수는 1 이상의 정수로 입력해 주세요.");
+    els.customDays.focus();
+    return;
+  }
+  if (data.price !== null && (!Number.isFinite(data.price) || data.price < 0)) {
+    alert("금액은 0 이상으로 입력해 주세요.");
+    els.price.focus();
+    return;
+  }
+
+  // 수정 화면의 날짜는 자동 이동된 다음 갱신일이라, 사용자가 바꾸지 않았다면
+  // 원래 기준일(예: 매월 31일)을 유지한다. 2월에 이름만 고쳐도 31일이 28일로 굳지 않도록.
+  if (els.editId.value) {
+    const existing = subscriptions.find((sub) => sub.id === data.id);
+    if (existing && data.renewalDate === formatDateInput(nextRenewal(existing))) {
+      data.anchorDay = anchorDayOf(existing, parseDate(existing.renewalDate));
+    }
+  }
 
   if (els.editId.value) {
     subscriptions = subscriptions.map((sub) => sub.id === data.id ? data : sub);
@@ -244,6 +364,7 @@ els.list.addEventListener("click", (event) => {
 
   if (button.dataset.action === "renewed") {
     const current = nextRenewal(sub);
+    sub.anchorDay = anchorDayOf(sub, parseDate(sub.renewalDate));
     sub.renewalDate = formatDateInput(addCycle(current, sub));
   }
 
@@ -254,6 +375,7 @@ els.list.addEventListener("click", (event) => {
     els.cycle.value = sub.cycle;
     els.customDays.value = sub.customDays || "";
     els.customDaysWrap.hidden = sub.cycle !== "custom";
+    els.customDays.required = sub.cycle === "custom";
     els.price.value = sub.price ?? "";
     els.currency.value = sub.currency || "KRW";
     els.category.value = sub.category || "";
@@ -287,8 +409,10 @@ els.importInput.addEventListener("change", async () => {
   try {
     const parsed = JSON.parse(await file.text());
     if (!Array.isArray(parsed)) throw new Error("배열 형식이 아닙니다.");
+    const clean = sanitizeSubscriptions(parsed);
+    if (parsed.length && !clean.length) throw new Error("가져올 수 있는 구독 항목이 없습니다. 기존 목록은 그대로 둡니다.");
     if (!confirm("현재 목록을 백업 파일 내용으로 교체할까요?")) return;
-    subscriptions = parsed.filter((sub) => sub && sub.name && sub.renewalDate);
+    subscriptions = clean;
     save();
     render();
   } catch (error) {

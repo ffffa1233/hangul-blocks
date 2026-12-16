@@ -13,16 +13,27 @@
   let store = { lessons: {}, problems: {} };
   try {
     const parsed = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
-    if (parsed && typeof parsed === "object") store = { lessons: parsed.lessons || {}, problems: parsed.problems || {} };
+    const isRecord = (v) => v && typeof v === "object" && !Array.isArray(v);
+    if (isRecord(parsed)) {
+      store = {
+        lessons: isRecord(parsed.lessons) ? parsed.lessons : {},
+        problems: isRecord(parsed.problems) ? parsed.problems : {},
+      };
+    }
   } catch { /* ignore */ }
   const saveStore = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch { /* ignore */ } };
+  // Only ids that exist in the current bank (generated g<level>-<cat>-<0..49>
+  // plus handcrafted p01..p18), so stale/corrupt records cannot inflate counts.
+  const solvedProblemCount = () => Object.keys(store.problems).filter((id) =>
+    store.problems[id] &&
+    (/^g[0-4]-[0-9]-(?:[0-9]|[1-4][0-9])$/.test(id) || /^p(?:0[1-9]|1[0-8])$/.test(id))).length;
 
   function updateHeroStats() {
     const totalLessons = D.levels.reduce((n, l) => n + l.lessons.length, 0);
-    const doneLessons = Object.values(store.lessons).filter(Boolean).length;
+    const doneLessons = D.levels.reduce((n, level) =>
+      n + level.lessons.filter((_, i) => store.lessons[`${level.id}-${i}`]).length, 0);
     const totalProblems = P.counts().reduce((a, b) => a + b, 0);
-    const solved = Object.keys(store.problems).filter((id) =>
-      store.problems[id] && (/^g[0-4]-[0-9]-[0-9]{1,2}$/.test(id) || /^p\d{2}$/.test(id))).length;
+    const solved = solvedProblemCount();
     $("#statLessons").textContent = `학습 ${doneLessons}/${totalLessons}`;
     $("#statProblems").textContent = `문제 ${solved}/${totalProblems}`;
     const pct = totalLessons ? Math.round(doneLessons / totalLessons * 100) : 0;
@@ -35,7 +46,15 @@
     document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
     document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${name}`));
     if (name === "play") drawGame();
-    if (name === "problems") drawProblem();
+    if (name === "problems") {
+      if (problemGame) drawProblem();
+      else {
+        // First visit generates the level's 500 problems on-device; keep it
+        // off the initial page load so the learn tab paints immediately.
+        $("#problemProgress").textContent = "문제를 불러오는 중…";
+        setTimeout(loadProblem, 30);
+      }
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   document.querySelectorAll(".tab").forEach((t) =>
@@ -241,10 +260,9 @@
     const x = Math.round(((event.clientX - rect.left) - pad) / cell);
     const y = Math.round(((event.clientY - rect.top) - pad) / cell);
     if (!E.inBoard(size, x, y)) return null;
-    // reject taps too far from the intersection
-    const dx = (event.clientX - rect.left) - (pad + x * cell);
-    const dy = (event.clientY - rect.top) - (pad + y * cell);
-    if (Math.hypot(dx, dy) > cell * 0.62) return null;
+    // Always take the nearest intersection: on a 19-line board on a phone
+    // the cell is ~16px, and rejecting taps near a cell corner (midway
+    // between four intersections) made accurate taps do nothing.
     return [x, y];
   }
 
@@ -303,7 +321,11 @@
     aiThinking = true;
     setStatus("백(AI)이 생각 중입니다…");
     drawGame();
+    const scheduledGame = game;
     setTimeout(() => {
+      // A new game may have started while the AI was "thinking" (the new
+      // game button is not disabled); never apply the reply to that game.
+      if (game !== scheduledGame) return;
       const level = Number($("#difficulty").value);
       const move = E.chooseMove(game, E.WHITE, level);
       gameHistory.push(game);
@@ -432,8 +454,7 @@
         `<option value="${esc(name)}" ${problemCategory === name ? "selected" : ""}>${esc(name)} (${n})</option>`).join("");
     const solvedInLevel = bank.filter((p) => store.problems[p.id]).length;
     const totalProblems = counts.reduce((a, b) => a + b, 0);
-    const solvedTotal = Object.keys(store.problems).filter((id) =>
-      store.problems[id] && (/^g[0-4]-[0-9]-[0-9]{1,2}$/.test(id) || /^p\d{2}$/.test(id))).length;
+    const solvedTotal = solvedProblemCount();
     $("#problemProgress").textContent =
       `${LEVEL_NAMES[problemLevel]} 푼 문제 ${solvedInLevel}/${bank.length} · 전체 ${solvedTotal}/${totalProblems}`;
   }
@@ -486,7 +507,9 @@
     const point = eventPoint($("#problemBoard"), p.size, event);
     if (!point) return;
     const [x, y] = point;
-    const isAnswer = p.answers.some(([ax, ay]) => ax === x && ay === y);
+    // Listed answers plus any move achieving the same verified effect
+    // (e.g. chasing a ladder in the other direction) count as correct.
+    const isAnswer = P.isCorrectMove(p, x, y);
     const fb = $("#problemFeedback");
     if (isAnswer) {
       const r = E.applyMove(problemGame, mover, { x, y });
@@ -577,8 +600,8 @@
   renderGlossaryFilters();
   renderGlossary();
   renderIdioms();
-  renderProblemFilters();
+  // Problems are generated lazily on the first visit to the problems tab
+  // (see switchTab), not during initial page load.
   newGame();
-  loadProblem();
   updateHeroStats();
 })();

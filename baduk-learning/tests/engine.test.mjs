@@ -140,6 +140,22 @@ test("AI returns legal moves in a midgame position and captures when obvious", (
   assert.deepEqual(move, { x: 4, y: 5 });
 });
 
+test("beginner AI passes instead of filling its own eyes in the endgame", () => {
+  // Filled board: only two black eyes and two white eyes remain empty.
+  for (const turn of [E.BLACK, E.WHITE]) {
+    for (let level = 0; level <= 4; level++) {
+      const g = E.createGame(9);
+      for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) {
+        g.board[E.idx(9, x, y)] = x < 4 ? E.BLACK : E.WHITE;
+      }
+      for (const [x, y] of [[1, 1], [2, 2], [6, 1], [7, 2]]) g.board[E.idx(9, x, y)] = E.EMPTY;
+      g.turn = turn;
+      const move = E.chooseMove(g, turn, level, seededRng(level + 1));
+      assert.deepEqual(move, { pass: true }, `level ${level} turn ${turn} should pass, got ${JSON.stringify(move)}`);
+    }
+  }
+});
+
 test("master AI on 19x19 midgame is reasonably fast", () => {
   let g = E.createGame(19);
   const rng = seededRng(99);

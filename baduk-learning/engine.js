@@ -306,8 +306,10 @@
     const pick = (arr) => arr[Math.min(arr.length - 1, Math.floor(rand() * arr.length))];
 
     // If every move is terrible (e.g. only eye-filling left), pass instead
-    // at higher levels. Beginners keep playing, which is also instructive.
+    // at every level. Otherwise a beginner AI fills its own eyes in the
+    // endgame and the user can never end the game by passing twice.
     const best = candidates[0];
+    if (level <= 1 && best.h < -11) return { pass: true };
 
     if (level === 0) {
       // 기초: mostly random, sometimes notices a capture.

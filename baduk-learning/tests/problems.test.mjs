@@ -234,6 +234,44 @@ test("every answer in all 2500+ problems is legal and achieves its effect", () =
   console.log(`  verified ${all.length} problems in ${Date.now() - t}ms`);
 });
 
+test("isCorrectMove accepts listed answers and same-effect alternatives only", () => {
+  for (const p of all) {
+    for (const [ax, ay] of p.answers) {
+      assert.equal(P.isCorrectMove(p, ax, ay), true, `${p.id} listed answer rejected`);
+    }
+  }
+  // Known alternatives: ladder chased the other way, net closed from the
+  // other side. Both achieve the stated effect and must not be marked wrong.
+  const ladder = all.find((p) => p.id === "g1-1-0");
+  assert.equal(P.isCorrectMove(ladder, 1, 8), true, "ladder alternative rejected");
+  const net = all.find((p) => p.id === "g1-2-0");
+  assert.equal(P.isCorrectMove(net, 10, 5), true, "net alternative rejected");
+  // Count problems with an unlisted same-effect move (ladder/net/connect).
+  let altProblems = 0;
+  for (const p of all) {
+    if (!["ladder", "net", "connect"].includes(p.check.type)) continue;
+    const listed = new Set(p.answers.map(([x, y]) => x + "," + y));
+    let hasAlt = false;
+    for (let y = 0; y < p.size && !hasAlt; y++) for (let x = 0; x < p.size; x++) {
+      if (!listed.has(x + "," + y) && P.isCorrectMove(p, x, y)) { hasAlt = true; break; }
+    }
+    if (hasAlt) altProblems += 1;
+  }
+  console.log(`  problems with an accepted alternative answer: ${altProblems}`);
+  assert.ok(altProblems >= 100, `expected many alternative answers, got ${altProblems}`);
+  // Proxy checks (eyes/cut/value) must never accept an unlisted move: the
+  // eye-kill descriptor alone passes for almost any move on the board.
+  for (const p of all) {
+    if (!["eyes", "cut", "value"].includes(p.check.type)) continue;
+    const listed = new Set(p.answers.map(([x, y]) => x + "," + y));
+    for (let y = 0; y < p.size; y++) for (let x = 0; x < p.size; x++) {
+      if (!listed.has(x + "," + y)) {
+        assert.equal(P.isCorrectMove(p, x, y), false, `${p.id} unlisted ${x},${y} accepted`);
+      }
+    }
+  }
+});
+
 test("deterministic regeneration: same ids and hashes in a fresh module", () => {
   const path = require.resolve("../problems.js");
   delete require.cache[path];
