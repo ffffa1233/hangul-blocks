@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="light">
+<title>미로 탈출 — 손가락으로 따라가요</title>
+<link rel="stylesheet" href="styles.css?v=maze20261216">
+<script>
+(function(){try{var h=window.innerHeight;document.documentElement.style.setProperty('--app-h',h+'px');}catch(e){}})();
+</script>
+</head>
+<body>
+<div id="home" class="home">
+  <div class="home-card">
+    <div class="home-art" aria-hidden="true">
+      <svg viewBox="0 0 220 120" role="img">
+        <rect x="8" y="8" width="204" height="104" rx="18" fill="#fff7e6" stroke="#7c4dff" stroke-width="7"/>
+        <path d="M8 44h62M70 44v34h72M142 78V44h70M44 112V78" fill="none" stroke="#7c4dff" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="34" cy="28" r="13" fill="#fff" stroke="#333" stroke-width="3"/>
+        <ellipse cx="27" cy="8" rx="5" ry="11" fill="#fff" stroke="#333" stroke-width="3"/>
+        <ellipse cx="41" cy="8" rx="5" ry="11" fill="#fff" stroke="#333" stroke-width="3"/>
+        <circle cx="30" cy="27" r="2" fill="#333"/><circle cx="39" cy="27" r="2" fill="#333"/>
+        <path d="M182 88l14 20-24-4z" fill="#ff8a3d" stroke="#e65100" stroke-width="3"/>
+        <path d="M184 88c-2-8 3-13 9-15M190 90c2-8 8-11 14-11" fill="none" stroke="#2e9e4f" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <h1>미로 탈출</h1>
+    <p class="home-sub">손가락이나 펜으로 길을 따라 그어요.<br>벽에 닿으면 경보가 울려요!</p>
+    <div class="level-row" id="homeLevels" role="group" aria-label="난이도 고르기"></div>
+    <button id="startBtn" class="big-btn" type="button">▶ 시작하기</button>
+    <p class="home-count" id="homeCount"></p>
+  </div>
+</div>
+
+<div id="game" class="game" hidden>
+  <header class="topbar">
+    <button id="homeBtn" class="tool-btn" type="button" aria-label="홈으로">⌂ 홈</button>
+    <div class="title-wrap">
+      <div id="themeTitle" class="theme-title">토끼가 당근까지 가요!</div>
+      <div id="statusLine" class="status-line">출발점에서 눌러서 따라 그어요</div>
+    </div>
+    <button id="soundBtn" class="tool-btn" type="button" aria-label="소리 켜기 끄기">🔊 소리</button>
+  </header>
+
+  <main class="stage">
+    <section class="board-wrap" aria-label="미로">
+      <div id="alarmBanner" class="alarm-banner" hidden>🚨 벽에 닿았어요! 다시 출발해요</div>
+      <canvas id="board"></canvas>
+      <div id="winBanner" class="win-banner" hidden>
+        <span class="win-text">🎉 탈출 성공!</span>
+        <button id="nextBtn" class="next-btn" type="button">다음 미로 ▶</button>
+      </div>
+    </section>
+
+    <aside class="side" aria-label="조작">
+      <div class="side-label">난이도</div>
+      <div class="level-col" id="gameLevels" role="group" aria-label="난이도 고르기"></div>
+      <button id="newBtn" class="side-btn" type="button">↻ 새 미로</button>
+      <div class="score-box">
+        <div>🏆 성공 <b id="winCount">0</b>번</div>
+        <div>🚨 경보 <b id="alarmCount">0</b>번</div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script src="logic.js?v=maze20261216"></script>
+<script src="app.js?v=maze20261216"></script>
+</body>
+</html>
