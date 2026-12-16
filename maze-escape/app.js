@@ -17,7 +17,8 @@
     wins: +(localStorage.getItem('maze-wins') || 0),
     alarms: 0, maze: null, segments: [], theme: THEMES[0],
     trail: [], drawing: false, pointerId: null, done: false,
-    alarmSeg: null, alarmUntil: 0, pulse: 0, themeIdx: -1
+    alarmSeg: null, alarmUntil: 0, alarmCooldownUntil: 0, alarmSeq: 0,
+    transitionSeq: 0, pulse: 0, themeIdx: -1
   };
   if (!(state.level >= 1 && state.level <= 5)) state.level = 1;
 
@@ -79,7 +80,7 @@
     state.maze = L.generateMaze(state.level, Date.now() + '-' + Math.random());
     state.segments = L.wallSegments(state.maze);
     state.trail = []; state.drawing = false; state.done = false;
-    state.alarmSeg = null;
+    state.alarmSeg = null; state.alarmCooldownUntil = 0; state.alarmSeq++;
     $('alarmBanner').hidden = true;
     $('winBanner').hidden = true;
     $('themeTitle').textContent = state.theme.title;
@@ -315,19 +316,51 @@
   }
   function near(p, q, r) { return Math.hypot(p.x - q.x, p.y - q.y) <= r; }
 
-  function triggerAlarm(seg) {
-    state.alarms++; syncScore();
-    state.alarmSeg = seg; state.alarmUntil = Date.now() + 1100;
+  // 벽에 닿기 직전의 마지막 안전한 지점 (자취가 벽 앞에서 멈추게)
+  function safePointBefore(last, hitPoint) {
+    var lo = 0, hi = 1;
+    for (var i = 0; i < 14; i++) {
+      var mid = (lo + hi) / 2;
+      var x = last.x + (hitPoint.x - last.x) * mid;
+      var y = last.y + (hitPoint.y - last.y) * mid;
+      if (L.hitWall(state.maze, state.segments, x, y).hit) hi = mid; else lo = mid;
+    }
+    return {
+      x: last.x + (hitPoint.x - last.x) * lo,
+      y: last.y + (hitPoint.y - last.y) * lo
+    };
+  }
+
+  // 경보만 울리고 자취는 그대로 둔다. 손을 떼고 멈춘 곳에서 이어 그리거나 되돌아간다.
+  function triggerAlarm(seg, safePoint) {
+    var now = Date.now();
+    if (safePoint && state.trail.length) {
+      var last = state.trail[state.trail.length - 1];
+      if (Math.hypot(safePoint.x - last.x, safePoint.y - last.y) > 0.01) {
+        state.trail.push(safePoint);
+      }
+    }
     state.drawing = false; state.pointerId = null;
+    if (now < state.alarmCooldownUntil) {
+      // 연속 접촉으로 경보가 반복되지 않게: 멈추기만 하고 소리/횟수는 올리지 않는다
+      setStatus('벽이에요! 손을 떼고 멈춘 곳에서 이어서 그어요');
+      draw();
+      return;
+    }
+    state.alarms++; syncScore();
+    state.alarmCooldownUntil = now + 1600;
+    state.alarmSeg = seg; state.alarmUntil = now + 1100;
     $('alarmBanner').hidden = false;
-    setStatus('벽에 닿았어요! 출발점에서 다시 그어요');
+    setStatus('벽에 닿았어요! 손을 떼고 멈춘 곳에서 이어서 그어요');
     alarmSound();
     if (navigator.vibrate) { try { navigator.vibrate([120, 60, 120]); } catch (e) {} }
     draw();
+    var seq = ++state.alarmSeq;
     setTimeout(function () {
-      state.trail = []; state.alarmSeg = null;
+      if (seq !== state.alarmSeq) return;
+      state.alarmSeg = null;
       $('alarmBanner').hidden = true;
-      if (!state.done) setStatus('출발점에서 눌러서 따라 그어요');
+      if (!state.done) setStatus('멈춘 곳을 눌러서 이어서 그어요');
       draw();
     }, 1150);
   }
@@ -353,7 +386,7 @@
     } else if (head && near(p, head, 0.75)) {
       // 이어서 그리기
     } else {
-      setStatus('출발점(초록 칸)에서 눌러서 시작해요');
+      setStatus(head ? '멈춘 곳(주인공)을 눌러서 이어서 그어요' : '출발점(초록 칸)에서 눌러서 시작해요');
       popSound(); return;
     }
     state.drawing = true; state.pointerId = e.pointerId;
@@ -371,7 +404,22 @@
       var last = state.trail[state.trail.length - 1];
       if (Math.hypot(p.x - last.x, p.y - last.y) < 0.03) continue;
       var hit = L.segmentHit(state.maze, state.segments, last.x, last.y, p.x, p.y);
-      if (hit.hit) { triggerAlarm(hit.segment); return; }
+      if (hit.hit) {
+        triggerAlarm(hit.segment, safePointBefore(last, { x: hit.x, y: hit.y }));
+        return;
+      }
+      // 왔던 길을 되돌아가면 자취를 그 지점까지 줄인다
+      var backtracked = false;
+      var from = state.trail.length - 8;
+      var to = Math.max(0, state.trail.length - 300);
+      for (var j = from; j >= to; j--) {
+        if (near(p, state.trail[j], 0.09)) {
+          state.trail.length = j + 1;
+          backtracked = true;
+          break;
+        }
+      }
+      if (backtracked) continue;
       state.trail.push(p);
       if (state.trail.length > 4000) state.trail.splice(0, 1000);
       if (near(p, state.maze.goal, 0.48)) { complete(); return; }
@@ -391,11 +439,36 @@
 
   /* ---------- 화면 전환/버튼 ---------- */
   function showGame() {
-    $('home').hidden = true; $('game').hidden = false;
+    var seq = ++state.transitionSeq;
+    $('home').hidden = true;
+    $('home').classList.remove('enter');
+    var game = $('game');
+    game.hidden = false;
+    game.classList.remove('enter');
+    void game.offsetWidth; // 애니메이션 재시작
+    game.classList.add('enter');
+    window.scrollTo(0, 0);
     newMaze();
+    var overlay = $('startOverlay');
+    overlay.hidden = false;
+    overlay.classList.remove('run');
+    void overlay.offsetWidth;
+    overlay.classList.add('run');
+    setTimeout(function () {
+      if (seq === state.transitionSeq) overlay.hidden = true;
+    }, 980);
   }
   function showHome() {
-    $('game').hidden = true; $('home').hidden = false;
+    ++state.transitionSeq;
+    $('startOverlay').hidden = true;
+    $('game').hidden = true;
+    $('game').classList.remove('enter');
+    var home = $('home');
+    home.hidden = false;
+    home.classList.remove('enter');
+    void home.offsetWidth;
+    home.classList.add('enter');
+    window.scrollTo(0, 0);
     syncScore(); syncLevelButtons();
   }
   $('startBtn').addEventListener('click', function () { ensureAudio(); popSound(); showGame(); });

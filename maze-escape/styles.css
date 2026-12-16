@@ -1,4 +1,5 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{margin:0;padding:0}
 body{
   font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
@@ -30,8 +31,26 @@ button:focus-visible{outline:4px solid #ff9800;outline-offset:2px}
 .big-btn:active{transform:scale(.97)}
 .home-count{margin:14px 0 0;font-size:17px;font-weight:700;color:#78909c}
 
+/* 화면 전환 */
+@keyframes screen-in{from{opacity:0;transform:translateX(48px)}to{opacity:1;transform:translateX(0)}}
+@keyframes home-in{from{opacity:0;transform:translateX(-48px)}to{opacity:1;transform:translateX(0)}}
+.home.enter{animation:home-in .4s ease-out}
+.game.enter{animation:screen-in .45s ease-out}
+.start-overlay{
+  position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+  pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.08) 0%,rgba(94,53,177,.20) 100%);
+  animation:start-fade .95s ease-out forwards;
+}
+.start-pop{
+  font-size:clamp(64px,16vw,128px);font-weight:900;color:#2e9e4f;letter-spacing:.04em;
+  text-shadow:0 4px 0 #fff,0 10px 28px rgba(27,94,32,.45);
+  animation:start-pop .95s ease-out forwards;
+}
+@keyframes start-pop{0%{opacity:0;transform:scale(.45) rotate(-5deg)}35%{opacity:1;transform:scale(1.12) rotate(2deg)}60%{transform:scale(1)}100%{opacity:0;transform:scale(1.18) translateY(-18px)}}
+@keyframes start-fade{0%,65%{opacity:1}100%{opacity:0}}
+
 /* 게임 */
-.game{height:min(var(--app-h,100svh),100svh);display:flex;flex-direction:column;overflow:hidden}
+.game{position:relative;height:min(var(--app-h,100svh),100svh);display:flex;flex-direction:column;overflow:hidden}
 .topbar{
   display:flex;align-items:center;gap:10px;padding:10px 14px calc(8px);
   padding-top:calc(10px + env(safe-area-inset-top));
@@ -100,5 +119,5 @@ button:focus-visible{outline:4px solid #ff9800;outline-offset:2px}
   .level-col .level-btn{min-width:54px}
 }
 @media (prefers-reduced-motion:reduce){
-  .alarm-banner{animation:none}
+  .alarm-banner,.home.enter,.game.enter,.start-overlay,.start-pop{animation:none}
 }
