@@ -347,3 +347,25 @@ html.app-short .ready-start{min-height:58px; font-size:22px}
 .opponent-progress .progress-fill{background:linear-gradient(90deg,var(--p2),var(--accent2))}
 .opponent-stats{font-size:14px; font-weight:700; color:var(--muted); white-space:nowrap; flex:none}
 .winner-banner.lose{background:#7f1d1d; border-color:var(--bad)}
+
+/* ===== 가로 전수 점검(2026-12-17): 한 화면 맞춤에서 패드 잘림 수정 =====
+   판은 남은 높이에 맞춰 줄지만 옆 조작 열은 고정 높이라, 짧은 화면·안내
+   문구가 뜬 대결에서는 패드 첫 줄과 도구 마지막 줄이 잘려 닿을 수 없었다.
+   play-area(container) 높이에 따라 버튼을 단계적으로 줄이고, 그래도 넘치면
+   조작 열 안에서 스크롤되게 한다. */
+html.app-fit #gameScreen .side-controls{max-height:100%;overflow-y:auto;justify-content:safe center}
+@container (max-height:430px){
+  #gameScreen .pad button{min-height:44px}
+  #gameScreen .tool-btn{min-height:40px}
+}
+@container (max-height:340px){
+  #gameScreen .pad button{min-height:38px;font-size:20px}
+  #gameScreen .tool-btn{min-height:34px;font-size:13px}
+}
+@container (max-height:280px){
+  #gameScreen .pad{gap:4px}
+  #gameScreen .pad button{min-height:32px;font-size:18px}
+  #gameScreen .tool-btn{min-height:28px;font-size:12px;padding:2px}
+}
+/* 스크롤 폴백에서 승리 배너가 sticky 상단바 아래로 숨지 않게 */
+#winnerBanner{scroll-margin-top:76px}

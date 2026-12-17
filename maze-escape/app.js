@@ -17,12 +17,14 @@
   var state = {
     level: +(storeGet('maze-level') || 1),
     sound: storeGet('maze-sound') !== 'off',
-    wins: isFinite(savedWins) && savedWins > 0 ? savedWins : 0,
+    wins: isFinite(savedWins) && savedWins > 0 ? Math.min(savedWins, 999999) : 0,
     alarms: 0, maze: null, segments: [], theme: THEMES[0],
     trail: [], drawing: false, pointerId: null, done: false,
     alarmSeg: null, alarmUntil: 0, alarmCooldownUntil: 0, alarmSeq: 0,
     transitionSeq: 0, pulse: 0, themeIdx: -1
   };
+  // 소수 저장값(2.5 등)이 통과하면 어떤 난이도 버튼도 선택 표시가 안 된다
+  state.level = Math.round(state.level);
   if (!(state.level >= 1 && state.level <= 5)) state.level = 1;
 
   var canvas = $('board'), ctx = canvas.getContext('2d');
@@ -101,9 +103,11 @@
     var wrap = canvas.parentElement;
     var availW = wrap.clientWidth || 320;
     var availH = wrap.clientHeight || 320;
-    // 배너 자리 확보 (좁은 화면에서는 배너 글자가 두 줄로 접힌다)
-    var reserve = availW < 520 ? 124 : 76;
-    var size = Math.max(220, Math.min(availW, availH - reserve));
+    // 배너 자리 확보 (좁은 화면에서는 배너 글자가 두 줄로 접힌다).
+    // board-wrap의 gap 8px까지 포함해야 승리 배너가 잘리지 않는다.
+    var reserve = (availW < 520 ? 124 : 76) + 8;
+    // 220px 하한이 배너 자리를 침범하면 배너가 잘리므로, 자리가 모자라면 하한을 낮춘다
+    var size = Math.max(120, Math.min(availW, availH - reserve));
     boardPx = Math.floor(size);
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     canvas.style.width = boardPx + 'px';
@@ -370,6 +374,9 @@
 
   function complete() {
     state.done = true; state.drawing = false;
+    // 경보 배너가 떠 있는 채로 탈출하면 두 배너가 겹쳐 다음 버튼이 잘린다
+    state.alarmSeq++; state.alarmSeg = null;
+    $('alarmBanner').hidden = true;
     state.wins++; storeSet('maze-wins', String(state.wins));
     syncScore();
     $('winBanner').hidden = false;

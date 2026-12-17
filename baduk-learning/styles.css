@@ -143,7 +143,8 @@ canvas {
    sticky board plus a strip of controls fit together. Guarded by
    min-height so a landscape phone never gets a tiny board. */
 @media (min-height: 640px) {
-  canvas { max-width: min(680px, calc(100dvh - 210px)); }
+  /* svh: 주소창이 접히고 펴져도 판 크기가 줄었다 늘지 않는다 */
+  canvas { max-width: min(680px, calc(100svh - 210px)); }
 }
 .board-note { color: var(--muted); font-size: 14px; max-width: 680px; margin: 12px auto 0; }
 .side h2 { margin-top: 0; }
@@ -188,4 +189,12 @@ footer { max-width: 1080px; margin: 0 auto; padding: 0 16px 36px; color: var(--m
 @media (max-width: 640px) {
   .problem-tools label { flex-wrap: wrap; }
   .problem-tools select { max-width: 100%; }
+}
+
+/* 휴대폰 가로(높이 500px 이하): sticky 판이 화면 전체를 덮어 아래 조작
+   패널(새 대국·패스·힌트·다음 문제 등)에 닿을 수 없던 문제 수정.
+   판을 화면 높이에 맞게 줄이고 sticky를 풀어 스크롤로 닿게 한다. */
+@media (max-height: 500px) {
+  .board-wrap { position: static; }
+  canvas { max-width: min(680px, calc(100svh - 130px)); }
 }

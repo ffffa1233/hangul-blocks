@@ -78,7 +78,8 @@ function sanitizeSubscriptions(list) {
       name,
       renewalDate: raw.renewalDate,
       cycle,
-      customDays: cycle === "custom" ? (customDaysValue >= 1 ? customDaysValue : 30) : null,
+      // 상한이 없으면 거대한 일수가 Date 범위를 넘어 목록 렌더링이 죽는다
+      customDays: cycle === "custom" ? (customDaysValue >= 1 && customDaysValue <= 3650 ? customDaysValue : 30) : null,
       price: raw.price === null || raw.price === "" || raw.price === undefined || !Number.isFinite(priceValue) || priceValue < 0 ? null : priceValue,
       currency: currencies.includes(raw.currency) ? raw.currency : "KRW",
       category: typeof raw.category === "string" ? raw.category : "",
@@ -318,8 +319,8 @@ els.form.addEventListener("submit", (event) => {
     els.renewalDate.focus();
     return;
   }
-  if (data.cycle === "custom" && (!Number.isInteger(data.customDays) || data.customDays < 1)) {
-    alert("주기 일수는 1 이상의 정수로 입력해 주세요.");
+  if (data.cycle === "custom" && (!Number.isInteger(data.customDays) || data.customDays < 1 || data.customDays > 3650)) {
+    alert("주기 일수는 1~3650 사이의 정수로 입력해 주세요.");
     els.customDays.focus();
     return;
   }

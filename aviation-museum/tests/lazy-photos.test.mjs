@@ -16,8 +16,8 @@ test("first paint does not wait for photo data files", () => {
   assert.ok(!/<script[^>]+src="photos[123]\.js/.test(html), "sync photo script tag remains");
   assert.ok(!html.includes("photos.js"), "unused photos.js referenced");
   // app.js still loads (synchronously, after data/docent) and is versioned.
-  assert.match(html, /<script src="app\.js\?v=lazyphotos20261215"><\/script>/);
-  assert.match(html, /styles\.css\?v=lazyphotos20261215/);
+  assert.match(html, /<script src="app\.js\?v=crossaudit20261217"><\/script>/);
+  assert.match(html, /styles\.css\?v=crossaudit20261217/);
   assert.ok(!html.includes("sidecontrols20261214"), "old asset version remains");
 });
 

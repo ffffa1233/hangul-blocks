@@ -1015,7 +1015,7 @@ body.has-scroll-jump .step-body::after{content:"";flex:none;height:72px}
 .brush-size.active{background:var(--soft)}
 /* Dark mode: text-only accents need a lighter blue on dark backgrounds */
 @media (prefers-color-scheme:dark){
-  .step-hall,.eyebrow,label span,#progressText,.quiz-progress,.hall-card-meta,.f-thrust{color:#7cc0ff}
+  .step-hall,.eyebrow,label span,#progressText,.quiz-progress,.hall-card-meta,.f-thrust,.future-card .future-row b{color:#7cc0ff}
   .docent{border-color:#4da3e8}
   .mode-btn.active{border-color:#4da3e8}
 }
@@ -1414,3 +1414,33 @@ img.photo-pending{background:linear-gradient(135deg,#12325e,#2a6db0)}
 .photo-status{position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));z-index:60;max-width:62vw;padding:5px 11px;border:1px solid rgba(140,220,255,.55);border-radius:999px;background:rgba(7,20,38,.82);color:#eaf6ff;font:inherit;font-size:12.5px;font-weight:750;line-height:1.35;pointer-events:none;box-shadow:0 3px 12px rgba(4,12,28,.35)}
 .photo-status[hidden]{display:none!important}
 .photo-status-retry{pointer-events:auto;cursor:pointer;min-height:40px;background:rgba(122,32,32,.92);border-color:rgba(255,170,150,.7)}
+
+/* ===== 가로 전수 점검(2026-12-17): 휴대폰 가로(높이 560px 이하) 잘림 수정 =====
+   --app-h 기반 너비 계산이 음수가 돼 퍼즐판·정비 무대·엔진 캔버스가
+   너비 0으로 사라지던 문제. 하한을 둬 스크롤로라도 닿고 보이게 한다. */
+@media (max-height:560px){
+  .puzzle-board{width:min(100%,max(300px,calc((var(--app-h) - 460px) * 1.5)))}
+  .photo-puzzle:has(.puzzle-complete-banner:not([hidden])) .puzzle-board{
+    width:min(100%,max(260px,calc((var(--app-h) - 530px) * 1.5)))}
+  .maint-stage{width:min(100%,max(320px,calc((var(--app-h) - 390px) * 1.5)))}
+  #engineCanvas{width:min(100%,max(280px,calc((var(--app-h) - 400px) * 1.667)))}
+  #bypassCanvas,#thrustCanvas{width:min(100%,max(280px,calc((var(--app-h) - 420px) * 1.8)))}
+  .coloring-stage{width:min(100%,max(260px,calc((var(--app-h) - 450px) * 1.5)))}
+  /* 색칠 도구 열: 가운데 정렬+스크롤 없음이라 위아래 색상·버튼이 잘리던 문제 */
+  .coloring-side{justify-content:flex-start;overflow-y:auto}
+  .coloring-side .palette{grid-template-columns:repeat(4,1fr)}
+  .coloring-side .swatch,body.child .coloring-side .swatch{width:44px;height:44px}
+  .coloring-side .brush-size,body.child .coloring-side .brush-size{width:44px;height:44px}
+  .coloring-side .coloring-tools .btn,body.child .coloring-side .coloring-tools .btn{min-height:44px}
+}
+/* 완료 화면: 내용이 넘칠 때 위쪽이 잘려 스크롤로도 닿지 않던 문제 */
+.end-body{justify-content:safe center}
+/* 너비 721~860px(가로 폰 포함) 하단 바 한 줄 최소 너비 축소: 다음 버튼 잘림 방지 */
+@media (min-width:721px) and (max-width:860px){
+  #bottomNav{gap:6px;padding-left:8px;padding-right:8px}
+  .narration-play,body.child .narration-play{min-width:118px}
+  .narration-toggle{min-width:102px}
+  #bottomNav .nav-btn{min-width:0;padding:10px 9px}
+  #bottomNav .nav-btn.primary,body.child #bottomNav .nav-btn.primary{min-width:104px}
+  .nav-progress{min-width:82px}
+}

@@ -142,3 +142,16 @@ button:focus-visible{outline:4px solid #ff9800;outline-offset:2px}
   .level-btn{min-height:52px}
   .big-btn{min-height:56px;padding:10px 40px}
 }
+
+/* 높이가 아주 낮은 가로 화면: 홈 시작 버튼이 첫 화면 안에 들어오게 압축 */
+@media (orientation:landscape) and (max-height:430px){
+  .home{padding:8px}
+  .home-card{padding:8px 20px 12px}
+  .home-art svg{width:min(120px,40%)}
+  .home-card h1{font-size:28px;margin:0 0 2px}
+  .home-sub{font-size:15px;margin-bottom:8px}
+  .level-row{margin-bottom:10px}
+  .level-btn{min-height:46px}
+  .big-btn{min-height:50px;padding:8px 36px}
+  .home-count{margin-top:8px;font-size:15px}
+}

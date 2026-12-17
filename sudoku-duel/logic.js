@@ -230,7 +230,7 @@
   }
 
   function formatTime(sec) {
-    sec = Math.max(0, Math.floor(sec));
+    sec = isFinite(sec) ? Math.max(0, Math.floor(sec)) : 0;
     var m = Math.floor(sec / 60), s = sec % 60;
     return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
   }

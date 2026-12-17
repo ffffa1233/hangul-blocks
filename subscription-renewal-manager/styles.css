@@ -25,6 +25,9 @@
   body .eyebrow, body .badge { color: #a5b4fc; }
 }
 * { box-sizing: border-box; }
+/* label/button의 display 규칙이 hidden 속성을 덮지 않게 한다
+   (주기 일수 칸·수정 취소 버튼이 항상 보이던 문제) */
+[hidden] { display: none !important; }
 body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif;

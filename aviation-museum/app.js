@@ -16,11 +16,26 @@ const DOC = window.DocentScripts || null;
 const $ = (s, root) => (root || document).querySelector(s);
 const $$ = (s, root) => [...(root || document).querySelectorAll(s)];
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const store = JSON.parse(localStorage.getItem("aviation-museum:v1") || "{}");
-store.mode = store.mode || "child";
-store.stamps = store.stamps || {};
-store.quiz = store.quiz || {};
-const save = () => localStorage.setItem("aviation-museum:v1", JSON.stringify(store));
+// 저장값이 깨져 있으면(잘못된 JSON·타입) 앱 전체가 죽지 않게 기본값으로 되돌린다.
+const store = (() => {
+  let parsed = null;
+  try { parsed = JSON.parse(localStorage.getItem("aviation-museum:v1") || "{}"); } catch { parsed = null; }
+  const s = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  if (!["child", "youth", "adult"].includes(s.mode)) s.mode = "child";
+  for (const key of ["stamps", "quiz", "narration"]) {
+    if (!s[key] || typeof s[key] !== "object" || Array.isArray(s[key])) s[key] = {};
+  }
+  // 퀴즈 기록은 숫자 쌍일 때만 인정 (아니면 "undefined/undefined문제" 표시)
+  for (const key of Object.keys(s.quiz)) {
+    const q = s.quiz[key];
+    if (!q || typeof q !== "object" ||
+        !Number.isFinite(q.correct) || !Number.isFinite(q.total)) delete s.quiz[key];
+  }
+  return s;
+})();
+const save = () => {
+  try { localStorage.setItem("aviation-museum:v1", JSON.stringify(store)); } catch { /* 저장 실패해도 화면 이동은 계속 */ }
+};
 let mode = store.mode;
 
 // ---------- Narration voice (Web Speech API, ko-KR) ----------

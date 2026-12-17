@@ -149,3 +149,9 @@ footer { color: var(--muted); font-size: 14px; line-height: 1.65; }
   th, td { padding: 7px 6px; font-size: 13px; }
   #panel-education th, #panel-education td { font-size: 13px; }
 }
+
+/* 다크모드 범례 칩: 실제 차트 선 색(밝은 색)과 맞춘다 */
+@media (prefers-color-scheme: dark) {
+  .swatch.muhan { background: #a5b4fc; }
+  .swatch.dongpa { background: #22d3ee; }
+}

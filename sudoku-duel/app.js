@@ -45,7 +45,8 @@
   var DIFF_LABEL = { easy: '하', medium: '중', hard: '상', master: '마스터' };
   try {
     var savedDiff = localStorage.getItem('sudoku-difficulty');
-    if (DIFF_LABEL[savedDiff]) state.difficulty = savedDiff;
+    // toString 같은 프로토타입 키가 난이도로 통과하지 않게 화이트리스트로 검사
+    if (['easy', 'medium', 'hard', 'master'].indexOf(savedDiff) >= 0) state.difficulty = savedDiff;
   } catch (e) {}
   function renderDiffRow() {
     Array.prototype.forEach.call($('diffRow').children, function (b) {
@@ -74,7 +75,13 @@
     try {
       var v = localStorage.getItem(bestKey(diff, helpMode));
       if (!v && helpMode === 'hint') v = localStorage.getItem('sudoku-best-' + diff); // 옛 기록은 힌트 방식
-      return v ? JSON.parse(v) : null;
+      if (!v) return null;
+      var rec = JSON.parse(v);
+      // 모양이 깨진 기록은 없는 것으로 본다. 안 그러면 NaN:NaN으로 표시되고
+      // 새 기록과 비교가 항상 false라 영원히 갱신되지 않는다.
+      if (!rec || typeof rec !== 'object' || !isFinite(rec.seconds) ||
+          rec.seconds <= 0 || rec.seconds > 86400) return null;
+      return rec;
     } catch (e) { return null; }
   }
   function setBest(diff, helpMode, rec) {

@@ -73,6 +73,9 @@
           if (!["string", "number", "boolean"].includes(typeof v)) continue;
           const el = document.getElementById(id);
           if (el.type === "checkbox") el.checked = Boolean(v);
+          // 없는 선택지 값을 넣으면 드롭다운이 빈칸으로 보인다. 옵션에 있는 값만 복원.
+          else if (el.tagName === "SELECT" &&
+                   ![...el.options].some((o) => o.value === String(v))) continue;
           else el.value = v;
         }
       }
@@ -384,6 +387,9 @@
     }
   }
   window.addEventListener("resize", () => { if (lastSim) drawChart(); });
+  // 시스템 다크모드가 바뀌면(일몰 자동 전환 등) 차트 색도 따라가게 다시 그린다
+  window.matchMedia("(prefers-color-scheme: dark)")
+    .addEventListener("change", () => { if (lastSim) drawChart(); });
 
   /* ---------- 기록 ---------- */
   function sheetSummary(name, sheet) {
@@ -444,7 +450,13 @@
     if (!file) return;
     try {
       const parsed = JSON.parse(await file.text());
-      if (!parsed || typeof parsed !== "object") throw new Error("invalid backup");
+      // 백업 파일 모양이 아니면 거부한다. {}·[] 같은 엉뚱한 JSON을 고르면
+      // 경고 없이 기존 입력·기록이 빈 값으로 덮어써지던 문제 방지.
+      const hasShape = parsed && typeof parsed === "object" && !Array.isArray(parsed) && (
+        (parsed.inputs && typeof parsed.inputs === "object" && !Array.isArray(parsed.inputs)) ||
+        (parsed.dongpaParams && typeof parsed.dongpaParams === "object" && !Array.isArray(parsed.dongpaParams)) ||
+        Array.isArray(parsed.journal));
+      if (!hasShape) throw new Error("invalid backup");
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         inputs: parsed.inputs && typeof parsed.inputs === "object" ? parsed.inputs : {},
         dongpaParams: E.sanitizeDongpaParams(parsed.dongpaParams),
