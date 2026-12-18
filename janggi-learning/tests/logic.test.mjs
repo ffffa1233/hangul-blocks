@@ -137,3 +137,12 @@ test('학습 데이터: 단계별 레슨 4개 이상, 용어 25개 이상', () =
 });
 
 console.log(passed + ' tests passed');
+
+// 전통 색상: 한 빨강, 초 파랑
+import { readFileSync } from 'node:fs';
+const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+assert.ok(css.includes('--han:#dc2626'), '한은 빨강');
+assert.ok(css.includes('--cho:#2563eb'), '초는 파랑');
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+assert.ok(html.includes('초(파랑)'), '안내 문구 초 파랑');
+console.log('전통 색상 테스트 통과');
