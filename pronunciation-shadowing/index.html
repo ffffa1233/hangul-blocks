@@ -5,89 +5,110 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>US vs UK 발음 섀도잉</title>
-<link rel="stylesheet" href="styles.css?v=ps20261218">
+<link rel="stylesheet" href="styles.css?v=ps-ui20261218">
 </head>
 <body>
 <header>
   <h1>🇺🇸 US vs 🇬🇧 UK 발음 섀도잉</h1>
-  <p class="sub">토익스피킹 IH → AL · 억양·강세·속도 반복 훈련</p>
+  <p class="sub">1 듣기 → 2 따라 말하기 → 3 비교하기</p>
 </header>
 <div id="banner" class="banner" hidden></div>
 <main>
-  <section class="card" aria-label="문장">
+  <!-- 문장 -->
+  <section class="card sentence-card" aria-label="문장">
     <div class="row wrap" id="catRow"></div>
-    <div class="row">
-      <button id="prevBtn" class="btn">← 이전</button>
+    <div class="sent-nav">
+      <button id="prevBtn" class="btn nav" aria-label="이전 문장">←</button>
       <span id="sentIdx" class="muted"></span>
-      <button id="nextBtn" class="btn">다음 →</button>
+      <button id="nextBtn" class="btn nav" aria-label="다음 문장">→</button>
     </div>
     <p id="sentence" class="sentence"></p>
-    <p class="muted small">단어를 눌러 A–B 구간을 정할 수 있어요. 처음 누른 단어=A, 다음=B. 다시 누르면 해제.</p>
     <div id="trapBox" class="traps"></div>
-    <div class="row wrap">
-      <input id="customInput" type="text" placeholder="내 문장 추가 (영어)" aria-label="내 문장">
-      <button id="addCustomBtn" class="btn">추가</button>
-      <button id="delCustomBtn" class="btn danger" hidden>이 문장 삭제</button>
-    </div>
+    <p class="muted small">단어 두 개를 누르면 그 구간만 듣고 연습할 수 있어요. <button id="abClear" class="linkbtn" hidden>구간 해제</button></p>
+    <details class="fold">
+      <summary>내 문장 추가</summary>
+      <div class="row wrap">
+        <input id="customInput" type="text" placeholder="영어 문장을 입력하세요" aria-label="내 문장">
+        <button id="addCustomBtn" class="btn">추가</button>
+        <button id="delCustomBtn" class="btn danger" hidden>이 문장 삭제</button>
+      </div>
+    </details>
   </section>
 
+  <!-- 1 듣기 -->
   <section class="card" aria-label="원문 듣기">
-    <h2>1. 원문 듣기</h2>
-    <label>US 보이스 <select id="voiceUS"></select></label>
-    <label>UK 보이스 <select id="voiceUK"></select></label>
-    <label>속도 <span id="rateVal">1.0x</span>
-      <input id="rate" type="range" min="0.6" max="1.3" step="0.05" value="1">
-    </label>
-    <div class="row wrap big">
-      <button id="playUS" class="btn primary">🇺🇸 US 재생 (1)</button>
-      <button id="playUK" class="btn primary">🇬🇧 UK 재생 (2)</button>
-      <button id="repeatBtn" class="btn">🔁 반복 (R)</button>
-      <button id="stopBtn" class="btn">⏹ 정지</button>
+    <h2><span class="step">1</span> 듣기</h2>
+    <div class="segmented" role="group" aria-label="억양 선택">
+      <button id="accentUS" class="seg on">🇺🇸 미국식</button>
+      <button id="accentUK" class="seg">🇬🇧 영국식</button>
     </div>
-    <label class="check"><input id="loopChk" type="checkbox"> A–B 구간 반복 재생</label>
-  </section>
-
-  <section class="card" aria-label="녹음">
-    <h2>2. 내 목소리 녹음</h2>
-    <div class="row wrap big">
-      <button id="recBtn" class="btn rec">● 녹음 시작 (Space)</button>
-      <button id="playMine" class="btn" disabled>▶ 내 녹음 (3)</button>
-    </div>
-    <p id="recInfo" class="muted">아직 녹음이 없어요. 원문을 듣고 바로 따라 말해 보세요.</p>
-    <canvas id="wave" width="900" height="220" aria-label="녹음 파형과 피치"></canvas>
-    <p class="muted small">파형(위)과 피치 윤곽(아래, 주황). 브라우저 정책상 TTS 원문 소리는 캡처할 수 없어 파형·피치는 내 녹음만 표시됩니다.</p>
-    <div class="row wrap">
-      <label>목표 WPM <input id="targetWpm" type="number" min="60" max="300" value="150"></label>
-      <span id="wpmOut" class="wpm"></span>
-    </div>
-  </section>
-
-  <section class="card" aria-label="발음 인식 체크">
-    <h2>3. 발음 인식 체크</h2>
-    <div class="row wrap">
-      <label>인식 모드
-        <select id="sttLang"><option value="en-US">en-US</option><option value="en-GB">en-GB</option></select>
+    <button id="playBtn" class="btn primary huge">▶ 원문 듣기</button>
+    <div class="row wrap controls">
+      <label class="rate">속도 <span id="rateVal">1.0x</span>
+        <input id="rate" type="range" min="0.6" max="1.3" step="0.05" value="1">
       </label>
-      <button id="sttBtn" class="btn primary">🎙 말하고 체크</button>
+      <button id="loopBtn" class="btn toggle" aria-pressed="false">🔁 반복 꺼짐</button>
     </div>
-    <p id="sttOut" class="muted">인식 결과가 여기에 나와요.</p>
+    <details class="fold">
+      <summary>보이스 설정</summary>
+      <label>US 보이스 <select id="voiceUS"></select></label>
+      <label>UK 보이스 <select id="voiceUK"></select></label>
+    </details>
+  </section>
+
+  <!-- 2 따라 말하기 -->
+  <section class="card" id="recCard" aria-label="따라 말하기">
+    <h2><span class="step">2</span> 따라 말하기</h2>
+    <div id="recPanel" class="rec-panel">
+      <div class="rec-status">
+        <span id="recDot" class="rec-dot" aria-hidden="true"></span>
+        <span id="recStatus" role="status" aria-live="polite">준비됐어요. 버튼을 누르고 문장을 따라 말하세요.</span>
+        <span id="recTimer" class="rec-timer">0:00.0</span>
+      </div>
+      <div class="level" aria-hidden="true"><div id="levelBar"></div></div>
+      <canvas id="wave" width="900" height="200" aria-label="녹음 파형"></canvas>
+      <p class="muted small" id="recHint">녹음과 발음 인식(STT)을 한 번에 합니다. 인식 억양은 1단계에서 고른 억양을 따라요.</p>
+      <p id="sttLive" class="stt-live" aria-live="polite"></p>
+    </div>
+    <button id="recBtn" class="btn rec huge">● 녹음 시작 <span class="kbd">Space</span></button>
+  </section>
+
+  <!-- 3 비교 -->
+  <section class="card" aria-label="비교와 결과">
+    <h2><span class="step">3</span> 비교하기</h2>
+    <div class="row wrap big">
+      <button id="cmpUS" class="btn primary">🇺🇸 US <span class="kbd">1</span></button>
+      <button id="cmpUK" class="btn primary">🇬🇧 UK <span class="kbd">2</span></button>
+      <button id="playMine" class="btn mine" disabled>▶ 내 녹음 <span class="kbd">3</span></button>
+    </div>
+    <p id="wpmOut" class="wpm"></p>
+    <p id="sttOut" class="muted">녹음하면 인식 결과와 단어 비교가 여기에 나와요.</p>
     <div id="diffOut" class="diff"></div>
+    <p class="muted small">파형·피치는 내 녹음만 표시돼요. 브라우저가 TTS 원문 소리 캡처를 막기 때문이에요.</p>
+    <details class="fold">
+      <summary>목표 속도와 기록 저장</summary>
+      <div class="row wrap">
+        <label>목표 WPM <input id="targetWpm" type="number" min="60" max="300" value="150"></label>
+      </div>
+      <div class="row wrap">
+        <input id="memoInput" type="text" placeholder="메모 (선택)" aria-label="메모">
+        <button id="saveAttemptBtn" class="btn">이번 시도 저장</button>
+      </div>
+    </details>
   </section>
 
   <section class="card" aria-label="기록">
-    <h2>시도 기록</h2>
-    <div class="row wrap">
-      <input id="memoInput" type="text" placeholder="메모 (선택)" aria-label="메모">
-      <button id="saveAttemptBtn" class="btn">이번 시도 저장</button>
-    </div>
-    <ul id="attempts" class="attempts"></ul>
+    <details class="fold records">
+      <summary>시도 기록</summary>
+      <ul id="attempts" class="attempts"></ul>
+    </details>
   </section>
 </main>
 <footer class="muted small">
-  단축키: Space 녹음 · 1 US · 2 UK · 3 내 녹음 · R 반복. 모든 처리는 브라우저 안에서만 이뤄지고 서버로 전송되지 않습니다.
+  단축키: Space 녹음 시작/정지 · 1 US · 2 UK · 3 내 녹음 · R 반복 켜기/끄기. 모든 처리는 브라우저 안에서만 이뤄집니다.
 </footer>
-<script src="logic.js?v=ps20261218"></script>
-<script src="data.js?v=ps20261218"></script>
-<script src="app.js?v=ps20261218"></script>
+<script src="logic.js?v=ps-ui20261218"></script>
+<script src="data.js?v=ps-ui20261218"></script>
+<script src="app.js?v=ps-ui20261218"></script>
 </body>
 </html>

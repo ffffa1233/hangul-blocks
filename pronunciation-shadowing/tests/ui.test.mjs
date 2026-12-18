@@ -1,0 +1,42 @@
+import assert from 'node:assert';
+import fs from 'node:fs';
+const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const app = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+const css = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
+
+t('recording indicator elements', () => {
+  for (const id of ['recPanel', 'recDot', 'recStatus', 'recTimer', 'levelBar', 'wave', 'sttLive'])
+    assert.ok(html.includes(`id="${id}"`), id);
+  assert.ok(css.includes('@keyframes pulse'));
+  assert.ok(css.includes('.rec-panel.live'));
+  assert.ok(app.includes('getFloatTimeDomainData'));      // 실시간 레벨/파형
+  assert.ok(app.includes('createAnalyser'));
+  assert.ok(app.includes('🔴 녹음 중'));
+});
+
+t('dedupe: old redundant controls gone', () => {
+  for (const id of ['repeatBtn', 'stopBtn', 'loopChk', 'sttBtn', 'sttLang', 'playUS', 'playUK', 'recInfo'])
+    assert.ok(!html.includes(`id="${id}"`), id + ' removed');
+  // 단일 흐름: 듣기 재생 1개 + 반복 토글 1개 + 녹음 1개(STT 동시)
+  for (const id of ['playBtn', 'loopBtn', 'recBtn', 'accentUS', 'accentUK'])
+    assert.ok(html.includes(`id="${id}"`), id);
+  assert.ok(app.includes('startSTT()'));                  // 녹음과 동시 인식
+  assert.ok(app.includes('stt.lang = accent'));           // 억양 선택 하나로 통일
+});
+
+t('recording disables conflicting buttons', () => {
+  assert.ok(app.includes("['prevBtn', 'nextBtn', 'playBtn'"));
+  assert.ok(app.includes('b.disabled = live'));
+  assert.ok(app.includes('if (recording) return'));       // speak/단어클릭 가드
+});
+
+t('step flow and collapsed secondary', () => {
+  for (const s of ['1</span> 듣기', '2</span> 따라 말하기', '3</span> 비교하기'])
+    assert.ok(html.includes(s), s);
+  assert.ok((html.match(/<details/g) || []).length >= 4); // 보이스/내문장/목표·저장/기록 접힘
+  assert.ok(html.includes('ps-ui20261218'));
+  assert.ok(!html.includes('ps20261218"'));
+});
+
+console.log(n + ' ui tests passed');

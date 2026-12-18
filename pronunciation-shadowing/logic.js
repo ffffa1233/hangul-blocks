@@ -4,14 +4,55 @@
   function wordsOf(text) {
     return String(text || '').trim().split(/\s+/).filter(Boolean);
   }
+  // Number words STT may return as digits (and vice versa): thirty <-> 30.
+  const NUMBER_WORDS = {
+    zero: '0', one: '1', two: '2', three: '3', four: '4', five: '5',
+    six: '6', seven: '7', eight: '8', nine: '9', ten: '10', eleven: '11',
+    twelve: '12', thirteen: '13', fourteen: '14', fifteen: '15',
+    sixteen: '16', seventeen: '17', eighteen: '18', nineteen: '19',
+    twenty: '20', thirty: '30', forty: '40', fifty: '50', sixty: '60',
+    seventy: '70', eighty: '80', ninety: '90', hundred: '100', thousand: '1000'
+  };
   function normWord(w) {
-    return String(w || '').toLowerCase().replace(/[^a-z0-9']/g, '');
+    // Drop apostrophes (straight + curly) so don't/dont, it's/its match.
+    const base = String(w || '').toLowerCase().replace(/['’‘`]/g, '').replace(/[^a-z0-9]/g, '');
+    return NUMBER_WORDS[base] || base;
   }
   function wpm(wordCount, seconds) {
     if (!wordCount || !seconds || seconds <= 0) return 0;
     return Math.round(wordCount / (seconds / 60));
   }
   function wpmDiff(actual, target) { return actual - target; }
+  function clampTargetWpm(v) {
+    v = +v;
+    return Number.isFinite(v) && v > 0 ? Math.min(300, Math.max(60, Math.round(v))) : 150;
+  }
+  // Text to speak for an A-B selection: [] whole, [a] from A to the end, [a,b] A..B.
+  function rangeText(text, ab) {
+    const words = wordsOf(text);
+    if (!Array.isArray(ab) || !ab.length) return String(text || '');
+    if (ab.length === 1) return words.slice(Math.max(0, ab[0])).join(' ');
+    return words.slice(Math.min(ab[0], ab[1]), Math.max(ab[0], ab[1]) + 1).join(' ');
+  }
+  // Voice identity: same name can exist for several languages.
+  function voiceKey(name, lang) { return String(name || '') + '\u0001' + String(lang || ''); }
+  // Step (in frames) so pitch analysis touches at most maxFrames frames,
+  // however long the recording is.
+  function pitchFrameStep(totalFrames, maxFrames) {
+    const cap = maxFrames > 0 ? maxFrames : 400;
+    if (!totalFrames || totalFrames <= cap) return 1;
+    return Math.ceil(totalFrames / cap);
+  }
+  function canSaveAttempt(hasRecording, accuracy) {
+    return !!hasRecording || accuracy != null;
+  }
+  let idCounter = 0;
+  function uniqueId(existingIds, seed) {
+    const taken = new Set((existingIds || []).map(String));
+    let id = String(seed || ('c' + Date.now()));
+    while (taken.has(id)) id = String(seed || 'c') + '-' + (++idCounter) + '-' + Date.now().toString(36);
+    return id;
+  }
   // LCS word diff: returns [{type:'same'|'miss'|'extra', word}]
   function wordDiff(original, transcript) {
     const a = wordsOf(original), b = wordsOf(transcript);
@@ -38,7 +79,7 @@
   }
   function trapTags(text, traps) {
     const set = new Set(wordsOf(text).map(normWord));
-    return (traps || []).filter(t => set.has(t.word));
+    return (traps || []).filter(t => set.has(normWord(t.word)));
   }
   function sanitizeAttempts(raw) {
     if (!Array.isArray(raw)) return [];
@@ -53,12 +94,25 @@
   }
   function sanitizeCustom(raw) {
     if (!Array.isArray(raw)) return [];
+    const seen = new Set();
     return raw.filter(x => x && typeof x.text === 'string' && x.text.trim())
-      .map(x => ({ id: String(x.id || Date.now()), text: x.text.trim().slice(0, 500), category: 'custom' }))
-      .slice(0, 200);
+      .slice(0, 200)
+      .map((x, i) => {
+        // Keep a stored id only if it is present and not already used;
+        // duplicates/missing ids get a fresh unique one so deleting one
+        // custom sentence can never delete another.
+        let id = x.id == null ? '' : String(x.id);
+        if (!id || seen.has(id)) id = uniqueId([...seen], 'c-restored-' + i);
+        seen.add(id);
+        return { id, text: x.text.trim().slice(0, 500), category: 'custom' };
+      });
   }
   function clampRate(r) { r = +r; return Number.isFinite(r) ? Math.min(1.3, Math.max(0.6, r)) : 1; }
-  const api = { wordsOf, normWord, wpm, wpmDiff, wordDiff, accuracy, trapTags, sanitizeAttempts, sanitizeCustom, clampRate };
+  const api = {
+    wordsOf, normWord, wpm, wpmDiff, clampTargetWpm, rangeText, voiceKey,
+    pitchFrameStep, canSaveAttempt, uniqueId,
+    wordDiff, accuracy, trapTags, sanitizeAttempts, sanitizeCustom, clampRate
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.PSLogic = api;
 })(typeof window !== 'undefined' ? window : globalThis);
