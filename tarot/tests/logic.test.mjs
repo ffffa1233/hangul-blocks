@@ -121,4 +121,31 @@ ok('78장 전부 SVG 그림 생성, 서로 다름', ()=>{
   assert.equal(new Set(arts).size,78);
   assert.ok(cardBack().includes('<svg'));
 });
+ok('숫자 카드 조사 문법 (완드 3이/6이/10이, 완드 2가)', ()=>{
+  const byId = id => deck.find(c=>c.id===id);
+  const past = SPREADS.three.positions[0];
+  for(const [id,expect] of [['wands-1','완드 에이스가'],['wands-2','완드 2가'],['wands-3','완드 3이'],
+      ['wands-6','완드 6이'],['wands-7','완드 7이'],['wands-8','완드 8이'],['wands-10','완드 10이']]){
+    const t = positionReading({card:byId(id), reversed:false}, past, 'general');
+    assert.ok(t.includes(expect), id+' => '+t.split('.')[0]);
+  }
+  // 반복 등급: 숫자 조사 + 코트 등급은 숫자가 아닌 이름으로
+  const threes = ['wands-3','cups-3','swords-3'].map(id=>({card:byId(id), reversed:false}));
+  assert.ok(summarize('', SPREADS.three, threes, 'general').includes('숫자 3이 반복'));
+  const queens = ['wands-13','cups-13','swords-13'].map(id=>({card:byId(id), reversed:false}));
+  const qs = summarize('', SPREADS.three, queens, 'general');
+  assert.ok(qs.includes('퀸 카드가 반복'), qs);
+  assert.ok(!qs.includes('숫자 13'));
+});
+ok('건강 분야 자리 해석에 조언 문장이 중복되지 않음', ()=>{
+  const pick = {card: deck.find(c=>c.id==='major-17'), reversed:false};
+  const t = positionReading(pick, SPREADS.three.positions[1], 'health');
+  assert.ok(t.includes('건강의 관점'));
+  assert.ok(!t.includes(pick.card.interp.advice));
+});
+ok('같은 카드 그림을 여러 번 그려도 그라데이션 ID가 겹치지 않음', ()=>{
+  const c = deck.find(x=>x.id==='major-17');
+  const ids = [cardArt(c), cardArt(c), cardArt(c)].map(a=>a.match(/id="(bg-[^"]+)"/)[1]);
+  assert.equal(new Set(ids).size, 3);
+});
 console.log(`\n${n} passed`);

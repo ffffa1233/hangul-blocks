@@ -60,7 +60,7 @@ function buildDeck(){
   const deck=[];
   MAJOR.forEach((m,i)=>deck.push({
     id:'major-'+i, arcana:'major', num:i, name:m[0], en:m[1],
-    keywords:m[2], upright:m[3]===''?m[2]:m[2], reversed:m[3],
+    keywords:m[2], upright:m[2], reversed:m[3],
     detail:m[4], upShort:m[5], revShort:m[6],
     uprightText:`${m[5]}의 기운이 강하게 흐릅니다. ${m[4]}`,
     reversedText:`${m[6]}의 그림자가 드리웁니다. ${m[4]} 지금은 그 흐름이 막히거나 뒤집혀 있으니, 무리하게 밀기보다 무엇이 어긋났는지 먼저 살펴보세요.`,
@@ -83,7 +83,7 @@ function buildDeck(){
 }
 
 const SPREADS = {
-  one:{id:'one', name:'오늘의 카드', count:1, desc:'한 장으로 오늘의 흐름을 봅니다',
+  one:{id:'one', name:'한 장 뽑기', count:1, desc:'한 장으로 지금의 흐름을 봅니다',
     positions:[{key:'today', name:'오늘의 흐름', meaning:'오늘 하루를 관통하는 핵심 에너지'}]},
   three:{id:'three', name:'과거 · 현재 · 미래', count:3, desc:'세 장으로 흐름의 방향을 봅니다',
     positions:[

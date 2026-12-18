@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0d1128">
 <title>별빛 타로</title>
-<link rel="stylesheet" href="styles.css?v=tarot-reading20261218">
+<link rel="stylesheet" href="styles.css?v=tarot-fix20261218">
 </head>
 <body>
 <header class="topbar">
@@ -46,7 +47,10 @@
   <section id="screen-pick" class="screen" hidden>
     <h2 id="pickTitle">카드를 골라 주세요</h2>
     <p class="sub" id="pickSub"></p>
-    <div class="slots" id="slots"></div>
+    <div class="pick-bar">
+      <div class="slots" id="slots"></div>
+      <button id="undoBtn" class="ghost undo" type="button" disabled>↩ 마지막 카드 취소</button>
+    </div>
     <div class="fan" id="fan"></div>
   </section>
 
@@ -74,14 +78,14 @@
   </section>
 </main>
 
-<script src="readings-major.js?v=tarot-reading20261218"></script>
-<script src="readings-wands.js?v=tarot-reading20261218"></script>
-<script src="readings-cups.js?v=tarot-reading20261218"></script>
-<script src="readings-swords.js?v=tarot-reading20261218"></script>
-<script src="readings-pentacles.js?v=tarot-reading20261218"></script>
-<script src="data.js?v=tarot-reading20261218"></script>
-<script src="logic.js?v=tarot-reading20261218"></script>
-<script src="art.js?v=tarot-reading20261218"></script>
-<script src="app.js?v=tarot-reading20261218"></script>
+<script src="readings-major.js?v=tarot-fix20261218"></script>
+<script src="readings-wands.js?v=tarot-fix20261218"></script>
+<script src="readings-cups.js?v=tarot-fix20261218"></script>
+<script src="readings-swords.js?v=tarot-fix20261218"></script>
+<script src="readings-pentacles.js?v=tarot-fix20261218"></script>
+<script src="data.js?v=tarot-fix20261218"></script>
+<script src="logic.js?v=tarot-fix20261218"></script>
+<script src="art.js?v=tarot-fix20261218"></script>
+<script src="app.js?v=tarot-fix20261218"></script>
 </body>
 </html>

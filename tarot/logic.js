@@ -13,7 +13,13 @@ function dailyCard(deck, dateStr){
 }
 function todayStr(d){const t=d||new Date();return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;}
 
-function hasBatchim(word){ const ch=word.charCodeAt(word.length-1); return ch>=0xAC00 && ch<=0xD7A3 && (ch-0xAC00)%28!==0; }
+function hasBatchim(word){
+  const s=String(word);
+  // 숫자 카드 이름(완드 3, 펜타클 10 등)은 한국어 읽기의 받침으로 판단한다: 일·삼·육·칠·팔·십은 받침 있음
+  if(/\d$/.test(s)) return /(?:^|\D)10$/.test(s) || '13678'.includes(s[s.length-1]);
+  const ch=s.charCodeAt(s.length-1);
+  return ch>=0xAC00 && ch<=0xD7A3 && (ch-0xAC00)%28!==0;
+}
 function iga(w){ return w + (hasBatchim(w)?'이':'가'); }
 function eunneun(w){ return w + (hasBatchim(w)?'은':'는'); }
 
@@ -31,7 +37,7 @@ function areaLine(card, category){
   if(category==='love') return card.interp.love;
   if(category==='work') return card.interp.work;
   if(category==='money') return card.interp.money;
-  if(category==='health') return card.interp.advice;
+  // 건강은 조언 문장이 카드 아래에 따로 나오므로 여기서 반복하지 않는다
   return '';
 }
 
@@ -86,6 +92,8 @@ function positionReading(pick, position, category){
   const area = areaLine(card, category);
   if(area && category && category!=='general')
     parts.push(`${lens.label}의 관점에서 보면, ${area}`);
+  else if(category==='health')
+    parts.push(`건강의 관점에서는, 이 카드가 가리키는 몸과 마음의 리듬을 살피는 신호로 읽어 보세요.`);
   parts.push(frame.close(card, reversed));
   return parts.join(' ');
 }
@@ -136,8 +144,14 @@ function summarize(question, spread, picks, category){
       bits.push(`인물 카드가 ${courts.length}장(${courts.map(p=>p.card.name).join(', ')}) 나와, 이 질문에는 특정 사람들과의 관계나 역할이 중요한 변수로 작용합니다.`);
     else if(courts.length===1)
       bits.push(`인물 카드 ${eunneun(courts[0].card.name)} 이 흐름에서 주목할 인물이나, 당신이 취해야 할 태도를 가리킵니다.`);
-    if(repeated.length)
-      bits.push(`숫자 ${iga(repeated.map(([r])=>r).join(', '))} 반복되어, 그 숫자가 상징하는 단계의 주제가 거듭 강조되고 있습니다.`);
+    if(repeated.length){
+      const labels = repeated.map(([r])=>{
+        const rank = Number(r);
+        const name = (picks.find(p=>p.card.rank===rank)||{}).card?.rankName;
+        return rank>=11 ? `${name} 카드` : `숫자 ${rank}`;
+      });
+      bits.push(`${iga(labels.join(', '))} 반복되어, 그 단계의 주제가 거듭 강조되고 있습니다.`);
+    }
     paras.push(bits.join(' '));
   }
 

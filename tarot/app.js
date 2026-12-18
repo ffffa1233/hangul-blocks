@@ -4,6 +4,8 @@ const SCREENS = ['home','shuffle','pick','reading','history'];
 let selSpread = 'three';
 let selCategory = 'general';
 let session = null; // {question, spread, shuffled, picks:[]}
+let flowToken = 0; // 섞기/뒤집기 타이머가 화면 이동 뒤에 발동하지 않게 막는 세대 번호
+function cancelFlow(){ flowToken++; }
 
 function show(name){
   SCREENS.forEach(s => $('screen-'+s).hidden = s!==name);
@@ -31,32 +33,40 @@ function initHome(){
 }
 $('startBtn').onclick = ()=>{
   const spread = SPREADS[selSpread];
-  session = {question:$('question').value.trim(), spread, category:selCategory, shuffled:shuffleDeck(DECK), picks:[]};
+  const mine = session = {question:$('question').value.trim(), spread, category:selCategory, shuffled:shuffleDeck(DECK), picks:[]};
   $('shuffleTitle').textContent = '카드를 섞는 중…';
   $('shuffleSub').textContent = session.question ? `“${session.question}”` : '질문을 마음에 새기며 잠시 기다려 주세요';
   $('shuffleStage').innerHTML = [0,1,2,3,4].map(i=>
     `<div class="shuffle-card" style="animation-delay:${i*0.16}s">${cardBack()}</div>`).join('');
   show('shuffle');
-  setTimeout(startPick, 2100);
+  const token = ++flowToken;
+  const wait = matchMedia('(prefers-reduced-motion: reduce)').matches ? 350 : 2100;
+  setTimeout(()=>{ if(token===flowToken && session===mine) startPick(); }, wait);
 };
+$('question').addEventListener('keydown', e=>{ if(e.key==='Enter') $('startBtn').click(); });
 $('dailyBtn').onclick = ()=>{
-  const d = dailyCard(DECK, todayStr());
-  session = {question:'오늘의 카드', spread:SPREADS.one, category:selCategory, picks:[d], daily:true};
+  cancelFlow();
+  const today = todayStr();
+  const d = dailyCard(DECK, today);
+  session = {question:'오늘의 카드', spread:SPREADS.one, category:selCategory, picks:[d], daily:true, dailyDate:today};
   renderReading();
   saveHistory();
   show('reading');
 };
-$('homeBtn').onclick = ()=>show('home');
+$('homeBtn').onclick = ()=>{ cancelFlow(); show('home'); };
 $('readingHomeBtn').onclick = ()=>show('home');
 $('historyHomeBtn').onclick = ()=>show('home');
-$('againBtn').onclick = ()=>show('home');
-$('historyBtn').onclick = ()=>{ renderHistory(); show('history'); };
+$('againBtn').onclick = ()=>{ $('question').value=''; show('home'); $('question').focus(); };
+$('historyBtn').onclick = ()=>{ cancelFlow(); renderHistory(); show('history'); };
 
 /* 고르기 */
 function startPick(){
+  if(!session || !session.shuffled) return;
   const {spread} = session;
   $('pickTitle').textContent = `${spread.name} — 카드를 골라 주세요`;
+  $('slots').dataset.count = spread.count;
   renderSlots(); renderFan(); updatePickSub();
+  $('slots').scrollLeft = 0;
   show('pick');
 }
 function updatePickSub(){
@@ -65,37 +75,51 @@ function updatePickSub(){
     ? `${spread.positions[picks.length].name} 자리에 놓을 카드를 골라 주세요 (${picks.length+1}/${spread.count})`
     : '모든 카드를 골랐습니다';
 }
-function renderSlots(){
+function renderSlots(animateIdx){
   const {spread, picks} = session;
   $('slots').innerHTML = spread.positions.map((pos,i)=>{
     const p = picks[i];
-    return `<div class="slot${p?' filled':''}">
+    return `<div class="slot${p?' filled':''}${i===picks.length && picks.length<spread.count?' next':''}">
       <div class="pos">${pos.name}</div>
-      ${p ? `<div class="flip go"><div class="flip-inner">
-              <div class="face ${p.reversed?'rev':''}">${cardArt(p.card)}</div>
-              <div class="face back">${cardBack()}</div>
+      ${p ? `<div class="flip"><div class="flip-inner${i===animateIdx?' anim':''}">
+              <div class="face front">${cardBack()}</div>
+              <div class="face back ${p.reversed?'rev':''}">${cardArt(p.card)}</div>
             </div></div>
-            <div class="cname">${p.card.name}${p.reversed?' (역)':''}</div>`
+            <div class="cname${i===animateIdx?' anim':''}">${p.card.name}${p.reversed?' (역)':''}</div>`
           : `<div class="slot-box">✦</div><div class="cname">&nbsp;</div>`}
     </div>`;
   }).join('');
+  $('undoBtn').disabled = picks.length===0;
 }
 function renderFan(){
-  // 뒷면 78장 전부 펼쳐서 직접 고르게 한다
+  // 뒷면 78장 전부 펼쳐서 직접 고르게 한다 (이미 고른 카드는 비활성 유지)
+  const picked = new Set(session.picks.map(p=>session.shuffled.indexOf(p)));
   $('fan').innerHTML = session.shuffled.map((s,i)=>
-    `<button type="button" class="fan-card" data-i="${i}" aria-label="카드 ${i+1}번 고르기">${cardBack()}</button>`).join('');
+    `<button type="button" class="fan-card" data-i="${i}" ${picked.has(i)?'disabled':''} aria-label="카드 ${i+1}번 고르기">${cardBack()}</button>`).join('');
   document.querySelectorAll('.fan-card').forEach(b=>b.onclick=()=>pickCard(+b.dataset.i, b));
 }
 function pickCard(i, btn){
-  const {spread, shuffled, picks} = session;
+  const mine = session;
+  const {spread, shuffled, picks} = mine;
   if(picks.length >= spread.count || btn.disabled) return;
   btn.disabled = true;
   picks.push(shuffled[i]);
-  renderSlots(); updatePickSub();
+  renderSlots(picks.length-1); updatePickSub();
+  const slotEl = $('slots').children[picks.length-1];
+  if(slotEl) $('slots').scrollTo({left: slotEl.offsetLeft - ($('slots').clientWidth - slotEl.clientWidth)/2, behavior:'smooth'});
   if(picks.length === spread.count){
-    setTimeout(()=>{ renderReading(); saveHistory(); show('reading'); }, 1100);
+    document.querySelectorAll('.fan-card').forEach(b=>b.disabled = true);
+    const token = ++flowToken;
+    const wait = matchMedia('(prefers-reduced-motion: reduce)').matches ? 250 : 1100;
+    setTimeout(()=>{ if(token===flowToken && session===mine){ renderReading(); saveHistory(); show('reading'); } }, wait);
   }
 }
+$('undoBtn').onclick = ()=>{
+  if(!session || !session.picks.length) return;
+  cancelFlow(); // 마지막 장 뒤집기 대기 중이었다면 해석으로 넘어가지 않게
+  session.picks.pop();
+  renderSlots(); renderFan(); updatePickSub();
+};
 
 /* 해석 */
 function renderReading(){
@@ -108,8 +132,11 @@ function renderReading(){
     .filter(Boolean).join(' · ');
   $('readingCards').innerHTML = picks.map((p,i)=>{
     const pos = spread.positions[i];
-    const areas = [['love','연애'],['work','직업·학업'],['money','금전']].map(([k,label])=>
-      `<div class="area${category===k?' focus':''}"><b>${label}</b>${p.card.areas ? p.card.areas[k] : ''}</div>`).join('');
+    // 선택한 분야의 한줄은 자리 해석에 이미 나오므로 영역 목록에서는 빼서 중복을 막는다
+    const areas = [['love','연애'],['work','직업·학업'],['money','금전']]
+      .filter(([k])=>k!==category)
+      .map(([k,label])=>
+        `<div class="area"><b>${label}</b>${p.card.areas ? p.card.areas[k] : ''}</div>`).join('');
     return `<article class="reading-card">
       <div class="art ${p.reversed?'rev':''}">${cardArt(p.card)}</div>
       <div>
@@ -119,7 +146,7 @@ function renderReading(){
         <p class="pos-reading">${positionReading(p, pos, category)}</p>
         <p>${p.reversed ? p.card.reversedText : p.card.uprightText}</p>
         <div class="areas">${areas}</div>
-        <p class="advice">조언 — ${p.card.advice || ''}</p>
+        <p class="advice${category==='health'?' focus':''}">조언 — ${p.card.advice || ''}</p>
       </div>
     </article>`;
   }).join('');
@@ -130,15 +157,35 @@ function renderReading(){
 /* 기록 */
 const HKEY='tarot-history-v1';
 function loadHistory(){
-  try{ const v=JSON.parse(localStorage.getItem(HKEY)); return Array.isArray(v)?v:[]; }
-  catch(e){ return []; }
+  let v;
+  try{ v=JSON.parse(localStorage.getItem(HKEY)); }catch(e){ return []; }
+  if(!Array.isArray(v)) return [];
+  const cardIds = new Set(DECK.map(c=>c.id));
+  // 깨진 기록(형식 오류·없는 카드·자리 수 불일치)은 버려서 기록 화면이 죽지 않게 한다
+  return v.filter(h=>h && typeof h==='object'
+      && Number.isFinite(h.id)
+      && SPREADS[h.spreadId]
+      && Array.isArray(h.picks) && h.picks.length===SPREADS[h.spreadId].count
+      && h.picks.every(p=>p && cardIds.has(p.id))
+      && !Number.isNaN(Date.parse(h.date)))
+    .map(h=>({id:h.id, date:h.date,
+      question: typeof h.question==='string' ? h.question : '',
+      spreadId:h.spreadId,
+      category: CATEGORIES[h.category] ? h.category : 'general',
+      picks:h.picks.map(p=>({id:p.id, reversed:!!p.reversed}))}))
+    .slice(0,50);
 }
 function saveHistory(){
   if(!session || session.saved) return;
   session.saved = true;
   const list = loadHistory();
+  // 오늘의 카드는 같은 날 다시 봐도 기록을 중복으로 쌓지 않는다
+  if(session.daily && list.some(h=>h.spreadId==='one' && h.question==='오늘의 카드'
+      && todayStr(new Date(h.date))===session.dailyDate)) return;
+  let id = Date.now();
+  while(list.some(h=>h.id===id)) id++;
   list.unshift({
-    id: Date.now(), date: new Date().toISOString(),
+    id, date: new Date().toISOString(),
     question: session.question, spreadId: session.spread.id, category: session.category || 'general',
     picks: session.picks.map(p=>({id:p.card.id, reversed:p.reversed})),
   });
@@ -148,24 +195,29 @@ function renderHistory(){
   const list = loadHistory();
   if(!list.length){ $('historyList').innerHTML='<div class="empty">아직 기록이 없습니다.<br>첫 리딩을 해 보세요.</div>'; return; }
   $('historyList').innerHTML = list.map(h=>{
-    const cards = h.picks.map(p=>DECK.find(c=>c.id===p.id)).filter(Boolean);
+    const cards = h.picks.map(p=>DECK.find(c=>c.id===p.id));
     const d = new Date(h.date);
     const when = `${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    const isDaily = h.spreadId==='one' && h.question==='오늘의 카드';
+    const spreadName = isDaily ? '오늘의 카드' : SPREADS[h.spreadId].name;
+    const catName = h.category!=='general' ? ` · ${CATEGORIES[h.category].name}` : '';
     return `<div class="history-card">
-      <div class="thumbs">${cards.slice(0,5).map(c=>`<div>${cardArt(c)}</div>`).join('')}</div>
+      <div class="thumbs">${h.picks.slice(0,5).map((p,i)=>`<div class="${p.reversed?'rev':''}">${cardArt(cards[i])}</div>`).join('')}</div>
       <div class="meta"><b>${esc(h.question||'(질문 없음)')}</b>
-      <span>${(SPREADS[h.spreadId]||{}).name||''} · ${cards.map(c=>c.name).join(', ')} · ${when}</span></div>
+      <span>${spreadName}${catName} · ${cards.map((c,i)=>c.name+(h.picks[i].reversed?' (역)':'')).join(', ')} · ${when}</span></div>
       <button type="button" data-view="${h.id}">보기</button>
       <button type="button" data-del="${h.id}" aria-label="기록 삭제">삭제</button>
     </div>`;
   }).join('');
   document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
     const h = loadHistory().find(x=>x.id===+b.dataset.view); if(!h) return;
-    session = {question:h.question, spread:SPREADS[h.spreadId]||SPREADS.one, category:h.category||'general', saved:true,
-      picks:h.picks.map(p=>({card:DECK.find(c=>c.id===p.id), reversed:p.reversed})).filter(p=>p.card)};
+    session = {question:h.question, spread:SPREADS[h.spreadId], category:h.category, saved:true,
+      daily: h.spreadId==='one' && h.question==='오늘의 카드',
+      picks:h.picks.map(p=>({card:DECK.find(c=>c.id===p.id), reversed:p.reversed}))};
     renderReading(); show('reading');
   });
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    if(!confirm('이 리딩 기록을 삭제할까요?')) return;
     const list2 = loadHistory().filter(x=>x.id!==+b.dataset.del);
     try{ localStorage.setItem(HKEY, JSON.stringify(list2)); }catch(e){}
     renderHistory();
