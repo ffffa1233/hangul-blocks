@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>US vs UK 발음 섀도잉</title>
-<link rel="stylesheet" href="styles.css?v=ps-ui20261218b">
+<link rel="stylesheet" href="styles.css?v=ps-exam20261218">
 </head>
 <body>
 <header>
@@ -13,22 +13,35 @@
   <p class="sub">1 듣기 → 2 따라 말하기 → 3 비교하기</p>
 </header>
 <div id="banner" class="banner" hidden></div>
+<div id="stickyBar" class="sticky-bar" aria-label="지금 문장">
+  <p id="stickySentence" class="sticky-sentence"></p>
+  <p id="stickyKo" class="sticky-ko ko-text"></p>
+</div>
 <main>
   <!-- 문장 -->
   <section class="card sentence-card" aria-label="문장">
     <div class="row wrap" id="catRow"></div>
+    <div class="row wrap">
+      <input id="searchInput" type="search" placeholder="문장·해석·핵심 단어 검색" aria-label="문장 검색">
+      <button id="randomBtn" class="btn">🎲 랜덤 문장</button>
+      <button id="koToggle" class="btn toggle" aria-pressed="true">해석 보이기</button>
+    </div>
+    <p id="searchInfo" class="muted small"></p>
     <div class="sent-nav">
       <button id="prevBtn" class="btn nav" aria-label="이전 문장">←</button>
       <span id="sentIdx" class="muted"></span>
       <button id="nextBtn" class="btn nav" aria-label="다음 문장">→</button>
     </div>
     <p id="sentence" class="sentence"></p>
+    <p id="sentenceKo" class="sentence-ko ko-text"></p>
+    <div id="keyBox" class="traps" aria-label="핵심 단어"></div>
     <div id="trapBox" class="traps"></div>
     <p class="muted small">단어를 누르면 A, 다음 단어를 누르면 B 구간이 돼요. A만 정하면 A부터 끝까지, 아무것도 안 정하면 전체 문장을 재생·반복해요. <button id="abClear" class="linkbtn" hidden>구간 해제</button></p>
     <details class="fold">
       <summary>내 문장 추가</summary>
       <div class="row wrap">
         <input id="customInput" type="text" placeholder="영어 문장을 입력하세요" aria-label="내 문장">
+        <input id="customKoInput" type="text" placeholder="한국어 해석 (선택)" aria-label="내 문장 해석">
         <button id="addCustomBtn" class="btn">추가</button>
         <button id="delCustomBtn" class="btn danger" hidden>이 문장 삭제</button>
       </div>
@@ -60,6 +73,8 @@
   <section class="card" id="recCard" aria-label="따라 말하기">
     <h2><span class="step">2</span> 따라 말하기</h2>
     <div id="recPanel" class="rec-panel">
+      <p id="recSentence" class="panel-sentence"></p>
+      <p id="recKo" class="panel-ko ko-text"></p>
       <div class="rec-status">
         <span id="recDot" class="rec-dot" aria-hidden="true"></span>
         <span id="recStatus" role="status" aria-live="polite">준비됐어요. 버튼을 누르고 문장을 따라 말하세요.</span>
@@ -76,6 +91,8 @@
   <!-- 3 비교 -->
   <section class="card" aria-label="비교와 결과">
     <h2><span class="step">3</span> 비교하기</h2>
+    <p id="cmpSentence" class="panel-sentence"></p>
+    <p id="cmpKo" class="panel-ko ko-text"></p>
     <div class="row wrap big">
       <button id="cmpUS" class="btn primary">🇺🇸 US <span class="kbd">1</span></button>
       <button id="cmpUK" class="btn primary">🇬🇧 UK <span class="kbd">2</span></button>
@@ -97,6 +114,49 @@
     </details>
   </section>
 
+  <!-- 시험 -->
+  <section class="card" aria-label="시험">
+    <h2><span class="step">✎</span> 시험 모드</h2>
+    <div class="row wrap">
+      <select id="examType" aria-label="시험 종류">
+        <option value="dictation">듣고 받아쓰기</option>
+        <option value="vocab">핵심 단어 뜻 퀴즈</option>
+        <option value="pron">발음 시험 (녹음+인식)</option>
+      </select>
+      <select id="examCount" aria-label="문제 수">
+        <option value="5">5문제</option>
+        <option value="10">10문제</option>
+        <option value="20">20문제</option>
+      </select>
+      <button id="examStartBtn" class="btn primary">시험 시작</button>
+      <button id="examQuitBtn" class="btn danger" hidden>시험 그만</button>
+    </div>
+    <p class="muted small">지금 고른 카테고리 문장에서 출제돼요. 받아쓰기는 문장이 가려지고 소리만 들려요.</p>
+    <div id="examBox" hidden>
+      <p id="examProgress" class="muted"></p>
+      <p id="examPrompt" class="panel-sentence"></p>
+      <p id="examKo" class="panel-ko ko-text"></p>
+      <div class="row wrap">
+        <button id="examPlayBtn" class="btn primary" hidden>▶ 다시 듣기</button>
+        <button id="examRecBtn" class="btn rec" hidden>● 녹음 시작</button>
+      </div>
+      <div id="examChoices" class="exam-choices"></div>
+      <input id="examInput" type="text" placeholder="들리는 대로 영어로 입력하세요" aria-label="받아쓰기 입력" hidden>
+      <p id="examFeedback" class="exam-feedback" aria-live="polite"></p>
+      <div id="examDiff" class="diff"></div>
+      <button id="examNextBtn" class="btn primary huge" hidden>다음 문제</button>
+    </div>
+    <div id="examResult" hidden>
+      <p id="examScore" class="wpm"></p>
+      <p class="muted small">틀린 문장을 누르면 그 문장으로 이동해 복습할 수 있어요.</p>
+      <ul id="examWrong" class="attempts"></ul>
+    </div>
+    <details class="fold">
+      <summary>시험 기록</summary>
+      <ul id="examHistory" class="attempts"></ul>
+    </details>
+  </section>
+
   <section class="card" aria-label="기록">
     <details class="fold records">
       <summary>시도 기록</summary>
@@ -107,8 +167,8 @@
 <footer class="muted small">
   단축키: Space 녹음 시작/정지 · 1 US · 2 UK · 3 내 녹음 · R 반복 켜기/끄기. 녹음·기록은 이 브라우저에만 저장되지만, 발음 인식(STT)은 브라우저에 따라 음성이 인식 서버로 전송될 수 있습니다(Chrome 등).
 </footer>
-<script src="logic.js?v=ps-ui20261218b"></script>
-<script src="data.js?v=ps-ui20261218b"></script>
-<script src="app.js?v=ps-ui20261218b"></script>
+<script src="logic.js?v=ps-exam20261218"></script>
+<script src="data.js?v=ps-exam20261218"></script>
+<script src="app.js?v=ps-exam20261218"></script>
 </body>
 </html>

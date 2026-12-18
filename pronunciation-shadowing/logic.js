@@ -105,14 +105,69 @@
         let id = x.id == null ? '' : String(x.id);
         if (!id || seen.has(id)) id = uniqueId([...seen], 'c-restored-' + i);
         seen.add(id);
-        return { id, text: x.text.trim().slice(0, 500), category: 'custom' };
+        return { id, text: x.text.trim().slice(0, 500), ko: typeof x.ko === 'string' ? x.ko.trim().slice(0, 500) : '', keywords: sanitizeKeywords(x.keywords), category: 'custom' };
       });
+  }
+
+  function sanitizeKeywords(raw) {
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(x => x && typeof x.word === 'string' && x.word.trim())
+      .slice(0, 8).map(x => ({ word: x.word.trim().slice(0, 60),
+        meaning: typeof x.meaning === 'string' ? x.meaning.trim().slice(0, 200) : '' }));
+  }
+  // Search across English, Korean translation and key words.
+  function filterSentences(list, query) {
+    const q = String(query || '').trim().toLowerCase();
+    if (!q) return (list || []).slice();
+    return (list || []).filter(s => [s.text, s.ko || '',
+      ...(s.keywords || []).flatMap(k => [k.word, k.meaning])]
+      .join(' ').toLowerCase().includes(q));
+  }
+  function shuffled(list, rand) {
+    const a = (list || []).slice(); const r = rand || Math.random;
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  function pickExam(list, count, rand) {
+    return shuffled(list, rand).slice(0, Math.max(0, Math.min(count || 5, (list || []).length)));
+  }
+  // 4-choice vocab question: correct meaning + 3 distinct distractors.
+  function vocabChoices(sentence, pool, rand) {
+    const kws = (sentence && sentence.keywords) || [];
+    if (!kws.length) return null;
+    const kw = kws[Math.floor((rand || Math.random)() * kws.length)];
+    const others = [];
+    const seen = new Set([kw.meaning]);
+    outer: for (const s of shuffled(pool, rand)) for (const k of (s.keywords || [])) {
+      if (k.meaning && !seen.has(k.meaning)) { seen.add(k.meaning); others.push(k.meaning); }
+      if (others.length >= 3) break outer;
+    }
+    if (others.length < 3) return null;
+    return { word: kw.word, answer: kw.meaning, choices: shuffled([kw.meaning, ...others], rand) };
+  }
+  // Pronunciation exam score: STT accuracy 70% + WPM closeness to target 30%.
+  function pronScore(accuracyPct, actualWpm, targetWpm) {
+    const acc = Math.max(0, Math.min(100, +accuracyPct || 0));
+    const t = clampTargetWpm(targetWpm);
+    const speed = actualWpm > 0 ? Math.max(0, 100 - Math.abs(actualWpm - t) / t * 200) : 0;
+    return Math.round(acc * 0.7 + speed * 0.3);
+  }
+  function sanitizeExams(raw) {
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(x => x && typeof x === 'object').map(x => ({
+      date: typeof x.date === 'string' ? x.date.slice(0, 40) : '',
+      type: ['dictation', 'vocab', 'pron'].includes(x.type) ? x.type : 'dictation',
+      count: Math.max(0, Math.min(50, Math.round(+x.count) || 0)),
+      score: Math.max(0, Math.min(100, Math.round(+x.score) || 0)),
+      wrong: Array.isArray(x.wrong) ? x.wrong.filter(w => typeof w === 'string').slice(0, 50).map(w => w.slice(0, 500)) : []
+    })).filter(x => x.count > 0).slice(0, 100);
   }
   function clampRate(r) { r = +r; return Number.isFinite(r) ? Math.min(1.3, Math.max(0.6, r)) : 1; }
   const api = {
     wordsOf, normWord, wpm, wpmDiff, clampTargetWpm, rangeText, voiceKey,
     pitchFrameStep, canSaveAttempt, uniqueId,
-    wordDiff, accuracy, trapTags, sanitizeAttempts, sanitizeCustom, clampRate
+    wordDiff, accuracy, trapTags, sanitizeAttempts, sanitizeCustom, clampRate,
+    sanitizeKeywords, filterSentences, shuffled, pickExam, vocabChoices, pronScore, sanitizeExams
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.PSLogic = api;

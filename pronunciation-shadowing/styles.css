@@ -84,3 +84,27 @@ footer{padding:8px 0 24px}
   .btn.huge{min-height:72px}
   .rec-timer{font-size:1.2rem}
 }
+/* 항상 보이는 문장 바 + 해석 + 핵심 단어 + 시험 */
+.sticky-bar{position:sticky;top:0;z-index:50;max-width:980px;margin:0 auto;background:rgba(11,18,32,.96);border:1px solid var(--accent);border-radius:0 0 14px 14px;padding:10px 16px;backdrop-filter:blur(4px)}
+.sticky-sentence{font-size:1.25rem;font-weight:700;line-height:1.5;margin:0}
+.sticky-sentence .w.hl{background:#075985;border-radius:6px;padding:1px 3px}
+.sticky-ko,.panel-ko,.sentence-ko{color:var(--gold);margin:.3em 0 0;line-height:1.55}
+.sentence-ko{font-size:1.1rem}
+.panel-sentence{font-size:1.45rem;font-weight:700;line-height:1.6;margin:.2em 0}
+.panel-sentence .w.hl{background:#075985;border-radius:6px;padding:1px 3px}
+.keychip{background:#0b2e4f;border:1px solid var(--accent);border-radius:10px;padding:8px 10px;font-size:.95rem}
+.keychip b{color:var(--accent)}
+input[type=search]{flex:1 1 200px;min-height:52px;border-radius:10px;border:1px solid var(--line);background:#0f1930;color:var(--text);padding:8px 12px;font-size:1rem}
+.exam-choices{display:grid;gap:10px;margin:12px 0}
+.exam-choices .btn{text-align:left;min-height:56px}
+.exam-choices .btn.right{background:#14532d;border-color:var(--green);font-weight:800}
+.exam-choices .btn.wrong{background:#7f1d1d;border-color:var(--red)}
+.exam-feedback{font-size:1.1rem;font-weight:700;min-height:1.4em}
+#examInput{width:100%}
+#examWrong li button{background:none;border:0;color:var(--text);text-align:left;font-size:1rem;cursor:pointer;padding:4px 0;text-decoration:underline}
+body.exam-hide .sticky-sentence,body.exam-hide .panel-sentence,body.exam-hide .sentence{visibility:hidden}
+@media(max-width:560px){
+  .sticky-sentence{font-size:1.05rem}
+  .panel-sentence{font-size:1.25rem}
+  .sticky-bar{padding:8px 12px}
+}

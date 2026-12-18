@@ -9,6 +9,8 @@ const store = {
 let custom = L.sanitizeCustom(store.get('ps-custom', []));
 let attempts = L.sanitizeAttempts(store.get('ps-attempts', []));
 let category = 'review', index = 0, ab = [];
+let showKo = store.get('ps-show-ko', true) !== false;
+let searchQuery = '';
 let accent = 'en-US';            // 듣기·인식 공통 억양 (중복 선택 제거)
 let loopOn = false;
 let speakingLang = null, speakToken = 0;
@@ -22,7 +24,11 @@ function banner(msg, kind) {
   const b = $('banner'); bannerKind = msg ? (kind || 'info') : '';
   if (msg) { b.textContent = msg; b.hidden = false; } else b.hidden = true;
 }
-function sentences() { return category === 'custom' ? custom : D.SENTENCES.filter(s => s.category === category); }
+function pool() { return category === 'custom' ? custom : D.SENTENCES.filter(s => s.category === category); }
+function sentences() {
+  if (!searchQuery) return pool();
+  return L.filterSentences([...D.SENTENCES, ...custom], searchQuery);
+}
 function current() { const list = sentences(); return list[Math.min(index, list.length - 1)] || null; }
 const accentName = lang => lang === 'en-GB' ? '영국식' : '미국식';
 function sentenceKey() { const cur = current(); return cur ? category + ':' + cur.id + ':' + cur.text : ''; }
@@ -50,8 +56,45 @@ function renderCats() {
     b.className = 'btn cat' + (c.id === category ? ' on' : '');
     b.textContent = c.name;
     b.disabled = recording;
-    b.onclick = () => { category = c.id; index = 0; ab = []; render(); };
+    b.onclick = () => { category = c.id; index = 0; ab = []; searchQuery = ''; $('searchInput').value = ''; render(); };
     $('catRow').appendChild(b);
+  });
+}
+
+function renderSentencePanels(cur) {
+  const text = cur ? cur.text : '문장이 없어요.';
+  const ko = cur && cur.ko ? cur.ko : '';
+  [['stickySentence', 'stickyKo'], ['recSentence', 'recKo'], ['cmpSentence', 'cmpKo']]
+    .forEach(([sid, kid]) => {
+      const el = $(sid); el.innerHTML = '';
+      L.wordsOf(text).forEach(w => {
+        const sp = document.createElement('span'); sp.className = 'w'; sp.textContent = w;
+        el.appendChild(sp); el.appendChild(document.createTextNode(' '));
+      });
+      $(kid).textContent = ko;
+    });
+  applyKoVisibility();
+}
+function applyKoVisibility() {
+  document.querySelectorAll('.ko-text').forEach(el => { el.hidden = !showKo; });
+  $('koToggle').textContent = showKo ? '해석 숨기기' : '해석 보이기';
+  $('koToggle').setAttribute('aria-pressed', String(showKo));
+}
+$('koToggle').onclick = () => { showKo = !showKo; store.set('ps-show-ko', showKo); applyKoVisibility(); };
+$('searchInput').addEventListener('input', e => { searchQuery = e.target.value.trim(); index = 0; ab = []; render(); });
+$('randomBtn').onclick = () => {
+  const list = sentences(); if (!list.length || recording) return;
+  let next = Math.floor(Math.random() * list.length);
+  if (list.length > 1 && next === index) next = (next + 1) % list.length;
+  index = next; ab = []; render();
+};
+// STT가 인식한 단어를 녹음 패널·고정 바 문장에서 밝게 표시
+function highlightRecognized(transcript) {
+  const heard = new Set(L.wordsOf(transcript).map(L.normWord));
+  ['recSentence', 'stickySentence'].forEach(id => {
+    $(id).querySelectorAll('.w').forEach(sp => {
+      sp.classList.toggle('hl', heard.has(L.normWord(sp.textContent)));
+    });
   });
 }
 function render() {
@@ -62,10 +105,13 @@ function render() {
   updateLoopLabel();
   const list = sentences(), cur = current();
   $('sentIdx').textContent = list.length ? (index + 1) + ' / ' + list.length : '문장 없음';
+  $('searchInfo').textContent = searchQuery
+    ? `“${searchQuery}” 검색 결과 ${list.length}개 (전체 문장에서 찾음)` : '';
+  renderSentencePanels(cur);
   $('delCustomBtn').hidden = !(category === 'custom' && cur);
   $('abClear').hidden = !ab.length;
   const el = $('sentence'); el.innerHTML = '';
-  if (!cur) { el.textContent = '아래 “내 문장 추가”에서 문장을 추가해 보세요.'; $('trapBox').innerHTML = ''; return; }
+  if (!cur) { el.textContent = searchQuery ? '검색 결과가 없어요.' : '아래 “내 문장 추가”에서 문장을 추가해 보세요.'; $('trapBox').innerHTML = ''; $('keyBox').innerHTML = ''; $('sentenceKo').textContent = ''; return; }
   const trapWords = new Set(L.trapTags(cur.text, D.TRAPS).map(t => t.word));
   L.wordsOf(cur.text).forEach((w, i) => {
     const s = document.createElement('span');
@@ -74,6 +120,14 @@ function render() {
     s.textContent = w;
     s.onclick = () => { if (recording) return; ab = ab.length >= 2 ? [i] : (ab[0] === i ? [] : [...ab, i]); render(); };
     el.appendChild(s); el.appendChild(document.createTextNode(' '));
+  });
+  $('sentenceKo').textContent = cur.ko || '';
+  $('keyBox').innerHTML = '';
+  (cur.keywords || []).forEach(k => {
+    const d = document.createElement('span'); d.className = 'keychip';
+    const b = document.createElement('b'); b.textContent = k.word;
+    d.appendChild(b); d.appendChild(document.createTextNode(' — ' + k.meaning));
+    $('keyBox').appendChild(d);
   });
   $('trapBox').innerHTML = '';
   L.trapTags(cur.text, D.TRAPS).forEach(t => {
@@ -90,8 +144,8 @@ function addCustom() {
   const text = $('customInput').value.trim(); if (!text) return;
   const id = L.uniqueId(custom.map(x => x.id),
     'c' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8));
-  custom.push({ id, text, category: 'custom' });
-  store.set('ps-custom', custom); $('customInput').value = '';
+  custom.push({ id, text, ko: $('customKoInput').value.trim(), keywords: [], category: 'custom' });
+  store.set('ps-custom', custom); $('customInput').value = ''; $('customKoInput').value = ''; searchQuery = ''; $('searchInput').value = '';
   category = 'custom'; index = custom.length - 1; ab = []; render();
 }
 $('addCustomBtn').onclick = addCustom;
@@ -140,7 +194,8 @@ function setAccent(lang) {
   $('accentUK').classList.toggle('on', lang === 'en-GB');
   updatePlayLabels();
 }
-$('accentUS').onclick = () => setAccent('en-US');
+$('accentUS').onclick = () => 
+setAccent('en-US');
 $('accentUK').onclick = () => setAccent('en-GB');
 
 function speakText() {
@@ -265,6 +320,7 @@ function startSTT(forKey, forAccent) {
       else interim += e.results[i][0].transcript;
     }
     $('sttLive').textContent = '인식 중: ' + (sttFinal + interim).trim();
+    highlightRecognized(sttFinal + interim);
   };
   stt.onerror = e => {
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
@@ -517,5 +573,186 @@ document.addEventListener('keyup', e => {
     if (tag !== 'input' && tag !== 'textarea' && tag !== 'select') e.preventDefault();
   }
 });
+
+// ---------- 시험 모드 ----------
+let exams = L.sanitizeExams(store.get('ps-exams', []));
+let exam = null, examSTT = null, examRecStart = 0, examTranscript = '';
+const examTypeName = t => ({ dictation: '받아쓰기', vocab: '단어 퀴즈', pron: '발음 시험' })[t] || t;
+function examSpeak(text) {
+  if (!('speechSynthesis' in window)) { banner('TTS를 지원하지 않는 브라우저예요.'); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = accent; u.rate = L.clampRate($('rate').value);
+  const key = $(accent === 'en-GB' ? 'voiceUK' : 'voiceUS').value;
+  const v = speechSynthesis.getVoices().find(x => L.voiceKey(x.name, x.lang) === key);
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+function renderExamHistory() {
+  const ul = $('examHistory'); ul.innerHTML = '';
+  if (!exams.length) { const li = document.createElement('li'); li.textContent = '아직 시험 기록이 없어요.'; ul.appendChild(li); return; }
+  exams.slice(0, 20).forEach(x => {
+    const li = document.createElement('li');
+    li.textContent = `${x.date} · ${examTypeName(x.type)} ${x.count}문제 · ${x.score}점` +
+      (x.wrong.length ? ` · 틀린 문장 ${x.wrong.length}개` : '');
+    ul.appendChild(li);
+  });
+}
+$('examStartBtn').onclick = () => {
+  const type = $('examType').value, count = +$('examCount').value;
+  let source = pool().filter(x => type !== 'vocab' || (x.keywords || []).length);
+  if (!source.length) source = D.SENTENCES.filter(x => (x.keywords || []).length);
+  const items = L.pickExam(source, count);
+  if (!items.length) { banner('출제할 문장이 없어요.'); return; }
+  exam = { type, items, i: 0, scores: [], wrong: [], answered: false };
+  $('examResult').hidden = true; $('examBox').hidden = false;
+  $('examStartBtn').hidden = true; $('examQuitBtn').hidden = false;
+  document.body.classList.toggle('exam-hide', type === 'dictation');
+  showExamQuestion();
+  $('examBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+$('examQuitBtn').onclick = () => endExam(false);
+function endExam(finished) {
+  if (examSTT) { try { examSTT.abort(); } catch {} examSTT = null; }
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  document.body.classList.remove('exam-hide');
+  $('examBox').hidden = true; $('examStartBtn').hidden = false; $('examQuitBtn').hidden = true;
+  if (finished && exam) {
+    const score = Math.round(exam.scores.reduce((a, b) => a + b, 0) / exam.items.length);
+    $('examScore').textContent = `${examTypeName(exam.type)} 결과: ${score}점 (${exam.items.length}문제)`;
+    const ul = $('examWrong'); ul.innerHTML = '';
+    if (!exam.wrong.length) { const li = document.createElement('li'); li.textContent = '틀린 문장이 없어요. 완벽합니다!'; ul.appendChild(li); }
+    exam.wrong.forEach(w => {
+      const li = document.createElement('li');
+      const b = document.createElement('button'); b.textContent = w.text;
+      b.onclick = () => {
+        searchQuery = ''; $('searchInput').value = '';
+        category = w.category; ab = [];
+        const list = pool(); const idx = list.findIndex(x => x.id === w.id);
+        index = idx >= 0 ? idx : 0; render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+      li.appendChild(b);
+      if (w.ko) li.appendChild(document.createTextNode(' — ' + w.ko));
+      ul.appendChild(li);
+    });
+    $('examResult').hidden = false;
+    exams.unshift({ date: new Date().toLocaleString('ko-KR'), type: exam.type,
+      count: exam.items.length, score, wrong: exam.wrong.map(w => w.text) });
+    exams = L.sanitizeExams(exams); store.set('ps-exams', exams); renderExamHistory();
+  }
+  exam = null;
+}
+function showExamQuestion() {
+  const item = exam.items[exam.i];
+  exam.answered = false; examTranscript = '';
+  $('examProgress').textContent = `${examTypeName(exam.type)} · ${exam.i + 1} / ${exam.items.length}문제`;
+  $('examFeedback').textContent = ''; $('examDiff').innerHTML = '';
+  $('examNextBtn').hidden = true; $('examChoices').innerHTML = '';
+  $('examInput').hidden = exam.type !== 'dictation';
+  $('examInput').value = ''; $('examInput').disabled = false;
+  $('examPlayBtn').hidden = exam.type !== 'dictation';
+  $('examRecBtn').hidden = exam.type !== 'pron';
+  $('examRecBtn').textContent = '● 녹음 시작';
+  $('examKo').textContent = '';
+  if (exam.type === 'dictation') {
+    $('examPrompt').textContent = '소리를 듣고 영어로 받아쓰세요. 입력 후 Enter를 누르면 채점해요.';
+    examSpeak(item.text);
+    setTimeout(() => $('examInput').focus(), 50);
+  } else if (exam.type === 'vocab') {
+    const q = L.vocabChoices(item, [...D.SENTENCES, ...custom]);
+    exam.currentQ = q;
+    $('examPrompt').textContent = q ? `“${q.word}”의 뜻은?` : '문제를 만들 수 없어요.';
+    $('examKo').textContent = item.text;
+    (q ? q.choices : []).forEach(choice => {
+      const b = document.createElement('button'); b.className = 'btn'; b.textContent = choice;
+      b.onclick = () => answerVocab(b, choice);
+      $('examChoices').appendChild(b);
+    });
+  } else {
+    $('examPrompt').textContent = item.text;
+    $('examKo').textContent = showKo ? (item.ko || '') : '';
+    $('examFeedback').textContent = '녹음 버튼을 누르고 문장을 읽으세요. 다시 누르면 채점해요.';
+  }
+}
+function finishQuestion(score, feedback) {
+  const item = exam.items[exam.i];
+  exam.answered = true; exam.scores.push(score);
+  if (score < 80) exam.wrong.push(item);
+  $('examFeedback').textContent = feedback;
+  $('examNextBtn').textContent = exam.i + 1 >= exam.items.length ? '결과 보기' : '다음 문제';
+  $('examNextBtn').hidden = false;
+}
+function answerVocab(btn, choice) {
+  if (!exam || exam.answered) return;
+  const q = exam.currentQ, right = choice === q.answer;
+  [...$('examChoices').children].forEach(b => {
+    b.disabled = true;
+    if (b.textContent === q.answer) b.classList.add('right');
+    else if (b === btn) b.classList.add('wrong');
+  });
+  finishQuestion(right ? 100 : 0, right ? '정답이에요!' : `아쉬워요. 정답은 “${q.answer}”입니다.`);
+}
+$('examPlayBtn').onclick = () => { if (exam) examSpeak(exam.items[exam.i].text); };
+$('examInput').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing || !exam || exam.answered) return;
+  e.preventDefault();
+  const item = exam.items[exam.i], typed = $('examInput').value.trim();
+  if (!typed) return;
+  $('examInput').disabled = true;
+  const score = L.accuracy(item.text, typed);
+  $('examDiff').innerHTML = '';
+  L.wordDiff(item.text, typed).forEach(d => {
+    const sp = document.createElement('span'); sp.className = d.type;
+    sp.textContent = (d.type === 'extra' ? '+' : '') + d.word;
+    $('examDiff').appendChild(sp); $('examDiff').appendChild(document.createTextNode(' '));
+  });
+  finishQuestion(score, `${score}점 · 정답: ${item.text}` + (item.ko ? ` (${item.ko})` : ''));
+});
+$('examRecBtn').onclick = () => {
+  if (!exam || exam.answered) return;
+  if (examSTT) { try { examSTT.stop(); } catch {} return; } // 다시 누르면 종료·채점
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { $('examFeedback').textContent = '이 브라우저는 발음 인식을 지원하지 않아요. Chrome/Edge를 써 주세요.'; return; }
+  examTranscript = ''; examRecStart = Date.now();
+  examSTT = new SR();
+  examSTT.lang = accent; examSTT.interimResults = true; examSTT.continuous = true;
+  examSTT.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) examTranscript += e.results[i][0].transcript + ' ';
+      else interim += e.results[i][0].transcript;
+    }
+    $('examFeedback').textContent = '🔴 녹음 중… 인식: ' + (examTranscript + interim).trim();
+  };
+  examSTT.onerror = e => {
+    if (e.error === 'not-allowed') $('examFeedback').textContent = '마이크·인식 권한이 필요해요.';
+  };
+  examSTT.onend = () => {
+    const wasActive = !!examSTT; examSTT = null;
+    $('examRecBtn').textContent = '● 녹음 시작';
+    if (!wasActive || !exam || exam.answered) return;
+    const item = exam.items[exam.i];
+    const seconds = Math.max(0.5, (Date.now() - examRecStart) / 1000);
+    const acc = L.accuracy(item.text, examTranscript.trim());
+    const myWpm = L.wpm(L.wordsOf(item.text).length, seconds);
+    const score = L.pronScore(acc, myWpm, $('targetWpm').value);
+    $('examDiff').innerHTML = '';
+    L.wordDiff(item.text, examTranscript.trim()).forEach(d => {
+      const sp = document.createElement('span'); sp.className = d.type;
+      sp.textContent = (d.type === 'extra' ? '+' : '') + d.word;
+      $('examDiff').appendChild(sp); $('examDiff').appendChild(document.createTextNode(' '));
+    });
+    finishQuestion(score, `${score}점 · 단어 일치율 ${acc}% · 속도 ${myWpm} WPM (목표 ${L.clampTargetWpm($('targetWpm').value)})`);
+  };
+  try { examSTT.start(); $('examRecBtn').textContent = '■ 녹음 정지하고 채점'; }
+  catch { examSTT = null; $('examFeedback').textContent = '인식을 시작하지 못했어요.'; }
+};
+$('examNextBtn').onclick = () => {
+  if (!exam) return;
+  exam.i++;
+  if (exam.i >= exam.items.length) endExam(true); else showExamQuestion();
+};
+
 setAccent('en-US');
-render(); renderAttempts();
+render(); renderAttempts(); renderExamHistory();

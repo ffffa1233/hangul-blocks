@@ -35,8 +35,26 @@ t('step flow and collapsed secondary', () => {
   for (const s of ['1</span> 듣기', '2</span> 따라 말하기', '3</span> 비교하기'])
     assert.ok(html.includes(s), s);
   assert.ok((html.match(/<details/g) || []).length >= 4); // 보이스/내문장/목표·저장/기록 접힘
-  assert.ok(html.includes('ps-ui20261218b'));
+  assert.ok(html.includes('ps-exam20261218'));
   assert.ok(!html.includes('ps20261218"'));
 });
 
+
+t('sentence always visible + translation + search/random', () => {
+  for (const id of ['stickyBar','stickySentence','stickyKo','sentenceKo','keyBox',
+    'recSentence','recKo','cmpSentence','cmpKo','searchInput','randomBtn','koToggle','customKoInput'])
+    assert.ok(html.includes(`id="${id}"`), id);
+  assert.ok(css.includes('position:sticky'));
+  assert.ok(app.includes('renderSentencePanels(cur)'));
+  assert.ok(app.includes('highlightRecognized'));
+  assert.ok(app.includes('ps-show-ko'));
+});
+t('exam mode UI', () => {
+  for (const id of ['examType','examCount','examStartBtn','examBox','examPrompt',
+    'examChoices','examInput','examRecBtn','examNextBtn','examResult','examWrong','examHistory'])
+    assert.ok(html.includes(`id="${id}"`), id);
+  for (const v of ['dictation','vocab','pron']) assert.ok(html.includes(`value="${v}"`), v);
+  assert.ok(app.includes('ps-exams'));
+  assert.ok(app.includes('exam-hide')); // 받아쓰기 중 문장 가림
+});
 console.log(n + ' ui tests passed');

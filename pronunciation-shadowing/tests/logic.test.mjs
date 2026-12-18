@@ -25,8 +25,9 @@ t('trap tagging', () => {
   D.TRAPS.forEach(x => { assert.ok(x.us && x.uk && x.note, x.word); });
 });
 t('bank counts', () => {
-  for (const c of ['review', 'standup', 'trap'])
-    assert.ok(D.SENTENCES.filter(s => s.category === c).length >= 6, c);
+  for (const c of ['review', 'standup', 'trap', 'daily'])
+    assert.ok(D.SENTENCES.filter(s => s.category === c).length >= 20, c);
+  assert.ok(D.SENTENCES.length >= 80);
   assert.equal(new Set(D.SENTENCES.map(s => s.id)).size, D.SENTENCES.length);
 });
 t('sanitize', () => {
@@ -34,7 +35,7 @@ t('sanitize', () => {
   assert.deepEqual(L.sanitizeAttempts([null, { sentence: 'hi', wpm: 'x', mode: 'xx' }]),
     [{ date: '', mode: 'en-US', sentence: 'hi', wpm: 0, accuracy: null, memo: '' }]);
   const c = L.sanitizeCustom([{ id: 'a', text: '  hi ' }, { text: '' }, 3]);
-  assert.deepEqual(c, [{ id: 'a', text: 'hi', category: 'custom' }]);
+  assert.deepEqual(c, [{ id: 'a', text: 'hi', ko: '', keywords: [], category: 'custom' }]);
   assert.equal(L.clampRate(2), 1.3); assert.equal(L.clampRate(0.1), 0.6); assert.equal(L.clampRate('x'), 1);
 });
 
@@ -127,7 +128,37 @@ t('source guards (DOM behaviour)', () => {
   // accurate STT privacy wording + bumped asset version
   assert.ok(html.includes('인식 서버로 전송될 수 있습니다'));
   assert.ok(!html.includes('모든 처리는 브라우저 안에서만'));
-  assert.ok(html.includes('ps-ui20261218b'));
+  assert.ok(html.includes('ps-exam20261218'));
 });
 
+
+t('translations and key words on every bank sentence', () => {
+  for (const s of D.SENTENCES) {
+    assert.ok(s.ko && /[가-힣]/.test(s.ko), s.id + ' ko');
+    assert.ok(Array.isArray(s.keywords) && s.keywords.length >= 2, s.id + ' keywords');
+    for (const k of s.keywords) assert.ok(k.word && k.meaning, s.id + ' ' + k.word);
+  }
+});
+t('search filter across en/ko/keywords', () => {
+  assert.ok(L.filterSentences(D.SENTENCES, 'watchdog').length >= 1);
+  assert.ok(L.filterSentences(D.SENTENCES, '워치독').length >= 1);
+  assert.ok(L.filterSentences(D.SENTENCES, 'latency').length >= 1);
+  assert.equal(L.filterSentences(D.SENTENCES, '').length, D.SENTENCES.length);
+  assert.equal(L.filterSentences(D.SENTENCES, 'zzzznope').length, 0);
+});
+t('exam helpers', () => {
+  const items = L.pickExam(D.SENTENCES, 10, () => 0.5);
+  assert.equal(items.length, 10);
+  assert.equal(new Set(items.map(x => x.id)).size, 10);
+  const q = L.vocabChoices(D.SENTENCES[0], D.SENTENCES, () => 0.1);
+  assert.equal(q.choices.length, 4);
+  assert.ok(q.choices.includes(q.answer));
+  assert.equal(new Set(q.choices).size, 4);
+  assert.equal(L.pronScore(100, 150, 150), 100);
+  assert.ok(L.pronScore(50, 300, 150) < 50);
+  assert.deepEqual(L.sanitizeExams('x'), []);
+  assert.equal(L.sanitizeExams([{ type: 'vocab', count: 5, score: 80, wrong: ['a'] }])[0].score, 80);
+  const c = L.sanitizeCustom([{ text: 'hi there', ko: '안녕', keywords: [{ word: 'hi', meaning: '안녕' }] }]);
+  assert.equal(c[0].ko, '안녕'); assert.equal(c[0].keywords[0].word, 'hi');
+});
 console.log(n + ' tests passed');
