@@ -181,3 +181,9 @@ input[type=text]::placeholder{color:#8f97c4}
  .screen,.shuffle-card,.slot .flip-inner.anim,.slot .cname.anim{animation:none}
  .fan-card{transition:none}
 }
+/* 쉬운 말 해석 구조 */
+.reading-card .core-line{font-size:17px;font-weight:800;color:var(--gold2);line-height:1.45;margin:6px 0 2px}
+.reading-card h4{margin:12px 0 4px;font-size:14px;color:var(--accent);letter-spacing:.02em}
+.reading-card .caution{color:#ffd9a8}
+.summary h4{margin:14px 0 4px;font-size:16px;color:var(--gold2)}
+.summary h4:first-child{margin-top:0}

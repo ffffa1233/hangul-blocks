@@ -132,26 +132,37 @@ function renderReading(){
     .filter(Boolean).join(' · ');
   $('readingCards').innerHTML = picks.map((p,i)=>{
     const pos = spread.positions[i];
-    // 선택한 분야의 한줄은 자리 해석에 이미 나오므로 영역 목록에서는 빼서 중복을 막는다
+    const core = p.reversed ? p.card.revShort : p.card.upShort;
+    const caution = p.reversed
+      ? `카드가 거꾸로 나왔어요. “${p.card.revShort}” 쪽을 특히 조심하세요.`
+      : `좋은 쪽으로 나왔지만, “${p.card.revShort}” 쪽으로 기울지 않게 조심하세요.`;
     const areas = [['love','연애'],['work','직업·학업'],['money','금전']]
-      .filter(([k])=>k!==category)
       .map(([k,label])=>
-        `<div class="area"><b>${label}</b>${p.card.areas ? p.card.areas[k] : ''}</div>`).join('');
+        `<div class="area${k===category?' focus':''}"><b>${label}</b>${p.card.areas ? p.card.areas[k] : ''}</div>`).join('');
     return `<article class="reading-card">
       <div class="art ${p.reversed?'rev':''}">${cardArt(p.card)}</div>
       <div>
-        <div class="pos">${pos.name} — ${pos.meaning}</div>
-        <h3>${p.card.name}<span class="badge ${p.reversed?'rev':'up'}">${p.reversed?'역방향':'정방향'}</span></h3>
-        <div class="kw">${p.card.en} · ${p.card.keywords}</div>
+        <div class="pos">${pos.name} 자리 — ${pos.meaning}</div>
+        <h3>${p.card.name}<span class="badge ${p.reversed?'rev':'up'}">${p.reversed?'거꾸로 나옴 (역방향)':'똑바로 나옴 (정방향)'}</span></h3>
+        <p class="core-line">핵심 한 줄: ${core}</p>
+        <h4>이 자리는 무슨 뜻인가요</h4>
         <p class="pos-reading">${positionReading(p, pos, category)}</p>
+        <h4>지금은 어떤 상황인가요</h4>
         <p>${p.reversed ? p.card.reversedText : p.card.uprightText}</p>
+        <h4>분야별로 보면</h4>
         <div class="areas">${areas}</div>
-        <p class="advice${category==='health'?' focus':''}">조언 — ${p.card.advice || ''}</p>
+        <h4>이렇게 해보세요</h4>
+        <p class="advice${category==='health'?' focus':''}">${p.card.advice || ''}</p>
+        <h4>조심할 점</h4>
+        <p class="caution">${caution}</p>
       </div>
     </article>`;
   }).join('');
   $('summaryText').innerHTML = summarize(question, spread, picks, category)
-    .split('\n\n').map(t=>`<p>${esc(t)}</p>`).join('');
+    .split('\n\n').map(t=>{
+      const nl = t.indexOf('\n');
+      return nl>0 ? `<h4>${esc(t.slice(0,nl))}</h4><p>${esc(t.slice(nl+1))}</p>` : `<p>${esc(t)}</p>`;
+    }).join('');
 }
 
 /* 기록 */

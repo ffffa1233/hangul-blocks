@@ -73,7 +73,7 @@ ok('기본 스프레드는 과거·현재·미래 3장', ()=>{
   assert.ok(css.includes('.spread-row{display:grid;grid-template-columns:repeat(4,1fr)'));
   assert.ok(css.includes('@media (max-width:560px)') && css.includes('.spread-row{grid-template-columns:repeat(2,1fr)'));
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('tarot-spreads20261218') && !html.includes('tarot-fix20261218'));
+  assert.ok(html.includes('tarot-plain20261218') && !html.includes('tarot-spreads20261218'));
 });
 ok('질문 분야 5종', ()=>{
   assert.deepEqual(Object.keys(CATEGORIES), ['general','love','work','money','health']);
@@ -111,7 +111,7 @@ ok('전 스프레드 종합 리딩 생성 (자리·카드 인용, 조언)', ()=>
     assert.ok(s.split('\n\n').length>=3, sp.id+' 문단 수');
     assert.ok(s.includes('어떻게 될까요?'), sp.id);
     assert.ok(s.includes(picks[0].card.name) && s.includes(picks[sp.count-1].card.name), sp.id);
-    assert.ok(s.includes('조언'), sp.id);
+    assert.ok(s.includes('지금 할 일'), sp.id);
     assert.ok(!s.includes('undefined') && !s.includes('NaN'), sp.id);
   }
   // 스프레드별 핵심 비교 문단
@@ -122,10 +122,10 @@ ok('전 스프레드 종합 리딩 생성 (자리·카드 인용, 조언)', ()=>
   const cs = summarize('', SPREADS.choice, choice, 'general');
   assert.ok(cs.includes('선택 A는') && cs.includes('선택 B는') && cs.includes('선택 A 쪽'), cs);
   const career = ['wands-8','swords-7','pentacles-3','major-16','major-21'].map(id=>({card:byId(id),reversed:false}));
-  assert.ok(summarize('', SPREADS.career, career, 'work').includes('진로의 뼈대'));
+  assert.ok(summarize('', SPREADS.career, career, 'work').includes('일 쪽으로 정리하면'));
   const horse = shuffleDeck(deck, rngFromSeed(11)).slice(0,7);
   const hs = summarize('', SPREADS.horseshoe, horse, 'general');
-  assert.ok(hs.includes('숨은 영향') && hs.includes('장애물 자리'), hs);
+  assert.ok(hs.includes('겉으로 안 보이는 영향') && hs.includes('장애물 자리'), hs);
 });
 ok('카테고리가 자리 해석의 강조를 바꿈', ()=>{
   const pick = {card: deck.find(c=>c.id==='cups-2'), reversed:false};
@@ -159,7 +159,7 @@ ok('종합 리딩: 다문단, 실제 카드·자리·질문 인용', ()=>{
   assert.ok(s.includes('새 일을 시작해도 될까요?'));
   assert.ok(s.includes(picks[0].card.name) && s.includes(picks[2].card.name));
   assert.ok(s.includes('과거') && s.includes('미래'));
-  assert.ok(s.includes('조언'));
+  assert.ok(s.includes('지금 할 일'));
   const s1 = summarize('', SPREADS.one, picks.slice(0,1), 'general');
   assert.ok(s1.split('\n\n').length>=2 && s1.length>100);
 });
@@ -167,12 +167,12 @@ ok('종합 리딩: 슈트 우세·메이저 비중·역방향 분석', ()=>{
   const byId = id => deck.find(c=>c.id===id);
   const cupsHeavy = ['cups-2','cups-3','cups-10'].map(id=>({card:byId(id), reversed:false}));
   const s = summarize('연애가 잘될까요?', SPREADS.three, cupsHeavy, 'love');
-  assert.ok(s.includes('컵(물)'), s);
+  assert.ok(s.includes('컵)'), s);
   assert.ok(s.includes('마이너') || s.includes('메이저'));
   const majorHeavy = ['major-0','major-17','major-21'].map(id=>({card:byId(id), reversed:true}));
   const s2 = summarize('', SPREADS.three, majorHeavy, 'general');
-  assert.ok(s2.includes('메이저 아르카나가 3장'));
-  assert.ok(s2.includes('모두 역방향'));
+  assert.ok(s2.includes('큰 카드(메이저)가 3장'));
+  assert.ok(s2.includes('모두 거꾸로'));
   const celtic = shuffleDeck(deck, rngFromSeed(7)).slice(0,10);
   const s3 = summarize('올해 흐름은?', SPREADS.celtic, celtic, 'money');
   assert.ok(s3.split('\n\n').length>=4);
@@ -203,7 +203,7 @@ ok('숫자 카드 조사 문법 (완드 3이/6이/10이, 완드 2가)', ()=>{
 ok('건강 분야 자리 해석에 조언 문장이 중복되지 않음', ()=>{
   const pick = {card: deck.find(c=>c.id==='major-17'), reversed:false};
   const t = positionReading(pick, SPREADS.three.positions[1], 'health');
-  assert.ok(t.includes('건강의 관점'));
+  assert.ok(t.includes('건강 쪽으로 보면'));
   assert.ok(!t.includes(pick.card.interp.advice));
 });
 ok('같은 카드 그림을 여러 번 그려도 그라데이션 ID가 겹치지 않음', ()=>{
@@ -211,4 +211,37 @@ ok('같은 카드 그림을 여러 번 그려도 그라데이션 ID가 겹치지
   const ids = [cardArt(c), cardArt(c), cardArt(c)].map(a=>a.match(/id="(bg-[^"]+)"/)[1]);
   assert.equal(new Set(ids).size, 3);
 });
+
+ok('쉬운 말: 금지 전문용어 없음 + 구조 제목', ()=>{
+  const banned = ['기운','응축','슈트 우세','흐름의 결','수렴','관통','드리웁','아르카나','무의식','내면의 목소리','상징합니다','에너지가 흐','에너지입니다'];
+  // 카드 이름 '운명의 수레바퀴'는 이름이라 제외하고 검사
+  const check = (label, text)=>{
+    const t = String(text).replace(/운명의 수레바퀴/g,'');
+    for(const w of banned) assert.ok(!t.includes(w), `${label}: 금지어 "${w}" 포함`);
+  };
+  for(const c of deck){
+    for(const f of ['up','rev','love','work','money','advice']) check(`${c.id}.${f}`, c.interp[f]);
+    check(c.id+'.keywords', c.keywords); check(c.id+'.core', c.upShort+' '+c.revShort);
+  }
+  for(const sp of Object.values(SPREADS)){
+    check(sp.id+'.desc', sp.desc);
+    for(const pos of sp.positions){
+      check(sp.id+'.'+pos.key, pos.meaning);
+      for(const reversed of [false,true]){
+        const t = positionReading({card:deck[16], reversed}, pos, 'general');
+        check(sp.id+'.'+pos.key+'.reading', t);
+        assert.ok(t.includes('쉽게 말하면'), sp.id+' '+pos.key);
+      }
+    }
+    const picks = shuffleDeck(deck, rngFromSeed(hashSeed('plain-'+sp.id))).slice(0, sp.count);
+    const sum = summarize('이직해도 될까요?', sp, picks, 'work');
+    check(sp.id+'.summary', sum);
+    for(const h of ['한마디로','카드들이 말하는 흐름','지금 할 일','조심할 점'])
+      assert.ok(sum.includes(h), sp.id+' 제목 없음: '+h);
+  }
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  for(const h of ['핵심 한 줄','이 자리는 무슨 뜻인가요','지금은 어떤 상황인가요','분야별로 보면','이렇게 해보세요','조심할 점'])
+    assert.ok(app.includes(h), '화면 제목 없음: '+h);
+});
+
 console.log(`\n${n} passed`);
