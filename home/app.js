@@ -13,7 +13,8 @@ const ICONS = {
   mic:'<rect x="19" y="5" width="10" height="22" rx="5"/><path d="M13 21a11 11 0 0 0 22 0M24 32v9M16 41h16"/>',
   janggi:'<path d="M17 7h14l7 7v20l-7 7H17l-7-7V14z"/><circle cx="24" cy="24" r="10"/><path d="M19 19h10M24 19v10M19 29h10M20 24h8"/>',
   chess:'<path d="M31 41H15l1-7c-4-3-5-8-3-12l8-11c1 3 3 4 6 4l5-2-1 7c4 2 6 6 5 11l-2 10z"/><circle cx="24" cy="17" r="1.6" fill="#ffe9a8"/><path d="M13 41h24"/>',
-  recipe:'<path d="M17 6c-2 3 2 4 0 7M24 5c-2 3 2 4 0 7M31 6c-2 3 2 4 0 7"/><path d="M10 20h28l-2 18a3 3 0 0 1-3 3H15a3 3 0 0 1-3-3z"/><path d="M7 20h34M10 26H6a3 3 0 0 0 3 5h2M38 26h4a3 3 0 0 1-3 5h-2"/><circle cx="19" cy="32" r="2"/><circle cx="28" cy="32" r="2"/>'
+  recipe:'<path d="M17 6c-2 3 2 4 0 7M24 5c-2 3 2 4 0 7M31 6c-2 3 2 4 0 7"/><path d="M10 20h28l-2 18a3 3 0 0 1-3 3H15a3 3 0 0 1-3-3z"/><path d="M7 20h34M10 26H6a3 3 0 0 0 3 5h2M38 26h4a3 3 0 0 1-3 5h-2"/><circle cx="19" cy="32" r="2"/><circle cx="28" cy="32" r="2"/>',
+  arbattle:'<path d="M8 22L24 8l16 14"/><path d="M12 20v20h24V20"/><circle cx="24" cy="29" r="7"/><path d="M24 18v6M24 34v6M13 29h6M29 29h6"/><circle cx="24" cy="29" r="1.6" fill="#ffe9a8"/>'
 };
 const APPS = [
   {name:'가나다 블록', desc:'한글 블록 놀이', href:'../', icon:'blocks', c1:'#2563eb', c2:'#1e3a8a'},
@@ -29,7 +30,8 @@ const APPS = [
   {name:'발음 섀도잉', desc:'US·UK 발음 연습', href:'../pronunciation-shadowing/', icon:'mic', c1:'#db2777', c2:'#831843'},
   {name:'장기 학습', desc:'단계별 장기 공부', href:'../janggi-learning/', icon:'janggi', c1:'#b91c1c', c2:'#7f1d1d'},
   {name:'체스 학습', desc:'단계별 체스 공부', href:'../chess-learning/', icon:'chess', c1:'#0f766e', c2:'#042f2e'},
-  {name:'재료 요리 추천', desc:'있는 재료로 요리 찾기', href:'../recipe-by-ingredients/', icon:'recipe', c1:'#ea580c', c2:'#7c2d12'}
+  {name:'재료 요리 추천', desc:'있는 재료로 요리 찾기', href:'../recipe-by-ingredients/', icon:'recipe', c1:'#ea580c', c2:'#7c2d12'},
+  {name:'홈배틀 AR', desc:'집에서 카메라로 대결', href:'../ar-home-battle/', icon:'arbattle', c1:'#dc2626', c2:'#450a0a'}
 ];
 function columnsForWidth(w){ return w >= 1100 ? 5 : w >= 760 ? 4 : 3; }
 function chunkRows(apps, cols){
