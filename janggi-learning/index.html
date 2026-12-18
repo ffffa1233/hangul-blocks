@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>장기 학습 — 기초부터 고급까지</title>
+  <meta name="description" content="단계별 장기 학습, 외통수 문제풀이, 온디바이스 AI 대국, 전문용어 사전" />
+  <link rel="stylesheet" href="styles.css?v=janggi20261218" />
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <p class="eyebrow">JANGGI · 將棋</p>
+      <h1>장기 학습</h1>
+      <p class="sub">기초부터 고급까지 단계별로 배우고, 외통수 문제와 AI 대국으로 바로 확인하세요.
+        AI 대국은 서버 없이 이 기기에서 계산됩니다.</p>
+      <div class="hero-stats">
+        <span id="statLessons">학습 0/20</span>
+        <span id="statProblems">문제 0/480</span>
+        <span>전문용어 30</span>
+        <a class="home-link" href="../home/">⌂ 대문으로</a>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="주요 메뉴">
+    <button type="button" class="tab active" data-tab="learn">학습</button>
+    <button type="button" class="tab" data-tab="problems">문제풀이</button>
+    <button type="button" class="tab" data-tab="play">AI 대국</button>
+    <button type="button" class="tab" data-tab="terms">전문용어</button>
+  </nav>
+
+  <main class="app">
+    <section id="panel-learn" class="panel active">
+      <div class="progress-wrap">
+        <div class="progress-label"><span>전체 학습 진도</span><strong id="learnProgressText">0%</strong></div>
+        <div class="progress"><div id="learnProgressBar"></div></div>
+      </div>
+      <div id="levels"></div>
+      <article id="lessonDetail" class="lesson-detail" hidden></article>
+    </section>
+
+    <section id="panel-problems" class="panel">
+      <div class="controls" id="problemLevels" role="group" aria-label="문제 단계"></div>
+      <div class="play-layout">
+        <div class="board-wrap"><div id="problemBoard" class="board"></div></div>
+        <aside class="side">
+          <h2 id="problemTitle">문제</h2>
+          <p id="problemGoal" class="goal"></p>
+          <p id="problemFeedback" class="feedback" aria-live="polite"></p>
+          <div class="btn-row">
+            <button type="button" id="problemRetry">다시 풀기</button>
+            <button type="button" id="problemAnswer">정답 보기</button>
+            <button type="button" id="problemNext" class="primary">다음 문제</button>
+          </div>
+          <p class="hint">초(빨강) 차례입니다. 기물을 누르면 갈 수 있는 칸이 표시됩니다.</p>
+          <p id="problemProgress" class="hint"></p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="panel-play" class="panel">
+      <div class="controls">
+        <label>내 차림
+          <select id="arrangement">
+            <option>마상마상</option><option>상마상마</option>
+            <option>마상상마</option><option>상마마상</option>
+          </select>
+        </label>
+        <label>난이도
+          <select id="difficulty">
+            <option value="1">쉬움</option>
+            <option value="2" selected>보통</option>
+            <option value="3">어려움</option>
+          </select>
+        </label>
+        <button type="button" id="newGame" class="primary">새 대국</button>
+        <button type="button" id="undo">무르기</button>
+        <button type="button" id="resign">기권</button>
+      </div>
+      <div class="play-layout">
+        <div class="board-wrap"><div id="playBoard" class="board"></div></div>
+        <aside class="side">
+          <h2 id="playStatus">초(나) 차례</h2>
+          <p id="playScore" class="goal"></p>
+          <h3>기보</h3>
+          <ol id="moveList" class="move-list"></ol>
+        </aside>
+      </div>
+    </section>
+
+    <section id="panel-terms" class="panel">
+      <input id="termSearch" type="search" placeholder="용어 검색 (예: 외통수)" aria-label="용어 검색" />
+      <div id="termList" class="term-list"></div>
+    </section>
+  </main>
+
+  <footer class="footer">AI는 학습용 휴리스틱 엔진이며 프로 수준이 아닙니다. 빅장 무승부 규칙은 적용하지 않았습니다.</footer>
+
+  <script src="engine.js?v=janggi20261218"></script>
+  <script src="data.js?v=janggi20261218"></script>
+  <script src="problems.js?v=janggi20261218"></script>
+  <script src="app.js?v=janggi20261218"></script>
+</body>
+</html>
