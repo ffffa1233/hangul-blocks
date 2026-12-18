@@ -5,7 +5,6 @@ const store = {
   get(k, fb) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? fb : v; } catch { return fb; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let custom = L.sanitizeCustom(store.get('ps-custom', []));
 let attempts = L.sanitizeAttempts(store.get('ps-attempts', []));
@@ -14,12 +13,34 @@ let accent = 'en-US';            // 듣기·인식 공통 억양 (중복 선택 
 let loopOn = false;
 let speakingLang = null, speakToken = 0;
 let recBlobUrl = null, recSeconds = 0, recWpm = 0, lastAccuracy = null;
-let recording = false, mineAudio = null;
+// Recording/accuracy are bound to the sentence (and accent) they were made
+// for; changing sentence clears them so they can't be saved onto a new one.
+let recFor = null, accFor = null, recAccent = 'en-US', shownKey = null;
+let recording = false, recStarting = false, bannerKind = '';
 
-function banner(msg) { const b = $('banner'); if (msg) { b.textContent = msg; b.hidden = false; } else b.hidden = true; }
+function banner(msg, kind) {
+  const b = $('banner'); bannerKind = msg ? (kind || 'info') : '';
+  if (msg) { b.textContent = msg; b.hidden = false; } else b.hidden = true;
+}
 function sentences() { return category === 'custom' ? custom : D.SENTENCES.filter(s => s.category === category); }
 function current() { const list = sentences(); return list[Math.min(index, list.length - 1)] || null; }
 const accentName = lang => lang === 'en-GB' ? '영국식' : '미국식';
+function sentenceKey() { const cur = current(); return cur ? category + ':' + cur.id + ':' + cur.text : ''; }
+// Clear everything tied to the previous sentence.
+function resetAttemptState() {
+  stopMine(); stopSpeak();
+  if (recBlobUrl) URL.revokeObjectURL(recBlobUrl);
+  recBlobUrl = null; recSeconds = 0; recWpm = 0; recFor = null;
+  lastAccuracy = null; accFor = null; sttFinal = '';
+  $('playMine').disabled = true;
+  $('wpmOut').textContent = '';
+  $('sttOut').textContent = '녹음하면 인식 결과와 단어 비교가 여기에 나와요.';
+  $('sttLive').textContent = '';
+  $('diffOut').innerHTML = '';
+  $('recTimer').textContent = '0:00.0';
+  $('recStatus').textContent = '준비됐어요. 버튼을 누르고 문장을 따라 말하세요.';
+  const cv = $('wave'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
+}
 
 // ---------- 문장 ----------
 function renderCats() {
@@ -35,6 +56,10 @@ function renderCats() {
 }
 function render() {
   renderCats();
+  const key = sentenceKey();
+  if (shownKey !== null && key !== shownKey && !recording) resetAttemptState();
+  shownKey = key;
+  updateLoopLabel();
   const list = sentences(), cur = current();
   $('sentIdx').textContent = list.length ? (index + 1) + ' / ' + list.length : '문장 없음';
   $('delCustomBtn').hidden = !(category === 'custom' && cur);
@@ -61,25 +86,32 @@ function render() {
 $('prevBtn').onclick = () => { const n = sentences().length; if (n) { index = (index - 1 + n) % n; ab = []; render(); } };
 $('nextBtn').onclick = () => { const n = sentences().length; if (n) { index = (index + 1) % n; ab = []; render(); } };
 $('abClear').onclick = () => { ab = []; render(); };
-$('addCustomBtn').onclick = () => {
+function addCustom() {
   const text = $('customInput').value.trim(); if (!text) return;
-  custom.push({ id: 'c' + Date.now(), text, category: 'custom' });
+  const id = L.uniqueId(custom.map(x => x.id),
+    'c' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8));
+  custom.push({ id, text, category: 'custom' });
   store.set('ps-custom', custom); $('customInput').value = '';
-  category = 'custom'; index = custom.length - 1; render();
-};
+  category = 'custom'; index = custom.length - 1; ab = []; render();
+}
+$('addCustomBtn').onclick = addCustom;
+$('customInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addCustom(); }
+});
 $('delCustomBtn').onclick = () => {
   const cur = current(); if (!cur) return;
   custom = custom.filter(s => s.id !== cur.id); store.set('ps-custom', custom);
-  index = Math.max(0, index - 1); render();
+  index = Math.max(0, index - 1); ab = []; render();
 };
 
 // ---------- 1. 듣기 (TTS) ----------
 function fillVoices() {
   if (!('speechSynthesis' in window)) {
-    banner('이 브라우저는 음성 합성(TTS)을 지원하지 않아요. Chrome/Edge/Safari 최신 버전을 써 주세요.');
+    banner('이 브라우저는 음성 합성(TTS)을 지원하지 않아요. Chrome/Edge/Safari 최신 버전을 써 주세요.', 'tts');
     return;
   }
   const voices = speechSynthesis.getVoices();
+  if (!voices.length) return; // not loaded yet; onvoiceschanged retries
   const missing = [];
   [['voiceUS', 'en-US'], ['voiceUK', 'en-GB']].forEach(([id, lang]) => {
     const sel = $(id); const prev = sel.value; sel.innerHTML = '';
@@ -87,16 +119,17 @@ function fillVoices() {
     const others = voices.filter(v => !matched.includes(v) && v.lang.toLowerCase().startsWith('en'));
     [...matched, ...others].forEach(v => {
       const o = document.createElement('option');
-      o.value = v.name; o.textContent = `${v.name} (${v.lang})${matched.includes(v) ? '' : ' · 대체'}`;
+      o.value = L.voiceKey(v.name, v.lang); o.textContent = `${v.name} (${v.lang})${matched.includes(v) ? '' : ' · 대체'}`;
       sel.appendChild(o);
     });
     if (!sel.options.length) {
       const o = document.createElement('option'); o.textContent = '사용 가능한 영어 보이스 없음'; sel.appendChild(o);
     }
-    if (prev) sel.value = prev;
-    if (voices.length && !matched.length) missing.push(lang);
+    if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+    if (!matched.length) missing.push(lang);
   });
-  if (missing.length) banner(`${missing.join(', ')} 보이스가 이 기기에 없어 다른 영어 보이스로 대체 재생합니다. 기기 설정에서 해당 음성을 추가하면 더 정확해요.`);
+  if (missing.length) banner(`${missing.join(', ')} 보이스가 이 기기에 없어 다른 영어 보이스로 대체 재생합니다. 기기 설정에서 해당 음성을 추가하면 더 정확해요.`, 'voice');
+  else if (bannerKind === 'voice') banner(''); // voices loaded late and now cover US+UK
 }
 if ('speechSynthesis' in window) { fillVoices(); speechSynthesis.onvoiceschanged = fillVoices; }
 else fillVoices();
@@ -112,9 +145,13 @@ $('accentUK').onclick = () => setAccent('en-GB');
 
 function speakText() {
   const cur = current(); if (!cur) return '';
-  const words = L.wordsOf(cur.text);
-  if (ab.length === 2) return words.slice(Math.min(...ab), Math.max(...ab) + 1).join(' ');
-  return cur.text;
+  return L.rangeText(cur.text, ab); // A only -> A..end, A-B -> range, none -> whole
+}
+function loopScope() {
+  return ab.length === 2 ? 'A–B 구간' : ab.length === 1 ? 'A부터 끝까지' : '전체 문장';
+}
+function updateLoopLabel() {
+  $('loopBtn').textContent = (loopOn ? '🔁 반복 켜짐' : '🔁 반복 꺼짐') + ' (' + loopScope() + ')';
 }
 function updatePlayLabels() {
   $('playBtn').textContent = speakingLang === accent
@@ -140,12 +177,16 @@ function speak(lang) {
     if (token !== speakToken) return;
     const u = new SpeechSynthesisUtterance(text);
     u.lang = lang; u.rate = L.clampRate($('rate').value);
-    const name = $(lang === 'en-GB' ? 'voiceUK' : 'voiceUS').value;
-    const v = speechSynthesis.getVoices().find(x => x.name === name);
+    const key = $(lang === 'en-GB' ? 'voiceUK' : 'voiceUS').value;
+    const v = speechSynthesis.getVoices().find(x => L.voiceKey(x.name, x.lang) === key);
     if (v) u.voice = v;
-    u.onend = u.onerror = () => {
-      if (token !== speakToken) return;
+    u.onend = () => {
+      if (token !== speakToken) return; // stale utterance after cancel: no loop revival
       if (loopOn) { setTimeout(once, 500); return; }
+      speakingLang = null; updatePlayLabels();
+    };
+    u.onerror = () => {
+      if (token !== speakToken) return;
       speakingLang = null; updatePlayLabels();
     };
     speechSynthesis.speak(u);
@@ -158,7 +199,7 @@ $('cmpUK').onclick = () => speak('en-GB');
 function setLoop(on) {
   loopOn = on;
   $('loopBtn').setAttribute('aria-pressed', String(on));
-  $('loopBtn').textContent = on ? '🔁 반복 켜짐' : '🔁 반복 꺼짐';
+  updateLoopLabel();
 }
 $('loopBtn').onclick = () => setLoop(!loopOn);
 $('rate').oninput = e => $('rateVal').textContent = (+e.target.value).toFixed(2).replace(/0$/, '') + 'x';
@@ -166,7 +207,7 @@ $('rate').oninput = e => $('rateVal').textContent = (+e.target.value).toFixed(2)
 // ---------- 2. 따라 말하기 (녹음 + STT 동시) ----------
 let recorder = null, chunks = [], recStart = 0, stream = null;
 let audioCtx = null, analyser = null, rafId = 0, timerId = 0, levelSmooth = 0, livePeaks = [];
-let stt = null, sttFinal = '', sttDead = false;
+let stt = null, sttFinal = '', sttDead = false, sttActive = false, sttGen = 0;
 
 function fmtTime(sec) {
   const m = Math.floor(sec / 60), s = sec - m * 60;
@@ -206,15 +247,17 @@ function liveDraw() {
   });
   rafId = requestAnimationFrame(liveDraw);
 }
-function startSTT() {
+function startSTT(forKey, forAccent) {
+  if (sttActive && stt) { try { stt.abort(); } catch {} sttActive = false; } // stale one from last recording
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   sttFinal = ''; sttDead = false;
+  const gen = ++sttGen;
   if (!SR) {
     $('sttLive').textContent = '이 브라우저는 발음 인식을 지원하지 않아 녹음만 합니다. (Chrome/Edge 권장)';
     return;
   }
   stt = new SR();
-  stt.lang = accent; stt.interimResults = true; stt.continuous = true; stt.maxAlternatives = 1;
+  stt.lang = forAccent; stt.interimResults = true; stt.continuous = true; stt.maxAlternatives = 1;
   stt.onresult = e => {
     let interim = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -231,20 +274,26 @@ function startSTT() {
     // no-speech 등은 무시하고 녹음 계속
   };
   stt.onend = () => {
-    if (recording && !sttDead) { try { stt.start(); } catch {} }  // 침묵으로 끊기면 재시작
-    else renderDiff();
+    if (gen !== sttGen) return; // superseded by a newer recording
+    if (recording && !sttDead) { try { stt.start(); } catch { sttActive = false; } }
+    else { sttActive = false; renderDiff(forKey, forAccent); }
   };
-  try { stt.start(); } catch { sttDead = true; }
+  sttActive = true;
+  try { stt.start(); } catch {
+    sttDead = true; sttActive = false;
+    $('sttLive').textContent = '발음 인식을 시작하지 못해 녹음만 계속합니다.';
+  }
 }
-function renderDiff() {
+function renderDiff(forKey, forAccent) {
+  if (forKey !== sentenceKey()) return; // sentence changed: result no longer applies
   const cur = current(); const text = sttFinal.trim();
   if (!cur || !text) {
     if (!recording && recSeconds > 0 && !sttDead)
       $('sttOut').textContent = '인식된 말이 없어요. 마이크 가까이에서 또렷하게 말해 보세요.';
     return;
   }
-  lastAccuracy = L.accuracy(cur.text, text);
-  $('sttOut').textContent = `인식: “${text}” · 단어 일치율 ${lastAccuracy}% (${accentName(accent)} 인식)`;
+  lastAccuracy = L.accuracy(cur.text, text); accFor = forKey;
+  $('sttOut').textContent = `인식: “${text}” · 단어 일치율 ${lastAccuracy}% (${accentName(forAccent)} 인식)`;
   const trapWords = new Set(D.TRAPS.map(t => t.word));
   $('diffOut').innerHTML = '';
   L.wordDiff(cur.text, text).forEach(d => {
@@ -255,6 +304,7 @@ function renderDiff() {
   });
 }
 async function toggleRecord() {
+  if (recStarting) return; // getUserMedia pending: ignore re-presses (Space/button)
   if (recording) { recorder.stop(); return; }
   if (!navigator.mediaDevices || !window.MediaRecorder) {
     banner('이 브라우저는 녹음을 지원하지 않아요. 마이크 녹음은 HTTPS 또는 localhost에서만 동작합니다.');
@@ -262,20 +312,33 @@ async function toggleRecord() {
     return;
   }
   stopSpeak(); stopMine();
+  recStarting = true;
+  $('recBtn').disabled = true;
   $('recStatus').textContent = '마이크 권한을 확인하는 중…';
+  const forKey = sentenceKey(), forAccent = accent;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch (e) {
+    recStarting = false; $('recBtn').disabled = false;
     banner('마이크 권한이 거부됐거나 사용할 수 없어요. 브라우저 주소창의 마이크 권한을 허용해 주세요. (HTTPS/localhost 필요)');
     $('recStatus').textContent = '마이크 권한이 필요해요. 허용한 뒤 다시 눌러 주세요.';
     return;
   }
-  chunks = []; livePeaks = []; levelSmooth = 0; lastAccuracy = null;
+  chunks = []; livePeaks = []; levelSmooth = 0; lastAccuracy = null; accFor = null;
+  recFor = forKey; recAccent = forAccent;
   $('diffOut').innerHTML = ''; $('sttLive').textContent = '';
   $('sttOut').textContent = '녹음 중… 끝나면 인식 결과가 여기에 나와요.';
-  recorder = new MediaRecorder(stream);
+  try {
+    recorder = new MediaRecorder(stream);
+  } catch (e) {
+    stream.getTracks().forEach(t => t.stop()); stream = null; recorder = null;
+    recStarting = false; $('recBtn').disabled = false;
+    banner('녹음을 시작하지 못했어요. 브라우저를 다시 열어 시도해 주세요.');
+    $('recStatus').textContent = '녹음을 시작하지 못했어요.';
+    return;
+  }
   recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
-  recorder.onstop = onRecStop;
+  recorder.onstop = () => onRecStop(forKey, forAccent);
   // 실시간 레벨·파형
   try {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -286,11 +349,23 @@ async function toggleRecord() {
   recording = true; recStart = Date.now();
   $('recTimer').textContent = '0:00.0';
   timerId = setInterval(() => { $('recTimer').textContent = fmtTime((Date.now() - recStart) / 1000); }, 100);
-  setRecUI(true, `🔴 녹음 중 — ${accentName(accent)}로 따라 말하세요`);
-  recorder.start();
-  startSTT();
+  setRecUI(true, `🔴 녹음 중 — ${accentName(forAccent)}로 따라 말하세요`);
+  try {
+    recorder.start();
+  } catch (e) {
+    recording = false; clearInterval(timerId); cancelAnimationFrame(rafId);
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = null;
+    if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; analyser = null; }
+    recStarting = false; $('recBtn').disabled = false;
+    setRecUI(false, '녹음을 시작하지 못했어요.');
+    banner('녹음을 시작하지 못했어요. 브라우저를 다시 열어 시도해 주세요.');
+    return;
+  }
+  recStarting = false; $('recBtn').disabled = false;
+  startSTT(forKey, forAccent);
 }
-async function onRecStop() {
+async function onRecStop(forKey, forAccent) {
   recording = false;
   clearInterval(timerId); cancelAnimationFrame(rafId);
   if (stt) { try { stt.stop(); } catch {} }
@@ -303,44 +378,49 @@ async function onRecStop() {
   if (recBlobUrl) URL.revokeObjectURL(recBlobUrl);
   recBlobUrl = URL.createObjectURL(blob);
   setRecUI(false, `녹음 완료 (${recSeconds.toFixed(1)}초). 3단계에서 비교해 보세요.`);
-  updateWpm(); renderDiff();
-  try { await drawWave(await blob.arrayBuffer()); }
+  updateWpm(); renderDiff(forKey, forAccent);
+  try { await drawWave(await blob.arrayBuffer(), forKey); }
   catch { banner('파형 분석에 실패했어요. 녹음 재생은 가능합니다.'); }
 }
 $('recBtn').onclick = toggleRecord;
 
 // ---------- 3. 비교 ----------
+const mineAudio = new Audio(); // single instance: re-presses never overlap
 function stopMine() {
-  if (mineAudio) { mineAudio.pause(); mineAudio = null; }
+  try { mineAudio.pause(); mineAudio.currentTime = 0; } catch {}
   $('playMine').innerHTML = '▶ 내 녹음 <span class="kbd">3</span>';
 }
+mineAudio.onended = stopMine;
 $('playMine').onclick = () => {
-  if (!recBlobUrl || recording) return;
-  if (mineAudio) { stopMine(); return; }
+  if (!recBlobUrl || recFor !== sentenceKey() || recording) return;
+  if (!mineAudio.paused) { stopMine(); return; } // press again: stop + rewind
   stopSpeak();
-  mineAudio = new Audio(recBlobUrl);
+  if (mineAudio.src !== recBlobUrl) mineAudio.src = recBlobUrl;
+  mineAudio.currentTime = 0;
   $('playMine').innerHTML = '■ 내 녹음 정지 <span class="kbd">3</span>';
-  mineAudio.onended = stopMine;
   mineAudio.play().catch(stopMine);
 };
 function updateWpm() {
-  const cur = current(); const target = +$('targetWpm').value || 150;
-  if (!cur || !recSeconds) { $('wpmOut').textContent = ''; recWpm = 0; return; }
+  const cur = current(); const target = L.clampTargetWpm($('targetWpm').value);
+  if (!cur || !recSeconds || recFor !== sentenceKey()) { $('wpmOut').textContent = ''; recWpm = 0; return; }
   recWpm = L.wpm(L.wordsOf(cur.text).length, recSeconds);
   const d = L.wpmDiff(recWpm, target);
   $('wpmOut').textContent = `내 속도 ${recWpm} WPM · 목표 ${target} 대비 ${d >= 0 ? '+' : ''}${d}`;
 }
 $('targetWpm').oninput = updateWpm;
+$('targetWpm').onchange = e => { e.target.value = L.clampTargetWpm(e.target.value); updateWpm(); };
 
 // 최종 파형 + 피치 윤곽 (자기상관)
-async function drawWave(buf) {
+async function drawWave(buf, forKey) {
   const ctx = new (window.AudioContext || window.webkitAudioContext)();
-  const audio = await ctx.decodeAudioData(buf);
+  let audio;
+  try { audio = await ctx.decodeAudioData(buf); } catch (e) { ctx.close(); throw e; }
+  if (forKey !== sentenceKey()) { ctx.close(); return; }
   const data = audio.getChannelData(0), sr = audio.sampleRate;
   recSeconds = audio.duration; $('recTimer').textContent = fmtTime(recSeconds); updateWpm();
   const cv = $('wave'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
   g.clearRect(0, 0, W, H);
-  const cols = 220, per = Math.floor(data.length / cols);
+  const cols = 220, per = Math.max(1, Math.floor(data.length / cols));
   g.fillStyle = '#38bdf8';
   for (let i = 0; i < cols; i++) {
     let mx = 0; for (let j = 0; j < per; j += 16) mx = Math.max(mx, Math.abs(data[i * per + j] || 0));
@@ -349,16 +429,23 @@ async function drawWave(buf) {
   }
   g.strokeStyle = '#f59e0b'; g.lineWidth = 3; g.beginPath();
   let started = false;
-  const frame = Math.floor(sr * 0.04);
-  for (let f = 0; f * frame < data.length; f++) {
-    const seg = data.subarray(f * frame, (f + 1) * frame);
-    let energy = 0; for (let j = 0; j < seg.length; j += 4) energy += seg[j] * seg[j];
-    if (energy / (seg.length / 4) < 0.0004) { started = false; continue; }
-    let best = -1, bestLag = 0;
-    for (let lag = Math.floor(sr / 400); lag < sr / 70; lag++) {
-      let s = 0; for (let j = 0; j + lag < seg.length; j += 2) s += seg[j] * seg[j + lag];
+  const frame = Math.max(1, Math.floor(sr * 0.04));
+  const totalFrames = Math.ceil(data.length / frame);
+  // Cap analysed frames (~400) and decimate the autocorrelation inner loop,
+  // so a long recording can't freeze the page.
+  const step = L.pitchFrameStep(totalFrames, 400);
+  for (let f = 0; f < totalFrames; f += step) {
+    const seg = data.subarray(f * frame, Math.min(data.length, (f + 1) * frame));
+    let energy = 0, samples = 0;
+    for (let j = 0; j < seg.length; j += 4) { energy += seg[j] * seg[j]; samples++; }
+    if (!samples || energy / samples < 0.0004) { started = false; continue; }
+    let best = -Infinity, bestLag = 0;
+    const maxLag = Math.min(seg.length - 1, Math.floor(sr / 70));
+    for (let lag = Math.floor(sr / 400); lag < maxLag; lag++) {
+      let s = 0; for (let j = 0; j + lag < seg.length; j += 4) s += seg[j] * seg[j + lag];
       if (s > best) { best = s; bestLag = lag; }
     }
+    if (!bestLag) { started = false; continue; }
     const hz = sr / bestLag;
     const x = f * frame / data.length * W;
     const y = H * 0.95 - (Math.log2(hz / 70) / Math.log2(400 / 70)) * H * 0.38;
@@ -370,21 +457,44 @@ async function drawWave(buf) {
 
 // ---------- 기록 ----------
 function renderAttempts() {
+  // Sentence/memo are user text: textContent only, never innerHTML.
   const ul = $('attempts'); ul.innerHTML = '';
+  if (!attempts.length) {
+    const li = document.createElement('li');
+    li.textContent = '아직 기록이 없어요.';
+    ul.appendChild(li);
+    return;
+  }
   attempts.slice(0, 30).forEach(a => {
     const li = document.createElement('li');
-    li.innerHTML = `<b>${esc(a.date)}</b> · ${esc(a.mode)} · ${a.wpm} WPM` +
-      (a.accuracy != null ? ` · 일치율 ${a.accuracy}%` : '') +
-      `<br>${esc(a.sentence)}${a.memo ? '<br>메모: ' + esc(a.memo) : ''}`;
+    const head = document.createElement('b');
+    head.textContent = a.date;
+    li.appendChild(head);
+    li.appendChild(document.createTextNode(
+      ' · ' + a.mode + ' · ' + a.wpm + ' WPM' +
+      (a.accuracy != null ? ' · 일치율 ' + a.accuracy + '%' : '')));
+    li.appendChild(document.createElement('br'));
+    li.appendChild(document.createTextNode(a.sentence));
+    if (a.memo) {
+      li.appendChild(document.createElement('br'));
+      li.appendChild(document.createTextNode('메모: ' + a.memo));
+    }
     ul.appendChild(li);
   });
-  if (!attempts.length) ul.innerHTML = '<li>아직 기록이 없어요.</li>';
 }
 $('saveAttemptBtn').onclick = () => {
   const cur = current(); if (!cur) return;
+  const key = sentenceKey();
+  const hasRec = !!(recBlobUrl && recFor === key && recSeconds > 0);
+  const accuracy = accFor === key ? lastAccuracy : null;
+  if (!L.canSaveAttempt(hasRec, accuracy)) {
+    banner('저장할 시도가 없어요. 먼저 이 문장을 녹음해 주세요.');
+    return;
+  }
+  updateWpm();
   attempts.unshift({
-    date: new Date().toLocaleString('ko-KR'), mode: accent, sentence: cur.text,
-    wpm: recWpm, accuracy: lastAccuracy, memo: $('memoInput').value.trim()
+    date: new Date().toLocaleString('ko-KR'), mode: recAccent, sentence: cur.text,
+    wpm: hasRec ? recWpm : 0, accuracy, memo: $('memoInput').value.trim()
   });
   attempts = L.sanitizeAttempts(attempts);
   store.set('ps-attempts', attempts); $('memoInput').value = ''; renderAttempts();
@@ -392,6 +502,7 @@ $('saveAttemptBtn').onclick = () => {
 
 // 단축키
 document.addEventListener('keydown', e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   const tag = (e.target.tagName || '').toLowerCase();
   if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
   if (e.code === 'Space') { e.preventDefault(); toggleRecord(); }
@@ -399,6 +510,12 @@ document.addEventListener('keydown', e => {
   else if (e.key === '2') speak('en-GB');
   else if (e.key === '3') $('playMine').click();
   else if (e.key.toLowerCase() === 'r') setLoop(!loopOn);
+});
+document.addEventListener('keyup', e => {
+  if (e.code === 'Space' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const tag = (e.target.tagName || '').toLowerCase();
+    if (tag !== 'input' && tag !== 'textarea' && tag !== 'select') e.preventDefault();
+  }
 });
 setAccent('en-US');
 render(); renderAttempts();

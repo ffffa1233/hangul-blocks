@@ -21,8 +21,8 @@ t('dedupe: old redundant controls gone', () => {
   // 단일 흐름: 듣기 재생 1개 + 반복 토글 1개 + 녹음 1개(STT 동시)
   for (const id of ['playBtn', 'loopBtn', 'recBtn', 'accentUS', 'accentUK'])
     assert.ok(html.includes(`id="${id}"`), id);
-  assert.ok(app.includes('startSTT()'));                  // 녹음과 동시 인식
-  assert.ok(app.includes('stt.lang = accent'));           // 억양 선택 하나로 통일
+  assert.ok(app.includes('startSTT(forKey, forAccent)')); // 녹음과 동시 인식
+  assert.ok(app.includes('stt.lang = forAccent'));        // 녹음 시작 시점 억양으로 인식
 });
 
 t('recording disables conflicting buttons', () => {
@@ -35,7 +35,7 @@ t('step flow and collapsed secondary', () => {
   for (const s of ['1</span> 듣기', '2</span> 따라 말하기', '3</span> 비교하기'])
     assert.ok(html.includes(s), s);
   assert.ok((html.match(/<details/g) || []).length >= 4); // 보이스/내문장/목표·저장/기록 접힘
-  assert.ok(html.includes('ps-ui20261218'));
+  assert.ok(html.includes('ps-ui20261218b'));
   assert.ok(!html.includes('ps20261218"'));
 });
 

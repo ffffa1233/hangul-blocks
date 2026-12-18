@@ -24,8 +24,9 @@
   }
   function wpmDiff(actual, target) { return actual - target; }
   function clampTargetWpm(v) {
+    if (v === '' || v == null) return 150;
     v = +v;
-    return Number.isFinite(v) && v > 0 ? Math.min(300, Math.max(60, Math.round(v))) : 150;
+    return Number.isFinite(v) ? Math.min(300, Math.max(60, Math.round(v))) : 150;
   }
   // Text to speak for an A-B selection: [] whole, [a] from A to the end, [a,b] A..B.
   function rangeText(text, ab) {
