@@ -57,7 +57,7 @@ ok('스프레드 7종 자리 수·설명·자리 키', ()=>{
   }
   assert.equal(new Set(allKeys).size, allKeys.length, '스프레드 간 자리 키 중복');
   assert.deepEqual(SPREADS.relationship.positions.map(p=>p.name),
-    ['나','상대','관계의 현재','장애물','앞으로의 흐름']);
+    ['나','상대','관계의 현재','장애물','앞으로 어떻게 될지']);
   assert.deepEqual(SPREADS.choice.positions.map(p=>p.name),
     ['선택 A의 장점','선택 A의 단점','선택 B의 장점','선택 B의 단점','조언']);
   assert.deepEqual(SPREADS.career.positions.map(p=>p.name),
@@ -73,7 +73,7 @@ ok('기본 스프레드는 과거·현재·미래 3장', ()=>{
   assert.ok(css.includes('.spread-row{display:grid;grid-template-columns:repeat(4,1fr)'));
   assert.ok(css.includes('@media (max-width:560px)') && css.includes('.spread-row{grid-template-columns:repeat(2,1fr)'));
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('tarot-plain20261218') && !html.includes('tarot-spreads20261218'));
+  assert.ok(html.includes('tarot-plain2-20261218') && !html.includes('tarot-plain20261218?'));
 });
 ok('질문 분야 5종', ()=>{
   assert.deepEqual(Object.keys(CATEGORIES), ['general','love','work','money','health']);
@@ -213,7 +213,7 @@ ok('같은 카드 그림을 여러 번 그려도 그라데이션 ID가 겹치지
 });
 
 ok('쉬운 말: 금지 전문용어 없음 + 구조 제목', ()=>{
-  const banned = ['기운','응축','슈트 우세','흐름의 결','수렴','관통','드리웁','아르카나','무의식','내면의 목소리','상징합니다','에너지가 흐','에너지입니다'];
+  const banned = ['기운','응축','슈트 우세','흐름의 결','수렴','관통','드리웁','아르카나','무의식','내면의 목소리','상징합니다','에너지','사슬','자각','해방의 시작','방향을 비추는','거울일 뿐','당신의 몫','건네는 조언','자기 성찰','마음에 새기','비춰 드립니다','생각을 정리하는 도구'];
   // 카드 이름 '운명의 수레바퀴'는 이름이라 제외하고 검사
   const check = (label, text)=>{
     const t = String(text).replace(/운명의 수레바퀴/g,'');
@@ -236,12 +236,50 @@ ok('쉬운 말: 금지 전문용어 없음 + 구조 제목', ()=>{
     const picks = shuffleDeck(deck, rngFromSeed(hashSeed('plain-'+sp.id))).slice(0, sp.count);
     const sum = summarize('이직해도 될까요?', sp, picks, 'work');
     check(sp.id+'.summary', sum);
-    for(const h of ['한마디로','카드들이 말하는 흐름','지금 할 일','조심할 점'])
+    for(const h of ['한마디로','카드가 말하는 것','지금 할 일','조심할 점'])
       assert.ok(sum.includes(h), sp.id+' 제목 없음: '+h);
   }
   const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
   for(const h of ['핵심 한 줄','이 자리는 무슨 뜻인가요','지금은 어떤 상황인가요','분야별로 보면','이렇게 해보세요','조심할 점'])
     assert.ok(app.includes(h), '화면 제목 없음: '+h);
+});
+
+
+ok('옛 해석 문장이 어디에도 남지 않음 (전 파일·전 조합 검사)', ()=>{
+  const banned = ['사슬','자각','해방의 시작','방향을 비추는','거울일 뿐','당신의 몫','건네는 조언','기운','상징합니다','에너지','내면의 목소리','자기 성찰','생각을 정리하는 도구'];
+  const check = (label, text)=>{
+    const t = String(text).replace(/운명의 수레바퀴/g,'');
+    for(const w of banned) assert.ok(!t.includes(w), `${label}: 금지어 "${w}" 포함`);
+  };
+  // 소스 파일 전체 (주석 포함) 검사: 옛 필드가 남아 있으면 여기서 걸린다
+  for(const f of ['data.js','logic.js','app.js','index.html','README.md',
+      'readings-major.js','readings-wands.js','readings-cups.js','readings-swords.js','readings-pentacles.js']){
+    check(f, readFileSync(new URL('../'+f, import.meta.url), 'utf8'));
+  }
+  // 옛 필드 자체가 없어야 한다
+  for(const c of deck){
+    assert.ok(!('detail' in c) && !('upright' in c) && !('reversed' in c), c.id+' 옛 필드 남음');
+    check(c.id+'.keywords', c.keywords);
+    // 조언은 완전한 문장: 마침표로 끝나고, 조각으로 시작하지 않는다
+    assert.ok(c.advice.trim().endsWith('.'), c.id+' 조언 마침표 없음: '+c.advice);
+    assert.ok(c.advice.trim().length>=20, c.id+' 조언 너무 짧음');
+    assert.ok(!/^(마세요|하세요|입니다|합니다|됩니다)[.]/.test(c.advice.trim()), c.id+' 조언이 조각으로 시작');
+    for(const f of ['up','rev','love','work','money','advice']) check(`${c.id}.${f}`, c.interp[f]);
+  }
+  // 모든 카드 x 모든 자리 x 모든 분야 자리 해석 + 스프레드별 종합(카드 회전) 검사
+  for(const sp of Object.values(SPREADS)){
+    for(const pos of sp.positions)
+      for(const c of deck)
+        for(const reversed of [false,true])
+          check(`${sp.id}.${pos.key}.${c.id}`, positionReading({card:c, reversed}, pos, 'general'));
+    for(let start=0; start<deck.length; start+=7){
+      const picks = Array.from({length:sp.count}, (_,i)=>({card:deck[(start+i)%deck.length], reversed:i%2===0}));
+      const sum = summarize('어떻게 하면 좋을까요?', sp, picks, 'general');
+      check(sp.id+'.summary'+start, sum);
+      assert.ok(sum.includes('카드는 참고만 하세요. 결정은 직접 하시는 게 좋습니다.'), sp.id+' 마무리 문장 없음');
+      assert.ok(!/(^|\n)마세요[.]/.test(sum), sp.id+' 조각 문장');
+    }
+  }
 });
 
 console.log(`\n${n} passed`);

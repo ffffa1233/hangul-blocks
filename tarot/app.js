@@ -35,7 +35,7 @@ $('startBtn').onclick = ()=>{
   const spread = SPREADS[selSpread];
   const mine = session = {question:$('question').value.trim(), spread, category:selCategory, shuffled:shuffleDeck(DECK), picks:[]};
   $('shuffleTitle').textContent = '카드를 섞는 중…';
-  $('shuffleSub').textContent = session.question ? `“${session.question}”` : '질문을 마음에 새기며 잠시 기다려 주세요';
+  $('shuffleSub').textContent = session.question ? `“${session.question}”` : '질문을 떠올리며 잠시 기다려 주세요';
   $('shuffleStage').innerHTML = [0,1,2,3,4].map(i=>
     `<div class="shuffle-card" style="animation-delay:${i*0.16}s">${cardBack()}</div>`).join('');
   show('shuffle');

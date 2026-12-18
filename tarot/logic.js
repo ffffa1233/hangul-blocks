@@ -134,7 +134,7 @@ function summarize(question, spread, picks, category){
   const q = question ? `“${question}” — ${lens.focus} 쪽으로 카드를 읽어 볼게요. ` : `${lens.focus} 쪽으로 카드를 읽어 볼게요. `;
   paras.push(`한마디로\n${q}${headline}`);
 
-  // 카드들이 말하는 흐름
+  // 카드가 말하는 것
   const flow = [];
   if(n>1){
     flow.push(`처음 카드인 ${spread.positions[0].name} 자리의 ${eunneun(nameOf(first))} “${coreOf(first)}”${hasBatchim(coreOf(first))?'을':'를'} 말하고, 마지막 카드인 ${spread.positions[n-1].name} 자리의 ${eunneun(nameOf(last))} “${coreOf(last)}”${hasBatchim(coreOf(last))?'을':'를'} 말합니다. 즉, ${coreOf(first)}에서 시작해 ${coreOf(last)} 쪽으로 가는 이야기예요.`);
@@ -189,7 +189,7 @@ function summarize(question, spread, picks, category){
     const hidden=at('horseHidden'), adv=at('horseAdvice');
     flow.push(`겉으로 안 보이는 영향은 ${nameOf(hidden)}이고, 이것을 다루는 방법은 조언 카드인 ${nameOf(adv)}에 나와 있어요.`);
   }
-  paras.push(`카드들이 말하는 흐름\n${flow.join(' ')}`);
+  paras.push(`카드가 말하는 것\n${flow.join(' ')}`);
 
   // 지금 할 일
   const adviceIdx = spread.positions.findIndex(p=>/advice/i.test(p.key));
@@ -204,11 +204,11 @@ function summarize(question, spread, picks, category){
   else if(rev.length)
     caution = `거꾸로 나온 ${rev.map(p=>p.card.name).join(', ')} 카드가 가리키는 막힌 부분을 먼저 확인하세요. `;
   else
-    caution = '카드가 좋게 나왔다고 방심하지는 마세요. 좋은 흐름도 가만히 있으면 지나갑니다. ';
+    caution = '카드가 좋게 나왔다고 방심하지는 마세요. 좋은 때라도 가만히 있으면 지나갑니다. ';
   const healthNote = category==='health'
     ? '건강 문제는 카드로 판단하지 말고, 몸이 이상하면 병원에 가서 확인하세요. '
     : '';
-  paras.push(`조심할 점\n${caution}${healthNote}카드는 생각을 정리하는 도구일 뿐이에요. 마지막 결정은 본인이 하는 것입니다.`);
+  paras.push(`조심할 점\n${caution}${healthNote}카드는 참고만 하세요. 결정은 직접 하시는 게 좋습니다.`);
   return paras.join('\n\n');
 }
 if (typeof module!=='undefined') module.exports={hashSeed,rngFromSeed,shuffleDeck,dailyCard,todayStr,summarize,positionReading,areaLine,CATEGORY_LENS,POSITION_FRAMES};
