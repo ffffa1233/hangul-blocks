@@ -350,6 +350,67 @@
     })).filter(x => x.count > 0).slice(0, 100);
   }
   function clampRate(r) { r = +r; return Number.isFinite(r) ? Math.min(1.3, Math.max(0.6, r)) : 1; }
+  // ---- Record-start robustness ----
+  // Why a record tap cannot start right now, as a user-visible message.
+  // Every blocked tap must explain itself; a silent no-op reads as "the
+  // button is broken" (the reported bug). Returns null when start is OK
+  // (or when the tap means "stop", i.e. already recording).
+  function recordBlockReason(state) {
+    const s = state || {};
+    if (s.recording) return null; // tap = stop
+    if (s.exam) return '시험 중에는 메인 녹음을 쓸 수 없어요. 시험을 먼저 끝내 주세요.';
+    if (s.starting) return '마이크를 여는 중이에요. 권한 창이 떴다면 “허용”을 눌러 주세요. ' +
+      '반응이 없으면 잠시 뒤 자동으로 풀리니 다시 눌러 주세요.';
+    if (!s.supported) return '이 브라우저는 녹음을 지원하지 않아요. ' +
+      '마이크 녹음은 HTTPS 또는 localhost에서만 동작합니다.';
+    return null;
+  }
+  function examRecordBlockReason(exam, recState) {
+    if (!exam) return '시험이 진행 중이 아니에요. 시험을 먼저 시작해 주세요.';
+    if (exam.type !== 'pron') return '이 시험은 녹음 시험이 아니에요.';
+    if (recState === 'stopping') return '채점 중이에요. 잠시만 기다려 주세요.';
+    return null;
+  }
+  // A getUserMedia promise can hang forever (permission prompt dismissed
+  // or ignored on Android), leaving a "starting" flag stuck and the
+  // button dead. After the timeout the flag is reset and a late-arriving
+  // stream is discarded.
+  function isStuckStarting(startedAt, now, timeoutMs) {
+    return !!startedAt && now - startedAt >= (timeoutMs || 15000);
+  }
+  // Plain-Korean explanation for getUserMedia / MediaRecorder failures,
+  // keyed by DOMException name. Unknown errors still name themselves.
+  function micErrorMessage(name) {
+    switch (name) {
+      case 'NotAllowedError': case 'SecurityError':
+        return '마이크 권한이 거부됐어요. 브라우저 주소창의 마이크 권한을 허용해 주세요. (HTTPS/localhost 필요)';
+      case 'NotFoundError': case 'OverconstrainedError':
+        return '사용할 수 있는 마이크를 찾지 못했어요. 마이크 연결을 확인해 주세요.';
+      case 'NotReadableError': case 'AbortError':
+        return '마이크를 다른 앱이 쓰고 있거나 열지 못했어요. 통화·녹음 앱을 닫고 다시 눌러 주세요.';
+      case 'NotSupportedError':
+        return '이 브라우저는 이 녹음 형식을 지원하지 않아요. Chrome/Edge 최신 버전을 써 주세요.';
+      case 'InvalidStateError':
+        return '녹음 상태가 꼬였어요. 잠시 뒤 다시 눌러 주세요.';
+      default:
+        return '녹음을 시작하지 못했어요' + (name ? ` (${name})` : '') + '. 다시 눌러 주세요.';
+    }
+  }
+  // Pick a MediaRecorder mimeType this browser actually supports.
+  // Android Chrome wants webm/opus, Safari wants mp4/aac; passing an
+  // unsupported type makes the constructor/start throw on some builds,
+  // so probe instead of assuming. Returns '' = let the browser choose.
+  const RECORDER_MIME_CANDIDATES = [
+    'audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac',
+    'audio/ogg;codecs=opus', 'audio/ogg'
+  ];
+  function pickRecorderMimeType(isSupported) {
+    if (typeof isSupported !== 'function') return '';
+    for (const t of RECORDER_MIME_CANDIDATES) {
+      try { if (isSupported(t)) return t; } catch { /* keep probing */ }
+    }
+    return '';
+  }
   const api = {
     wordsOf, normWord, wpm, wpmDiff, clampTargetWpm, rangeText, voiceKey,
     pitchFrameStep, canSaveAttempt, uniqueId,
@@ -357,7 +418,9 @@
     mergeTranscript, createTranscriptAccumulator,
     sanitizeKeywords, filterSentences, shuffled, pickExam, vocabChoices, pronScore, sanitizeExams,
     speedScore, gradeOf, evaluateRecording,
-    applyExamScore, canExamRecord
+    applyExamScore, canExamRecord,
+    recordBlockReason, examRecordBlockReason, isStuckStarting,
+    micErrorMessage, pickRecorderMimeType, RECORDER_MIME_CANDIDATES
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.PSLogic = api;

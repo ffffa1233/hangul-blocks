@@ -102,7 +102,7 @@ t('source guards (DOM behaviour)', () => {
   assert.ok(app.includes('accFor === key'));
   assert.ok(app.includes('resetAttemptState()'));
   // recording start guard + stream cleanup on recorder failure
-  assert.ok(app.includes('if (recStarting) return'));
+  assert.ok(!app.includes('if (recStarting) return;'));
   assert.ok((app.match(/getTracks\(\)\.forEach\(t => t\.stop\(\)\)/g) || []).length >= 3);
   // keyboard repeat/modifiers ignored
   assert.ok(app.includes('e.repeat || e.ctrlKey || e.metaKey || e.altKey'));
@@ -128,7 +128,7 @@ t('source guards (DOM behaviour)', () => {
   // accurate STT privacy wording + bumped asset version
   assert.ok(html.includes('인식 서버로 전송될 수 있습니다'));
   assert.ok(!html.includes('모든 처리는 브라우저 안에서만'));
-  assert.ok(html.includes('ps-eval20261218'));
+  assert.ok(html.includes('ps-recfix20261218'));
 });
 
 
@@ -305,5 +305,34 @@ t('evaluateRecording: nearby missed words group into one practice range', () => 
   assert.deepEqual(ev.practice[0].range, [0, 6]);
   assert.equal(L.gradeOf(90).grade, 'A'); assert.equal(L.gradeOf(49).grade, 'E');
   assert.equal(L.speedScore(150, 150), 100); assert.equal(L.speedScore(0, 150), null);
+});
+t('recordBlockReason: every blocked tap explains itself', () => {
+  assert.equal(L.recordBlockReason({ recording: true, exam: true, starting: true, supported: false }), null); // tap=stop
+  assert.ok(L.recordBlockReason({ exam: true, supported: true }).includes('시험 중'));
+  assert.ok(L.recordBlockReason({ starting: true, supported: true }).includes('마이크를 여는 중'));
+  assert.ok(L.recordBlockReason({ supported: false }).includes('HTTPS'));
+  assert.equal(L.recordBlockReason({ supported: true }), null);
+  assert.ok(L.examRecordBlockReason(null, 'idle').includes('시험'));
+  assert.ok(L.examRecordBlockReason({ type: 'vocab' }, 'idle').includes('녹음 시험이 아니'));
+  assert.ok(L.examRecordBlockReason({ type: 'pron' }, 'stopping').includes('채점 중'));
+  assert.equal(L.examRecordBlockReason({ type: 'pron' }, 'idle'), null);
+  assert.equal(L.examRecordBlockReason({ type: 'pron' }, 'listening'), null);
+});
+t('stuck starting flag times out; mic errors are explained', () => {
+  assert.equal(L.isStuckStarting(1000, 1000 + 14999, 15000), false);
+  assert.equal(L.isStuckStarting(1000, 1000 + 15000, 15000), true);
+  assert.equal(L.isStuckStarting(0, 999999, 15000), false);
+  assert.ok(L.micErrorMessage('NotAllowedError').includes('권한'));
+  assert.ok(L.micErrorMessage('NotReadableError').includes('다른 앱'));
+  assert.ok(L.micErrorMessage('NotFoundError').includes('마이크'));
+  assert.ok(L.micErrorMessage('WeirdError').includes('WeirdError')); // unknown still named
+  assert.ok(L.micErrorMessage('').length > 0);
+});
+t('pickRecorderMimeType probes support instead of assuming', () => {
+  assert.equal(L.pickRecorderMimeType(t => t === 'audio/mp4'), 'audio/mp4'); // Safari
+  assert.equal(L.pickRecorderMimeType(t => t.startsWith('audio/webm')), 'audio/webm;codecs=opus'); // Android
+  assert.equal(L.pickRecorderMimeType(() => false), ''); // browser chooses
+  assert.equal(L.pickRecorderMimeType(null), '');
+  assert.equal(L.pickRecorderMimeType(() => { throw new Error('x'); }), '');
 });
 console.log(n + ' tests passed');

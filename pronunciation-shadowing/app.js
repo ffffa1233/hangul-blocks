@@ -20,6 +20,8 @@ let recBlobUrl = null, recSeconds = 0, recWpm = 0, lastAccuracy = null;
 let recFor = null, accFor = null, recAccent = 'en-US', shownKey = null;
 let lastTranscript = '', evalFor = null; // 3단계 평가 입력 (문장에 묶임)
 let recording = false, recStarting = false, bannerKind = '';
+let recStartToken = 0, recStartingAt = 0, recStartTimer = 0;
+const REC_START_TIMEOUT_MS = 15000;
 
 function banner(msg, kind) {
   const b = $('banner'); bannerKind = msg ? (kind || 'info') : '';
@@ -309,6 +311,20 @@ function liveDraw() {
   });
   rafId = requestAnimationFrame(liveDraw);
 }
+// Leftover recognition (main or exam) still holding the mic makes the
+// next start fail or silently do nothing on Android Chrome, where only
+// one recognition session can run. Always abort the other side first.
+function stopMainSTT() {
+  sttGen++; clearTimeout(sttRestartTimer);
+  if (stt) { try { stt.abort(); } catch {} stt = null; }
+  sttActive = false;
+}
+function stopExamSTT() {
+  examGen++; clearTimeout(examRestartTimer); clearTimeout(examForceTimer);
+  if (examSTT) { try { examSTT.abort(); } catch {} examSTT = null; }
+  if (examRecState === 'listening') examRecState = 'idle';
+  examStopRequested = false;
+}
 function startSTT(forKey, forAccent) {
   if (sttActive && stt) { try { stt.abort(); } catch {} sttActive = false; } // stale one from last recording
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -453,51 +469,104 @@ function renderEval() {
     box.appendChild(b);
   });
 }
+function resetRecStartUI(status) {
+  recStarting = false; recStartingAt = 0; clearTimeout(recStartTimer);
+  $('recBtn').disabled = false;
+  if (status) $('recStatus').textContent = status;
+}
 async function toggleRecord() {
-  if (exam) { banner('시험 중에는 메인 녹음을 쓸 수 없어요. 시험을 먼저 끝내 주세요.'); return; }
-  if (recStarting) return; // getUserMedia pending: ignore re-presses (Space/button)
-  if (recording) { recorder.stop(); return; }
-  if (!navigator.mediaDevices || !window.MediaRecorder) {
-    banner('이 브라우저는 녹음을 지원하지 않아요. 마이크 녹음은 HTTPS 또는 localhost에서만 동작합니다.');
-    $('recStatus').textContent = '녹음을 쓸 수 없는 브라우저예요.';
+  // Every tap explains itself: no silent no-op paths.
+  if (recording) {
+    $('recStatus').textContent = '녹음을 멈추는 중…';
+    try {
+      if (recorder && recorder.state !== 'inactive') recorder.stop();
+      else onRecStop(recFor, recAccent); // state mismatch: force cleanup
+    } catch (e) {
+      banner(L.micErrorMessage(e && e.name));
+      onRecStop(recFor, recAccent);
+    }
     return;
   }
-  stopSpeak(); stopMine();
-  recStarting = true;
-  $('recBtn').disabled = true;
-  $('recStatus').textContent = '마이크 권한을 확인하는 중…';
+  const supported = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  const blocked = L.recordBlockReason({ exam: !!exam, starting: recStarting, recording, supported });
+  if (blocked) {
+    banner(blocked);
+    $('recStatus').textContent = blocked;
+    return;
+  }
+  stopSpeak(); stopMine(); stopExamSTT(); stopMainSTT();
+  recStarting = true; recStartingAt = Date.now();
+  const token = ++recStartToken;
+  // Button stays enabled so extra taps get feedback instead of silence;
+  // the starting flag (not disabled) prevents re-entry.
+  $('recBtn').textContent = '마이크 여는 중…';
+  $('recStatus').textContent = '마이크 권한을 확인하는 중… 권한 창이 떴다면 “허용”을 눌러 주세요.';
+  banner('');
+  // getUserMedia can hang forever if the permission prompt is dismissed
+  // or ignored (common on Android): reset the stuck flag after a timeout
+  // and discard the stream if it arrives late.
+  recStartTimer = setTimeout(() => {
+    if (token !== recStartToken || !recStarting) return;
+    recStartToken++;
+    resetRecStartUI('마이크 응답이 없어 시작을 취소했어요. 다시 눌러 주세요.');
+    $('recBtn').innerHTML = '● 녹음 시작 <span class="kbd">Space</span>';
+    banner('마이크 응답이 없어 시작을 취소했어요. 권한을 허용했는지 확인하고 다시 눌러 주세요.');
+  }, REC_START_TIMEOUT_MS);
   const forKey = sentenceKey(), forAccent = accent;
+  let micStream;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch (e) {
-    recStarting = false; $('recBtn').disabled = false;
-    banner('마이크 권한이 거부됐거나 사용할 수 없어요. 브라우저 주소창의 마이크 권한을 허용해 주세요. (HTTPS/localhost 필요)');
-    $('recStatus').textContent = '마이크 권한이 필요해요. 허용한 뒤 다시 눌러 주세요.';
+    if (token !== recStartToken) return; // timed out meanwhile
+    resetRecStartUI('마이크를 열지 못했어요. 다시 눌러 주세요.');
+    $('recBtn').innerHTML = '● 녹음 시작 <span class="kbd">Space</span>';
+    banner(L.micErrorMessage(e && e.name));
     return;
   }
+  if (token !== recStartToken || !recStarting) {
+    micStream.getTracks().forEach(t => t.stop()); // late stream after timeout
+    return;
+  }
+  stream = micStream;
   chunks = []; livePeaks = []; levelSmooth = 0; lastAccuracy = null; accFor = null;
   lastTranscript = ''; evalFor = null; $('evalBox').hidden = true;
   recFor = forKey; recAccent = forAccent;
   $('diffOut').innerHTML = ''; $('sttLive').textContent = '';
   $('sttOut').textContent = '녹음 중… 끝나면 인식 결과가 여기에 나와요.';
   try {
-    recorder = new MediaRecorder(stream);
+    // Probe a supported mimeType: assuming webm breaks Safari, assuming
+    // mp4 breaks some Android builds; '' lets the browser choose.
+    const mime = L.pickRecorderMimeType(
+      window.MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported.bind(MediaRecorder));
+    recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
   } catch (e) {
     stream.getTracks().forEach(t => t.stop()); stream = null; recorder = null;
-    recStarting = false; $('recBtn').disabled = false;
-    banner('녹음을 시작하지 못했어요. 브라우저를 다시 열어 시도해 주세요.');
-    $('recStatus').textContent = '녹음을 시작하지 못했어요.';
+    resetRecStartUI('녹음을 시작하지 못했어요. 다시 눌러 주세요.');
+    $('recBtn').innerHTML = '● 녹음 시작 <span class="kbd">Space</span>';
+    banner(L.micErrorMessage(e && e.name));
     return;
   }
   recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
   recorder.onstop = () => onRecStop(forKey, forAccent);
-  // 실시간 레벨·파형
+  recorder.onerror = e => {
+    banner('녹음 중 오류가 났어요' + (e && e.error && e.error.name ? ` (${e.error.name})` : '') +
+      '. 다시 녹음해 주세요.');
+    if (recording) { try { recorder.stop(); } catch { onRecStop(forKey, forAccent); } }
+  };
+  // 실시간 레벨·파형. AudioContext created after the getUserMedia await
+  // often starts 'suspended' (gesture context lost): resume it or the
+  // level meter stays flat and recording looks dead.
   try {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
     analyser = audioCtx.createAnalyser(); analyser.fftSize = 2048;
     audioCtx.createMediaStreamSource(stream).connect(analyser);
     liveDraw();
   } catch { analyser = null; }
+  // Mic unplugged / taken by a call mid-recording: end cleanly.
+  stream.getAudioTracks().forEach(t => {
+    t.onended = () => { if (recording) toggleRecord(); };
+  });
   recording = true; recStart = Date.now();
   $('recTimer').textContent = '0:00.0';
   timerId = setInterval(() => { $('recTimer').textContent = fmtTime((Date.now() - recStart) / 1000); }, 100);
@@ -509,16 +578,19 @@ async function toggleRecord() {
     if (stream) stream.getTracks().forEach(t => t.stop());
     stream = null;
     if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; analyser = null; }
-    recStarting = false; $('recBtn').disabled = false;
-    setRecUI(false, '녹음을 시작하지 못했어요.');
-    banner('녹음을 시작하지 못했어요. 브라우저를 다시 열어 시도해 주세요.');
+    resetRecStartUI('녹음을 시작하지 못했어요. 다시 눌러 주세요.');
+    setRecUI(false, '녹음을 시작하지 못했어요. 다시 눌러 주세요.');
+    banner(L.micErrorMessage(e && e.name));
     return;
   }
-  recStarting = false; $('recBtn').disabled = false;
-  startSTT(forKey, forAccent);
+  resetRecStartUI();
+  // STT is decoupled: its failure never blocks or kills the recording.
+  try { startSTT(forKey, forAccent); }
+  catch { $('sttLive').textContent = '발음 인식을 시작하지 못해 녹음만 계속합니다.'; }
 }
 async function onRecStop(forKey, forAccent) {
-  recording = false;
+  if (!recording && !stream && !recorder) return; // duplicate stop event
+  recording = false; recStarting = false;
   clearInterval(timerId); cancelAnimationFrame(rafId);
   clearTimeout(sttRestartTimer);
   if (stt) { try { stt.stop(); } catch {} }
@@ -531,7 +603,8 @@ async function onRecStop(forKey, forAccent) {
   if (recBlobUrl) URL.revokeObjectURL(recBlobUrl);
   recBlobUrl = URL.createObjectURL(blob);
   setRecUI(false, `녹음 완료 (${recSeconds.toFixed(1)}초). 3단계에서 비교해 보세요.`);
-  updateWpm(); renderDiff(forKey, forAccent);
+  $('recBtn').disabled = false;
+  try { updateWpm(); renderDiff(forKey, forAccent); } catch {}
   try { await drawWave(await blob.arrayBuffer(), forKey); }
   catch { banner('파형 분석에 실패했어요. 녹음 재생은 가능합니다.'); }
 }
@@ -706,6 +779,7 @@ function renderExamHistory() {
 }
 $('examStartBtn').onclick = () => {
   if (recording || recStarting) { banner('녹음 중에는 시험을 시작할 수 없어요. 녹음을 먼저 멈춰 주세요.'); return; }
+  stopMainSTT();
   stopSpeak(); stopMine();
   const type = $('examType').value, count = +$('examCount').value;
   let source = pool().filter(x => type !== 'vocab' || (x.keywords || []).length);
@@ -846,7 +920,13 @@ function examRecResetUI(msg) {
   if (msg) $('examFeedback').textContent = msg;
 }
 function scoreExamPron(gen, qIndex) {
-  if (gen !== examGen || !exam || (exam.answered && !exam.retrying) || exam.i !== qIndex) return;
+  if (gen !== examGen || !exam || (exam.answered && !exam.retrying) || exam.i !== qIndex) {
+    // Stale callback for the current question must not leave the button
+    // stuck disabled on '채점 중…' forever.
+    if (exam && exam.i === qIndex && examRecState === 'stopping')
+      examRecResetUI('채점을 마치지 못했어요. 다시 녹음해 주세요.');
+    return;
+  }
   clearTimeout(examForceTimer);
   // final이 확정되지 않았으면 interim이라도 채점 (인식됐는데 0점 방지)
   const transcript = examAcc.displayText();
@@ -873,8 +953,9 @@ function scoreExamPron(gen, qIndex) {
   finishQuestion(score, `${score}점 · 단어 일치율 ${acc}% · 속도 ${myWpm} WPM (목표 ${L.clampTargetWpm($('targetWpm').value)})`);
 }
 $('examRecBtn').onclick = () => {
-  if (!L.canExamRecord(exam, examRecState)) return; // 채점 후에도 다시 녹음(재시도) 가능
-  if (examRecState === 'stopping') return; // 채점 대기 중 중복 클릭 무시
+  // Blocked taps explain themselves instead of silently doing nothing.
+  const blocked = L.examRecordBlockReason(exam, examRecState);
+  if (blocked) { $('examFeedback').textContent = blocked; banner(blocked); return; }
   if (examRecState === 'listening') {
     // 다시 누르면 종료·채점. 인식이 자동 재시작 대기 중이면 바로 채점.
     examRecState = 'stopping'; examStopRequested = true; examStopAt = Date.now();
@@ -892,6 +973,7 @@ $('examRecBtn').onclick = () => {
   }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { exam.retrying = false; $('examNextBtn').disabled = false; $('examFeedback').textContent = '이 브라우저는 발음 인식을 지원하지 않아요. Chrome/Edge를 써 주세요.'; return; }
+  stopMainSTT(); // 메인 인식이 마이크를 잡고 있으면 시험 인식이 안 열림
   exam.retrying = !!exam.answered; // 채점 후 재녹음이면 점수 교체 모드
   $('examNextBtn').disabled = true; // 재녹음 중 다음 문제로 넘어가면 상태가 꼬임
   examAcc.reset(); examFatalError = ''; examStopRequested = false;
@@ -949,15 +1031,25 @@ $('examRecBtn').onclick = () => {
     }, 250);
   };
   examRecState = 'listening'; examStartedAt = Date.now();
-  try {
-    examSTT.start();
-    $('examRecBtn').textContent = '■ 녹음 정지하고 채점';
-    $('examRecBtn').classList.add('on');
-    $('examFeedback').textContent = '🔴 녹음 중… 문장을 읽으세요. 다 읽으면 버튼을 다시 누르세요.';
-  } catch {
-    examSTT = null;
-    examRecResetUI('인식을 시작하지 못했어요. 다시 눌러 주세요.');
-  }
+  $('examFeedback').textContent = '인식을 여는 중…';
+  const tryStart = attempt => {
+    if (gen !== examGen || examRecState !== 'listening') return;
+    try {
+      examSTT.start();
+      examStartedAt = Date.now();
+      $('examRecBtn').textContent = '■ 녹음 정지하고 채점';
+      $('examRecBtn').classList.add('on');
+      $('examFeedback').textContent = '🔴 녹음 중… 문장을 읽으세요. 다 읽으면 버튼을 다시 누르세요.';
+    } catch (e) {
+      // Previous recognition may not have fully ended yet (Android):
+      // wait and retry once before giving up with a visible reason.
+      if (attempt < 1) { setTimeout(() => tryStart(attempt + 1), 350); return; }
+      examSTT = null;
+      examRecResetUI('인식을 시작하지 못했어요' + (e && e.name ? ` (${e.name})` : '') +
+        '. 잠시 뒤 다시 눌러 주세요.');
+    }
+  };
+  tryStart(0);
 };
 $('examNextBtn').onclick = () => {
   if (!exam || !exam.answered) return;

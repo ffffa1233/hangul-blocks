@@ -35,7 +35,7 @@ t('step flow and collapsed secondary', () => {
   for (const s of ['1</span> 듣기', '2</span> 따라 말하기', '3</span> 비교하기'])
     assert.ok(html.includes(s), s);
   assert.ok((html.match(/<details/g) || []).length >= 4); // 보이스/내문장/목표·저장/기록 접힘
-  assert.ok(html.includes('ps-eval20261218'));
+  assert.ok(html.includes('ps-recfix20261218'));
   assert.ok(!html.includes('ps20261218"'));
 });
 
@@ -81,11 +81,11 @@ t('pron exam state machine guards', () => {
   assert.ok(app.includes('examAcc.displayText()'));          // interim fallback 채점
   assert.ok(app.includes('if (exam) return;'));              // 시험 중 단축키 차단
   assert.ok(app.includes('L.applyExamScore(exam, item, score)')); // 재녹음 점수 교체
-  assert.ok(html.includes('ps-eval20261218'));
+  assert.ok(html.includes('ps-recfix20261218'));
 });
 t('exam re-record after scoring wired', () => {
   assert.ok(app.includes('↻ 다시 녹음'));
-  assert.ok(app.includes('L.canExamRecord(exam, examRecState)'));
+  assert.ok(app.includes('L.examRecordBlockReason(exam, examRecState)'));
   assert.ok(app.includes('exam.retrying = !!exam.answered'));
   assert.ok(!app.includes('if (!exam || exam.answered || exam.type')); // 옛 차단 가드 제거
 });
@@ -99,5 +99,19 @@ t('step 3 evaluation wired', () => {
   assert.ok(app.includes("speak(recAccent)"));       // A-B 반복 재생 연결
   assert.ok(app.includes("$('evalBox').hidden = true;")); // 문장 변경/재녹음 시 초기화
   assert.ok(css.includes('.eval-score'));
+});
+t('record start never silently no-ops', () => {
+  assert.ok(app.includes('L.recordBlockReason({'));
+  assert.ok(app.includes('L.examRecordBlockReason(exam, examRecState)'));
+  assert.ok(!app.includes('if (recStarting) return;'));      // 옛 조용한 무시 제거
+  assert.ok(app.includes('REC_START_TIMEOUT_MS'));           // 멈춘 시작 플래그 해제
+  assert.ok(app.includes('late stream after timeout'));      // 늦게 온 스트림 폐기
+  assert.ok(app.includes('stopExamSTT(); stopMainSTT();'));  // 남은 인식이 마이크 점유 방지
+  assert.ok(app.includes('audioCtx.resume()'));              // suspended 컨텍스트 복구
+  assert.ok(app.includes('L.pickRecorderMimeType('));        // mimeType 탐지
+  assert.ok(app.includes('L.micErrorMessage(e && e.name)')); // 오류 이유 표시
+  assert.ok(app.includes("채점을 마치지 못했어요"));          // 채점 중 버튼 고착 방지
+  assert.ok(app.includes('tryStart(attempt + 1)'));          // 시험 인식 시작 재시도
+  assert.ok(html.includes('ps-recfix20261218'));
 });
 console.log(n + ' ui tests passed');
