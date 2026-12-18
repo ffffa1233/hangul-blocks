@@ -681,7 +681,7 @@ function endExam(finished) {
 }
 function showExamQuestion() {
   const item = exam.items[exam.i];
-  exam.answered = false;
+  exam.answered = false; exam.retrying = false;
   examGen++; clearTimeout(examRestartTimer); clearTimeout(examForceTimer);
   examRecState = 'idle'; examStopRequested = false; examFatalError = '';
   examAcc.reset();
@@ -717,13 +717,21 @@ function showExamQuestion() {
   }
 }
 function finishQuestion(score, feedback) {
-  if (!exam || exam.answered || exam.scores.length > exam.i) return; // 이중 채점 방지
+  if (!exam) return;
   const item = exam.items[exam.i];
-  exam.answered = true; exam.scores.push(score);
-  if (score < 80) exam.wrong.push(item);
-  $('examFeedback').textContent = feedback;
+  // 첫 채점은 기록, 채점 후 다시 녹음하면 같은 문제 점수를 교체 (이중 계산 없음)
+  const applied = L.applyExamScore(exam, item, score);
+  if (!applied) return;
+  exam.retrying = false;
+  $('examFeedback').textContent = feedback +
+    (exam.type === 'pron' ? ' 다시 녹음하면 이 점수가 새 점수로 바뀌어요.' : '');
+  if (exam.type === 'pron') {
+    $('examRecBtn').disabled = false;
+    $('examRecBtn').textContent = '↻ 다시 녹음';
+    $('examRecBtn').classList.remove('on');
+  }
   $('examNextBtn').textContent = exam.i + 1 >= exam.items.length ? '결과 보기' : '다음 문제';
-  $('examNextBtn').hidden = false;
+  $('examNextBtn').hidden = false; $('examNextBtn').disabled = false;
 }
 function answerVocab(btn, choice) {
   if (!exam || exam.answered) return;
@@ -753,13 +761,15 @@ $('examInput').addEventListener('keydown', e => {
 });
 function examRecResetUI(msg) {
   examRecState = 'idle'; examStopRequested = false;
+  if (exam) exam.retrying = false;
   $('examRecBtn').disabled = false;
-  $('examRecBtn').textContent = '● 녹음 시작';
+  $('examRecBtn').textContent = exam && exam.answered ? '↻ 다시 녹음' : '● 녹음 시작';
   $('examRecBtn').classList.remove('on');
+  if (exam && exam.answered) $('examNextBtn').disabled = false;
   if (msg) $('examFeedback').textContent = msg;
 }
 function scoreExamPron(gen, qIndex) {
-  if (gen !== examGen || !exam || exam.answered || exam.i !== qIndex) return;
+  if (gen !== examGen || !exam || (exam.answered && !exam.retrying) || exam.i !== qIndex) return;
   clearTimeout(examForceTimer);
   // final이 확정되지 않았으면 interim이라도 채점 (인식됐는데 0점 방지)
   const transcript = examAcc.displayText();
@@ -786,7 +796,7 @@ function scoreExamPron(gen, qIndex) {
   finishQuestion(score, `${score}점 · 단어 일치율 ${acc}% · 속도 ${myWpm} WPM (목표 ${L.clampTargetWpm($('targetWpm').value)})`);
 }
 $('examRecBtn').onclick = () => {
-  if (!exam || exam.answered || exam.type !== 'pron') return;
+  if (!L.canExamRecord(exam, examRecState)) return; // 채점 후에도 다시 녹음(재시도) 가능
   if (examRecState === 'stopping') return; // 채점 대기 중 중복 클릭 무시
   if (examRecState === 'listening') {
     // 다시 누르면 종료·채점. 인식이 자동 재시작 대기 중이면 바로 채점.
@@ -804,7 +814,9 @@ $('examRecBtn').onclick = () => {
     return;
   }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { $('examFeedback').textContent = '이 브라우저는 발음 인식을 지원하지 않아요. Chrome/Edge를 써 주세요.'; return; }
+  if (!SR) { exam.retrying = false; $('examNextBtn').disabled = false; $('examFeedback').textContent = '이 브라우저는 발음 인식을 지원하지 않아요. Chrome/Edge를 써 주세요.'; return; }
+  exam.retrying = !!exam.answered; // 채점 후 재녹음이면 점수 교체 모드
+  $('examNextBtn').disabled = true; // 재녹음 중 다음 문제로 넘어가면 상태가 꼬임
   examAcc.reset(); examFatalError = ''; examStopRequested = false;
   examRecStart = Date.now(); examStopAt = 0;
   examFirstResultAt = 0; examLastResultAt = 0; examRapidEnds = 0;
@@ -834,7 +846,7 @@ $('examRecBtn').onclick = () => {
   };
   examSTT.onend = () => {
     if (gen !== examGen) return; // 종료/다음 문제 후 늦게 온 콜백 무시
-    if (!exam || exam.answered || exam.i !== qIndex) return;
+    if (!exam || (exam.answered && !exam.retrying) || exam.i !== qIndex) return;
     if (examFatalError) {
       const msg = examFatalError; examFatalError = ''; examSTT = null;
       examRecResetUI(msg);

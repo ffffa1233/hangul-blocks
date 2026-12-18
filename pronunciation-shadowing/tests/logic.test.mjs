@@ -128,7 +128,7 @@ t('source guards (DOM behaviour)', () => {
   // accurate STT privacy wording + bumped asset version
   assert.ok(html.includes('인식 서버로 전송될 수 있습니다'));
   assert.ok(!html.includes('모든 처리는 브라우저 안에서만'));
-  assert.ok(html.includes('ps-examfix20261218'));
+  assert.ok(html.includes('ps-examretry20261218'));
 });
 
 
@@ -218,5 +218,24 @@ t('mergeTranscript overlap and cap', () => {
   assert.equal(L.mergeTranscript('hi there', ''), 'hi there');
   const long = Array.from({ length: 1000 }, (_, i) => 'w' + i).join(' ');
   assert.ok(L.mergeTranscript('', long).split(' ').length <= 400);
+});
+t('exam retry: scored -> re-record replaces score, no double count', () => {
+  const item = { id: 'x1', text: 'Water is better.' };
+  const exam = { type: 'pron', i: 0, scores: [], wrong: [], answered: false };
+  assert.equal(L.canExamRecord(exam, 'idle'), true);
+  assert.equal(L.applyExamScore(exam, item, 50), 'recorded');
+  assert.deepEqual(exam.scores, [50]); assert.equal(exam.wrong.length, 1);
+  // scored state must still allow recording again (the reported bug)
+  assert.equal(L.canExamRecord(exam, 'idle'), true);
+  assert.equal(L.canExamRecord(exam, 'stopping'), false);
+  assert.equal(L.applyExamScore(exam, item, 95), 'replaced');
+  assert.deepEqual(exam.scores, [95]); assert.equal(exam.wrong.length, 0);
+  // retry that gets worse replaces too and re-adds to wrong list once
+  assert.equal(L.applyExamScore(exam, item, 40), 'replaced');
+  assert.deepEqual(exam.scores, [40]); assert.equal(exam.wrong.length, 1);
+  // next question records normally
+  exam.i = 1; exam.answered = false;
+  assert.equal(L.applyExamScore(exam, { id: 'x2' }, 100), 'recorded');
+  assert.deepEqual(exam.scores, [40, 100]);
 });
 console.log(n + ' tests passed');

@@ -220,6 +220,25 @@
     const speed = actualWpm > 0 ? Math.max(0, 100 - Math.abs(actualWpm - t) / t * 200) : 0;
     return Math.round(acc * 0.7 + speed * 0.3);
   }
+  // Exam scoring with retry: first score appends, re-record after scoring
+  // replaces the same question's score (never double-counts) and refreshes
+  // the wrong list for that item. Returns 'recorded' | 'replaced' | null.
+  function applyExamScore(exam, item, score) {
+    if (!exam || !item || !Array.isArray(exam.scores) || !Array.isArray(exam.wrong)) return null;
+    const i = exam.i;
+    if (!Number.isInteger(i) || i < 0) return null;
+    const replacing = exam.answered && exam.scores.length > i;
+    if (!replacing && exam.scores.length !== i) return null; // out of order
+    exam.scores[i] = score;
+    exam.wrong = exam.wrong.filter(w => w !== item && (!w || w.id !== item.id));
+    if (score < 80) exam.wrong.push(item);
+    exam.answered = true;
+    return replacing ? 'replaced' : 'recorded';
+  }
+  // After scoring a pronunciation question, recording again is a retry.
+  function canExamRecord(exam, recState) {
+    return !!exam && exam.type === 'pron' && recState !== 'stopping';
+  }
   function sanitizeExams(raw) {
     if (!Array.isArray(raw)) return [];
     return raw.filter(x => x && typeof x === 'object').map(x => ({
@@ -236,7 +255,8 @@
     pitchFrameStep, canSaveAttempt, uniqueId,
     wordDiff, accuracy, trapTags, sanitizeAttempts, sanitizeCustom, clampRate,
     mergeTranscript, createTranscriptAccumulator,
-    sanitizeKeywords, filterSentences, shuffled, pickExam, vocabChoices, pronScore, sanitizeExams
+    sanitizeKeywords, filterSentences, shuffled, pickExam, vocabChoices, pronScore, sanitizeExams,
+    applyExamScore, canExamRecord
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.PSLogic = api;
