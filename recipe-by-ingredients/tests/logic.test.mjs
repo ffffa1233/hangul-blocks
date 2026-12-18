@@ -38,8 +38,9 @@ test('부족 1개·2개 구간과 정렬', () => {
   assert.ok(m.exact.some(r => r.dish.name === '김치찌개') || m.missing1.some(r => r.dish.name === '김치찌개'));
   assert.ok(m.missing1.every(r => r.missingCount === 1));
   assert.ok(m.missing2.every(r => r.missingCount === 2));
-  const times = m.missing1.map(r => r.dish.time);
-  assert.deepEqual(times, [...times].sort((a,b)=>a-b));
+  // 관련성 정렬: 고른 재료를 많이 쓰는 요리가 먼저
+  const used = m.missing1.map(r => r.selectedUsed);
+  assert.deepEqual(used, [...used].sort((a,b)=>b-a));
 });
 test('인분 스케일과 양 표시', () => {
   assert.equal(logic.scaleQty(200, 2, 4), 400);
@@ -110,5 +111,48 @@ test('흔한 재료 조합 샘플링: 기대 요리가 정확/근접 추천에 �
     assert.ok(near.some(r => r.dish.name === expected),
       `${ings.join('+')} -> ${expected} 없음 (exact: ${m.exact.map(r=>r.dish.name).join(',')})`);
   }
+});
+test('미나리+돼지고기면 고구마맛탕이 안 나오고 미나리 요리가 상위 (사용자 샘플링)', () => {
+  const m = logic.matchDishes(DISHES, ['미나리','돼지고기'], true);
+  const near = [...m.exact, ...m.missing1, ...m.missing2];
+  assert.ok(!near.some(r => r.dish.name === '고구마맛탕'),
+    '고구마맛탕이 추천됨: ' + near.map(r => r.dish.name).join(','));
+  assert.ok(m.exact.some(r => r.dish.name === '미나리돼지고기볶음'),
+    'exact: ' + m.exact.map(r => r.dish.name).join(','));
+  // 고른 재료를 둘 다 쓰는 요리가 맨 위
+  assert.equal(m.exact[0].dish.name, '미나리돼지고기볶음');
+  assert.ok(near.every(r => r.selectedUsed >= 1));
+});
+test('관련성 불변식: 추천 요리는 고른 재료를 최소 1개 씀 (무작위 샘플링)', () => {
+  // 결정적 의사난수로 재료 조합을 뽑아 전 구간 검사
+  let seed = 42;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const pool = logic.ALL_INGREDIENTS;
+  for (let trial = 0; trial < 300; trial++) {
+    const n = 1 + Math.floor(rnd() * 6);
+    const sel = [...new Set(Array.from({length: n}, () => pool[Math.floor(rnd() * pool.length)]))];
+    for (const useBasic of [true, false]) {
+      const m = logic.matchDishes(DISHES, sel, useBasic);
+      for (const r of [...m.exact, ...m.missing1, ...m.missing2]) {
+        assert.ok(r.selectedUsed >= 1,
+          `${sel.join('+')} (기본양념 ${useBasic}) -> ${r.dish.name}는 고른 재료를 안 씀`);
+      }
+      // 구간 안에서는 고른 재료 사용 수가 내림차순
+      for (const list of [m.exact, m.missing1, m.missing2]) {
+        const used = list.map(r => r.selectedUsed);
+        assert.deepEqual(used, [...used].sort((a,b)=>b-a));
+      }
+    }
+  }
+});
+test('고른 재료를 많이 쓰는 요리가 exact 맨 위', () => {
+  const m = logic.matchDishes(DISHES, ['토마토','계란','양파'], true);
+  assert.equal(m.exact[0].dish.name, '토마토달걀볶음');
+  assert.equal(m.exact[0].selectedUsed, 3);
+});
+test('재료 안 고르면 추천 구간은 비고 전체 목록만 있음', () => {
+  const m = logic.matchDishes(DISHES, [], true);
+  assert.deepEqual([m.exact.length, m.missing1.length, m.missing2.length], [0, 0, 0]);
+  assert.equal(m.all.length, DISHES.length);
 });
 console.log(`\n${passed} tests passed`);

@@ -31,28 +31,53 @@ const INGREDIENT_CATEGORIES = {
 const ALL_INGREDIENTS = Object.values(INGREDIENT_CATEGORIES).flat();
 
 function matchDish(dish, selected, useBasic) {
-  const have = new Set((selected || []).map(canonicalIngredient));
+  const selectedSet = new Set((selected || []).map(canonicalIngredient));
+  const have = new Set(selectedSet);
   if (useBasic) BASIC_SEASONINGS.forEach(b => have.add(canonicalIngredient(b)));
   // 재료 항목 4번째 값 '선택' = 있으면 좋지만 없어도 만들 수 있는 재료 (부족 수에 안 셈)
-  const owned = [], missing = [], optionalMissing = [];
+  const owned = [], missing = [], optionalMissing = [], selectedUsedNames = [];
+  let requiredCount = 0;
   for (const item of dish.ing) {
     const name = item[0], optional = item[3] === '선택';
-    if (have.has(canonicalIngredient(name))) owned.push(name);
+    if (!optional) requiredCount++;
+    if (have.has(canonicalIngredient(name))) {
+      owned.push(name);
+      // 관련성: 기본 양념이 아니라 사용자가 직접 고른 재료를 실제로 쓰는가
+      if (!optional && selectedSet.has(canonicalIngredient(name))) selectedUsedNames.push(name);
+    }
     else if (optional) optionalMissing.push(name);
     else missing.push(name);
   }
-  return { dish, missing, owned, optionalMissing, missingCount: missing.length };
+  return {
+    dish, missing, owned, optionalMissing, missingCount: missing.length,
+    selectedUsedNames, selectedUsed: selectedUsedNames.length,
+    selectedCount: selectedSet.size,
+    usageRatio: selectedSet.size ? selectedUsedNames.length / selectedSet.size : 0,
+    requiredCount,
+  };
 }
 
 function matchDishes(dishes, selected, useBasic) {
   const results = dishes.map(d => matchDish(d, selected, useBasic));
-  const byMissingThenTime = (a, b) =>
-    a.missingCount - b.missingCount || a.dish.time - b.dish.time || a.dish.name.localeCompare(b.dish.name, 'ko');
+  const hasSelection = results.length > 0 && results[0].selectedCount > 0;
+  // 관련성 정렬: 고른 재료를 많이 쓰는 요리 먼저, 그다음 부족 수, 조리시간 순.
+  // (예전에는 부족 수만 봐서 미나리+돼지고기를 골라도 고구마맛탕처럼
+  //  고른 재료를 하나도 안 쓰는 요리가 '부족 1개'로 추천됐다)
+  const byRelevance = (a, b) =>
+    b.selectedUsed - a.selectedUsed ||
+    b.usageRatio - a.usageRatio ||
+    a.missingCount - b.missingCount ||
+    a.dish.time - b.dish.time ||
+    a.dish.name.localeCompare(b.dish.name, 'ko');
+  // 추천 구간에는 고른 재료를 최소 1개는 쓰는 요리만 넣는다.
+  const relevant = r => !hasSelection || r.selectedUsed >= 1;
   return {
-    exact: results.filter(r => r.missingCount === 0).sort(byMissingThenTime),
-    missing1: results.filter(r => r.missingCount === 1).sort(byMissingThenTime),
-    missing2: results.filter(r => r.missingCount === 2).sort(byMissingThenTime),
-    all: results.sort(byMissingThenTime),
+    exact: hasSelection ? results.filter(r => r.missingCount === 0 && relevant(r)).sort(byRelevance) : [],
+    missing1: hasSelection ? results.filter(r => r.missingCount === 1 && relevant(r)).sort(byRelevance) : [],
+    missing2: hasSelection ? results.filter(r => r.missingCount === 2 && relevant(r)).sort(byRelevance) : [],
+    // all은 즐겨찾기/최근/전체 목록 조회용이라 전부 담되 관련성 순으로 정렬한다.
+    all: [...results].sort(hasSelection ? byRelevance
+      : (a, b) => a.dish.time - b.dish.time || a.dish.name.localeCompare(b.dish.name, 'ko')),
   };
 }
 

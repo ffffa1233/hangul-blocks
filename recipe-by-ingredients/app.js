@@ -158,7 +158,11 @@ document.querySelectorAll('.filter').forEach(b => b.addEventListener('click', ()
 }));
 $('randomBtn').addEventListener('click', () => {
   const m = matchDishes(DISHES, [...selected], $('basicToggle').checked);
-  const pool = m.exact.length ? m.exact : (m.missing1.length ? m.missing1 : m.all);
+  const relevantAll = m.all.filter(r => r.selectedUsed > 0);
+  const pool = m.exact.length ? m.exact
+    : (m.missing1.length ? m.missing1
+    : (m.missing2.length ? m.missing2
+    : (relevantAll.length ? relevantAll : m.all)));
   const pick = pool[Math.floor(Math.random() * pool.length)];
   if (pick) openDish(pick.dish.name);
 });
