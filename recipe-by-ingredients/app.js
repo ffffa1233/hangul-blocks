@@ -5,8 +5,9 @@ const store = {
   get(k, fallback){ try{ const v = JSON.parse(localStorage.getItem(k)); return v ?? fallback; }catch(e){ return fallback; } },
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 };
-let selected = new Set(sanitizeList(store.get('recipe-selected', [])));
-let custom = sanitizeList(store.get('recipe-custom', []));
+let selected = new Set(sanitizeList(store.get('recipe-selected', [])).map(canonicalIngredient));
+let custom = sanitizeList(store.get('recipe-custom', [])).map(canonicalIngredient)
+  .filter((n, i, a) => !ALL_INGREDIENTS.includes(n) && a.indexOf(n) === i);
 let favorites = new Set(sanitizeList(store.get('recipe-favorites', [])));
 let recent = sanitizeList(store.get('recipe-recent', []), 20);
 let filter = 'all';
@@ -34,7 +35,7 @@ function renderPicker(){
   if (custom.length) cats['내가 추가한 재료'] = custom;
   let html = '';
   for (const [cat, items] of Object.entries(cats)) {
-    const shown = items.filter(n => !q || n.includes(q));
+    const shown = items.filter(n => !q || n.includes(q) || n === canonicalIngredient(q));
     if (!shown.length) continue;
     html += `<div class="cat"><h3>${esc(cat)}</h3><div class="chips">` +
       shown.map(n => `<button type="button" class="chip${selected.has(n)?' selected':''}" data-ing="${esc(n)}" aria-pressed="${selected.has(n)}">${esc(n)}</button>`).join('') +
@@ -44,8 +45,9 @@ function renderPicker(){
 }
 function cardHtml(r){
   const d = r.dish;
-  const chips = d.ing.map(([n]) => {
+  const chips = d.ing.map(([n, , , opt]) => {
     const have = r.owned.includes(n);
+    if (!have && opt === '선택') return `<span class="ing-chip">있으면 좋아요: ${esc(n)}</span>`;
     return `<span class="ing-chip ${have?'have':'miss'}">${have?'':'부족: '}${esc(n)}</span>`;
   }).join('');
   return `<article class="card" data-dish="${esc(d.name)}" tabindex="0" role="button" aria-label="${esc(d.name)} 레시피 보기">
@@ -96,8 +98,8 @@ function renderDetail(){
   const d = currentDish; if (!d) return;
   const useBasic = $('basicToggle').checked;
   const r = matchDish(d, [...selected], useBasic);
-  const rows = d.ing.map(([n, q, u]) =>
-    `<tr><td>${esc(n)}${r.missing.includes(n)?' <span class="miss-tag">집에 없음</span>':''}</td><td>${formatQty(scaleQty(q, d.servings, currentServings))}${esc(u||'')}</td></tr>`).join('');
+  const rows = d.ing.map(([n, q, u, opt]) =>
+    `<tr><td>${esc(n)}${opt==='선택'?' <span class="miss-tag">선택 재료, 없어도 돼요</span>':(r.missing.includes(n)?' <span class="miss-tag">집에 없음</span>':'')}</td><td>${formatQty(scaleQty(q, d.servings, currentServings))}${esc(u||'')}</td></tr>`).join('');
   $('detailBody').innerHTML = `
     <h2 id="detailName">${esc(d.name)}</h2>
     <p class="desc">${esc(d.desc)}</p>
@@ -142,7 +144,7 @@ $('search').addEventListener('input', renderPicker);
 $('basicToggle').addEventListener('change', renderResults);
 $('clearBtn').addEventListener('click', () => { selected.clear(); render(); });
 function addCustom(){
-  const n = $('customIng').value.trim();
+  const n = canonicalIngredient($('customIng').value);
   if (!n) return;
   if (!ALL_INGREDIENTS.includes(n) && !custom.includes(n)) custom.push(n);
   selected.add(n); $('customIng').value = ''; render();

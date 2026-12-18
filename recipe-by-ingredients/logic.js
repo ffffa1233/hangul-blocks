@@ -1,8 +1,27 @@
 // 재료 매칭 순수 로직
 const BASIC_SEASONINGS = ['소금','설탕','간장','식용유','후추','참기름','물'];
 
+// 같은 재료의 다른 이름 -> 대표 이름 (직접 추가·검색·저장값에 적용)
+const INGREDIENT_SYNONYMS = {
+  '달걀':'계란','유정란':'계란',
+  '파':'대파','쪽파':'대파','실파':'대파',
+  '고추':'청양고추','풋고추':'청양고추','홍고추':'청양고추',
+  '참치':'참치캔','쇠고기':'소고기','닭':'닭고기','돼지':'돼지고기',
+  '쌀밥':'밥','흰쌀밥':'밥','식빵':'빵',
+  '모짜렐라치즈':'치즈','체다치즈':'치즈','슬라이스치즈':'치즈',
+  '진간장':'간장','국간장':'간장','양조간장':'간장',
+  '굵은소금':'소금','꽃소금':'소금','백설탕':'설탕','황설탕':'설탕',
+  '올리브유':'식용유','카놀라유':'식용유','포도씨유':'식용유',
+  '다진마늘':'마늘','토마토케첩':'케첩',
+};
+function canonicalIngredient(name) {
+  const n = String(name ?? '').trim();
+  return INGREDIENT_SYNONYMS[n] || n;
+}
+
 const INGREDIENT_CATEGORIES = {
-  '채소': ['양파','대파','마늘','감자','당근','애호박','오이','토마토','양배추','배추','무','콩나물','숙주','시금치','버섯','표고버섯','팽이버섯','고추','청양고추','파프리카','브로콜리','가지','옥수수','김치','깻잎','상추','부추','미나리','미역'],
+  '채소': ['양파','대파','마늘','감자','고구마','당근','애호박','오이','토마토','양배추','배추','무','콩나물','숙주','시금치','버섯','표고버섯','팽이버섯','고추','청양고추','파프리카','브로콜리','가지','옥수수','김치','깻잎','상추','부추','미나리','미역'],
+  '과일': ['바나나','사과'],
   '고기': ['돼지고기','소고기','닭고기','닭가슴살','삼겹살','목살','다짐육','돼지갈비','햄','베이컨','소시지','스팸'],
   '해산물': ['새우','오징어','조개','홍합','고등어','삼치','연어','참치캔','멸치','어묵','게맛살','주꾸미','황태'],
   '유제품·계란·두부': ['계란','우유','치즈','버터','두부','순두부'],
@@ -12,12 +31,17 @@ const INGREDIENT_CATEGORIES = {
 const ALL_INGREDIENTS = Object.values(INGREDIENT_CATEGORIES).flat();
 
 function matchDish(dish, selected, useBasic) {
-  const have = new Set(selected);
-  if (useBasic) BASIC_SEASONINGS.forEach(b => have.add(b));
-  const need = dish.ing.map(i => i[0]);
-  const missing = need.filter(n => !have.has(n));
-  const owned = need.filter(n => have.has(n));
-  return { dish, missing, owned, missingCount: missing.length };
+  const have = new Set((selected || []).map(canonicalIngredient));
+  if (useBasic) BASIC_SEASONINGS.forEach(b => have.add(canonicalIngredient(b)));
+  // 재료 항목 4번째 값 '선택' = 있으면 좋지만 없어도 만들 수 있는 재료 (부족 수에 안 셈)
+  const owned = [], missing = [], optionalMissing = [];
+  for (const item of dish.ing) {
+    const name = item[0], optional = item[3] === '선택';
+    if (have.has(canonicalIngredient(name))) owned.push(name);
+    else if (optional) optionalMissing.push(name);
+    else missing.push(name);
+  }
+  return { dish, missing, owned, optionalMissing, missingCount: missing.length };
 }
 
 function matchDishes(dishes, selected, useBasic) {
@@ -52,5 +76,5 @@ function sanitizeList(v, max = 100) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { BASIC_SEASONINGS, INGREDIENT_CATEGORIES, ALL_INGREDIENTS, matchDish, matchDishes, scaleQty, formatQty, recipeSearchUrl, sanitizeList };
+  module.exports = { BASIC_SEASONINGS, INGREDIENT_SYNONYMS, canonicalIngredient, INGREDIENT_CATEGORIES, ALL_INGREDIENTS, matchDish, matchDishes, scaleQty, formatQty, recipeSearchUrl, sanitizeList };
 }

@@ -7,8 +7,8 @@ const { DISHES } = require('../data.js');
 let passed = 0;
 function test(name, fn){ fn(); passed++; console.log('ok -', name); }
 
-test('요리 80개 이상, 이름 중복 없음', () => {
-  assert.ok(DISHES.length >= 80, DISHES.length);
+test('요리 120개 이상, 이름 중복 없음', () => {
+  assert.ok(DISHES.length >= 120, DISHES.length);
   assert.equal(new Set(DISHES.map(d => d.name)).size, DISHES.length);
 });
 test('모든 요리 재료·단계·시간 완성', () => {
@@ -53,5 +53,62 @@ test('만개의레시피 검색 링크 인코딩', () => {
 test('깨진 저장값 정제', () => {
   assert.deepEqual(logic.sanitizeList('nope'), []);
   assert.deepEqual(logic.sanitizeList([' 계란 ', '계란', 3, '']), ['계란']);
+});
+test('토마토+계란+양파면 토달볶이 바로 추천됨 (사용자 샘플링)', () => {
+  const m = logic.matchDishes(DISHES, ['토마토','계란','양파'], true);
+  assert.ok(m.exact.some(r => r.dish.name === '토마토달걀볶음'),
+    'exact: ' + m.exact.map(r => r.dish.name).join(','));
+});
+test('재료 동의어: 달걀=계란, 파=대파, 고추=청양고추, 참치=참치캔', () => {
+  assert.equal(logic.canonicalIngredient('달걀'), '계란');
+  assert.equal(logic.canonicalIngredient('파'), '대파');
+  assert.equal(logic.canonicalIngredient('쪽파'), '대파');
+  assert.equal(logic.canonicalIngredient('고추'), '청양고추');
+  assert.equal(logic.canonicalIngredient('참치'), '참치캔');
+  const m = logic.matchDishes(DISHES, ['토마토','달걀','양파'], true);
+  assert.ok(m.exact.some(r => r.dish.name === '토마토달걀볶음'));
+});
+test('선택 재료는 없어도 부족으로 세지 않음', () => {
+  const dish = DISHES.find(d => d.name === '토마토달걀볶음');
+  const r = logic.matchDish(dish, ['토마토','계란','양파'], true);
+  assert.equal(r.missingCount, 0);
+  assert.deepEqual(r.optionalMissing, ['대파']);
+});
+test('흔한 재료 조합 샘플링: 기대 요리가 정확/근접 추천에 있음', () => {
+  const samples = [
+    [['토마토','계란','양파'], '토마토달걀볶음'],
+    [['김치','돼지고기'], '김치돼지고기볶음'],
+    [['계란','밥'], '간장계란밥'],
+    [['감자','양파'], '감자양파볶음'],
+    [['두부','김치'], '두부김치'],
+    [['참치','김치'], '참치김치볶음'],
+    [['닭고기','양파'], '간장닭볶음'],
+    [['소고기','양파'], '소고기양파볶음'],
+    [['버섯','계란'], '버섯계란볶음'],
+    [['시금치','계란'], '시금치계란볶음'],
+    [['애호박','계란'], '애호박계란볶음'],
+    [['오이','양파'], '오이양파무침'],
+    [['당근','계란'], '당근계란볶음'],
+    [['양배추','계란'], '양배추계란볶음'],
+    [['콩나물','돼지고기'], '콩나물돼지고기볶음'],
+    [['어묵','양파'], '어묵양파볶음'],
+    [['햄','계란'], '햄계란부침'],
+    [['치즈','계란'], '치즈오믈렛'],
+    [['우유','계란'], '계란푸딩'],
+    [['바나나','우유'], '바나나우유'],
+    [['사과','양배추'], '사과양배추샐러드'],
+    [['감자','계란'], '감자계란전'],
+    [['두부','계란'], '두부계란볶음'],
+    [['라면','계란'], '계란라면'],
+    [['라면','김치'], '김치라면'],
+    [['빵','치즈'], '치즈토스트'],
+    [['고구마'], '고구마맛탕'],
+  ];
+  for (const [ings, expected] of samples) {
+    const m = logic.matchDishes(DISHES, ings, true);
+    const near = [...m.exact, ...m.missing1, ...m.missing2];
+    assert.ok(near.some(r => r.dish.name === expected),
+      `${ings.join('+')} -> ${expected} 없음 (exact: ${m.exact.map(r=>r.dish.name).join(',')})`);
+  }
 });
 console.log(`\n${passed} tests passed`);
