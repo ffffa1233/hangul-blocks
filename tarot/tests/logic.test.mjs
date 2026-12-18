@@ -1,4 +1,5 @@
 import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { buildDeck, SPREADS, CATEGORIES } = require('../data.js');
@@ -36,14 +37,43 @@ ok('78장 전부 고유 상세 해석 (정/역 3문장 이상, 영역별 한줄,
     assert.equal(new Set(vals).size, 78, f+' 중복 해석 존재');
   }
 });
-ok('스프레드 자리 수·설명·자리 키', ()=>{
-  assert.equal(SPREADS.one.count,1);
-  assert.equal(SPREADS.three.count,3);
-  assert.equal(SPREADS.celtic.count,10);
+ok('스프레드 7종 자리 수·설명·자리 키', ()=>{
+  assert.deepEqual(Object.keys(SPREADS),
+    ['one','three','relationship','choice','career','horseshoe','celtic']);
+  const counts={one:1,three:3,relationship:5,choice:5,career:5,horseshoe:7,celtic:10};
+  for(const [id,count] of Object.entries(counts)){
+    assert.equal(SPREADS[id].id,id);
+    assert.equal(SPREADS[id].count,count,id);
+    assert.ok(SPREADS[id].name && SPREADS[id].desc, id);
+  }
+  // 기존 기록 호환: 옛 스프레드 id와 장수가 그대로여야 한다
+  assert.equal(SPREADS.one.count,1); assert.equal(SPREADS.three.count,3); assert.equal(SPREADS.celtic.count,10);
+  const allKeys=[];
   for(const sp of Object.values(SPREADS)){
     assert.equal(sp.positions.length, sp.count, sp.id);
-    for(const p of sp.positions) assert.ok(p.key && p.name && p.meaning);
+    assert.equal(new Set(sp.positions.map(p=>p.key)).size, sp.count, sp.id+' 자리 키 중복');
+    assert.equal(new Set(sp.positions.map(p=>p.name)).size, sp.count, sp.id+' 자리 이름 중복');
+    for(const p of sp.positions){ assert.ok(p.key && p.name && p.meaning); allKeys.push(p.key); }
   }
+  assert.equal(new Set(allKeys).size, allKeys.length, '스프레드 간 자리 키 중복');
+  assert.deepEqual(SPREADS.relationship.positions.map(p=>p.name),
+    ['나','상대','관계의 현재','장애물','앞으로의 흐름']);
+  assert.deepEqual(SPREADS.choice.positions.map(p=>p.name),
+    ['선택 A의 장점','선택 A의 단점','선택 B의 장점','선택 B의 단점','조언']);
+  assert.deepEqual(SPREADS.career.positions.map(p=>p.name),
+    ['나의 강점','보완할 점','다가오는 기회','넘어야 할 벽','진로 방향']);
+  assert.deepEqual(SPREADS.horseshoe.positions.map(p=>p.name),
+    ['과거','현재','숨은 영향','장애물','주변 환경','조언','결과']);
+});
+ok('기본 스프레드는 과거·현재·미래 3장', ()=>{
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  assert.ok(app.includes("let selSpread = 'three';"), '기본값 three 아님');
+  assert.ok(app.includes('spread-count') && app.includes('${sp.count}장'), '장수 표시 없음');
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  assert.ok(css.includes('.spread-row{display:grid;grid-template-columns:repeat(4,1fr)'));
+  assert.ok(css.includes('@media (max-width:560px)') && css.includes('.spread-row{grid-template-columns:repeat(2,1fr)'));
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('tarot-spreads20261218') && !html.includes('tarot-fix20261218'));
 });
 ok('질문 분야 5종', ()=>{
   assert.deepEqual(Object.keys(CATEGORIES), ['general','love','work','money','health']);
@@ -63,6 +93,39 @@ ok('같은 카드도 자리마다 다르게 읽힘 (과거/현재/미래/켈틱)
   const revText = positionReading({card:pick.card, reversed:true}, SPREADS.three.positions[1], 'general');
   assert.notEqual(revText, texts[1]);
   assert.ok(revText.includes('역방향'));
+});
+ok('전 스프레드 자리 해석이 자리마다 다름 (정/역방향)', ()=>{
+  for(const sp of Object.values(SPREADS)){
+    for(const reversed of [false,true]){
+      const pick = {card: deck.find(c=>c.id==='major-16'), reversed};
+      const texts = sp.positions.map(pos=>positionReading(pick, pos, 'general'));
+      assert.equal(new Set(texts).size, sp.count, `${sp.id} reversed=${reversed}`);
+      for(const t of texts) assert.ok(t.includes('탑') && t.length>60, sp.id);
+    }
+  }
+});
+ok('전 스프레드 종합 리딩 생성 (자리·카드 인용, 조언)', ()=>{
+  for(const sp of Object.values(SPREADS)){
+    const picks = shuffleDeck(deck, rngFromSeed(hashSeed(sp.id))).slice(0, sp.count);
+    const s = summarize('어떻게 될까요?', sp, picks, 'general');
+    assert.ok(s.split('\n\n').length>=3, sp.id+' 문단 수');
+    assert.ok(s.includes('어떻게 될까요?'), sp.id);
+    assert.ok(s.includes(picks[0].card.name) && s.includes(picks[sp.count-1].card.name), sp.id);
+    assert.ok(s.includes('조언'), sp.id);
+    assert.ok(!s.includes('undefined') && !s.includes('NaN'), sp.id);
+  }
+  // 스프레드별 핵심 비교 문단
+  const byId = id => deck.find(c=>c.id===id);
+  const rel = ['cups-2','cups-3','major-6','swords-5','cups-10'].map(id=>({card:byId(id),reversed:false}));
+  assert.ok(summarize('', SPREADS.relationship, rel, 'love').includes('두 사람을 나란히'));
+  const choice = ['major-19','swords-10','cups-3','pentacles-5','major-17'].map(id=>({card:byId(id),reversed:false}));
+  const cs = summarize('', SPREADS.choice, choice, 'general');
+  assert.ok(cs.includes('선택 A는') && cs.includes('선택 B는') && cs.includes('선택 A 쪽'), cs);
+  const career = ['wands-8','swords-7','pentacles-3','major-16','major-21'].map(id=>({card:byId(id),reversed:false}));
+  assert.ok(summarize('', SPREADS.career, career, 'work').includes('진로의 뼈대'));
+  const horse = shuffleDeck(deck, rngFromSeed(11)).slice(0,7);
+  const hs = summarize('', SPREADS.horseshoe, horse, 'general');
+  assert.ok(hs.includes('숨은 영향') && hs.includes('장애물 자리'), hs);
 });
 ok('카테고리가 자리 해석의 강조를 바꿈', ()=>{
   const pick = {card: deck.find(c=>c.id==='cups-2'), reversed:false};

@@ -19,7 +19,7 @@ function initHome(){
   $('heroCards').innerHTML = hero.map(c=>`<div class="mini">${cardArt(c)}</div>`).join('');
   $('spreadRow').innerHTML = Object.values(SPREADS).map(sp=>
     `<button type="button" class="spread-opt${sp.id===selSpread?' sel':''}" data-spread="${sp.id}">
-       <b>${sp.name}</b><span>${sp.desc}</span></button>`).join('');
+       <b>${sp.name}<em class="spread-count">${sp.count}장</em></b><span>${sp.desc}</span></button>`).join('');
   $('catRow').innerHTML = Object.values(CATEGORIES).map(c=>
     `<button type="button" class="cat-opt${c.id===selCategory?' sel':''}" data-cat="${c.id}" title="${c.desc}">${c.name}</button>`).join('');
   document.querySelectorAll('.cat-opt').forEach(b=>b.onclick=()=>{

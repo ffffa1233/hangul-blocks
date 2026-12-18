@@ -80,6 +80,73 @@ const POSITION_FRAMES = {
   outcome:{open:(c,r)=>`최종 결과 자리에는 ${iga(c.name+(r?' 역방향':''))} 놓였습니다. 모든 흐름이 모이는 방향이 이 카드로 수렴합니다.`,
          close:(c,r)=>r?`결과가 아쉽게 느껴진다면, 앞자리 카드들이 보여준 선택지를 바꾸는 것으로 흐름을 돌릴 여지가 있습니다.`
                         :`이 결말에 이르기까지 앞자리 카드들의 조언을 하나씩 실천해 보세요.`},
+  /* 연애 관계 5장 */
+  relMe:{open:(c,r)=>`나의 자리에는 ${iga(c.name+(r?' 역방향':''))} 있습니다. 이 관계에서 당신이 품은 마음과 취하는 태도가 이 카드에 비칩니다.`,
+         close:(c,r)=>r?`내 마음이 먼저 막혀 있으면 상대의 신호도 왜곡되어 보일 수 있으니, 솔직한 자기 점검이 먼저입니다.`
+                        :`내 마음의 방향이 분명할수록 상대와의 거리도 건강하게 조절됩니다.`},
+  relPartner:{open:(c,r)=>`상대의 자리에는 ${iga(c.name+(r?' 역방향':''))} 있습니다. 상대가 이 관계를 바라보는 마음과 태도가 이 카드에 드러납니다.`,
+         close:(c,r)=>r?`상대의 속마음이 겉모습과 다를 수 있으니, 단정하기보다 확인하는 대화가 필요합니다.`
+                        :`상대의 기운을 있는 그대로 받아들이면 관계의 다음 장면이 보입니다.`},
+  relBond:{open:(c,r)=>`관계의 현재 자리에는 ${iga(c.name+(r?' 역방향':''))} 놓였습니다. 두 사람 사이에 지금 실제로 흐르는 기운이 이 카드입니다.`,
+         close:(c,r)=>r?`두 사람의 리듬이 어긋나 있는 시기이니, 속도를 맞추는 작은 배려가 큰 차이를 만듭니다.`
+                        :`지금의 결을 소중히 지키면서, 다음 단계로 나아갈 준비를 해 보세요.`},
+  relObstacle:{open:(c,r)=>`장애물 자리에는 ${iga(c.name+(r?' 역방향':''))} 가로놓여 있습니다. 두 사람 사이를 시험하거나 가로막는 것이 이 카드에 드러납니다.`,
+         close:(c,r)=>r?`장애물이 풀려 가는 중일 수 있으니, 과거의 상처를 현재로 끌고 오지 않는 것이 중요합니다.`
+                        :`이 벽을 함께 마주하고 이야기할 수 있을 때 관계는 오히려 단단해집니다.`},
+  relOutlook:{open:(c,r)=>`앞으로의 흐름 자리에는 ${iga(c.name+(r?' 역방향':''))} 기다리고 있습니다. 지금의 태도와 선택이 이어질 때 관계가 향할 방향입니다.`,
+         close:(c,r)=>r?`흐름이 아쉽게 읽힌다면, 앞자리 카드들이 가리킨 태도부터 바꾸는 것으로 방향을 돌릴 수 있습니다.`
+                        :`이 방향을 향해 두 사람이 같은 속도로 걸어가는 것이 관건입니다.`},
+  /* 양자택일 5장 */
+  choiceAPro:{open:(c,r)=>`선택 A의 장점 자리에는 ${iga(c.name+(r?' 역방향':''))} 있습니다. 첫 번째 선택이 열어 주는 가능성이 이 카드에 담겨 있습니다.`,
+         close:(c,r)=>r?`장점이 생각보다 약하게 작용할 수 있으니, 기대치를 현실적으로 조정해 보세요.`
+                        :`이 장점이 당신의 우선순위와 얼마나 맞는지가 비교의 기준이 됩니다.`},
+  choiceACon:{open:(c,r)=>`선택 A의 단점 자리에는 ${iga(c.name+(r?' 역방향':''))} 있습니다. 첫 번째 선택이 치러야 할 대가와 위험이 이 카드입니다.`,
+         close:(c,r)=>r?`단점이 완화되거나 피할 수 있는 형태로 나타날 수 있으니, 대비책을 함께 세워 보세요.`
+                        :`이 대가를 감당할 수 있는지를 냉정하게 따져 보는 것이 결정의 핵심입니다.`},
+  choiceBPro:{open:(c,r)=>`선택 B의 장점 자리에는 ${iga(c.name+(r?' 역방향':''))} 있습니다. 두 번째 선택이 열어 주는 가능성이 이 카드에 담겨 있습니다.`,
+         close:(c,r)=>r?`장점이 겉보기만큼 크지 않을 수 있으니, 실제 조건을 꼼꼼히 확인해 보세요.`
+                        :`선택 A의 장점과 나란히 놓고, 어느 쪽이 더 오래 가는 이득인지 견주어 보세요.`},
+  choiceBCon:{open:(c,r)=>`선택 B의 단점 자리에는 ${iga(c.name+(r?' 역방향':''))} 있습니다. 두 번째 선택이 치러야 할 대가와 위험이 이 카드입니다.`,
+         close:(c,r)=>r?`단점이 약해지고 있어, 감당 가능한 수준으로 줄어들 수 있습니다.`
+                        :`이 위험을 알고도 선택할 만큼 장점이 큰지가 마지막 판단 기준입니다.`},
+  choiceAdvice:{open:(c,r)=>`조언 자리에는 ${iga(c.name+(r?' 역방향':''))} 놓였습니다. 두 선택지를 저울질하는 당신에게 카드가 건네는 핵심 조언이 이 한 장입니다.`,
+         close:()=>`장단점을 다 따진 뒤에는, 이 조언이 가리키는 태도로 결정을 내려 보세요.`},
+  /* 직업·진로 5장 */
+  careerStrength:{open:(c,r)=>`나의 강점 자리에는 ${iga(c.name+(r?' 역방향':''))} 있습니다. 지금 일과 진로에서 발휘할 수 있는 재능과 자원이 이 카드입니다.`,
+         close:(c,r)=>r?`강점이 잠들어 있거나 과소평가되고 있으니, 드러낼 기회를 스스로 만들어 보세요.`
+                        :`이 강점을 전면에 세우는 선택일수록 흐름이 당신 편이 됩니다.`},
+  careerWeakness:{open:(c,r)=>`보완할 점 자리에는 ${iga(c.name+(r?' 역방향':''))} 있습니다. 성장을 위해 다듬어야 할 약점이 이 카드에 드러납니다.`,
+         close:(c,r)=>r?`약점이 이미 극복되어 가는 중일 수 있으니, 지나친 자기 비하는 내려놓으세요.`
+                        :`약점을 인정하고 보완 계획을 세우는 것만으로도 진로의 속도가 달라집니다.`},
+  careerOpportunity:{open:(c,r)=>`다가오는 기회 자리에는 ${iga(c.name+(r?' 역방향':''))} 다가오고 있습니다. 가까운 시일 안에 열리는 가능성이 이 카드입니다.`,
+         close:(c,r)=>r?`기회가 지연되거나 조건이 까다로울 수 있으니, 성급히 잡기보다 내용을 확인하세요.`
+                        :`기회가 왔을 때 바로 잡을 수 있도록 준비를 미리 갖춰 두세요.`},
+  careerObstacle:{open:(c,r)=>`넘어야 할 벽 자리에는 ${iga(c.name+(r?' 역방향':''))} 서 있습니다. 진로를 가로막는 현실적인 장애물이 이 카드입니다.`,
+         close:(c,r)=>r?`벽이 낮아지고 있거나 우회로가 열리고 있으니, 포기하기엔 아직 이릅니다.`
+                        :`벽의 정체를 정확히 알면, 넘을지 돌아갈지 전략을 세울 수 있습니다.`},
+  careerDirection:{open:(c,r)=>`진로 방향 자리에는 ${iga(c.name+(r?' 역방향':''))} 놓였습니다. 강점과 기회, 벽을 모두 지나 흐름이 모이는 방향이 이 카드입니다.`,
+         close:(c,r)=>r?`방향이 흔들린다면, 앞자리 카드들이 가리킨 보완부터 차근차근 해 나가 보세요.`
+                        :`이 방향을 향해 작은 실행을 쌓아 가면 진로는 점점 선명해집니다.`},
+  /* 말굽 7장 */
+  horsePast:{open:(c,r)=>`과거 자리에는 ${iga(c.name+(r?' 역방향':''))} 있습니다. 말굽의 첫 칸에서, 지금 상황의 뿌리가 된 지나온 흐름을 보여줍니다.`,
+         close:(c,r)=>r?`과거의 매듭이 아직 현재를 붙잡고 있을 수 있으니, 정리할 것은 정리하고 넘어가세요.`
+                        :`지나온 경험이 지금의 당신을 받치는 토대가 되고 있습니다.`},
+  horsePresent:{open:(c,r)=>`현재 자리에는 ${iga(c.name+(r?' 역방향':''))} 놓였습니다. 지금 이 순간의 상태와 당면한 과제가 이 카드에 응축되어 있습니다.`,
+         close:(c,r)=>r?`흐름이 막힌 지점을 짚는 것이 먼저이며, 무리한 추진은 일을 꼬이게 할 수 있습니다.`
+                        :`지금의 기운을 어떻게 쓰느냐가 말굽의 나머지 흐름을 결정합니다.`},
+  horseHidden:{open:(c,r)=>`숨은 영향 자리에는 ${iga(c.name+(r?' 역방향':''))} 숨어 있습니다. 겉으로 드러나지 않은 동기와 변수가 이 카드에 담겨 있습니다.`,
+         close:()=>`이 숨은 영향을 자각하면, 설명되지 않던 흐름의 이유가 보이기 시작합니다.`},
+  horseObstacle:{open:(c,r)=>`장애물 자리에는 ${iga(c.name+(r?' 역방향':''))} 가로놓여 있습니다. 흐름을 가로막는 도전의 정체가 이 카드입니다.`,
+         close:(c,r)=>r?`장애물이 약해지고 있거나, 그 안에 돌파구가 숨어 있을 수 있습니다.`
+                        :`이 도전을 정면으로 다룰 때 말굽 전체의 흐름이 움직입니다.`},
+  horseEnvironment:{open:(c,r)=>`주변 환경 자리에는 ${iga(c.name+(r?' 역방향':''))} 있습니다. 타인과 환경이 당신에게 미치는 영향이 이 카드에 드러납니다.`,
+         close:(c,r)=>r?`주변의 기대나 압력이 흐름을 막고 있을 수 있으니, 거리를 조절해 보세요.`
+                        :`주변의 도움이나 분위기를 잘 활용하면 일이 수월해집니다.`},
+  horseAdvice:{open:(c,r)=>`조언 자리에는 ${iga(c.name+(r?' 역방향':''))} 놓였습니다. 지금 취하면 좋은 태도와 행동을 카드가 직접 건네는 자리입니다.`,
+         close:()=>`조언은 거창한 결심보다, 오늘 바로 할 수 있는 작은 행동으로 옮길 때 힘을 냅니다.`},
+  horseOutcome:{open:(c,r)=>`결과 자리에는 ${iga(c.name+(r?' 역방향':''))} 놓였습니다. 말굽의 마지막 칸에서, 모든 흐름이 모이는 방향이 이 카드로 수렴합니다.`,
+         close:(c,r)=>r?`결과가 아쉽게 느껴진다면, 조언 자리의 카드를 실천하는 것으로 흐름을 돌릴 여지가 있습니다.`
+                        :`이 결말에 이르기까지 앞자리 카드들의 조언을 하나씩 실천해 보세요.`},
 };
 
 function positionReading(pick, position, category){
@@ -169,12 +236,39 @@ function summarize(question, spread, picks, category){
       (area && category && category!=='general' ? ` ${lens.label}의 관점에서는, ${area}` : ''));
   }
 
-  // 4문단: 조언과 주의점
-  const adviceCard = last;
+  // 스프레드별 핵심 비교 (관계·양자택일·진로·말굽)
+  const at = key => { const i = spread.positions.findIndex(p=>p.key===key); return i>=0 ? picks[i] : null; };
+  const label = p => p ? `${p.card.name}${p.reversed?' 역방향':''}` : '';
+  if(spread.id==='relationship'){
+    const me=at('relMe'), partner=at('relPartner'), bond=at('relBond');
+    paras.push(`두 사람을 나란히 놓고 보면, 나의 ${label(me)}와 상대의 ${label(partner)}가 만나 관계의 현재인 ${label(bond)}의 기운을 만들고 있습니다. ` +
+      (me.reversed===partner.reversed
+        ? '두 사람의 방향이 같은 결로 놓여 있어, 서로의 속도를 맞추는 일이 관계의 관건입니다.'
+        : '두 사람의 방향이 서로 다르게 놓여 있어, 상대의 속도와 표현 방식을 이해하려는 노력이 관계의 관건입니다.'));
+  } else if(spread.id==='choice'){
+    const a=[at('choiceAPro'),at('choiceACon')], b=[at('choiceBPro'),at('choiceBCon')];
+    const score = pair => pair.reduce((s,p,i)=>s + (i===0 ? (p.reversed?-1:1) : (p.reversed?1:-1))
+      + (p.card.arcana==='major' ? (i===0?0.5:-0.5) : 0), 0);
+    const sa=score(a), sb=score(b);
+    paras.push(`두 선택지를 견주면, 선택 A는 장점 ${label(a[0])}와 단점 ${label(a[1])}, 선택 B는 장점 ${label(b[0])}와 단점 ${label(b[1])}의 조합입니다. ` +
+      (sa===sb ? '카드의 무게만으로는 우열이 갈리지 않으니, 조언 자리의 카드와 당신의 우선순위가 결정의 기준이 됩니다.'
+       : `카드의 흐름만 놓고 보면 선택 ${sa>sb?'A':'B'} 쪽이 조금 더 순조롭게 읽히지만, 단점 자리의 대가를 감당할 수 있는지가 최종 판단 기준입니다.`));
+  } else if(spread.id==='career'){
+    const st=at('careerStrength'), op=at('careerOpportunity'), dir=at('careerDirection');
+    paras.push(`진로의 뼈대는 강점인 ${label(st)}를 살려 다가오는 기회 ${label(op)}를 잡고, ${label(dir)}의 방향으로 나아가는 그림입니다. ` +
+      '보완할 점과 넘어야 할 벽을 함께 읽으면, 지금 무엇을 준비해야 하는지가 분명해집니다.');
+  } else if(spread.id==='horseshoe'){
+    const hidden=at('horseHidden'), adv=at('horseAdvice');
+    paras.push(`말굽의 한가운데서 흐름을 조용히 흔드는 것은 숨은 영향인 ${label(hidden)}이며, 이를 다루는 열쇠는 조언 자리의 ${label(adv)}가 쥐고 있습니다.`);
+  }
+
+  // 마지막 문단: 조언과 주의점 (조언 자리가 있으면 그 카드의 조언을 쓴다)
+  const adviceIdx = spread.positions.findIndex(p=>/advice/i.test(p.key));
+  const adviceCard = adviceIdx>=0 && picks[adviceIdx] ? picks[adviceIdx] : last;
   let caution = '';
-  const challengeIdx = spread.positions.findIndex(p=>p.key==='challenge');
+  const challengeIdx = spread.positions.findIndex(p=>p.key==='challenge' || /obstacle/i.test(p.key));
   if(challengeIdx>=0 && picks[challengeIdx])
-    caution = `특히 가로막는 것 자리의 ${iga(picks[challengeIdx].card.name+(picks[challengeIdx].reversed?' 역방향':''))} 가리키는 지점을 가볍게 넘기지 마세요. `;
+    caution = `특히 ${spread.positions[challengeIdx].name} 자리의 ${iga(picks[challengeIdx].card.name+(picks[challengeIdx].reversed?' 역방향':''))} 가리키는 지점을 가볍게 넘기지 마세요. `;
   else if(rev.length)
     caution = `역방향으로 놓인 ${rev.map(p=>p.card.name).join(', ')} 카드가 가리키는 막힌 지점을 먼저 점검하세요. `;
   const healthNote = category==='health'
