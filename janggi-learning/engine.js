@@ -19,29 +19,33 @@
     if (!inPalace(side, x1, y1) || !inPalace(side, x2, y2)) return false;
     if (Math.abs(x1 - x2) !== Math.abs(y1 - y2)) return false;
     var c = palaceCenter(side);
-    // 대각선은 중심을 지나는 두 줄뿐이다
-    return (x1 - c.x) * (y1 - c.y) === (x2 - c.x) * (y2 - c.y) || x1 === c.x || x2 === c.x;
+    // 대각선은 궁성 중심을 지나는 X자 두 줄뿐이다.
+    // 변의 가운데 점(예: 궁성 위쪽 가운데)은 X자 위에 있지 않으므로
+    // 모서리와 대각선으로 이어지지 않는다.
+    function onLine(x, y, sign) { return (x - c.x) === sign * (y - c.y); }
+    return (onLine(x1, y1, 1) && onLine(x2, y2, 1)) ||
+           (onLine(x1, y1, -1) && onLine(x2, y2, -1));
   }
   function emptyBoard() { return new Array(W * H).fill(null); }
   function cloneBoard(b) { return b.slice(); }
   function piece(side, type) { return { side: side, type: type }; }
   function other(side) { return side === 'cho' ? 'han' : 'cho'; }
 
-  // 차림: arrangement = [왼쪽, 오른쪽] 각각 'HE'(마상) 또는 'EH'(상마)
+  // 차림 이름은 자기 진영에서 볼 때 왼쪽부터 마·상 네 기물의 순서를 읽은 것이다.
+  // 예: 마상상마(안상)는 왼쪽부터 마-상-상-마, 상마마상(바깥상)은 상-마-마-상.
   var ARRANGEMENTS = {
-    '마상마상': ['HE', 'HE'], '상마상마': ['EH', 'EH'],
-    '마상상마': ['HE', 'EH'], '상마마상': ['EH', 'HE']
+    '마상마상': ['H', 'E', 'H', 'E'], '상마상마': ['E', 'H', 'E', 'H'],
+    '마상상마': ['H', 'E', 'E', 'H'], '상마마상': ['E', 'H', 'H', 'E']
   };
   function initialBoard(choArr, hanArr) {
     choArr = ARRANGEMENTS[choArr] || ARRANGEMENTS['마상마상'];
     hanArr = ARRANGEMENTS[hanArr] || ARRANGEMENTS['상마상마'];
     var b = emptyBoard();
-    function backRank(side, y, arr) {
-      var left = arr[0].split(''), right = arr[1].split('');
-      var row = ['R', left[0], left[1], 'A', null, 'A', right[1], right[0], 'R'];
-      // 오른쪽은 거울상: 안쪽(궁 쪽)에 arr[1]의 첫 글자가 오도록 뒤집는다
-      row = ['R', left[0], left[1], 'A', null, 'A', right[0] === 'H' ? 'E' : 'H', right[0], 'R'];
-      // 위 식은 오른쪽 쌍을 [상,마] 또는 [마,상]으로 만든다: arr[1]='HE'면 안쪽 상, 바깥 마
+    function backRank(side, y, seq) {
+      var row = ['R', null, null, 'A', null, 'A', null, null, 'R'];
+      // 자기 왼쪽부터의 자리: 초는 화면 왼쪽부터, 한은 화면 오른쪽부터가 자기 왼쪽이다.
+      var slots = side === 'cho' ? [1, 2, 6, 7] : [7, 6, 2, 1];
+      slots.forEach(function (x, i) { row[x] = seq[i]; });
       for (var x = 0; x < 9; x++) if (row[x]) b[idx(x, y)] = piece(side, row[x]);
     }
     backRank('han', 0, hanArr);
@@ -83,20 +87,22 @@
         if (inPalace(p.side, nx, ny) && palaceDiag(p.side, x, y, nx, ny)) add(nx, ny);
       });
     } else if (p.type === 'H' || p.type === 'E') {
-      var reach = p.type === 'H' ? 1 : 2;
+      // 마: 직선 1점 뒤 바깥쪽 대각선 1점 (도착점은 직선 방향 2, 옆 방향 1)
+      // 상: 직선 1점 뒤 바깥쪽 대각선 2점 (도착점은 직선 방향 3, 옆 방향 2)
+      // 멱: 직선 첫 점이 막히면 그 방향의 두 도착점 모두 못 가고,
+      //     상은 대각선 첫 점(직선 방향 2, 옆 방향 1)이 막혀도 그 도착점으로 못 간다.
       dirs4.forEach(function (dd) {
         var bx = x + dd[0], by = y + dd[1];
-        if (!inBoard(bx, by) || board[idx(bx, by)]) return; // 멱(길목) 막힘
+        if (!inBoard(bx, by) || board[idx(bx, by)]) return; // 직선 멱 막힘
+        var px = dd[1], py = dd[0]; // 직선 방향에 수직인 단위 벡터
         [-1, 1].forEach(function (s) {
-          var px = dd[1] * s, py = dd[0] * s;
-          var tx = bx + (dd[0] + px) * (reach - 1) + px, ty = by + (dd[1] + py) * (reach - 1) + py;
-          // 마: 직선1+대각1, 상: 직선1+대각2 (중간 대각 칸도 비어야 함)
-          if (p.type === 'E') {
-            var mx = bx + px, my = by + py;
-            if (!inBoard(mx, my) || board[idx(mx, my)]) return;
-            tx = bx + dd[0] + px * 2; ty = by + dd[1] + py * 2;
-          } else { tx = bx + px; ty = by + py; }
-          add(tx, ty);
+          if (p.type === 'H') {
+            add(x + dd[0] * 2 + px * s, y + dd[1] * 2 + py * s);
+          } else {
+            var mx = x + dd[0] * 2 + px * s, my = y + dd[1] * 2 + py * s;
+            if (!inBoard(mx, my) || board[idx(mx, my)]) return; // 대각선 멱 막힘
+            add(x + dd[0] * 3 + px * s * 2, y + dd[1] * 3 + py * s * 2);
+          }
         });
       });
     } else if (p.type === 'R' || p.type === 'C') {
