@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<title>홈배틀 AR — 집에서 하는 카메라 총싸움</title>
+<link rel="stylesheet" href="styles.css?v=arhome20261219">
+<script>
+(function(){try{var h=window.innerHeight;document.documentElement.style.setProperty('--app-h',h+'px');}catch(e){}})();
+</script>
+</head>
+<body>
+
+<!-- 홈 -->
+<div id="home" class="home">
+  <div class="home-card">
+    <div class="home-art" aria-hidden="true">
+      <svg viewBox="0 0 240 110" role="img">
+        <circle cx="120" cy="55" r="34" fill="none" stroke="#22d3ee" stroke-width="5"/>
+        <circle cx="120" cy="55" r="5" fill="#f43f5e"/>
+        <path d="M120 6v26M120 78v26M71 55h26M143 55h26" stroke="#22d3ee" stroke-width="5" stroke-linecap="round"/>
+        <path d="M28 92l34-30 8 10-26 24zM212 92l-34-30-8 10 26 24z" fill="#facc15" stroke="#a16207" stroke-width="3"/>
+      </svg>
+    </div>
+    <h1>홈배틀 AR</h1>
+    <p class="home-sub">휴대폰 카메라로 집 안을 비추며 하는 총싸움 게임이에요.<br>
+    혼자서는 드론을 맞히고, 둘이서는 상대의 색 마커를 겨눠 대결해요.</p>
+
+    <div id="banner" class="banner" hidden></div>
+
+    <div class="mode-grid">
+      <button id="soloBtn" class="mode-btn primary" type="button">
+        <span class="mode-title">혼자 하기</span>
+        <span class="mode-desc">날아다니는 드론 맞히기 · 60초</span>
+      </button>
+      <button id="duelBtn" class="mode-btn" type="button">
+        <span class="mode-title">둘이 대결</span>
+        <span class="mode-desc">상대 마커를 겨눠 쏘기 · 먼저 2라운드 이기면 승리</span>
+      </button>
+    </div>
+
+    <section class="panel" aria-label="마커 색 고르기">
+      <h2>상대 마커 색</h2>
+      <p class="panel-desc">상대가 이 색 카드나 옷을 몸에 붙이고 있어야 명중으로 쳐요.
+      색이 진하고 밝을수록 잘 잡혀요. 아래 버튼으로 마커 화면을 띄워 상대에게 보여줄 수도 있어요.</p>
+      <div id="markerRow" class="marker-row" role="group" aria-label="마커 색"></div>
+      <button id="showMarkerBtn" class="sub-btn" type="button">이 색 마커 화면 띄우기</button>
+    </section>
+
+    <section class="panel" aria-label="온라인 대결">
+      <h2>온라인 대결 (집 서버)</h2>
+      <p class="panel-desc">라즈베리파이 서버가 켜져 있으면 방 코드로 HP가 실시간으로 오가요.
+      서버가 없어도 위 대결은 각자 화면에서 할 수 있어요.</p>
+      <label class="field">내 이름
+        <input id="nameInput" type="text" maxlength="12" placeholder="예: 성철" autocomplete="off">
+      </label>
+      <label class="field">서버 주소 (비우면 이 페이지 주소)
+        <input id="serverInput" type="url" placeholder="http://192.168.0.10:3000" autocomplete="off">
+      </label>
+      <div class="row-btns">
+        <button id="createRoomBtn" class="sub-btn" type="button">방 만들기</button>
+        <input id="roomCodeInput" class="code-input" type="text" maxlength="6" placeholder="방 코드" autocomplete="off">
+        <button id="joinRoomBtn" class="sub-btn" type="button">방 들어가기</button>
+      </div>
+      <div id="lobby" class="lobby" hidden>
+        <p id="lobbyText" class="lobby-text"></p>
+        <p id="inviteText" class="invite-text"></p>
+        <div class="row-btns">
+          <button id="readyBtn" class="sub-btn" type="button">준비 완료</button>
+          <button id="startOnlineBtn" class="sub-btn primary" type="button" hidden>대결 시작</button>
+          <button id="leaveRoomBtn" class="sub-btn danger" type="button">방 나가기</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel toggles" aria-label="설정">
+      <label><input id="demoToggle" type="checkbox"> 카메라 없이 연습 화면으로 하기</label>
+      <label><input id="soundToggle" type="checkbox" checked> 소리 켜기</label>
+      <label><input id="vibrateToggle" type="checkbox" checked> 진동 켜기</label>
+    </section>
+
+    <p class="safety">안전하게 해요: 뛰면서 화면만 보지 말고 주변을 확인하세요.
+    사람 얼굴을 겨누지 말고, 마커는 가슴이나 배 쪽에 붙여 주세요.
+    깨지기 쉬운 물건이 있는 곳에서는 하지 마세요.</p>
+    <p class="home-links"><a href="../home/">대문 페이지로</a></p>
+  </div>
+</div>
+
+<!-- 마커 화면 -->
+<div id="markerScreen" class="marker-screen" hidden>
+  <div id="markerFill" class="marker-fill"></div>
+  <div class="marker-caption">
+    <p>이 화면을 상대가 겨눌 마커로 쓰세요.<br>화면 밝기를 최대로 올리면 더 잘 잡혀요.</p>
+    <button id="closeMarkerBtn" class="sub-btn" type="button">닫기</button>
+  </div>
+</div>
+
+<!-- 게임 -->
+<div id="game" class="game" hidden>
+  <video id="cam" class="cam" autoplay playsinline muted></video>
+  <div id="demoBg" class="demo-bg" hidden></div>
+  <canvas id="fx" class="fx"></canvas>
+  <div id="vignette" class="vignette" aria-hidden="true"></div>
+  <div id="flash" class="flash" aria-hidden="true"></div>
+
+  <header class="hud-top">
+    <button id="quitBtn" class="hud-btn" type="button">⌂ 나가기</button>
+    <div class="hp-wrap">
+      <div class="hp-label"><span id="hpName">내 체력</span><span id="hpNum">500</span></div>
+      <div class="hp-bar"><div id="hpFill" class="hp-fill"></div></div>
+      <div id="oppWrap" class="opp-wrap" hidden>
+        <div class="hp-label small"><span id="oppName">상대 체력</span><span id="oppNum">500</span></div>
+        <div class="hp-bar small"><div id="oppFill" class="hp-fill opp"></div></div>
+      </div>
+    </div>
+    <div id="scoreBox" class="score-box">0점</div>
+  </header>
+
+  <div id="roundBox" class="round-box" hidden></div>
+  <div id="centerMsg" class="center-msg" hidden></div>
+  <div id="markerHint" class="marker-hint" hidden></div>
+
+  <div class="crosshair" aria-hidden="true">
+    <span class="ch-ring"></span><span class="ch-dot"></span>
+    <span class="ch-line top"></span><span class="ch-line bottom"></span>
+    <span class="ch-line left"></span><span class="ch-line right"></span>
+  </div>
+  <div id="hitmarker" class="hitmarker" aria-hidden="true">✕</div>
+  <div id="damageLayer" class="damage-layer" aria-hidden="true"></div>
+
+  <div class="gun" aria-hidden="true">
+    <svg viewBox="0 0 220 180">
+      <defs>
+        <linearGradient id="gunBody" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#3f4a5a"/><stop offset="0.55" stop-color="#1c2430"/>
+          <stop offset="1" stop-color="#0b0f16"/>
+        </linearGradient>
+      </defs>
+      <path d="M96 8h28l4 58h-36z" fill="url(#gunBody)" stroke="#5b6b80" stroke-width="2"/>
+      <rect x="104" y="0" width="12" height="16" rx="3" fill="#f97316"/>
+      <path d="M78 62h64l10 34-18 10H86L72 96z" fill="url(#gunBody)" stroke="#5b6b80" stroke-width="2"/>
+      <path d="M92 104l26 4-6 66-30-6z" fill="#141b26" stroke="#5b6b80" stroke-width="2"/>
+      <path d="M118 106l34 10-8 22-30-12z" fill="#1c2430" stroke="#5b6b80" stroke-width="2"/>
+      <circle cx="110" cy="80" r="7" fill="#22d3ee"/>
+    </svg>
+    <div id="muzzle" class="muzzle" aria-hidden="true"></div>
+  </div>
+
+  <footer class="hud-bottom">
+    <div class="ammo-box">
+      <span id="ammoNum" class="ammo-num">17</span><span class="ammo-max">/ 17</span>
+      <div id="reloadMsg" class="reload-msg" hidden>재장전 중…</div>
+    </div>
+    <div class="bottom-btns">
+      <button id="manualHitBtn" class="hud-btn manual" type="button" hidden>명중 (수동)</button>
+      <button id="manualTakenBtn" class="hud-btn manual" type="button" hidden>피격 (수동)</button>
+      <button id="reloadBtn" class="hud-btn" type="button">재장전</button>
+      <button id="fireBtn" class="fire-btn" type="button" aria-label="쏘기">쏘기</button>
+    </div>
+  </footer>
+
+  <div id="result" class="result" hidden>
+    <div class="result-card">
+      <h2 id="resultTitle">승리!</h2>
+      <p id="resultText"></p>
+      <div class="row-btns center">
+        <button id="againBtn" class="sub-btn primary" type="button">다시 하기</button>
+        <button id="resultHomeBtn" class="sub-btn" type="button">홈으로</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="logic.js?v=arhome20261219"></script>
+<script src="app.js?v=arhome20261219"></script>
+</body>
+</html>
