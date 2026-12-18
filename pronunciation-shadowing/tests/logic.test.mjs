@@ -128,7 +128,7 @@ t('source guards (DOM behaviour)', () => {
   // accurate STT privacy wording + bumped asset version
   assert.ok(html.includes('인식 서버로 전송될 수 있습니다'));
   assert.ok(!html.includes('모든 처리는 브라우저 안에서만'));
-  assert.ok(html.includes('ps-exam20261218'));
+  assert.ok(html.includes('ps-examfix20261218'));
 });
 
 
@@ -160,5 +160,63 @@ t('exam helpers', () => {
   assert.equal(L.sanitizeExams([{ type: 'vocab', count: 5, score: 80, wrong: ['a'] }])[0].score, 80);
   const c = L.sanitizeCustom([{ text: 'hi there', ko: '안녕', keywords: [{ word: 'hi', meaning: '안녕' }] }]);
   assert.equal(c[0].ko, '안녕'); assert.equal(c[0].keywords[0].word, 'hi');
+});
+
+// ---- regression: STT transcript infinite duplication ----
+const R = (transcript, isFinal) => ({ isFinal, 0: { transcript } });
+t('accumulator: same final re-emitted (resultIndex=0) never duplicates', () => {
+  const a = L.createTranscriptAccumulator();
+  let snap;
+  for (let i = 0; i < 20; i++)
+    snap = a.update([R('hello world', true), R('this is a test', false)]);
+  assert.equal(snap.final, 'hello world');
+  assert.equal(snap.display, 'hello world this is a test');
+});
+t('accumulator: cumulative final segments merge, not append', () => {
+  const a = L.createTranscriptAccumulator();
+  assert.equal(a.update([R('the server', true)]).final, 'the server');
+  assert.equal(a.update([R('the server', true), R('the server is down', true)]).final,
+    'the server is down');
+  // distinct segments still join
+  const b = L.createTranscriptAccumulator();
+  assert.equal(b.update([R('first part', true), R('second part', true)]).final,
+    'first part second part');
+});
+t('accumulator: interim separated, interim containing final not doubled', () => {
+  const a = L.createTranscriptAccumulator();
+  let snap = a.update([R('the quick brown', true), R('the quick brown fox', false)]);
+  assert.equal(snap.final, 'the quick brown');
+  assert.equal(snap.display, 'the quick brown fox');
+  // interim grows over many events: display replaces, never appends
+  for (const w of ['the quick brown fox jumps', 'the quick brown fox jumps over'])
+    snap = a.update([R('the quick brown', true), R(w, false)]);
+  assert.equal(snap.display, 'the quick brown fox jumps over');
+  // final catches up: interim cleared by browser
+  snap = a.update([R('the quick brown fox jumps over', true)]);
+  assert.equal(snap.final, 'the quick brown fox jumps over');
+  assert.equal(snap.display, snap.final);
+});
+t('accumulator: auto-restart re-emitted phrase not duplicated', () => {
+  const a = L.createTranscriptAccumulator();
+  a.update([R('we need to rollback the deploy', true)]);
+  a.beginSession(); // recognition auto-restarted after silence
+  let snap = a.update([R('we need to rollback the deploy', true), R('right now', false)]);
+  assert.equal(snap.display, 'we need to rollback the deploy right now');
+  snap = a.update([R('we need to rollback the deploy right now please', true)]);
+  assert.equal(snap.final, 'we need to rollback the deploy right now please');
+  // genuinely new speech after restart still appends
+  a.beginSession();
+  snap = a.update([R('then check the logs', true)]);
+  assert.equal(snap.final, 'we need to rollback the deploy right now please then check the logs');
+});
+t('mergeTranscript overlap and cap', () => {
+  assert.equal(L.mergeTranscript('hello world', 'hello world'), 'hello world');
+  assert.equal(L.mergeTranscript('hello brave world', 'brave world again today'), 'hello brave world again today');
+  // addition containing all of base = cumulative result, replaces it
+  assert.equal(L.mergeTranscript('very', 'very good'), 'very good');
+  assert.equal(L.mergeTranscript('', 'hi there'), 'hi there');
+  assert.equal(L.mergeTranscript('hi there', ''), 'hi there');
+  const long = Array.from({ length: 1000 }, (_, i) => 'w' + i).join(' ');
+  assert.ok(L.mergeTranscript('', long).split(' ').length <= 400);
 });
 console.log(n + ' tests passed');

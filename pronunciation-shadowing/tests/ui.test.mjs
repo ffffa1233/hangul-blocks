@@ -35,7 +35,7 @@ t('step flow and collapsed secondary', () => {
   for (const s of ['1</span> 듣기', '2</span> 따라 말하기', '3</span> 비교하기'])
     assert.ok(html.includes(s), s);
   assert.ok((html.match(/<details/g) || []).length >= 4); // 보이스/내문장/목표·저장/기록 접힘
-  assert.ok(html.includes('ps-exam20261218'));
+  assert.ok(html.includes('ps-examfix20261218'));
   assert.ok(!html.includes('ps20261218"'));
 });
 
@@ -56,5 +56,31 @@ t('exam mode UI', () => {
   for (const v of ['dictation','vocab','pron']) assert.ok(html.includes(`value="${v}"`), v);
   assert.ok(app.includes('ps-exams'));
   assert.ok(app.includes('exam-hide')); // 받아쓰기 중 문장 가림
+});
+
+t('STT duplication fix wired in main + exam', () => {
+  // append-per-event pattern is gone everywhere
+  assert.ok(!/\+= e\.results/.test(app), 'no final append');
+  assert.ok(!app.includes('sttFinal +='), 'main append gone');
+  assert.ok(!app.includes('examTranscript'), 'exam append gone');
+  // both flows rebuild via accumulator + archive before restart
+  assert.ok(app.includes('const sttAcc = L.createTranscriptAccumulator()'));
+  assert.ok(app.includes('const examAcc = L.createTranscriptAccumulator()'));
+  assert.ok(app.includes('sttAcc.update(e.results)'));
+  assert.ok(app.includes('examAcc.update(e.results)'));
+  assert.ok(app.includes('sttAcc.beginSession()'));
+  assert.ok(app.includes('examAcc.beginSession()'));
+  // generation guards on stale callbacks
+  assert.ok(app.includes('gen !== sttGen'));
+  assert.ok(app.includes('gen !== examGen'));
+});
+t('pron exam state machine guards', () => {
+  assert.ok(app.includes("examRecState === 'stopping'"));   // 중복 클릭 무시
+  assert.ok(app.includes('examStopRequested'));              // 침묵 종료 시 채점 안 함
+  assert.ok(app.includes('examFatalError'));                 // 권한 오류 시 재시도
+  assert.ok(app.includes('examAcc.displayText()'));          // interim fallback 채점
+  assert.ok(app.includes('if (exam) return;'));              // 시험 중 단축키 차단
+  assert.ok(app.includes('exam.scores.length > exam.i'));    // 이중 채점 방지
+  assert.ok(html.includes('ps-examfix20261218'));
 });
 console.log(n + ' ui tests passed');

@@ -72,6 +72,74 @@
     while (j < b.length) out.push({ type: 'extra', word: b[j++] });
     return out;
   }
+  // ---- STT transcript accumulation (duplication-proof) ----
+  // Some browsers (notably Android Chrome) keep resultIndex at 0 and/or
+  // re-emit cumulative final results on every onresult event. Appending
+  // "new" finals per event therefore duplicates the sentence endlessly.
+  // The accumulator instead REBUILDS the transcript from the full results
+  // list on every event (idempotent), merges overlapping/cumulative
+  // segments, and archives the finished session before an auto-restart so
+  // a re-emitted phrase after restart is not appended again.
+  const MAX_TRANSCRIPT_WORDS = 400;
+  function capWords(text) {
+    const w = wordsOf(text);
+    return w.length > MAX_TRANSCRIPT_WORDS ? w.slice(0, MAX_TRANSCRIPT_WORDS).join(' ') : String(text || '').trim();
+  }
+  // Merge two transcript pieces without duplicating overlap:
+  // - addition already contains all of base (cumulative result) -> addition
+  // - base already ends with all of addition (re-emitted final) -> base
+  // - base suffix == addition prefix (>=2 words) -> append only the rest
+  function mergeTranscript(base, addition) {
+    const a = wordsOf(base), b = wordsOf(addition);
+    if (!a.length) return capWords(b.join(' '));
+    if (!b.length) return capWords(a.join(' '));
+    const na = a.map(normWord), nb = b.map(normWord);
+    const startsWith = (x, y) => y.length <= x.length && y.every((w, i) => x[i] === w);
+    const endsWith = (x, y) => y.length <= x.length && y.every((w, i) => x[x.length - y.length + i] === w);
+    if (startsWith(nb, na)) return capWords(b.join(' '));
+    if (endsWith(na, nb)) return capWords(a.join(' '));
+    for (let k = Math.min(a.length, b.length) - 1; k >= 2; k--) {
+      if (endsWith(na, nb.slice(0, k))) return capWords(a.concat(b.slice(k)).join(' '));
+    }
+    return capWords(a.concat(b).join(' '));
+  }
+  function createTranscriptAccumulator() {
+    let archived = '', sessionFinal = '', interim = '';
+    function snapshot() {
+      const final = mergeTranscript(archived, sessionFinal);
+      // Interim may already include the final text; merge, never blind-append.
+      const display = mergeTranscript(final, interim);
+      return { final, interim, display };
+    }
+    return {
+      // results: SpeechRecognitionResultList-like (array-like of
+      // {isFinal, 0:{transcript}}). resultIndex is deliberately ignored.
+      update(results) {
+        const finals = [], interims = [];
+        for (let i = 0; i < (results ? results.length : 0); i++) {
+          const r = results[i];
+          const text = r && r[0] ? String(r[0].transcript || '') : '';
+          if (!text.trim()) continue;
+          (r.isFinal ? finals : interims).push(text);
+        }
+        sessionFinal = finals.reduce(mergeTranscript, '');
+        interim = interims.reduce(mergeTranscript, '');
+        return snapshot();
+      },
+      // Call before auto-restarting recognition: freeze this session's
+      // final text; the next session rebuilds from its own results and
+      // mergeTranscript drops any phrase it re-emits.
+      beginSession() {
+        archived = mergeTranscript(archived, sessionFinal);
+        sessionFinal = ''; interim = '';
+        return snapshot();
+      },
+      reset() { archived = ''; sessionFinal = ''; interim = ''; return snapshot(); },
+      snapshot,
+      finalText() { return snapshot().final; },
+      displayText() { return snapshot().display; }
+    };
+  }
   function accuracy(original, transcript) {
     const total = wordsOf(original).length;
     if (!total) return 0;
@@ -167,6 +235,7 @@
     wordsOf, normWord, wpm, wpmDiff, clampTargetWpm, rangeText, voiceKey,
     pitchFrameStep, canSaveAttempt, uniqueId,
     wordDiff, accuracy, trapTags, sanitizeAttempts, sanitizeCustom, clampRate,
+    mergeTranscript, createTranscriptAccumulator,
     sanitizeKeywords, filterSentences, shuffled, pickExam, vocabChoices, pronScore, sanitizeExams
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -37,7 +37,7 @@ function resetAttemptState() {
   stopMine(); stopSpeak();
   if (recBlobUrl) URL.revokeObjectURL(recBlobUrl);
   recBlobUrl = null; recSeconds = 0; recWpm = 0; recFor = null;
-  lastAccuracy = null; accFor = null; sttFinal = '';
+  lastAccuracy = null; accFor = null; sttAcc.reset();
   $('playMine').disabled = true;
   $('wpmOut').textContent = '';
   $('sttOut').textContent = '녹음하면 인식 결과와 단어 비교가 여기에 나와요.';
@@ -189,6 +189,7 @@ if ('speechSynthesis' in window) { fillVoices(); speechSynthesis.onvoiceschanged
 else fillVoices();
 
 function setAccent(lang) {
+  if (examRecState === 'listening') return; // 시험 인식 중 억양 변경 방지
   accent = lang;
   $('accentUS').classList.toggle('on', lang === 'en-US');
   $('accentUK').classList.toggle('on', lang === 'en-GB');
@@ -222,6 +223,7 @@ function stopSpeak() {
 }
 function speak(lang) {
   if (recording) return;
+  if (examRecState === 'listening') return; // 원문 소리가 시험 인식에 섞이지 않게
   if (speakingLang === lang) { stopSpeak(); return; }   // 재생 버튼이 곧 정지 버튼
   if (!('speechSynthesis' in window)) { banner('TTS를 지원하지 않는 브라우저예요.'); return; }
   const text = speakText(); if (!text) return;
@@ -262,7 +264,9 @@ $('rate').oninput = e => $('rateVal').textContent = (+e.target.value).toFixed(2)
 // ---------- 2. 따라 말하기 (녹음 + STT 동시) ----------
 let recorder = null, chunks = [], recStart = 0, stream = null;
 let audioCtx = null, analyser = null, rafId = 0, timerId = 0, levelSmooth = 0, livePeaks = [];
-let stt = null, sttFinal = '', sttDead = false, sttActive = false, sttGen = 0;
+let stt = null, sttDead = false, sttActive = false, sttGen = 0;
+const sttAcc = L.createTranscriptAccumulator(); // 중복 누적 방지 (logic.js)
+let sttRestartTimer = 0, sttStartedAt = 0, sttRapidEnds = 0;
 
 function fmtTime(sec) {
   const m = Math.floor(sec / 60), s = sec - m * 60;
@@ -305,7 +309,8 @@ function liveDraw() {
 function startSTT(forKey, forAccent) {
   if (sttActive && stt) { try { stt.abort(); } catch {} sttActive = false; } // stale one from last recording
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  sttFinal = ''; sttDead = false;
+  sttAcc.reset(); sttDead = false; sttRapidEnds = 0;
+  clearTimeout(sttRestartTimer);
   const gen = ++sttGen;
   if (!SR) {
     $('sttLive').textContent = '이 브라우저는 발음 인식을 지원하지 않아 녹음만 합니다. (Chrome/Edge 권장)';
@@ -314,16 +319,16 @@ function startSTT(forKey, forAccent) {
   stt = new SR();
   stt.lang = forAccent; stt.interimResults = true; stt.continuous = true; stt.maxAlternatives = 1;
   stt.onresult = e => {
-    let interim = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      if (e.results[i].isFinal) sttFinal += e.results[i][0].transcript + ' ';
-      else interim += e.results[i][0].transcript;
-    }
-    $('sttLive').textContent = '인식 중: ' + (sttFinal + interim).trim();
-    highlightRecognized(sttFinal + interim);
+    if (gen !== sttGen) return; // stale recognition from a previous recording
+    // resultIndex를 믿고 append하면 일부 브라우저에서 같은 final이
+    // 반복 누적돼 문장이 무한히 늘어남. 전체 결과에서 매번 재구성한다.
+    const snap = sttAcc.update(e.results);
+    $('sttLive').textContent = '인식 중: ' + snap.display;
+    highlightRecognized(snap.display);
   };
   stt.onerror = e => {
-    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+    if (gen !== sttGen) return;
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') {
       sttDead = true;
       $('sttLive').textContent = '발음 인식 권한이 없어 녹음만 계속합니다.';
     }
@@ -331,10 +336,25 @@ function startSTT(forKey, forAccent) {
   };
   stt.onend = () => {
     if (gen !== sttGen) return; // superseded by a newer recording
-    if (recording && !sttDead) { try { stt.start(); } catch { sttActive = false; } }
-    else { sttActive = false; renderDiff(forKey, forAccent); }
+    if (recording && !sttDead) {
+      // 침묵 등으로 인식이 끊기면 재시작하되, 즉시 반복 종료되면
+      // 무한 재시작 루프를 막고 녹음만 계속한다.
+      sttRapidEnds = Date.now() - sttStartedAt < 400 ? sttRapidEnds + 1 : 0;
+      if (sttRapidEnds >= 5) {
+        sttDead = true; sttActive = false;
+        $('sttLive').textContent = '발음 인식이 계속 끊겨 녹음만 계속합니다.';
+        return;
+      }
+      sttAcc.beginSession(); // 재시작 후 같은 문장 재전송 시 중복 방지
+      clearTimeout(sttRestartTimer);
+      sttRestartTimer = setTimeout(() => {
+        if (gen !== sttGen || !recording || sttDead) return;
+        sttStartedAt = Date.now();
+        try { stt.start(); } catch { sttActive = false; }
+      }, 250);
+    } else { sttActive = false; renderDiff(forKey, forAccent); }
   };
-  sttActive = true;
+  sttActive = true; sttStartedAt = Date.now();
   try { stt.start(); } catch {
     sttDead = true; sttActive = false;
     $('sttLive').textContent = '발음 인식을 시작하지 못해 녹음만 계속합니다.';
@@ -342,7 +362,7 @@ function startSTT(forKey, forAccent) {
 }
 function renderDiff(forKey, forAccent) {
   if (forKey !== sentenceKey()) return; // sentence changed: result no longer applies
-  const cur = current(); const text = sttFinal.trim();
+  const cur = current(); const text = sttAcc.displayText(); // final 없으면 interim 사용
   if (!cur || !text) {
     if (!recording && recSeconds > 0 && !sttDead)
       $('sttOut').textContent = '인식된 말이 없어요. 마이크 가까이에서 또렷하게 말해 보세요.';
@@ -360,6 +380,7 @@ function renderDiff(forKey, forAccent) {
   });
 }
 async function toggleRecord() {
+  if (exam) { banner('시험 중에는 메인 녹음을 쓸 수 없어요. 시험을 먼저 끝내 주세요.'); return; }
   if (recStarting) return; // getUserMedia pending: ignore re-presses (Space/button)
   if (recording) { recorder.stop(); return; }
   if (!navigator.mediaDevices || !window.MediaRecorder) {
@@ -424,6 +445,7 @@ async function toggleRecord() {
 async function onRecStop(forKey, forAccent) {
   recording = false;
   clearInterval(timerId); cancelAnimationFrame(rafId);
+  clearTimeout(sttRestartTimer);
   if (stt) { try { stt.stop(); } catch {} }
   if (stream) stream.getTracks().forEach(t => t.stop());
   if (audioCtx) { try { await audioCtx.close(); } catch {} audioCtx = null; analyser = null; }
@@ -561,6 +583,7 @@ document.addEventListener('keydown', e => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   const tag = (e.target.tagName || '').toLowerCase();
   if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+  if (exam) return; // 시험 중 Space/1/2/3/R은 메인 기능과 충돌 (버튼 기본 동작만)
   if (e.code === 'Space') { e.preventDefault(); toggleRecord(); }
   else if (e.key === '1') speak('en-US');
   else if (e.key === '2') speak('en-GB');
@@ -568,6 +591,7 @@ document.addEventListener('keydown', e => {
   else if (e.key.toLowerCase() === 'r') setLoop(!loopOn);
 });
 document.addEventListener('keyup', e => {
+  if (exam) return; // 시험 버튼의 Space 기본 동작(클릭) 허용
   if (e.code === 'Space' && !e.ctrlKey && !e.metaKey && !e.altKey) {
     const tag = (e.target.tagName || '').toLowerCase();
     if (tag !== 'input' && tag !== 'textarea' && tag !== 'select') e.preventDefault();
@@ -576,7 +600,12 @@ document.addEventListener('keyup', e => {
 
 // ---------- 시험 모드 ----------
 let exams = L.sanitizeExams(store.get('ps-exams', []));
-let exam = null, examSTT = null, examRecStart = 0, examTranscript = '';
+let exam = null, examSTT = null, examRecStart = 0;
+const examAcc = L.createTranscriptAccumulator(); // 중복 누적 방지 (logic.js)
+// 발음 시험 녹음 상태기계: idle -> listening -> stopping -> idle
+let examRecState = 'idle', examStopRequested = false, examFatalError = '';
+let examGen = 0, examStopAt = 0, examFirstResultAt = 0, examLastResultAt = 0;
+let examRestartTimer = 0, examForceTimer = 0, examStartedAt = 0, examRapidEnds = 0;
 const examTypeName = t => ({ dictation: '받아쓰기', vocab: '단어 퀴즈', pron: '발음 시험' })[t] || t;
 function examSpeak(text) {
   if (!('speechSynthesis' in window)) { banner('TTS를 지원하지 않는 브라우저예요.'); return; }
@@ -599,6 +628,8 @@ function renderExamHistory() {
   });
 }
 $('examStartBtn').onclick = () => {
+  if (recording || recStarting) { banner('녹음 중에는 시험을 시작할 수 없어요. 녹음을 먼저 멈춰 주세요.'); return; }
+  stopSpeak(); stopMine();
   const type = $('examType').value, count = +$('examCount').value;
   let source = pool().filter(x => type !== 'vocab' || (x.keywords || []).length);
   if (!source.length) source = D.SENTENCES.filter(x => (x.keywords || []).length);
@@ -613,12 +644,17 @@ $('examStartBtn').onclick = () => {
 };
 $('examQuitBtn').onclick = () => endExam(false);
 function endExam(finished) {
+  examGen++; // 늦게 도착한 옛 인식 콜백이 새 시험을 채점하지 못하게
+  clearTimeout(examRestartTimer); clearTimeout(examForceTimer);
+  examRecState = 'idle'; examStopRequested = false; examFatalError = '';
   if (examSTT) { try { examSTT.abort(); } catch {} examSTT = null; }
+  $('examRecBtn').disabled = false; $('examRecBtn').textContent = '● 녹음 시작';
+  $('examRecBtn').classList.remove('on');
   if ('speechSynthesis' in window) speechSynthesis.cancel();
   document.body.classList.remove('exam-hide');
   $('examBox').hidden = true; $('examStartBtn').hidden = false; $('examQuitBtn').hidden = true;
   if (finished && exam) {
-    const score = Math.round(exam.scores.reduce((a, b) => a + b, 0) / exam.items.length);
+    const score = exam.scores.length ? Math.round(exam.scores.reduce((a, b) => a + b, 0) / exam.items.length) : 0;
     $('examScore').textContent = `${examTypeName(exam.type)} 결과: ${score}점 (${exam.items.length}문제)`;
     const ul = $('examWrong'); ul.innerHTML = '';
     if (!exam.wrong.length) { const li = document.createElement('li'); li.textContent = '틀린 문장이 없어요. 완벽합니다!'; ul.appendChild(li); }
@@ -645,10 +681,15 @@ function endExam(finished) {
 }
 function showExamQuestion() {
   const item = exam.items[exam.i];
-  exam.answered = false; examTranscript = '';
+  exam.answered = false;
+  examGen++; clearTimeout(examRestartTimer); clearTimeout(examForceTimer);
+  examRecState = 'idle'; examStopRequested = false; examFatalError = '';
+  examAcc.reset();
+  if (examSTT) { try { examSTT.abort(); } catch {} examSTT = null; }
+  $('examRecBtn').disabled = false; $('examRecBtn').classList.remove('on');
   $('examProgress').textContent = `${examTypeName(exam.type)} · ${exam.i + 1} / ${exam.items.length}문제`;
   $('examFeedback').textContent = ''; $('examDiff').innerHTML = '';
-  $('examNextBtn').hidden = true; $('examChoices').innerHTML = '';
+  $('examNextBtn').hidden = true; $('examNextBtn').disabled = false; $('examChoices').innerHTML = '';
   $('examInput').hidden = exam.type !== 'dictation';
   $('examInput').value = ''; $('examInput').disabled = false;
   $('examPlayBtn').hidden = exam.type !== 'dictation';
@@ -676,6 +717,7 @@ function showExamQuestion() {
   }
 }
 function finishQuestion(score, feedback) {
+  if (!exam || exam.answered || exam.scores.length > exam.i) return; // 이중 채점 방지
   const item = exam.items[exam.i];
   exam.answered = true; exam.scores.push(score);
   if (score < 80) exam.wrong.push(item);
@@ -709,47 +751,128 @@ $('examInput').addEventListener('keydown', e => {
   });
   finishQuestion(score, `${score}점 · 정답: ${item.text}` + (item.ko ? ` (${item.ko})` : ''));
 });
+function examRecResetUI(msg) {
+  examRecState = 'idle'; examStopRequested = false;
+  $('examRecBtn').disabled = false;
+  $('examRecBtn').textContent = '● 녹음 시작';
+  $('examRecBtn').classList.remove('on');
+  if (msg) $('examFeedback').textContent = msg;
+}
+function scoreExamPron(gen, qIndex) {
+  if (gen !== examGen || !exam || exam.answered || exam.i !== qIndex) return;
+  clearTimeout(examForceTimer);
+  // final이 확정되지 않았으면 interim이라도 채점 (인식됐는데 0점 방지)
+  const transcript = examAcc.displayText();
+  if (!transcript) {
+    examRecResetUI('인식된 말이 없어요. 마이크 가까이에서 또렷하게 읽고 다시 눌러 주세요.');
+    return; // 문제 소모 없이 재시도 가능
+  }
+  const item = exam.items[qIndex];
+  // 속도: 버튼 대기·정지 후 처리 시간을 빼고 실제 말한 구간으로 계산
+  const totalSec = Math.max(0.5, ((examStopAt || Date.now()) - examRecStart) / 1000);
+  const speechSec = examFirstResultAt && examLastResultAt > examFirstResultAt
+    ? (examLastResultAt - examFirstResultAt) / 1000 + 0.5 : 0;
+  const seconds = speechSec >= 1 ? Math.min(speechSec, totalSec) : totalSec;
+  const acc = L.accuracy(item.text, transcript);
+  const myWpm = L.wpm(L.wordsOf(item.text).length, seconds);
+  const score = L.pronScore(acc, myWpm, $('targetWpm').value);
+  $('examDiff').innerHTML = '';
+  L.wordDiff(item.text, transcript).forEach(d => {
+    const sp = document.createElement('span'); sp.className = d.type;
+    sp.textContent = (d.type === 'extra' ? '+' : '') + d.word;
+    $('examDiff').appendChild(sp); $('examDiff').appendChild(document.createTextNode(' '));
+  });
+  examRecResetUI();
+  finishQuestion(score, `${score}점 · 단어 일치율 ${acc}% · 속도 ${myWpm} WPM (목표 ${L.clampTargetWpm($('targetWpm').value)})`);
+}
 $('examRecBtn').onclick = () => {
-  if (!exam || exam.answered) return;
-  if (examSTT) { try { examSTT.stop(); } catch {} return; } // 다시 누르면 종료·채점
+  if (!exam || exam.answered || exam.type !== 'pron') return;
+  if (examRecState === 'stopping') return; // 채점 대기 중 중복 클릭 무시
+  if (examRecState === 'listening') {
+    // 다시 누르면 종료·채점. 인식이 자동 재시작 대기 중이면 바로 채점.
+    examRecState = 'stopping'; examStopRequested = true; examStopAt = Date.now();
+    clearTimeout(examRestartTimer);
+    $('examRecBtn').disabled = true;
+    $('examRecBtn').textContent = '채점 중…';
+    $('examFeedback').textContent = '인식을 마무리하는 중…';
+    const gen = examGen, qIndex = exam.i;
+    if (examSTT) {
+      try { examSTT.stop(); } catch { scoreExamPron(gen, qIndex); return; }
+      // onend가 오지 않는 브라우저 대비 강제 채점
+      examForceTimer = setTimeout(() => scoreExamPron(gen, qIndex), 1500);
+    } else scoreExamPron(gen, qIndex);
+    return;
+  }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { $('examFeedback').textContent = '이 브라우저는 발음 인식을 지원하지 않아요. Chrome/Edge를 써 주세요.'; return; }
-  examTranscript = ''; examRecStart = Date.now();
+  examAcc.reset(); examFatalError = ''; examStopRequested = false;
+  examRecStart = Date.now(); examStopAt = 0;
+  examFirstResultAt = 0; examLastResultAt = 0; examRapidEnds = 0;
+  const gen = ++examGen, qIndex = exam.i;
   examSTT = new SR();
   examSTT.lang = accent; examSTT.interimResults = true; examSTT.continuous = true;
+  examSTT.maxAlternatives = 1;
   examSTT.onresult = e => {
-    let interim = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      if (e.results[i].isFinal) examTranscript += e.results[i][0].transcript + ' ';
-      else interim += e.results[i][0].transcript;
-    }
-    $('examFeedback').textContent = '🔴 녹음 중… 인식: ' + (examTranscript + interim).trim();
+    if (gen !== examGen || !exam || exam.i !== qIndex) return; // 옛 문제/시험 결과 무시
+    // resultIndex append 금지: 전체 결과에서 재구성해야 중복 누적 안 됨
+    const snap = examAcc.update(e.results);
+    const now = Date.now();
+    if (!examFirstResultAt) examFirstResultAt = now;
+    examLastResultAt = now;
+    $('examFeedback').textContent = '🔴 녹음 중… 인식: ' + snap.display;
   };
   examSTT.onerror = e => {
-    if (e.error === 'not-allowed') $('examFeedback').textContent = '마이크·인식 권한이 필요해요.';
+    if (gen !== examGen) return;
+    // 권한/마이크/네트워크 오류는 채점하지 않고 재시도 가능하게
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed')
+      examFatalError = '마이크·인식 권한이 필요해요. 허용한 뒤 다시 눌러 주세요.';
+    else if (e.error === 'audio-capture')
+      examFatalError = '마이크를 찾을 수 없어요. 연결을 확인하고 다시 눌러 주세요.';
+    else if (e.error === 'network')
+      examFatalError = '인식 서버 연결에 실패했어요. 인터넷을 확인하고 다시 눌러 주세요.';
+    // no-speech/aborted 등은 자동 재시작으로 처리
   };
   examSTT.onend = () => {
-    const wasActive = !!examSTT; examSTT = null;
-    $('examRecBtn').textContent = '● 녹음 시작';
-    if (!wasActive || !exam || exam.answered) return;
-    const item = exam.items[exam.i];
-    const seconds = Math.max(0.5, (Date.now() - examRecStart) / 1000);
-    const acc = L.accuracy(item.text, examTranscript.trim());
-    const myWpm = L.wpm(L.wordsOf(item.text).length, seconds);
-    const score = L.pronScore(acc, myWpm, $('targetWpm').value);
-    $('examDiff').innerHTML = '';
-    L.wordDiff(item.text, examTranscript.trim()).forEach(d => {
-      const sp = document.createElement('span'); sp.className = d.type;
-      sp.textContent = (d.type === 'extra' ? '+' : '') + d.word;
-      $('examDiff').appendChild(sp); $('examDiff').appendChild(document.createTextNode(' '));
-    });
-    finishQuestion(score, `${score}점 · 단어 일치율 ${acc}% · 속도 ${myWpm} WPM (목표 ${L.clampTargetWpm($('targetWpm').value)})`);
+    if (gen !== examGen) return; // 종료/다음 문제 후 늦게 온 콜백 무시
+    if (!exam || exam.answered || exam.i !== qIndex) return;
+    if (examFatalError) {
+      const msg = examFatalError; examFatalError = ''; examSTT = null;
+      examRecResetUI(msg);
+      return;
+    }
+    if (examStopRequested) { examSTT = null; scoreExamPron(gen, qIndex); return; }
+    // 사용자가 멈추기 전 침묵으로 끊긴 경우: 채점하지 말고 자동 재시작.
+    // (기존 버그: 끊기자마자 부분 결과로 채점돼 버림)
+    examRapidEnds = Date.now() - examStartedAt < 400 ? examRapidEnds + 1 : 0;
+    if (examRapidEnds >= 5) {
+      examSTT = null;
+      examRecResetUI(examAcc.displayText()
+        ? '인식이 계속 끊겨요. 다시 눌러 이어서 읽어 주세요.'
+        : '인식이 계속 끊겨요. 마이크 권한과 인터넷을 확인하고 다시 눌러 주세요.');
+      return;
+    }
+    examAcc.beginSession(); // 재시작 후 같은 문장 재전송 시 중복 방지
+    clearTimeout(examRestartTimer);
+    examRestartTimer = setTimeout(() => {
+      if (gen !== examGen || examRecState !== 'listening' || examStopRequested) return;
+      examStartedAt = Date.now();
+      try { examSTT.start(); } catch { examSTT = null; examRecResetUI('인식을 시작하지 못했어요. 다시 눌러 주세요.'); }
+    }, 250);
   };
-  try { examSTT.start(); $('examRecBtn').textContent = '■ 녹음 정지하고 채점'; }
-  catch { examSTT = null; $('examFeedback').textContent = '인식을 시작하지 못했어요.'; }
+  examRecState = 'listening'; examStartedAt = Date.now();
+  try {
+    examSTT.start();
+    $('examRecBtn').textContent = '■ 녹음 정지하고 채점';
+    $('examRecBtn').classList.add('on');
+    $('examFeedback').textContent = '🔴 녹음 중… 문장을 읽으세요. 다 읽으면 버튼을 다시 누르세요.';
+  } catch {
+    examSTT = null;
+    examRecResetUI('인식을 시작하지 못했어요. 다시 눌러 주세요.');
+  }
 };
 $('examNextBtn').onclick = () => {
-  if (!exam) return;
+  if (!exam || !exam.answered) return;
+  $('examNextBtn').disabled = true; // 더블클릭으로 문제 건너뛰기 방지
   exam.i++;
   if (exam.i >= exam.items.length) endExam(true); else showExamQuestion();
 };
