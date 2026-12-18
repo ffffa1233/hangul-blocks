@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="dark">
 <title>홈배틀 AR — 집에서 하는 카메라 총싸움</title>
-<link rel="stylesheet" href="styles.css?v=arhome20261219">
+<link rel="stylesheet" href="styles.css?v=arworld20261219">
 <script>
 (function(){try{var h=window.innerHeight;document.documentElement.style.setProperty('--app-h',h+'px');}catch(e){}})();
 </script>
@@ -32,7 +32,7 @@
     <div class="mode-grid">
       <button id="soloBtn" class="mode-btn primary" type="button">
         <span class="mode-title">혼자 하기</span>
-        <span class="mode-desc">날아다니는 드론 맞히기 · 60초</span>
+        <span class="mode-desc">몸을 돌려 둘레의 드론 찾기 · 60초</span>
       </button>
       <button id="duelBtn" class="mode-btn" type="button">
         <span class="mode-title">둘이 대결</span>
@@ -118,6 +118,11 @@
   </header>
 
   <div id="roundBox" class="round-box" hidden></div>
+  <div id="orientBar" class="orient-bar" hidden>
+    <span id="headingBox" class="heading-box">방향 0° · 위아래 0°</span>
+    <button id="gyroBtn" class="hud-btn small" type="button">방향 센서 켜기</button>
+    <button id="calibrateBtn" class="hud-btn small" type="button">현재 방향을 정면으로</button>
+  </div>
   <div id="centerMsg" class="center-msg" hidden></div>
   <div id="markerHint" class="marker-hint" hidden></div>
 
@@ -172,7 +177,7 @@
   </div>
 </div>
 
-<script src="logic.js?v=arhome20261219"></script>
-<script src="app.js?v=arhome20261219"></script>
+<script src="logic.js?v=arworld20261219"></script>
+<script src="app.js?v=arworld20261219"></script>
 </body>
 </html>

@@ -109,10 +109,15 @@ h1{margin:6px 0 4px;text-align:center;font-size:2.1rem;letter-spacing:.02em}
 .center-msg{position:absolute;top:30%;left:50%;transform:translate(-50%,-50%);
   font-size:3.2rem;font-weight:900;text-shadow:0 3px 14px #000;text-align:center;
   pointer-events:none;white-space:nowrap}
-.marker-hint{position:absolute;top:calc(140px + env(safe-area-inset-top));left:50%;
+.marker-hint{position:absolute;top:calc(154px + env(safe-area-inset-top));left:50%;
   transform:translateX(-50%);background:rgba(2,6,23,.82);border-radius:999px;
   padding:8px 16px;font-weight:700;white-space:nowrap;max-width:94vw;overflow:hidden;
   text-overflow:ellipsis}
+.orient-bar{position:absolute;top:calc(92px + env(safe-area-inset-top));left:12px;
+  display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:calc(100vw - 24px);z-index:3}
+.heading-box{background:rgba(2,6,23,.85);border:1px solid var(--accent);color:#a5f3fc;
+  border-radius:999px;padding:9px 14px;font-weight:800;white-space:nowrap}
+.hud-btn.small{min-height:44px;padding:9px 12px;font-size:.92rem}
 .marker-hint.ok{border:1px solid var(--good);color:#a7f3d0}
 .marker-hint.no{border:1px solid #64748b;color:#cbd5e1}
 
@@ -179,5 +184,6 @@ h1{margin:6px 0 4px;text-align:center;font-size:2.1rem;letter-spacing:.02em}
   .fire-btn{width:84px;height:84px}
   .center-msg{font-size:2.3rem}
   .round-box{top:calc(82px + env(safe-area-inset-top))}
-  .marker-hint{top:calc(122px + env(safe-area-inset-top))}
+  .marker-hint{top:calc(136px + env(safe-area-inset-top))}
+  .orient-bar{top:calc(80px + env(safe-area-inset-top))}
 }

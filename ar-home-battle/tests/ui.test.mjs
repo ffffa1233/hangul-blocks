@@ -36,9 +36,22 @@ test('카메라/데모/안전 안내/수동 판정이 있다', () => {
 });
 
 test('자산 버전이 붙어 있다', () => {
-  assert.match(html, /styles\.css\?v=arhome20261219/);
-  assert.match(html, /app\.js\?v=arhome20261219/);
-  assert.match(html, /logic\.js\?v=arhome20261219/);
+  assert.match(html, /styles\.css\?v=arworld20261219/);
+  assert.match(html, /app\.js\?v=arworld20261219/);
+  assert.match(html, /logic\.js\?v=arworld20261219/);
+});
+
+
+test('방향 고정 AR: 센서 권한/보정/드래그/화살표가 있다', () => {
+  assert.match(app, /deviceorientation/);
+  assert.match(app, /requestPermission/);
+  assert.match(app, /orientationToView/);
+  assert.match(app, /projectDrone/);
+  assert.match(app, /drawIndicator/);
+  assert.match(app, /pointermove/);
+  assert.match(html, /현재 방향을 정면으로/);
+  assert.match(html, /방향 센서 켜기/);
+  assert.match(html, /몸을 돌려 둘레의 드론 찾기/);
 });
 
 console.log(`\n${passed} tests passed`);

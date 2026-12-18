@@ -138,36 +138,128 @@
     f.hp = MAX_HP; f.ammo = MAX_AMMO; f.reloadingUntil = 0; f.lastFireAt = 0;
   }
 
-  // --- 솔로 드론 ---
-  // 드론: {x,y(0~1), r(짧은 변 대비 반경), vx,vy(초당), hp, bornAt}
-  function spawnDrone(rand, now) {
-    rand = rand || Math.random;
-    var fromLeft = rand() < 0.5;
+  // --- 방향 고정 AR 월드 ---
+  // 드론은 화면이 아니라 플레이어 둘레의 월드 좌표에 있다.
+  // bearing: 정면(보정 방향)을 0도로 한 방위각(오른쪽 +, -180~180)
+  // elevation: 눈높이를 0도로 한 높이각(위 +)
+  function normalizeAngle(deg) {
+    var a = ((deg % 360) + 360) % 360;
+    return a > 180 ? a - 360 : a;
+  }
+  function angleDelta(target, current) { return normalizeAngle(target - current); }
+  function degToRad(d) { return d * Math.PI / 180; }
+  function radToDeg(r) { return r * 180 / Math.PI; }
+
+  // DeviceOrientation(alpha/beta/gamma, 도) → 후면 카메라가 보는 방향.
+  // 회전행렬 R = Rz(alpha)·Rx(beta)·Ry(gamma) 로 카메라 방향 (0,0,-1)을
+  // 월드 좌표(동쪽 x, 북쪽 y, 위 z)로 옮긴 뒤 방위각/높이각을 뽑는다.
+  // webkitCompassHeading(iOS)이 있으면 방위각은 그 값을 우선한다.
+  function orientationToView(alpha, beta, gamma, compassHeading) {
+    if (alpha == null || beta == null || gamma == null) return null;
+    var a = degToRad(alpha), b = degToRad(beta), g = degToRad(gamma);
+    // Ry(gamma)·(0,0,-1)
+    var x1 = -Math.sin(g), y1 = 0, z1 = -Math.cos(g);
+    // Rx(beta)
+    var x2 = x1;
+    var y2 = y1 * Math.cos(b) - z1 * Math.sin(b);
+    var z2 = y1 * Math.sin(b) + z1 * Math.cos(b);
+    // Rz(alpha)
+    var x = x2 * Math.cos(a) - y2 * Math.sin(a);
+    var y = x2 * Math.sin(a) + y2 * Math.cos(a);
+    var z = clamp(z2, -1, 1);
+    var heading = (typeof compassHeading === 'number' && isFinite(compassHeading))
+      ? compassHeading
+      : radToDeg(Math.atan2(x, y));
+    return { heading: normalizeAngle(heading), pitch: radToDeg(Math.asin(z)) };
+  }
+
+  var VIEW_VFOV = 62; // 세로 시야각(도). 가로 시야각은 화면 비율로 계산
+  function viewFov(aspect) {
+    var vfov = VIEW_VFOV;
+    var hfov = radToDeg(2 * Math.atan(Math.tan(degToRad(vfov / 2)) * Math.max(0.2, aspect || 1)));
+    return { hfov: Math.min(hfov, 150), vfov: vfov };
+  }
+
+  // 월드 점(bearing/elevation)을 화면 좌표(0~1)로 투영한다.
+  // view: {heading, pitch}. 뒤쪽(방위 차이 90도 이상)은 visible=false.
+  function projectWorld(bearing, elevation, view, aspect) {
+    var dBearing = angleDelta(bearing, view.heading);
+    var dElev = elevation - view.pitch;
+    var fov = viewFov(aspect);
+    var behind = Math.abs(dBearing) >= 90;
+    var x = 0.5 + Math.tan(degToRad(clamp(dBearing, -89, 89))) /
+      (2 * Math.tan(degToRad(fov.hfov / 2)));
+    var y = 0.5 - Math.tan(degToRad(clamp(dElev, -89, 89))) /
+      (2 * Math.tan(degToRad(fov.vfov / 2)));
+    var onScreen = !behind && x >= -0.12 && x <= 1.12 && y >= -0.12 && y <= 1.12;
     return {
-      x: fromLeft ? -0.05 : 1.05,
-      y: 0.18 + rand() * 0.55,
-      r: 0.045 + rand() * 0.035,
-      vx: (fromLeft ? 1 : -1) * (0.10 + rand() * 0.13),
-      vy: (rand() - 0.5) * 0.08,
+      x: x, y: y, dBearing: dBearing, dElev: dElev,
+      behind: behind, visible: onScreen,
+      angularDist: Math.sqrt(dBearing * dBearing + dElev * dElev)
+    };
+  }
+
+  // 화면 밖 드론을 가리키는 가장자리 화살표 위치/방향.
+  // 반환 x,y는 0~1 화면 좌표, angle은 화살표가 향할 각도(라디안, 0=오른쪽)
+  function directionIndicator(proj) {
+    var vx = proj.dBearing, vy = -proj.dElev;
+    if (proj.behind) { vx = proj.dBearing >= 0 ? 180 : -180; vy = vy * 0.25; }
+    var len = Math.sqrt(vx * vx + vy * vy) || 1;
+    var ux = vx / len, uy = vy / len;
+    // 중심에서 방향 벡터를 따라가 화면 가장자리(여백 안쪽)에 닿는 점
+    var scale = Math.min(
+      Math.abs(ux) > 0.001 ? 0.44 / Math.abs(ux) : 99,
+      Math.abs(uy) > 0.001 ? 0.40 / Math.abs(uy) : 99);
+    return {
+      x: 0.5 + ux * scale, y: 0.5 + uy * scale,
+      angle: Math.atan2(uy, ux),
+      dist: Math.round(proj.angularDist)
+    };
+  }
+
+  // --- 솔로 드론 (월드 좌표) ---
+  // 드론: {bearing, elevation, angularRadius(도), bearingVel/elevVel(도/초), hp, bornAt, lifeMs}
+  function spawnDrone(rand, now, opts) {
+    rand = rand || Math.random;
+    opts = opts || {};
+    var bearing = typeof opts.bearing === 'number'
+      ? normalizeAngle(opts.bearing)
+      : normalizeAngle(rand() * 360);
+    return {
+      bearing: bearing,
+      elevation: typeof opts.elevation === 'number' ? opts.elevation : -4 + rand() * 34,
+      angularRadius: 3.6 + rand() * 2.4,
+      bearingVel: (rand() < 0.5 ? -1 : 1) * (5 + rand() * 9),
+      elevVel: (rand() - 0.5) * 7,
       hp: rand() < 0.3 ? 2 : 1,
       bornAt: now || 0,
+      lifeMs: 16000 + rand() * 8000,
       wobble: rand() * Math.PI * 2
     };
   }
 
   function moveDrone(d, dtSec, now) {
-    d.x += d.vx * dtSec;
-    d.y += d.vy * dtSec + Math.sin((now || 0) / 420 + d.wobble) * 0.0006;
-    if (d.y < 0.08) { d.y = 0.08; d.vy = Math.abs(d.vy); }
-    if (d.y > 0.82) { d.y = 0.82; d.vy = -Math.abs(d.vy); }
-    return d.x > -0.12 && d.x < 1.12;
+    d.bearing = normalizeAngle(d.bearing + d.bearingVel * dtSec);
+    d.elevation += d.elevVel * dtSec +
+      Math.sin((now || 0) / 420 + d.wobble) * 0.35 * dtSec;
+    if (d.elevation < -14) { d.elevation = -14; d.elevVel = Math.abs(d.elevVel); }
+    if (d.elevation > 42) { d.elevation = 42; d.elevVel = -Math.abs(d.elevVel); }
+    return (now || 0) - d.bornAt < d.lifeMs;
   }
 
-  // 조준점(0.5,0.5)이 드론 안에 있는지. aspect = width/height 보정.
-  function droneHit(d, aspect) {
-    var dx = (d.x - 0.5) * (aspect || 1);
-    var dy = d.y - 0.5;
-    return Math.sqrt(dx * dx + dy * dy) <= d.r;
+  // 조준점(현재 보는 방향 중심)이 드론 안에 있는지. 각도 거리로 판정한다.
+  function droneHit(d, view) {
+    var proj = projectWorld(d.bearing, d.elevation, view, 1);
+    return !proj.behind && proj.angularDist <= d.angularRadius + 1.2;
+  }
+
+  // 드론을 화면에 그릴 위치와 반경(짧은 변 대비 비율)
+  function projectDrone(d, view, aspect) {
+    var proj = projectWorld(d.bearing, d.elevation, view, aspect);
+    var fov = viewFov(aspect);
+    proj.r = Math.tan(degToRad(d.angularRadius)) /
+      (2 * Math.tan(degToRad(fov.vfov / 2)));
+    return proj;
   }
 
   function soloScore(hits, shots, dronesDown) {
@@ -195,7 +287,11 @@
     createFighter: createFighter, tryFire: tryFire, startReload: startReload,
     finishReloadIfDue: finishReloadIfDue, applyDamage: applyDamage,
     recordRoundWin: recordRoundWin, resetRound: resetRound,
+    normalizeAngle: normalizeAngle, angleDelta: angleDelta,
+    orientationToView: orientationToView, viewFov: viewFov,
+    projectWorld: projectWorld, directionIndicator: directionIndicator,
     spawnDrone: spawnDrone, moveDrone: moveDrone, droneHit: droneHit,
+    projectDrone: projectDrone,
     soloScore: soloScore, sanitizeSettings: sanitizeSettings
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

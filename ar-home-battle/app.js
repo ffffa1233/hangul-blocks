@@ -9,7 +9,7 @@
    'roomCodeInput','lobby','lobbyText','inviteText','readyBtn','startOnlineBtn','leaveRoomBtn',
    'demoToggle','soundToggle','vibrateToggle','cam','demoBg','fx','vignette','flash',
    'quitBtn','hpName','hpNum','hpFill','oppWrap','oppName','oppNum','oppFill','scoreBox',
-   'roundBox','centerMsg','markerHint','hitmarker','damageLayer','muzzle','ammoNum',
+   'roundBox','orientBar','headingBox','gyroBtn','calibrateBtn','centerMsg','markerHint','hitmarker','damageLayer','muzzle','ammoNum',
    'reloadMsg','manualHitBtn','manualTakenBtn','reloadBtn','fireBtn','result','resultTitle','resultText',
    'againBtn','resultHomeBtn'].forEach(function (id) { els[id] = $(id); });
   var gunEl = document.querySelector('.gun');
@@ -131,6 +131,85 @@
   var roundNo = 1;
   var fireLockedUntil = 0;
 
+  // 방향 고정 AR: 현재 보는 방향(월드 방위각/높이각, 도)
+  var view = { heading: 0, pitch: 0 };
+  var rawView = null;              // 센서가 준 원본 방향
+  var headingOffset = 0, pitchOffset = 0; // 보정값 (현재 방향 = 정면)
+  var gyroOn = false, gyroSeenAt = 0, gyroWanted = false;
+  var dragState = null;
+
+  function currentView() { return view; }
+  function applyRawView() {
+    if (!rawView) return;
+    var targetHeading = L.normalizeAngle(rawView.heading - headingOffset);
+    var targetPitch = L.clamp(rawView.pitch - pitchOffset, -65, 65);
+    // 각도 순환을 고려한 부드러운 따라가기 (떨림 방지)
+    view.heading = L.normalizeAngle(
+      view.heading + L.angleDelta(targetHeading, view.heading) * 0.45);
+    view.pitch += (targetPitch - view.pitch) * 0.45;
+  }
+  function onOrientation(e) {
+    var v = L.orientationToView(e.alpha, e.beta, e.gamma, e.webkitCompassHeading);
+    if (!v) return;
+    var first = !rawView;
+    rawView = v; gyroSeenAt = Date.now();
+    if (first) {
+      // 처음 잡힌 방향을 정면으로 삼아 드론이 앞에 있게 한다
+      headingOffset = v.heading; pitchOffset = v.pitch;
+      view.heading = 0; view.pitch = 0;
+    }
+    gyroOn = true;
+    els.gyroBtn.textContent = '방향 센서 켜짐';
+    applyRawView();
+  }
+  function startGyro() {
+    gyroWanted = true;
+    if (typeof DeviceOrientationEvent === 'undefined') {
+      els.gyroBtn.textContent = '센서 없음 · 끌어서 둘러보기';
+      return;
+    }
+    if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+      // iOS: 사용자 탭에서만 권한을 물을 수 있다
+      els.gyroBtn.textContent = '방향 센서 켜기';
+      return;
+    }
+    window.addEventListener('deviceorientation', onOrientation);
+    els.gyroBtn.textContent = '센서 기다리는 중…';
+    setTimeout(function () {
+      if (gyroWanted && !gyroOn) els.gyroBtn.textContent = '센서 없음 · 끌어서 둘러보기';
+    }, 2500);
+  }
+  els.gyroBtn.addEventListener('click', function () {
+    if (typeof DeviceOrientationEvent !== 'undefined' &&
+        typeof DeviceOrientationEvent.requestPermission === 'function') {
+      DeviceOrientationEvent.requestPermission().then(function (res) {
+        if (res === 'granted') {
+          window.addEventListener('deviceorientation', onOrientation);
+          els.gyroBtn.textContent = '센서 기다리는 중…';
+        } else {
+          els.gyroBtn.textContent = '센서 거부됨 · 끌어서 둘러보기';
+        }
+      }).catch(function () {
+        els.gyroBtn.textContent = '센서 거부됨 · 끌어서 둘러보기';
+      });
+    } else startGyro();
+  });
+  els.calibrateBtn.addEventListener('click', function () {
+    if (rawView) {
+      headingOffset = rawView.heading; pitchOffset = rawView.pitch;
+    } else {
+      view.heading = 0; view.pitch = 0;
+    }
+    centerMsg('지금 방향이 정면이에요', 900);
+  });
+  function updateHeadingBox() {
+    if (mode !== 'solo') return;
+    var h = Math.round(L.normalizeAngle(view.heading));
+    var p = Math.round(view.pitch);
+    els.headingBox.textContent = '방향 ' + (h > 0 ? '+' : '') + h + '° · 위아래 ' +
+      (p > 0 ? '+' : '') + p + '°' + (gyroOn ? ' · 센서' : ' · 끌어서 둘러보기');
+  }
+
   function marker() { return L.markerById(settings.markerId); }
 
   function updateHud() {
@@ -217,6 +296,8 @@
     els.oppWrap.hidden = mode === 'solo';
     els.hpName.textContent = mode === 'solo' ? '내 체력' : '내 체력';
     els.manualHitBtn.hidden = mode === 'solo';
+    els.orientBar.hidden = mode !== 'solo';
+    if (mode === 'solo') startGyro();
     els.manualTakenBtn.hidden = mode !== 'duel';
     showBanner('');
     return startCamera().then(function () {
@@ -237,7 +318,13 @@
     if (mode === 'solo') {
       soloEndsAt = Date.now() + L.SOLO_TIME_SEC * 1000;
       drones = []; dronesDown = 0; me.shots = 0; me.hits = 0; lastSpawn = 0;
-      centerMsg('드론을 맞히세요!', 1200);
+      if (!gyroOn) { view.heading = 0; view.pitch = 0; }
+      // 처음부터 둘레에 흩어 놓는다. 일부는 뒤쪽이라 몸을 돌려야 보인다
+      [-25, 40, 115, 205].forEach(function (b) {
+        drones.push(L.spawnDrone(Math.random, performance.now(),
+          { bearing: view.heading + b, elevation: 4 + Math.random() * 18 }));
+      });
+      centerMsg('몸을 돌려 드론을 찾으세요!', 1400);
     } else {
       demoTarget = { x: 0.5, y: 0.45, r: 0.09, vx: 0.16, vy: 0.1, t: Math.random() * 9 };
       centerMsg(roundNo + '라운드', 1100);
@@ -246,7 +333,7 @@
   }
 
   function exitGame() {
-    playing = false;
+    playing = false; gyroWanted = false; dragState = null;
     cancelAnimationFrame(rafId);
     stopCamera();
     els.game.hidden = true;
@@ -288,9 +375,12 @@
   }
 
   function fireSolo() {
-    var aspect = els.game.clientWidth / Math.max(1, els.game.clientHeight);
-    var best = null;
-    drones.forEach(function (d) { if (L.droneHit(d, aspect)) best = d; });
+    var best = null, bestDist = 1e9;
+    drones.forEach(function (d) {
+      if (!L.droneHit(d, currentView())) return;
+      var dist = L.projectWorld(d.bearing, d.elevation, currentView(), 1).angularDist;
+      if (dist < bestDist) { bestDist = dist; best = d; }
+    });
     if (!best) return;
     me.hits++; hitFx(); sfx.hit();
     best.hp--;
@@ -381,12 +471,39 @@
   });
   els.game.addEventListener('pointerdown', function (e) {
     if (e.target.closest('button') || !els.result.hidden) return;
-    fire();
+    dragState = { x: e.clientX, y: e.clientY, moved: false, id: e.pointerId };
   });
+  els.game.addEventListener('pointermove', function (e) {
+    if (!dragState || e.pointerId !== dragState.id) return;
+    var dx = e.clientX - dragState.x, dy = e.clientY - dragState.y;
+    if (!dragState.moved && Math.hypot(dx, dy) < 9) return;
+    dragState.moved = true;
+    if (mode === 'solo' && !gyroOn) {
+      // 끌면 그쪽으로 둘러본다 (센서가 없을 때의 대체 조작)
+      view.heading = L.normalizeAngle(view.heading - dx * 0.22);
+      view.pitch = L.clamp(view.pitch + dy * 0.18, -65, 65);
+    }
+    dragState.x = e.clientX; dragState.y = e.clientY;
+  });
+  function endPointer(e) {
+    if (!dragState || e.pointerId !== dragState.id) return;
+    var wasDrag = dragState.moved;
+    dragState = null;
+    if (!wasDrag && e.type === 'pointerup' &&
+        !e.target.closest('button') && els.result.hidden) fire();
+  }
+  els.game.addEventListener('pointerup', endPointer);
+  els.game.addEventListener('pointercancel', endPointer);
   document.addEventListener('keydown', function (e) {
     if (els.game.hidden) return;
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) fire(); }
     if (e.code === 'KeyR') doReload();
+    if (mode === 'solo' && !gyroOn) {
+      if (e.code === 'ArrowLeft') view.heading = L.normalizeAngle(view.heading - 7);
+      if (e.code === 'ArrowRight') view.heading = L.normalizeAngle(view.heading + 7);
+      if (e.code === 'ArrowUp') view.pitch = L.clamp(view.pitch + 5, -65, 65);
+      if (e.code === 'ArrowDown') view.pitch = L.clamp(view.pitch - 5, -65, 65);
+    }
   });
   els.quitBtn.addEventListener('click', exitGame);
   els.resultHomeBtn.addEventListener('click', exitGame);
@@ -413,8 +530,9 @@
     els.fx.height = Math.round(els.game.clientHeight * dpr);
   }
 
-  function drawDrone(d, w, h) {
-    var x = d.x * w, y = d.y * h, r = d.r * Math.min(w, h);
+  function drawDrone(d, proj, w, h) {
+    var x = proj.x * w, y = proj.y * h;
+    var r = Math.max(16, proj.r * h);
     fx.save();
     fx.translate(x, y);
     fx.strokeStyle = 'rgba(255,255,255,.85)'; fx.lineWidth = Math.max(2, r * 0.08);
@@ -436,6 +554,54 @@
       fx.textAlign = 'center'; fx.textBaseline = 'middle';
       fx.fillText('2', 0, 1);
     }
+    fx.restore();
+  }
+
+  // 연습 화면: 방향이 바뀌면 배경 격자도 같이 흐르게 해 월드감을 준다
+  function drawPanorama(w, h) {
+    if (!usingDemo) return;
+    var aspect = w / Math.max(1, h);
+    fx.save();
+    fx.strokeStyle = 'rgba(148,197,255,.28)';
+    fx.fillStyle = 'rgba(191,219,254,.85)';
+    fx.lineWidth = Math.max(1, h * 0.002);
+    fx.font = 'bold ' + Math.max(13, Math.round(h * 0.028)) + 'px sans-serif';
+    fx.textAlign = 'center';
+    for (var b = -180; b < 180; b += 30) {
+      var top = L.projectWorld(b, 55, currentView(), aspect);
+      var bot = L.projectWorld(b, -35, currentView(), aspect);
+      if (!top.visible && !bot.visible) continue;
+      fx.beginPath(); fx.moveTo(top.x * w, 0); fx.lineTo(bot.x * w, h); fx.stroke();
+      var label = b === 0 ? '정면' : b === 90 ? '오른쪽' : b === -90 ? '왼쪽' :
+        (b === 180 || b === -180) ? '뒤쪽' : (b > 0 ? '+' + b + '°' : b + '°');
+      var mid = L.projectWorld(b, 24, currentView(), aspect);
+      if (mid.visible) fx.fillText(label, mid.x * w, mid.y * h);
+    }
+    var horizon = L.projectWorld(view.heading, 0, currentView(), aspect);
+    fx.strokeStyle = 'rgba(250,204,21,.4)';
+    fx.beginPath(); fx.moveTo(0, horizon.y * h); fx.lineTo(w, horizon.y * h); fx.stroke();
+    fx.restore();
+  }
+
+  // 화면 밖 드론 방향 화살표 (가장자리)
+  function drawIndicator(d, proj, w, h) {
+    var ind = L.directionIndicator(proj);
+    var x = ind.x * w, y = ind.y * h;
+    var size = Math.max(20, Math.min(w, h) * 0.045);
+    fx.save();
+    fx.translate(x, y); fx.rotate(ind.angle);
+    fx.fillStyle = '#f43f5e'; fx.strokeStyle = '#fff'; fx.lineWidth = 2.5;
+    fx.beginPath();
+    fx.moveTo(size, 0); fx.lineTo(-size * 0.7, -size * 0.62);
+    fx.lineTo(-size * 0.35, 0); fx.lineTo(-size * 0.7, size * 0.62);
+    fx.closePath(); fx.fill(); fx.stroke();
+    fx.restore();
+    fx.save();
+    fx.fillStyle = '#fff';
+    fx.font = 'bold ' + Math.max(12, Math.round(size * 0.62)) + 'px sans-serif';
+    fx.textAlign = 'center'; fx.textBaseline = 'middle';
+    fx.shadowColor = '#000'; fx.shadowBlur = 5;
+    fx.fillText(ind.dist + '°', x, y + size * 1.05);
     fx.restore();
   }
 
@@ -489,11 +655,24 @@
       if (mode === 'solo') {
         if (Date.now() >= soloEndsAt) { finishSolo(); }
         else {
-          if (ts - lastSpawn > 1100 && drones.length < 4) {
+          if (ts - lastSpawn > 1100 && drones.length < 5) {
             drones.push(L.spawnDrone(Math.random, ts)); lastSpawn = ts;
           }
           drones = drones.filter(function (d) { return L.moveDrone(d, dt, ts); });
-          drones.forEach(function (d) { drawDrone(d, w, h); });
+          drawPanorama(w, h);
+          var aspect = w / Math.max(1, h);
+          var offscreen = 0;
+          drones.forEach(function (d) {
+            var proj = L.projectDrone(d, currentView(), aspect);
+            if (proj.visible) drawDrone(d, proj, w, h);
+            else { drawIndicator(d, proj, w, h); offscreen++; }
+          });
+          els.markerHint.hidden = false;
+          els.markerHint.className = 'marker-hint ' + (offscreen ? 'no' : 'ok');
+          els.markerHint.textContent = offscreen
+            ? '화면 밖에 드론 ' + offscreen + '대 — 빨간 화살표 쪽으로 몸을 돌리세요'
+            : '드론이 화면 안에 있어요. 조준점을 맞춰 쏘세요';
+          updateHeadingBox();
           updateHud();
         }
       } else {

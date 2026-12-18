@@ -82,18 +82,80 @@ test('데미지와 라운드/매치 승리 (먼저 2승)', () => {
   assert.equal(a.wins, 2);
 });
 
-test('드론 생성/이동/명중 판정', () => {
+test('드론은 월드 방위각/높이각에 생성되고 움직인다', () => {
   let seed = 42;
   const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
   const d = L.spawnDrone(rand, 0);
-  assert.ok(d.r > 0 && d.hp >= 1);
-  const center = { x: 0.5, y: 0.5, r: 0.06, vx: 0, vy: 0, hp: 1, wobble: 0 };
-  assert.equal(L.droneHit(center, 1.5), true);
-  assert.equal(L.droneHit({ ...center, x: 0.9 }, 1.5), false);
-  const moving = { x: 0.5, y: 0.5, r: 0.05, vx: 0.2, vy: 0, hp: 1, wobble: 0 };
-  assert.equal(L.moveDrone(moving, 1, 0), true);
-  assert.ok(moving.x > 0.65);
-  assert.equal(L.moveDrone({ ...moving, x: 1.2 }, 0.1, 0), false);
+  assert.ok(d.bearing >= -180 && d.bearing <= 180);
+  assert.ok(d.elevation >= -14 && d.elevation <= 42);
+  assert.ok(d.angularRadius > 0 && d.hp >= 1);
+  const fixed = L.spawnDrone(rand, 0, { bearing: 190, elevation: 10 });
+  assert.equal(fixed.bearing, -170); // 360도 순환
+  const moving = { bearing: 179, elevation: 10, angularRadius: 5, bearingVel: 10,
+    elevVel: 0, hp: 1, bornAt: 0, lifeMs: 60000, wobble: 0 };
+  assert.equal(L.moveDrone(moving, 1, 1000), true);
+  assert.equal(moving.bearing, -171); // 경계를 넘어 순환
+  assert.equal(L.moveDrone({ ...moving, bornAt: 0, lifeMs: 500 }, 0.1, 1000), false); // 수명 종료
+});
+
+test('월드 투영: 정면은 가운데, 돌리면 드론이 화면에서 움직인다', () => {
+  const view = { heading: 0, pitch: 0 };
+  const center = L.projectWorld(0, 0, view, 0.5);
+  assert.ok(Math.abs(center.x - 0.5) < 1e-9 && Math.abs(center.y - 0.5) < 1e-9);
+  assert.equal(center.visible, true);
+  // 오른쪽 드론은 화면 오른쪽, 몸을 오른쪽으로 돌리면 가운데로 온다
+  const right = L.projectWorld(20, 0, view, 0.5);
+  assert.ok(right.x > 0.5 && right.visible);
+  const turned = L.projectWorld(20, 0, { heading: 20, pitch: 0 }, 0.5);
+  assert.ok(Math.abs(turned.x - 0.5) < 1e-9);
+  // 위쪽 드론은 화면 위쪽, 고개를 들면 가운데로
+  assert.ok(L.projectWorld(0, 20, view, 0.5).y < 0.5);
+  assert.ok(Math.abs(L.projectWorld(0, 20, { heading: 0, pitch: 20 }, 0.5).y - 0.5) < 1e-9);
+  // 방위각 순환: 179도와 -179도는 2도 차이
+  assert.equal(L.angleDelta(-179, 179), 2);
+  assert.equal(L.angleDelta(179, -179), -2);
+  const wrap = L.projectWorld(-179, 0, { heading: 179, pitch: 0 }, 0.5);
+  assert.equal(wrap.dBearing, 2);
+  assert.equal(wrap.visible, true);
+});
+
+test('뒤쪽 드론은 안 보이고 방향 화살표가 가리킨다', () => {
+  const view = { heading: 0, pitch: 0 };
+  const behind = L.projectWorld(180, 5, view, 0.5);
+  assert.equal(behind.behind, true);
+  assert.equal(behind.visible, false);
+  const side = L.projectWorld(-70, 0, view, 0.5); // 왼쪽 밖
+  assert.equal(side.visible, false);
+  const ind = L.directionIndicator(side);
+  assert.ok(ind.x < 0.5, '왼쪽 화살표');
+  assert.ok(Math.abs(Math.abs(ind.angle) - Math.PI) < 0.2);
+  const up = L.directionIndicator(L.projectWorld(0, 70, view, 0.5));
+  assert.ok(up.y < 0.5, '위쪽 화살표');
+});
+
+test('자이로 방향 변환: 세워 들면 정면, 돌리면 방위가 바뀐다', () => {
+  // 세로로 세워 북쪽을 봄: alpha 0, beta 90
+  const north = L.orientationToView(0, 90, 0);
+  assert.ok(Math.abs(north.heading) < 1 && Math.abs(north.pitch) < 1, JSON.stringify(north));
+  // 동쪽으로 몸을 돌림
+  const east = L.orientationToView(270, 90, 0);
+  assert.ok(Math.abs(L.angleDelta(east.heading, 90)) < 1, JSON.stringify(east));
+  // 위로 기울이면 pitch 양수, 아래로 기울이면 음수
+  assert.ok(L.orientationToView(0, 120, 0).pitch > 20);
+  assert.ok(L.orientationToView(0, 60, 0).pitch < -20);
+  // iOS 나침반 값 우선
+  assert.equal(L.orientationToView(0, 90, 0, 123).heading, 123);
+  assert.equal(L.orientationToView(null, 90, 0), null);
+});
+
+test('명중은 조준 방향과의 각도 거리로 판정', () => {
+  const d = { bearing: 30, elevation: 10, angularRadius: 5 };
+  assert.equal(L.droneHit(d, { heading: 30, pitch: 10 }), true);
+  assert.equal(L.droneHit(d, { heading: 0, pitch: 0 }), false);
+  assert.equal(L.droneHit(d, { heading: 34, pitch: 10 }), true); // 반경 안
+  assert.equal(L.droneHit({ ...d, bearing: 180 }, { heading: 0, pitch: 10 }), false); // 뒤쪽
+  const proj = L.projectDrone(d, { heading: 30, pitch: 10 }, 0.5);
+  assert.ok(proj.visible && proj.r > 0.03 && proj.r < 0.2);
 });
 
 test('솔로 점수와 설정 정제', () => {
