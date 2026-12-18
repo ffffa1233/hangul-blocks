@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>앱 대문</title>
+<link rel="stylesheet" href="styles.css?v=home20261218">
+</head>
+<body>
+<header>
+  <h1>앱 대문</h1>
+  <p>만들어 둔 웹앱을 한곳에서 여세요</p>
+  <label class="search">
+    <span class="sr">앱 검색</span>
+    <input id="search" type="search" placeholder="앱 이름 검색" autocomplete="off">
+  </label>
+</header>
+<main>
+  <div id="honeycomb" class="honeycomb" aria-label="웹앱 목록"></div>
+  <p id="empty" class="empty" hidden>검색 결과가 없어요.</p>
+</main>
+<footer>타일을 누르면 해당 앱이 열립니다</footer>
+<script src="app.js?v=home20261218"></script>
+</body>
+</html>

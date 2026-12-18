@@ -1,0 +1,64 @@
+'use strict';
+const ICONS = {
+  blocks:'<rect x="7" y="24" width="15" height="15" rx="2"/><rect x="26" y="24" width="15" height="15" rx="2"/><rect x="16" y="7" width="15" height="15" rx="2"/><path d="M12 31h5M31 31h5M21 14h5"/>',
+  masks:'<path d="M8 12c6-3 12-3 16 0v10c0 8-4 13-8 13S8 30 8 22z"/><path d="M26 10c5-2 10-2 14 1v9c0 7-3 11-7 11"/><circle cx="14" cy="19" r="1.6"/><circle cx="20" cy="19" r="1.6"/><path d="M13 27c2 2 5 2 7 0"/>',
+  gate:'<path d="M5 14c8-4 30-4 38 0l-3 5H8z"/><path d="M10 19v20M38 19v20M18 39V26h12v13"/><path d="M6 39h36"/>',
+  calendar:'<rect x="7" y="10" width="34" height="31" rx="3"/><path d="M7 19h34M15 6v8M33 6v8"/><path d="M15 27l4 4 7-8"/>',
+  go:'<circle cx="24" cy="24" r="17"/><path d="M13 13h22M13 24h22M13 35h22M13 13v22M24 13v22M35 13v22"/><circle cx="24" cy="24" r="4" fill="#ffe9a8"/>',
+  chart:'<path d="M7 40h34M10 34l9-11 7 6 12-15"/><path d="M31 14h7v7"/>',
+  plane:'<path d="M42 24L8 38l6-14-6-14z"/><path d="M14 24h28M20 31l4 8"/>',
+  sudoku:'<rect x="8" y="8" width="32" height="32" rx="2"/><path d="M19 8v32M29 8v32M8 19h32M8 29h32"/><path d="M13 13h1M24 24h1M34 34h1" stroke-width="3"/>',
+  maze:'<path d="M8 8h32v32H8zM8 18h20M18 28h22M28 18v10M18 28v12"/><circle cx="13" cy="13" r="2.4" fill="#ffe9a8"/><path d="M35 35l5-5M40 35l-5-5"/>',
+  tarot:'<rect x="13" y="6" width="22" height="36" rx="3"/><path d="M24 14l2.2 5.8L32 22l-5.8 2.2L24 30l-2.2-5.8L16 22l5.8-2.2z"/><circle cx="24" cy="22" r="2"/>',
+  mic:'<rect x="19" y="5" width="10" height="22" rx="5"/><path d="M13 21a11 11 0 0 0 22 0M24 32v9M16 41h16"/>'
+};
+const APPS = [
+  {name:'가나다 블록', desc:'한글 블록 놀이', href:'../', icon:'blocks', c1:'#2563eb', c2:'#1e3a8a'},
+  {name:'롤플레이', desc:'역할극 놀이', href:'../roleplay.html', icon:'masks', c1:'#9333ea', c2:'#581c87'},
+  {name:'광화문 조립대', desc:'광화문 조립하기', href:'../gwanghwamun/web/app.html', icon:'gate', c1:'#b45309', c2:'#78350f'},
+  {name:'구독 갱신일 관리', desc:'갱신일 놓치지 않기', href:'../subscription-renewal-manager/', icon:'calendar', c1:'#0891b2', c2:'#164e63'},
+  {name:'바둑 학습', desc:'단계별 바둑 공부', href:'../baduk-learning/', icon:'go', c1:'#475569', c2:'#1e293b'},
+  {name:'무한매수법·동파법 비교', desc:'투자 전략 비교', href:'../infinite-buying-dongpa-lab/', icon:'chart', c1:'#059669', c2:'#064e3b'},
+  {name:'하늘박물관', desc:'항공 박물관 체험', href:'../aviation-museum/', icon:'plane', c1:'#0284c7', c2:'#0c2d57'},
+  {name:'스도쿠 대결', desc:'혼자·둘이 대결', href:'../sudoku-duel/', icon:'sudoku', c1:'#4f46e5', c2:'#312e81'},
+  {name:'미로탈출', desc:'유아용 미로 놀이', href:'../maze-escape/', icon:'maze', c1:'#16a34a', c2:'#14532d'},
+  {name:'타로', desc:'카드 뽑고 해석 보기', href:'../tarot/', icon:'tarot', c1:'#7c3aed', c2:'#2e1065'},
+  {name:'발음 섀도잉', desc:'US·UK 발음 연습', href:'../pronunciation-shadowing/', icon:'mic', c1:'#db2777', c2:'#831843'}
+];
+function columnsForWidth(w){ return w >= 1100 ? 5 : w >= 760 ? 4 : 3; }
+function chunkRows(apps, cols){
+  const rows=[]; let i=0, flip=false;
+  while(i<apps.length){
+    const n = flip ? Math.max(1,cols-1) : cols;
+    rows.push(apps.slice(i,i+n)); i+=n; flip=!flip;
+  }
+  return rows;
+}
+function render(){
+  const q=(document.getElementById('search').value||'').trim().toLowerCase();
+  const list=APPS.filter(a=>!q||a.name.toLowerCase().includes(q)||a.desc.includes(q));
+  const box=document.getElementById('honeycomb');
+  box.textContent='';
+  document.getElementById('empty').hidden=list.length>0;
+  for(const row of chunkRows(list, columnsForWidth(window.innerWidth))){
+    const r=document.createElement('div'); r.className='hex-row';
+    for(const a of row){
+      const el=document.createElement('a');
+      el.className='hex'; el.href=a.href;
+      el.style.setProperty('--c1',a.c1); el.style.setProperty('--c2',a.c2);
+      el.setAttribute('aria-label', a.name+' 열기');
+      el.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true">'+ICONS[a.icon]+'</svg>'
+        +'<span class="name"></span><span class="desc"></span>';
+      el.querySelector('.name').textContent=a.name;
+      el.querySelector('.desc').textContent=a.desc;
+      r.appendChild(el);
+    }
+    box.appendChild(r);
+  }
+}
+if (typeof document!=='undefined'){
+  document.getElementById('search').addEventListener('input',render);
+  let t; window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(render,120);});
+  render();
+}
+if (typeof module!=='undefined') module.exports={APPS,ICONS,columnsForWidth,chunkRows};
