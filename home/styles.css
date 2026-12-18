@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-:root{color-scheme:dark;--hex:168px;--gap:10px}
+:root{color-scheme:dark;--hex:168px}
 html,body{margin:0;min-height:100%}
 body{
   font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#eef4ff;
@@ -21,12 +21,12 @@ header p{margin:8px 0 18px;color:#a9bedd}
 .search input:focus{border-color:#f5c542;box-shadow:0 0 0 3px rgba(245,197,66,.25)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 main{width:100%;display:flex;flex-direction:column;align-items:center}
-.honeycomb{display:flex;flex-direction:column;align-items:center}
-.hex-row{display:flex;gap:var(--gap)}
-/* 정육각형(뾰족한 위아래): 높이 = 너비 × 2/√3 ≈ 1.1547 */
-.hex-row + .hex-row{margin-top:calc(var(--hex) * -0.288675 + var(--gap) * 0.866)}
+/* 타일 위치·크기는 app.js가 정수 픽셀로 계산해 left/top/width/height에 직접 넣는다.
+   flex 중앙 정렬과 vw 소수 너비를 쓰면 브라우저마다 반픽셀 반올림이 달라 정렬이 틀어진다. */
+.honeycomb{position:relative;flex:0 0 auto}
 .hex{
-  width:var(--hex);height:calc(var(--hex) * 1.1547);flex:0 0 auto;
+  position:absolute;left:0;top:0;
+  -webkit-clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
   clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
   background:linear-gradient(160deg,var(--c1),var(--c2));
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
@@ -42,7 +42,5 @@ main{width:100%;display:flex;flex-direction:column;align-items:center}
 .hex .desc{font-size:clamp(.62rem,calc(var(--hex)*.07),.78rem);color:rgba(255,255,255,.88);line-height:1.25;word-break:keep-all}
 .empty{color:#a9bedd;margin-top:30px}
 footer{margin-top:auto;padding-top:34px;color:#7d94b8;font-size:.85rem}
-@media (max-width:1100px){:root{--hex:150px}}
-@media (max-width:760px){:root{--hex:31vw;--gap:7px}body{padding:20px 8px 16px}}
-@media (max-width:420px){:root{--hex:30vw}}
+@media (max-width:759px){body{padding:20px 16px 16px}}
 @media (prefers-reduced-motion:reduce){.hex{transition:none}}

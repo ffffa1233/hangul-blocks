@@ -34,6 +34,33 @@ const APPS = [
   {name:'홈배틀 AR', desc:'집에서 카메라로 대결', href:'../ar-home-battle/', icon:'arbattle', c1:'#dc2626', c2:'#450a0a'}
 ];
 function columnsForWidth(w){ return w >= 1100 ? 5 : w >= 760 ? 4 : 3; }
+/* 브라우저마다 다른 소수점 반올림을 피하려고 모든 배치를 정수 픽셀로 계산한다.
+   너비와 간격을 짝수로 맞추면 어긋난 행의 반 칸 이동도 정수가 된다. */
+function hexSizeForWidth(w){
+  const cols=columnsForWidth(w);
+  const gap=w<760?8:10;
+  const cap=cols===5?168:cols===4?150:176;
+  const avail=Math.max(0,Math.min(w,980)-32);
+  let hex=Math.min(cap,Math.floor((avail-(cols-1)*gap)/cols));
+  hex-=hex%2;
+  return {cols,gap,hex:Math.max(64,hex)};
+}
+function layoutHoneycomb(count,cols,hex,gap){
+  const height=Math.round(hex*2/Math.sqrt(3));
+  const pitchX=hex+gap;
+  const pitchY=Math.round(height*0.75+gap*0.8660254);
+  const rows=chunkRows(Array.from({length:count},(_,i)=>i),cols);
+  const positions=[]; let width=0;
+  rows.forEach((row,r)=>{
+    const offset=r%2?(pitchX/2):0;
+    row.forEach((index,c)=>{
+      const x=offset+c*pitchX, y=r*pitchY;
+      positions.push({index,row:r,col:c,x,y});
+      width=Math.max(width,x+hex);
+    });
+  });
+  return {positions,width,height:count?height+(rows.length-1)*pitchY:0,hexHeight:height,pitchX,pitchY};
+}
 function chunkRows(apps, cols){
   const rows=[]; let i=0, flip=false;
   while(i<apps.length){
@@ -48,20 +75,24 @@ function render(){
   const box=document.getElementById('honeycomb');
   box.textContent='';
   document.getElementById('empty').hidden=list.length>0;
-  for(const row of chunkRows(list, columnsForWidth(window.innerWidth))){
-    const r=document.createElement('div'); r.className='hex-row';
-    for(const a of row){
-      const el=document.createElement('a');
-      el.className='hex'; el.href=a.href;
-      el.style.setProperty('--c1',a.c1); el.style.setProperty('--c2',a.c2);
-      el.setAttribute('aria-label', a.name+' 열기');
-      el.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true">'+ICONS[a.icon]+'</svg>'
-        +'<span class="name"></span><span class="desc"></span>';
-      el.querySelector('.name').textContent=a.name;
-      el.querySelector('.desc').textContent=a.desc;
-      r.appendChild(el);
-    }
-    box.appendChild(r);
+  const size=hexSizeForWidth(document.documentElement.clientWidth||window.innerWidth);
+  const layout=layoutHoneycomb(list.length,size.cols,size.hex,size.gap);
+  box.style.width=layout.width+'px';
+  box.style.height=layout.height+'px';
+  box.style.setProperty('--hex',size.hex+'px');
+  for(const pos of layout.positions){
+    const a=list[pos.index];
+    const el=document.createElement('a');
+    el.className='hex'; el.href=a.href;
+    el.style.left=pos.x+'px'; el.style.top=pos.y+'px';
+    el.style.width=size.hex+'px'; el.style.height=layout.hexHeight+'px';
+    el.style.setProperty('--c1',a.c1); el.style.setProperty('--c2',a.c2);
+    el.setAttribute('aria-label', a.name+' 열기');
+    el.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true">'+ICONS[a.icon]+'</svg>'
+      +'<span class="name"></span><span class="desc"></span>';
+    el.querySelector('.name').textContent=a.name;
+    el.querySelector('.desc').textContent=a.desc;
+    box.appendChild(el);
   }
 }
 if (typeof document!=='undefined'){
@@ -69,4 +100,4 @@ if (typeof document!=='undefined'){
   let t; window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(render,120);});
   render();
 }
-if (typeof module!=='undefined') module.exports={APPS,ICONS,columnsForWidth,chunkRows};
+if (typeof module!=='undefined') module.exports={APPS,ICONS,columnsForWidth,chunkRows,hexSizeForWidth,layoutHoneycomb};
