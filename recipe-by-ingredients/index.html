@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>재료로 요리 추천</title>
+<link rel="stylesheet" href="styles.css?v=recipe20261219">
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>재료로 요리 추천</h1>
+    <p>집에 있는 재료를 고르면, 그 재료만으로 만들 수 있는 요리를 찾아드려요.</p>
+  </div>
+  <nav>
+    <a class="navlink" href="../home/">대문</a>
+    <button id="randomBtn" type="button">아무거나 추천</button>
+  </nav>
+</header>
+
+<div class="tray" id="tray">
+  <strong>내 재료 <span id="trayCount">0개</span></strong>
+  <div id="trayChips" class="tray-chips"><span class="tray-empty">아래에서 재료를 눌러 골라보세요</span></div>
+  <button id="clearBtn" type="button" hidden>전부 지우기</button>
+</div>
+
+<main class="layout">
+  <section class="picker" aria-label="재료 고르기">
+    <div class="picker-tools">
+      <input id="search" type="search" placeholder="재료 검색 (예: 김치, 계란)" aria-label="재료 검색">
+      <div class="add-row">
+        <input id="customIng" type="text" placeholder="목록에 없는 재료 직접 추가" aria-label="재료 직접 추가">
+        <button id="addCustomBtn" type="button">추가</button>
+      </div>
+      <label class="basic-toggle">
+        <input id="basicToggle" type="checkbox" checked>
+        기본 양념은 집에 있다고 보기 (소금·설탕·간장·식용유·후추·참기름)
+      </label>
+    </div>
+    <div id="categories"></div>
+  </section>
+
+  <section class="results" aria-label="추천 요리">
+    <div class="result-head">
+      <h2 id="resultTitle">요리를 골라보세요</h2>
+      <div class="filter-row" role="group" aria-label="보기 필터">
+        <button type="button" data-filter="all" class="filter active">전체</button>
+        <button type="button" data-filter="fav" class="filter">즐겨찾기</button>
+        <button type="button" data-filter="recent" class="filter">최근 본 요리</button>
+      </div>
+    </div>
+    <div id="resultBody"></div>
+  </section>
+</main>
+
+<div id="detail" class="detail" hidden role="dialog" aria-modal="true" aria-labelledby="detailName">
+  <div class="detail-card">
+    <button id="detailClose" type="button" class="detail-close" aria-label="닫기">×</button>
+    <div id="detailBody"></div>
+  </div>
+</div>
+
+<footer>레시피는 집밥 기준으로 간단히 정리했어요. 다른 버전이 궁금하면 요리 화면에서 만개의레시피 검색으로 이어집니다.</footer>
+
+<script src="logic.js?v=recipe20261219"></script>
+<script src="data.js?v=recipe20261219"></script>
+<script src="app.js?v=recipe20261219"></script>
+</body>
+</html>
