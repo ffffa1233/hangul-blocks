@@ -73,29 +73,56 @@ function buildDeck(){
     uprightText:`${s.up} ${r[4]}`,
     reversedText:`${s.rev} ${r[4]} 흐름이 뒤집힌 만큼, ${r[3]}의 신호를 가볍게 넘기지 마세요.`,
   })));
+  const readings = allReadings();
+  deck.forEach(c=>{
+    const r = readings[c.id];
+    if(r){ c.interp=r; c.uprightText=r.up; c.reversedText=r.rev;
+      c.areas={love:r.love, work:r.work, money:r.money}; c.advice=r.advice; }
+  });
   return deck;
 }
 
 const SPREADS = {
   one:{id:'one', name:'오늘의 카드', count:1, desc:'한 장으로 오늘의 흐름을 봅니다',
-    positions:[{name:'오늘의 흐름', meaning:'오늘 하루를 관통하는 핵심 에너지'}]},
+    positions:[{key:'today', name:'오늘의 흐름', meaning:'오늘 하루를 관통하는 핵심 에너지'}]},
   three:{id:'three', name:'과거 · 현재 · 미래', count:3, desc:'세 장으로 흐름의 방향을 봅니다',
     positions:[
-      {name:'과거', meaning:'지금 상황에 영향을 준 지나온 흐름'},
-      {name:'현재', meaning:'지금 이 순간의 상태와 과제'},
-      {name:'미래', meaning:'이 흐름이 이어질 때 다가올 방향'}]},
+      {key:'past', name:'과거', meaning:'지금 상황에 영향을 준 지나온 흐름'},
+      {key:'present', name:'현재', meaning:'지금 이 순간의 상태와 과제'},
+      {key:'future', name:'미래', meaning:'이 흐름이 이어질 때 다가올 방향'}]},
   celtic:{id:'celtic', name:'켈틱 크로스', count:10, desc:'열 장으로 깊이 있게 파고듭니다',
     positions:[
-      {name:'현재 상황', meaning:'질문의 중심에 있는 지금의 상태'},
-      {name:'가로막는 것', meaning:'상황을 가로지르는 도전과 장애물'},
-      {name:'의식하는 목표', meaning:'스스로 바라고 생각하는 방향'},
-      {name:'무의식의 기반', meaning:'깊은 곳에서 작용하는 뿌리와 동기'},
-      {name:'지나간 흐름', meaning:'최근에 지나온 영향'},
-      {name:'다가올 흐름', meaning:'가까운 미래에 다가오는 영향'},
-      {name:'나의 태도', meaning:'이 상황에 임하는 나의 자세'},
-      {name:'주변 환경', meaning:'타인과 환경이 미치는 영향'},
-      {name:'희망과 두려움', meaning:'마음속 기대와 불안'},
-      {name:'최종 결과', meaning:'흐름이 모이는 최종 방향'}]},
+      {key:'situation', name:'현재 상황', meaning:'질문의 중심에 있는 지금의 상태'},
+      {key:'challenge', name:'가로막는 것', meaning:'상황을 가로지르는 도전과 장애물'},
+      {key:'goal', name:'의식하는 목표', meaning:'스스로 바라고 생각하는 방향'},
+      {key:'foundation', name:'무의식의 기반', meaning:'깊은 곳에서 작용하는 뿌리와 동기'},
+      {key:'recent', name:'지나간 흐름', meaning:'최근에 지나온 영향'},
+      {key:'near', name:'다가올 흐름', meaning:'가까운 미래에 다가오는 영향'},
+      {key:'attitude', name:'나의 태도', meaning:'이 상황에 임하는 나의 자세'},
+      {key:'environment', name:'주변 환경', meaning:'타인과 환경이 미치는 영향'},
+      {key:'hopes', name:'희망과 두려움', meaning:'마음속 기대와 불안'},
+      {key:'outcome', name:'최종 결과', meaning:'흐름이 모이는 최종 방향'}]},
 };
 
-if (typeof module!=='undefined') module.exports={MAJOR,SUITS,RANKS,buildDeck,SPREADS};
+
+const CATEGORIES = {
+  general:{id:'general', name:'종합', desc:'전반적인 흐름을 봅니다', area:null},
+  love:{id:'love', name:'연애', desc:'마음과 관계의 흐름', area:'love'},
+  work:{id:'work', name:'직업·학업', desc:'일과 공부의 방향', area:'work'},
+  money:{id:'money', name:'금전', desc:'돈의 흐름과 선택', area:'money'},
+  health:{id:'health', name:'건강', desc:'몸과 마음의 리듬', area:'advice'},
+};
+
+function allReadings(){
+  if (typeof module!=='undefined' && typeof require==='function'){
+    return Object.assign({}, require('./readings-major.js').MAJOR_READINGS,
+      require('./readings-wands.js').MINOR_READINGS_WANDS,
+      require('./readings-cups.js').MINOR_READINGS_CUPS,
+      require('./readings-swords.js').MINOR_READINGS_SWORDS,
+      require('./readings-pentacles.js').MINOR_READINGS_PENTACLES);
+  }
+  return Object.assign({}, MAJOR_READINGS, MINOR_READINGS_WANDS, MINOR_READINGS_CUPS,
+    MINOR_READINGS_SWORDS, MINOR_READINGS_PENTACLES);
+}
+
+if (typeof module!=='undefined') module.exports={MAJOR,SUITS,RANKS,buildDeck,SPREADS,CATEGORIES};

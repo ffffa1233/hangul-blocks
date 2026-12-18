@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>별빛 타로</title>
-<link rel="stylesheet" href="styles.css?v=tarot20261218">
+<link rel="stylesheet" href="styles.css?v=tarot-reading20261218">
 </head>
 <body>
 <header class="topbar">
@@ -25,6 +25,8 @@
     <div class="panel">
       <label class="field-label" for="question">질문 (선택)</label>
       <input id="question" type="text" maxlength="80" placeholder="예: 새로운 일을 시작해도 될까요?">
+      <div class="field-label">질문 분야</div>
+      <div class="cat-row" id="catRow"></div>
       <div class="field-label">스프레드 선택</div>
       <div class="spread-row" id="spreadRow"></div>
       <button id="startBtn" class="primary big" type="button">카드 섞기</button>
@@ -55,7 +57,7 @@
     <div class="reading-cards" id="readingCards"></div>
     <div class="panel summary">
       <h3>종합 리딩</h3>
-      <p id="summaryText"></p>
+      <div id="summaryText"></div>
     </div>
     <div class="row-btns">
       <button id="againBtn" class="primary big" type="button">새 리딩</button>
@@ -72,9 +74,14 @@
   </section>
 </main>
 
-<script src="data.js?v=tarot20261218"></script>
-<script src="logic.js?v=tarot20261218"></script>
-<script src="art.js?v=tarot20261218"></script>
-<script src="app.js?v=tarot20261218"></script>
+<script src="readings-major.js?v=tarot-reading20261218"></script>
+<script src="readings-wands.js?v=tarot-reading20261218"></script>
+<script src="readings-cups.js?v=tarot-reading20261218"></script>
+<script src="readings-swords.js?v=tarot-reading20261218"></script>
+<script src="readings-pentacles.js?v=tarot-reading20261218"></script>
+<script src="data.js?v=tarot-reading20261218"></script>
+<script src="logic.js?v=tarot-reading20261218"></script>
+<script src="art.js?v=tarot-reading20261218"></script>
+<script src="app.js?v=tarot-reading20261218"></script>
 </body>
 </html>

@@ -2,6 +2,7 @@ const DECK = buildDeck();
 const $ = id => document.getElementById(id);
 const SCREENS = ['home','shuffle','pick','reading','history'];
 let selSpread = 'three';
+let selCategory = 'general';
 let session = null; // {question, spread, shuffled, picks:[]}
 
 function show(name){
@@ -17,6 +18,12 @@ function initHome(){
   $('spreadRow').innerHTML = Object.values(SPREADS).map(sp=>
     `<button type="button" class="spread-opt${sp.id===selSpread?' sel':''}" data-spread="${sp.id}">
        <b>${sp.name}</b><span>${sp.desc}</span></button>`).join('');
+  $('catRow').innerHTML = Object.values(CATEGORIES).map(c=>
+    `<button type="button" class="cat-opt${c.id===selCategory?' sel':''}" data-cat="${c.id}" title="${c.desc}">${c.name}</button>`).join('');
+  document.querySelectorAll('.cat-opt').forEach(b=>b.onclick=()=>{
+    selCategory=b.dataset.cat;
+    document.querySelectorAll('.cat-opt').forEach(x=>x.classList.toggle('sel',x===b));
+  });
   document.querySelectorAll('.spread-opt').forEach(b=>b.onclick=()=>{
     selSpread=b.dataset.spread;
     document.querySelectorAll('.spread-opt').forEach(x=>x.classList.toggle('sel',x===b));
@@ -24,7 +31,7 @@ function initHome(){
 }
 $('startBtn').onclick = ()=>{
   const spread = SPREADS[selSpread];
-  session = {question:$('question').value.trim(), spread, shuffled:shuffleDeck(DECK), picks:[]};
+  session = {question:$('question').value.trim(), spread, category:selCategory, shuffled:shuffleDeck(DECK), picks:[]};
   $('shuffleTitle').textContent = '카드를 섞는 중…';
   $('shuffleSub').textContent = session.question ? `“${session.question}”` : '질문을 마음에 새기며 잠시 기다려 주세요';
   $('shuffleStage').innerHTML = [0,1,2,3,4].map(i=>
@@ -34,7 +41,7 @@ $('startBtn').onclick = ()=>{
 };
 $('dailyBtn').onclick = ()=>{
   const d = dailyCard(DECK, todayStr());
-  session = {question:'오늘의 카드', spread:SPREADS.one, picks:[d], daily:true};
+  session = {question:'오늘의 카드', spread:SPREADS.one, category:selCategory, picks:[d], daily:true};
   renderReading();
   saveHistory();
   show('reading');
@@ -93,21 +100,31 @@ function pickCard(i, btn){
 /* 해석 */
 function renderReading(){
   const {question, spread, picks} = session;
+  const category = session.category || 'general';
   $('readingTitle').textContent = session.daily ? '오늘의 카드' : `${spread.name} 리딩`;
-  $('readingQuestion').textContent = question && !session.daily ? `질문: ${question}` : '';
+  const catName = (CATEGORIES[category]||{}).name;
+  $('readingQuestion').textContent =
+    [question && !session.daily ? `질문: ${question}` : '', category!=='general' ? `분야: ${catName}` : '']
+    .filter(Boolean).join(' · ');
   $('readingCards').innerHTML = picks.map((p,i)=>{
     const pos = spread.positions[i];
+    const areas = [['love','연애'],['work','직업·학업'],['money','금전']].map(([k,label])=>
+      `<div class="area${category===k?' focus':''}"><b>${label}</b>${p.card.areas ? p.card.areas[k] : ''}</div>`).join('');
     return `<article class="reading-card">
       <div class="art ${p.reversed?'rev':''}">${cardArt(p.card)}</div>
       <div>
         <div class="pos">${pos.name} — ${pos.meaning}</div>
         <h3>${p.card.name}<span class="badge ${p.reversed?'rev':'up'}">${p.reversed?'역방향':'정방향'}</span></h3>
         <div class="kw">${p.card.en} · ${p.card.keywords}</div>
+        <p class="pos-reading">${positionReading(p, pos, category)}</p>
         <p>${p.reversed ? p.card.reversedText : p.card.uprightText}</p>
+        <div class="areas">${areas}</div>
+        <p class="advice">조언 — ${p.card.advice || ''}</p>
       </div>
     </article>`;
   }).join('');
-  $('summaryText').textContent = summarize(question, spread, picks);
+  $('summaryText').innerHTML = summarize(question, spread, picks, category)
+    .split('\n\n').map(t=>`<p>${esc(t)}</p>`).join('');
 }
 
 /* 기록 */
@@ -122,7 +139,7 @@ function saveHistory(){
   const list = loadHistory();
   list.unshift({
     id: Date.now(), date: new Date().toISOString(),
-    question: session.question, spreadId: session.spread.id,
+    question: session.question, spreadId: session.spread.id, category: session.category || 'general',
     picks: session.picks.map(p=>({id:p.card.id, reversed:p.reversed})),
   });
   try{ localStorage.setItem(HKEY, JSON.stringify(list.slice(0,50))); }catch(e){}
@@ -144,7 +161,7 @@ function renderHistory(){
   }).join('');
   document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
     const h = loadHistory().find(x=>x.id===+b.dataset.view); if(!h) return;
-    session = {question:h.question, spread:SPREADS[h.spreadId]||SPREADS.one, saved:true,
+    session = {question:h.question, spread:SPREADS[h.spreadId]||SPREADS.one, category:h.category||'general', saved:true,
       picks:h.picks.map(p=>({card:DECK.find(c=>c.id===p.id), reversed:p.reversed})).filter(p=>p.card)};
     renderReading(); show('reading');
   });

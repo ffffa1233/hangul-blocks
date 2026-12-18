@@ -103,3 +103,15 @@ input[type=text]::placeholder{color:#8f97c4}
  h1{font-size:22px}
  .shuffle-stage{height:230px}
 }
+
+.cat-row{display:flex;flex-wrap:wrap;gap:8px}
+.cat-opt{padding:9px 16px;min-height:44px;border-radius:99px;font-size:15px}
+.cat-opt.sel{border-color:var(--gold2);background:#2e3768;box-shadow:0 0 0 2px var(--gold) inset;color:var(--gold2);font-weight:800}
+.reading-card .pos-reading{background:rgba(138,111,216,.14);border-left:3px solid var(--accent);padding:8px 10px;border-radius:0 10px 10px 0}
+.reading-card .areas{margin:8px 0 2px;display:grid;gap:4px}
+.reading-card .area{font-size:14px;color:var(--muted);line-height:1.45}
+.reading-card .area b{color:var(--gold2);margin-right:6px}
+.reading-card .area.focus{background:rgba(242,201,76,.12);border:1px solid rgba(242,201,76,.45);border-radius:10px;padding:7px 10px;color:var(--text)}
+.reading-card .advice{font-size:14.5px;color:#b9f0c6}
+.summary p{margin:0 0 12px}
+.summary p:last-child{margin-bottom:0}
