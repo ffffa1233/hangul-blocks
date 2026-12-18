@@ -2,7 +2,10 @@
 (function () {
   'use strict';
   var E = window.ChessEngine, D = window.ChessData, P = window.ChessProblems;
-  var GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+  // 백은 윤곽 글리프(♔-♙), 흑은 채운 글리프(♚-♟). 색이 강제 변환돼도 모양으로 구분된다.
+  var GLYPH_W = { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' };
+  var GLYPH_B = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+  function glyphFor(type, color) { return (color === 'w' ? GLYPH_W : GLYPH_B)[type]; }
   var PIECE_KO = { k: '킹', q: '퀸', r: '룩', b: '비숍', n: '나이트', p: '폰' };
 
   function $(id) { return document.getElementById(id); }
@@ -82,7 +85,7 @@
         var html = '';
         var piece = state.board[sq];
         if (piece) {
-          html += '<span class="piece ' + E.colorOf(piece) + '">' + GLYPH[piece.toLowerCase()] + '</span>';
+          html += '<span class="piece ' + E.colorOf(piece) + '">' + glyphFor(piece.toLowerCase(), E.colorOf(piece)) + '</span>';
         }
         if (targets[sq]) html += targets[sq].captured ? '<span class="ring"></span>' : '<span class="dot"></span>';
         // 좌표: 화면 기준 아래 행에 파일, 왼쪽 열에 랭크
@@ -104,10 +107,8 @@
     ['q', 'r', 'b', 'n'].forEach(function (t) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.textContent = GLYPH[t];
+      b.innerHTML = '<span class="piece ' + color + '">' + glyphFor(t, color) + '</span>';
       b.title = PIECE_KO[t];
-      b.style.color = color === 'w' ? '#fff' : '#141414';
-      b.style.textShadow = color === 'w' ? '0 0 3px #000, 1px 1px 2px #000' : 'none';
       b.addEventListener('click', function () {
         $('promoModal').hidden = true;
         if (promoCallback) promoCallback(t);
@@ -463,7 +464,7 @@
       var missing = Math.max(0, start[t] - counts[t]);
       diff += missing * E.VALUES[t];
       for (var i = 0; i < missing; i++) {
-        html += '<span class="' + enemy + '">' + GLYPH[t] + '</span>';
+        html += '<span class="piece ' + enemy + '">' + glyphFor(t, enemy) + '</span>';
       }
     });
     return { html: html, diff: diff };
