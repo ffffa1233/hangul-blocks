@@ -128,7 +128,7 @@ t('source guards (DOM behaviour)', () => {
   // accurate STT privacy wording + bumped asset version
   assert.ok(html.includes('인식 서버로 전송될 수 있습니다'));
   assert.ok(!html.includes('모든 처리는 브라우저 안에서만'));
-  assert.ok(html.includes('ps-examretry20261218'));
+  assert.ok(html.includes('ps-eval20261218'));
 });
 
 
@@ -237,5 +237,73 @@ t('exam retry: scored -> re-record replaces score, no double count', () => {
   exam.i = 1; exam.answered = false;
   assert.equal(L.applyExamScore(exam, { id: 'x2' }, 100), 'recorded');
   assert.deepEqual(exam.scores, [40, 100]);
+});
+t('evaluateRecording: score, grade, missed/extra, traps, advice', () => {
+  const traps = [
+    { word: 'water', us: '/w/', uk: '/w2/', note: 'flap' },
+    { word: 'schedule', us: '/s/', uk: '/sh/', note: '셰줄' }
+  ];
+  const ev = L.evaluateRecording({
+    original: 'Please check the water schedule today',
+    transcript: 'please check the water today please',
+    actualWpm: 150, targetWpm: 150, traps
+  });
+  assert.equal(ev.accuracy, 83);              // 5/6
+  assert.equal(ev.matched, 5); assert.equal(ev.total, 6);
+  assert.deepEqual(ev.missed, [{ word: 'schedule', index: 4 }]);
+  assert.deepEqual(ev.extra, ['please']);
+  assert.equal(ev.speedScore, 100);
+  assert.equal(ev.score, Math.round(83 * 0.7 + 100 * 0.3)); // 88
+  assert.equal(ev.grade.grade, 'B');
+  assert.ok(ev.formula.includes('70%') && ev.formula.includes('30%'));
+  const water = ev.traps.find(x => x.word === 'water');
+  const sched = ev.traps.find(x => x.word === 'schedule');
+  assert.equal(water.heard, true); assert.equal(sched.heard, false);
+  assert.equal(sched.index, 4);
+  // practice range: missed word +- 1 context word, for A-B loop
+  assert.deepEqual(ev.practice, [{ words: ['schedule'], range: [3, 5] }]);
+  assert.ok(ev.advice.some(a => a.includes("'schedule'")));
+  assert.ok(ev.advice.some(a => a.includes('함정 단어')));
+  assert.ok(ev.advice.some(a => a.includes('비슷해요')));
+});
+t('evaluateRecording: speed verdicts and advice', () => {
+  const base = { original: 'one two three', transcript: 'one two three', targetWpm: 150 };
+  const fast = L.evaluateRecording({ ...base, actualWpm: 210 });
+  assert.equal(fast.speedVerdict, 'fast'); assert.equal(fast.wpmDelta, 60);
+  assert.ok(fast.advice.some(a => a.includes('60 WPM 빨라요')));
+  const slow = L.evaluateRecording({ ...base, actualWpm: 90 });
+  assert.equal(slow.speedVerdict, 'slow');
+  assert.ok(slow.advice.some(a => a.includes('60 WPM 느려요')));
+  const ok = L.evaluateRecording({ ...base, actualWpm: 160 });
+  assert.equal(ok.speedVerdict, 'ok');
+  assert.equal(ok.score, L.pronScore(100, 160, 150)); // 시험과 같은 공식
+  assert.equal(ok.grade.grade, 'A');
+  assert.deepEqual(ok.practice, []);
+});
+t('evaluateRecording: no transcript / no wpm fallbacks', () => {
+  const noStt = L.evaluateRecording({
+    original: 'hello water', transcript: '', actualWpm: 140, targetWpm: 150,
+    traps: [{ word: 'water', us: '/w/', uk: '/w2/', note: 'flap' }]
+  });
+  assert.equal(noStt.score, null); assert.equal(noStt.grade, null);
+  assert.equal(noStt.accuracy, null);
+  assert.equal(noStt.traps[0].heard, false);
+  assert.ok(noStt.advice[0].includes('인식된 말이 없어요'));
+  const noWpm = L.evaluateRecording({
+    original: 'hello world', transcript: 'hello world', actualWpm: 0, targetWpm: 150
+  });
+  assert.equal(noWpm.score, 100);             // 일치율만으로 계산, 공식에 명시
+  assert.ok(noWpm.formula.includes('속도 점수를 뺐어요'));
+  assert.equal(noWpm.speedVerdict, 'no-data');
+});
+t('evaluateRecording: nearby missed words group into one practice range', () => {
+  const ev = L.evaluateRecording({
+    original: 'a b c d e f g', transcript: 'a d g', actualWpm: 150, targetWpm: 150
+  });
+  assert.deepEqual(ev.missed.map(m => m.index), [1, 2, 4, 5]);
+  assert.equal(ev.practice.length, 1);        // 간격 2 이내면 한 구간
+  assert.deepEqual(ev.practice[0].range, [0, 6]);
+  assert.equal(L.gradeOf(90).grade, 'A'); assert.equal(L.gradeOf(49).grade, 'E');
+  assert.equal(L.speedScore(150, 150), 100); assert.equal(L.speedScore(0, 150), null);
 });
 console.log(n + ' tests passed');

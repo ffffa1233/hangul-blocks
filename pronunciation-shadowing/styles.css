@@ -108,3 +108,11 @@ body.exam-hide .sticky-sentence,body.exam-hide .panel-sentence,body.exam-hide .s
   .panel-sentence{font-size:1.25rem}
   .sticky-bar{padding:8px 12px}
 }
+/* 3단계 평가 */
+.eval{border:2px solid var(--accent);border-radius:16px;padding:14px;margin:12px 0;background:#0f1930}
+.eval h3{margin:.1em 0 .4em;font-size:1.15rem}
+.eval-score{font-size:1.6rem;font-weight:800;color:var(--gold);margin:.2em 0}
+.eval-lines{margin:8px 0;padding-left:1.2em;line-height:1.65}
+.eval-lines .bad{color:#fca5a5}
+.eval-lines .good{color:var(--green)}
+.eval .btn.practice{border-color:var(--gold);font-weight:700}

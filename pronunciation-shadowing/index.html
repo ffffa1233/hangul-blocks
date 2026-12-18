@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>US vs UK 발음 섀도잉</title>
-<link rel="stylesheet" href="styles.css?v=ps-examretry20261218">
+<link rel="stylesheet" href="styles.css?v=ps-eval20261218">
 </head>
 <body>
 <header>
@@ -101,6 +101,13 @@
     <p id="wpmOut" class="wpm"></p>
     <p id="sttOut" class="muted">녹음하면 인식 결과와 단어 비교가 여기에 나와요.</p>
     <div id="diffOut" class="diff"></div>
+    <div id="evalBox" class="eval" aria-live="polite" hidden>
+      <h3>평가</h3>
+      <p id="evalScore" class="eval-score"></p>
+      <p id="evalFormula" class="muted small"></p>
+      <ul id="evalLines" class="eval-lines"></ul>
+      <div id="evalPractice" class="row wrap"></div>
+    </div>
     <p class="muted small">파형·피치는 내 녹음만 표시돼요. 브라우저가 TTS 원문 소리 캡처를 막기 때문이에요.</p>
     <details class="fold">
       <summary>목표 속도와 기록 저장</summary>
@@ -167,8 +174,8 @@
 <footer class="muted small">
   단축키: Space 녹음 시작/정지 · 1 US · 2 UK · 3 내 녹음 · R 반복 켜기/끄기. 녹음·기록은 이 브라우저에만 저장되지만, 발음 인식(STT)은 브라우저에 따라 음성이 인식 서버로 전송될 수 있습니다(Chrome 등).
 </footer>
-<script src="logic.js?v=ps-examretry20261218"></script>
-<script src="data.js?v=ps-examretry20261218"></script>
-<script src="app.js?v=ps-examretry20261218"></script>
+<script src="logic.js?v=ps-eval20261218"></script>
+<script src="data.js?v=ps-eval20261218"></script>
+<script src="app.js?v=ps-eval20261218"></script>
 </body>
 </html>

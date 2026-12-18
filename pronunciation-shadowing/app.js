@@ -18,6 +18,7 @@ let recBlobUrl = null, recSeconds = 0, recWpm = 0, lastAccuracy = null;
 // Recording/accuracy are bound to the sentence (and accent) they were made
 // for; changing sentence clears them so they can't be saved onto a new one.
 let recFor = null, accFor = null, recAccent = 'en-US', shownKey = null;
+let lastTranscript = '', evalFor = null; // 3단계 평가 입력 (문장에 묶임)
 let recording = false, recStarting = false, bannerKind = '';
 
 function banner(msg, kind) {
@@ -38,11 +39,13 @@ function resetAttemptState() {
   if (recBlobUrl) URL.revokeObjectURL(recBlobUrl);
   recBlobUrl = null; recSeconds = 0; recWpm = 0; recFor = null;
   lastAccuracy = null; accFor = null; sttAcc.reset();
+  lastTranscript = ''; evalFor = null;
   $('playMine').disabled = true;
   $('wpmOut').textContent = '';
   $('sttOut').textContent = '녹음하면 인식 결과와 단어 비교가 여기에 나와요.';
   $('sttLive').textContent = '';
   $('diffOut').innerHTML = '';
+  $('evalBox').hidden = true;
   $('recTimer').textContent = '0:00.0';
   $('recStatus').textContent = '준비됐어요. 버튼을 누르고 문장을 따라 말하세요.';
   const cv = $('wave'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
@@ -364,10 +367,14 @@ function renderDiff(forKey, forAccent) {
   if (forKey !== sentenceKey()) return; // sentence changed: result no longer applies
   const cur = current(); const text = sttAcc.displayText(); // final 없으면 interim 사용
   if (!cur || !text) {
-    if (!recording && recSeconds > 0 && !sttDead)
-      $('sttOut').textContent = '인식된 말이 없어요. 마이크 가까이에서 또렷하게 말해 보세요.';
+    if (!recording && recSeconds > 0) {
+      if (!sttDead)
+        $('sttOut').textContent = '인식된 말이 없어요. 마이크 가까이에서 또렷하게 말해 보세요.';
+      lastTranscript = ''; evalFor = forKey; renderEval(); // 속도만이라도 평가
+    }
     return;
   }
+  lastTranscript = text; evalFor = forKey;
   lastAccuracy = L.accuracy(cur.text, text); accFor = forKey;
   $('sttOut').textContent = `인식: “${text}” · 단어 일치율 ${lastAccuracy}% (${accentName(forAccent)} 인식)`;
   const trapWords = new Set(D.TRAPS.map(t => t.word));
@@ -377,6 +384,73 @@ function renderDiff(forKey, forAccent) {
     s.className = d.type + (trapWords.has(L.normWord(d.word)) ? ' traptag' : '');
     s.textContent = (d.type === 'extra' ? '+' : '') + d.word;
     $('diffOut').appendChild(s); $('diffOut').appendChild(document.createTextNode(' '));
+  });
+  if (!recording) renderEval();
+}
+// 3단계 평가: 점수·등급, 일치율, 속도, 놓친/다르게 인식된 단어,
+// 함정 단어 체크, 구체적 조언, 놓친 구간 A-B 반복 연습 버튼.
+// 모든 문구는 textContent로만 넣는다 (인식 결과는 사용자 음성 텍스트).
+function renderEval() {
+  const cur = current();
+  if (!cur || evalFor !== sentenceKey() || recording) { $('evalBox').hidden = true; return; }
+  const ev = L.evaluateRecording({
+    original: cur.text, transcript: lastTranscript,
+    actualWpm: recWpm, targetWpm: $('targetWpm').value, traps: D.TRAPS
+  });
+  $('evalBox').hidden = false;
+  $('evalScore').textContent = ev.score == null
+    ? '점수를 계산할 수 없어요'
+    : `종합 ${ev.score}점 · ${ev.grade.grade}등급 — ${ev.grade.label}`;
+  $('evalFormula').textContent = ev.formula +
+    ' 속도 점수는 목표 속도에서 멀어질수록 낮아져요.';
+  const ul = $('evalLines'); ul.innerHTML = '';
+  const line = (text, cls) => {
+    const li = document.createElement('li');
+    if (cls) li.className = cls;
+    li.textContent = text; ul.appendChild(li);
+  };
+  if (ev.hasTranscript) {
+    line(`단어 일치율 ${ev.accuracy}% (${ev.matched}/${ev.total}단어, ${accentName(recAccent)} 인식 기준)`,
+      ev.accuracy >= 80 ? 'good' : 'bad');
+    line(ev.missed.length
+      ? `놓친 단어: ${ev.missed.map(m => m.word).join(', ')}`
+      : '놓친 단어: 없어요', ev.missed.length ? 'bad' : 'good');
+    line(ev.extra.length
+      ? `다르게 인식된 말: ${ev.extra.join(', ')}`
+      : '다르게 인식된 말: 없어요', ev.extra.length ? 'bad' : 'good');
+  } else {
+    line('단어 일치율: 인식 결과가 없어 계산할 수 없어요', 'bad');
+  }
+  if (ev.actualWpm) {
+    const verdict = { fast: '목표보다 빨라요', slow: '목표보다 느려요', ok: '목표와 비슷해요' }[ev.speedVerdict];
+    line(`속도 ${ev.actualWpm} WPM · 목표 ${ev.targetWpm} WPM 대비 ` +
+      `${ev.wpmDelta >= 0 ? '+' : ''}${ev.wpmDelta} — ${verdict}`,
+      ev.speedVerdict === 'ok' ? 'good' : 'bad');
+  } else {
+    line('속도: 녹음 길이가 없어 계산할 수 없어요', 'bad');
+  }
+  if (!ev.traps.length) {
+    line('함정 단어: 이 문장에는 없어요');
+  } else {
+    ev.traps.forEach(t => {
+      line(`함정 단어 ${t.word}: ${!ev.hasTranscript ? '인식 결과가 없어 확인할 수 없어요'
+        : t.heard ? '인식됐어요' : '인식되지 않았어요'} ` +
+        `(미국식 ${t.us} / 영국식 ${t.uk} — ${t.note})`,
+        ev.hasTranscript ? (t.heard ? 'good' : 'bad') : '');
+    });
+  }
+  ev.advice.forEach(a => line('조언: ' + a));
+  const box = $('evalPractice'); box.innerHTML = '';
+  ev.practice.forEach(p => {
+    const b = document.createElement('button');
+    b.className = 'btn practice';
+    b.textContent = `▶ '${p.words.join(' ')}' 구간 반복 듣기`;
+    b.onclick = () => {
+      if (recording) return;
+      ab = p.range.slice(); setLoop(true); render(); // A-B 구간 표시 갱신
+      stopSpeak(); speak(recAccent);                 // 그 구간만 반복 재생
+    };
+    box.appendChild(b);
   });
 }
 async function toggleRecord() {
@@ -402,6 +476,7 @@ async function toggleRecord() {
     return;
   }
   chunks = []; livePeaks = []; levelSmooth = 0; lastAccuracy = null; accFor = null;
+  lastTranscript = ''; evalFor = null; $('evalBox').hidden = true;
   recFor = forKey; recAccent = forAccent;
   $('diffOut').innerHTML = ''; $('sttLive').textContent = '';
   $('sttOut').textContent = '녹음 중… 끝나면 인식 결과가 여기에 나와요.';
@@ -484,6 +559,8 @@ function updateWpm() {
   recWpm = L.wpm(L.wordsOf(cur.text).length, recSeconds);
   const d = L.wpmDiff(recWpm, target);
   $('wpmOut').textContent = `내 속도 ${recWpm} WPM · 목표 ${target} 대비 ${d >= 0 ? '+' : ''}${d}`;
+  // 목표 WPM 변경·녹음 길이 확정 시 평가 점수도 다시 계산
+  if (evalFor === sentenceKey() && !recording) renderEval();
 }
 $('targetWpm').oninput = updateWpm;
 $('targetWpm').onchange = e => { e.target.value = L.clampTargetWpm(e.target.value); updateWpm(); };

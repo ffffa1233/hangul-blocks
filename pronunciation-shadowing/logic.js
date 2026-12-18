@@ -213,12 +213,112 @@
     if (others.length < 3) return null;
     return { word: kw.word, answer: kw.meaning, choices: shuffled([kw.meaning, ...others], rand) };
   }
+  // Speed score: 100 at target WPM, loses 2 points per 1% away from target.
+  function speedScore(actualWpm, targetWpm) {
+    const t = clampTargetWpm(targetWpm);
+    if (!(actualWpm > 0)) return null;
+    return Math.max(0, Math.round(100 - Math.abs(actualWpm - t) / t * 200));
+  }
   // Pronunciation exam score: STT accuracy 70% + WPM closeness to target 30%.
   function pronScore(accuracyPct, actualWpm, targetWpm) {
     const acc = Math.max(0, Math.min(100, +accuracyPct || 0));
-    const t = clampTargetWpm(targetWpm);
-    const speed = actualWpm > 0 ? Math.max(0, 100 - Math.abs(actualWpm - t) / t * 200) : 0;
-    return Math.round(acc * 0.7 + speed * 0.3);
+    return Math.round(acc * 0.7 + (speedScore(actualWpm, targetWpm) || 0) * 0.3);
+  }
+  function gradeOf(score) {
+    if (score == null) return null;
+    if (score >= 90) return { grade: 'A', label: '아주 잘했어요' };
+    if (score >= 80) return { grade: 'B', label: '잘했어요' };
+    if (score >= 70) return { grade: 'C', label: '조금만 더 연습하면 돼요' };
+    if (score >= 50) return { grade: 'D', label: '연습이 더 필요해요' };
+    return { grade: 'E', label: '천천히 다시 해 보세요' };
+  }
+  // Step-3 evaluation of one recording. Plain, concrete output:
+  // score/grade, missed + extra words (with original word indices so the
+  // UI can wire A-B repeat practice), trap-word check, speed verdict and
+  // specific advice lines. Score formula is the same as the pron exam
+  // (accuracy 70% + speed 30%) and is spelled out in `formula`.
+  function evaluateRecording(opts) {
+    const o = opts || {};
+    const original = String(o.original || '');
+    const transcript = String(o.transcript || '').trim();
+    const target = clampTargetWpm(o.targetWpm);
+    const actualWpm = o.actualWpm > 0 ? Math.round(o.actualWpm) : 0;
+    const origWords = wordsOf(original);
+    const hasTranscript = !!transcript;
+    const diff = hasTranscript ? wordDiff(original, transcript) : [];
+    const missed = [], extra = [];
+    let oi = 0;
+    diff.forEach(d => {
+      if (d.type === 'miss') missed.push({ word: d.word, index: oi++ });
+      else if (d.type === 'same') oi++;
+      else extra.push(d.word);
+    });
+    const matched = origWords.length - missed.length;
+    const acc = hasTranscript ? accuracy(original, transcript) : null;
+    const spd = speedScore(actualWpm, target);
+    const wpmDelta = actualWpm ? actualWpm - target : null;
+    const speedVerdict = !actualWpm ? 'no-data'
+      : Math.abs(wpmDelta) <= Math.max(10, target * 0.1) ? 'ok'
+      : wpmDelta > 0 ? 'fast' : 'slow';
+    // Trap words in this sentence: heard = the word appears in the STT
+    // result (recognition-based check, not a guarantee of exact accent).
+    const heard = new Set(wordsOf(transcript).map(normWord));
+    const traps = trapTags(original, o.traps).map(t => ({
+      word: t.word, us: t.us, uk: t.uk, note: t.note,
+      index: origWords.findIndex(w => normWord(w) === normWord(t.word)),
+      heard: hasTranscript && heard.has(normWord(t.word))
+    }));
+    // Practice ranges: group missed words that are close together and add
+    // one word of context on each side for the A-B repeat loop.
+    const practice = [];
+    missed.forEach(m => {
+      const last = practice[practice.length - 1];
+      if (last && m.index - last.end <= 2) { last.end = m.index; last.words.push(m.word); }
+      else practice.push({ start: m.index, end: m.index, words: [m.word] });
+    });
+    practice.forEach(p => {
+      p.range = [Math.max(0, p.start - 1), Math.min(origWords.length - 1, p.end + 1)];
+      delete p.start; delete p.end;
+    });
+    let score = null, formula = '';
+    if (acc != null && spd != null) {
+      score = Math.round(acc * 0.7 + spd * 0.3);
+      formula = `점수 = 단어 일치율 ${acc}% × 70% + 속도 점수 ${spd}점 × 30% = ${score}점`;
+    } else if (acc != null) {
+      score = acc;
+      formula = `녹음 길이가 없어 속도 점수를 뺐어요. 점수 = 단어 일치율 ${acc}%`;
+    } else {
+      formula = '인식 결과가 없어 점수를 계산할 수 없어요.';
+    }
+    const advice = [];
+    if (!hasTranscript) {
+      advice.push('인식된 말이 없어요. 마이크 가까이에서 또렷하게 말하고 다시 녹음해 보세요.');
+    } else if (missed.length) {
+      advice.push(`놓친 단어: ${missed.map(m => "'" + m.word + "'").join(', ')}. ` +
+        '아래 버튼으로 그 구간만 반복해서 듣고 따라 말해 보세요.');
+    } else {
+      advice.push('모든 단어가 인식됐어요. 이제 억양을 원문과 번갈아 들으며 비교해 보세요.');
+    }
+    if (extra.length) {
+      advice.push(`원문에 없는 말이 인식됐어요: ${extra.map(w => "'" + w + "'").join(', ')}. ` +
+        '그 부분은 단어를 끊어서 또렷하게 말해 보세요.');
+    }
+    traps.filter(t => hasTranscript && !t.heard).forEach(t => {
+      advice.push(`함정 단어 '${t.word}': 인식되지 않았어요. 미국식 ${t.us}, 영국식 ${t.uk} — ${t.note}.`);
+    });
+    if (speedVerdict === 'fast') {
+      advice.push(`속도가 목표보다 ${wpmDelta} WPM 빨라요. 단어 사이를 조금 쉬면서 말해 보세요.`);
+    } else if (speedVerdict === 'slow') {
+      advice.push(`속도가 목표보다 ${-wpmDelta} WPM 느려요. 원문을 듣고 바로 이어서 말해 보세요.`);
+    } else if (speedVerdict === 'ok') {
+      advice.push(`속도는 목표(${target} WPM)와 비슷해요.`);
+    }
+    return {
+      hasTranscript, accuracy: acc, matched, total: origWords.length,
+      missed, extra, traps, practice,
+      actualWpm, targetWpm: target, wpmDelta, speedScore: spd, speedVerdict,
+      score, grade: gradeOf(score), formula, advice
+    };
   }
   // Exam scoring with retry: first score appends, re-record after scoring
   // replaces the same question's score (never double-counts) and refreshes
@@ -256,6 +356,7 @@
     wordDiff, accuracy, trapTags, sanitizeAttempts, sanitizeCustom, clampRate,
     mergeTranscript, createTranscriptAccumulator,
     sanitizeKeywords, filterSentences, shuffled, pickExam, vocabChoices, pronScore, sanitizeExams,
+    speedScore, gradeOf, evaluateRecording,
     applyExamScore, canExamRecord
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
