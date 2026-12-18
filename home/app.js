@@ -10,7 +10,9 @@ const ICONS = {
   sudoku:'<rect x="8" y="8" width="32" height="32" rx="2"/><path d="M19 8v32M29 8v32M8 19h32M8 29h32"/><path d="M13 13h1M24 24h1M34 34h1" stroke-width="3"/>',
   maze:'<path d="M8 8h32v32H8zM8 18h20M18 28h22M28 18v10M18 28v12"/><circle cx="13" cy="13" r="2.4" fill="#ffe9a8"/><path d="M35 35l5-5M40 35l-5-5"/>',
   tarot:'<rect x="13" y="6" width="22" height="36" rx="3"/><path d="M24 14l2.2 5.8L32 22l-5.8 2.2L24 30l-2.2-5.8L16 22l5.8-2.2z"/><circle cx="24" cy="22" r="2"/>',
-  mic:'<rect x="19" y="5" width="10" height="22" rx="5"/><path d="M13 21a11 11 0 0 0 22 0M24 32v9M16 41h16"/>'
+  mic:'<rect x="19" y="5" width="10" height="22" rx="5"/><path d="M13 21a11 11 0 0 0 22 0M24 32v9M16 41h16"/>',
+  janggi:'<path d="M17 7h14l7 7v20l-7 7H17l-7-7V14z"/><circle cx="24" cy="24" r="10"/><path d="M19 19h10M24 19v10M19 29h10M20 24h8"/>',
+  chess:'<path d="M31 41H15l1-7c-4-3-5-8-3-12l8-11c1 3 3 4 6 4l5-2-1 7c4 2 6 6 5 11l-2 10z"/><circle cx="24" cy="17" r="1.6" fill="#ffe9a8"/><path d="M13 41h24"/>'
 };
 const APPS = [
   {name:'가나다 블록', desc:'한글 블록 놀이', href:'../', icon:'blocks', c1:'#2563eb', c2:'#1e3a8a'},
@@ -23,7 +25,9 @@ const APPS = [
   {name:'스도쿠 대결', desc:'혼자·둘이 대결', href:'../sudoku-duel/', icon:'sudoku', c1:'#4f46e5', c2:'#312e81'},
   {name:'미로탈출', desc:'유아용 미로 놀이', href:'../maze-escape/', icon:'maze', c1:'#16a34a', c2:'#14532d'},
   {name:'타로', desc:'카드 뽑고 해석 보기', href:'../tarot/', icon:'tarot', c1:'#7c3aed', c2:'#2e1065'},
-  {name:'발음 섀도잉', desc:'US·UK 발음 연습', href:'../pronunciation-shadowing/', icon:'mic', c1:'#db2777', c2:'#831843'}
+  {name:'발음 섀도잉', desc:'US·UK 발음 연습', href:'../pronunciation-shadowing/', icon:'mic', c1:'#db2777', c2:'#831843'},
+  {name:'장기 학습', desc:'단계별 장기 공부', href:'../janggi-learning/', icon:'janggi', c1:'#b91c1c', c2:'#7f1d1d'},
+  {name:'체스 학습', desc:'단계별 체스 공부', href:'../chess-learning/', icon:'chess', c1:'#0f766e', c2:'#042f2e'}
 ];
 function columnsForWidth(w){ return w >= 1100 ? 5 : w >= 760 ? 4 : 3; }
 function chunkRows(apps, cols){
