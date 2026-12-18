@@ -77,3 +77,5 @@ footer{max-width:1280px;margin:0 auto;padding:6px 20px 28px;color:var(--muted)}
   .detail{padding:8px}
   .detail-card{padding:20px 16px;margin:8px auto}
 }
+.ing-chip.have.sub{background:rgba(56,189,248,.16);color:#bae6fd;border-color:#0369a1}
+.sub-tag{color:#7dd3fc;font-weight:700;font-size:.85rem}

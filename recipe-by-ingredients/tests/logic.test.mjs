@@ -155,4 +155,64 @@ test('재료 안 고르면 추천 구간은 비고 전체 목록만 있음', () 
   assert.deepEqual([m.exact.length, m.missing1.length, m.missing2.length], [0, 0, 0]);
   assert.equal(m.all.length, DISHES.length);
 });
+test('양배추+삼겹살+숙주면 돼지고기 요리가 부족 아님 (사용자 샘플링)', () => {
+  const m = logic.matchDishes(DISHES, ['양배추','삼겹살','숙주'], true);
+  const cabbagePork = m.exact.find(r => r.dish.name === '양배추돼지고기볶음');
+  assert.ok(cabbagePork, 'exact: ' + m.exact.map(r => r.dish.name).join(','));
+  assert.ok(!cabbagePork.missing.includes('돼지고기'));
+  assert.deepEqual(cabbagePork.substitutions,
+    [{ required: '돼지고기', used: '삼겹살', kind: 'hierarchy' }]);
+  // 세 재료를 다 쓰는 요리가 맨 위
+  assert.equal(m.exact[0].dish.name, '양배추숙주삼겹살볶음');
+  assert.equal(m.exact[0].selectedUsed, 3);
+  assert.ok(m.exact.some(r => r.dish.name === '양배추삼겹살볶음'));
+  assert.ok(m.exact.some(r => r.dish.name === '숙주삼겹살볶음'));
+  assert.ok(m.exact.some(r => r.dish.name === '숙주돼지고기볶음'));
+});
+test('부위는 일반 재료를 채움: 돼지/소/닭 부위', () => {
+  for (const cut of ['삼겹살','목살','앞다리살','뒷다리살','돼지갈비']) {
+    assert.equal(logic.substitutionKind('돼지고기', cut), 'hierarchy', cut);
+  }
+  for (const cut of ['등심','안심','차돌박이','불고기용 소고기']) {
+    assert.equal(logic.substitutionKind('소고기', cut), 'hierarchy', cut);
+  }
+  for (const cut of ['닭가슴살','닭다리','닭날개']) {
+    assert.equal(logic.substitutionKind('닭고기', cut), 'hierarchy', cut);
+  }
+  const m = logic.matchDishes(DISHES, ['소고기','양파'], true);
+  assert.ok(m.exact.some(r => r.dish.name === '소고기양파볶음'));
+  const m2 = logic.matchDishes(DISHES, ['차돌박이','양파'], true);
+  const r2 = m2.exact.find(r => r.dish.name === '소고기양파볶음');
+  assert.ok(r2 && r2.substitutions[0].used === '차돌박이');
+  const m3 = logic.matchDishes(DISHES, ['닭다리','양파'], true);
+  assert.ok(m3.exact.some(r => r.dish.name === '간장닭볶음'));
+});
+test('일반 재료는 부위 요리에 대체 가능으로 표시, 부족 아님', () => {
+  const dish = DISHES.find(d => d.name === '미나리삼겹살볶음');
+  const r = logic.matchDish(dish, ['미나리','돼지고기'], true);
+  assert.equal(r.missingCount, 0);
+  assert.deepEqual(r.substitutions,
+    [{ required: '삼겹살', used: '돼지고기', kind: 'substitute' }]);
+  assert.equal(r.substituteCount, 1);
+  // 형제 부위끼리도 대체 가능
+  assert.equal(logic.substitutionKind('삼겹살', '목살'), 'substitute');
+  // 다른 고기는 대체 불가
+  assert.equal(logic.substitutionKind('돼지고기', '소고기'), null);
+  assert.equal(logic.substitutionKind('닭고기', '삼겹살'), null);
+});
+test('대체 묶음: 햄/스팸/소시지, 콩나물/숙주, 양배추/배추. 우유/두유는 아님', () => {
+  assert.equal(logic.substitutionKind('햄', '스팸'), 'substitute');
+  assert.equal(logic.substitutionKind('햄', '소시지'), 'substitute');
+  assert.equal(logic.substitutionKind('콩나물', '숙주'), 'substitute');
+  assert.equal(logic.substitutionKind('양배추', '배추'), 'substitute');
+  assert.equal(logic.substitutionKind('우유', '두유'), null);
+  const m = logic.matchDishes(DISHES, ['스팸','계란'], true);
+  assert.ok(m.exact.some(r => r.dish.name === '햄계란부침'));
+});
+test('가진 재료 하나가 두 재료 몫을 동시에 하지 않음', () => {
+  const dish = { name: '테스트', time: 10, ing: [['돼지고기',100,'g'],['삼겹살',100,'g'],['간장',1,'큰술']] };
+  const r = logic.matchDish(dish, ['삼겹살'], true);
+  assert.equal(r.missingCount, 1);
+  assert.equal(r.selectedUsed, 1);
+});
 console.log(`\n${passed} tests passed`);

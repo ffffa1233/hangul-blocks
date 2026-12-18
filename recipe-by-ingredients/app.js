@@ -35,7 +35,7 @@ function renderPicker(){
   if (custom.length) cats['내가 추가한 재료'] = custom;
   let html = '';
   for (const [cat, items] of Object.entries(cats)) {
-    const shown = items.filter(n => !q || n.includes(q) || n === canonicalIngredient(q));
+    const shown = items.filter(n => !q || n.includes(q) || n === canonicalIngredient(q) || INGREDIENT_PARENTS[n] === canonicalIngredient(q));
     if (!shown.length) continue;
     html += `<div class="cat"><h3>${esc(cat)}</h3><div class="chips">` +
       shown.map(n => `<button type="button" class="chip${selected.has(n)?' selected':''}" data-ing="${esc(n)}" aria-pressed="${selected.has(n)}">${esc(n)}</button>`).join('') +
@@ -47,6 +47,8 @@ function cardHtml(r){
   const d = r.dish;
   const chips = d.ing.map(([n, , , opt]) => {
     const have = r.owned.includes(n);
+    const sub = (r.substitutions || []).find(s => s.required === n);
+    if (have && sub) return `<span class="ing-chip have sub">${esc(n)} (${esc(sub.used)}로 ${sub.kind === 'hierarchy' ? '대체됨' : '대체 가능'})</span>`;
     if (!have && opt === '선택') return `<span class="ing-chip">있으면 좋아요: ${esc(n)}</span>`;
     return `<span class="ing-chip ${have?'have':'miss'}">${have?'':'부족: '}${esc(n)}</span>`;
   }).join('');
@@ -98,8 +100,13 @@ function renderDetail(){
   const d = currentDish; if (!d) return;
   const useBasic = $('basicToggle').checked;
   const r = matchDish(d, [...selected], useBasic);
-  const rows = d.ing.map(([n, q, u, opt]) =>
-    `<tr><td>${esc(n)}${opt==='선택'?' <span class="miss-tag">선택 재료, 없어도 돼요</span>':(r.missing.includes(n)?' <span class="miss-tag">집에 없음</span>':'')}</td><td>${formatQty(scaleQty(q, d.servings, currentServings))}${esc(u||'')}</td></tr>`).join('');
+  const rows = d.ing.map(([n, q, u, opt]) => {
+    const sub = (r.substitutions || []).find(s => s.required === n);
+    const tag = sub ? ` <span class="sub-tag">${esc(sub.used)}로 ${sub.kind === 'hierarchy' ? '대체됨' : '대체 가능'}</span>`
+      : (opt === '선택' && !r.owned.includes(n) ? ' <span class="miss-tag">선택 재료, 없어도 돼요</span>'
+      : (r.missing.includes(n) ? ' <span class="miss-tag">집에 없음</span>' : ''));
+    return `<tr><td>${esc(n)}${tag}</td><td>${formatQty(scaleQty(q, d.servings, currentServings))}${esc(u||'')}</td></tr>`;
+  }).join('');
   $('detailBody').innerHTML = `
     <h2 id="detailName">${esc(d.name)}</h2>
     <p class="desc">${esc(d.desc)}</p>
