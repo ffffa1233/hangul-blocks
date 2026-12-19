@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark"><title>서울시 공영주차장 잔여석</title>
 <link rel="stylesheet" href="assets/hatch-maps.css">
-<link rel="stylesheet" href="styles.css?v=seoulparking-map20261219"></head><body>
+<link rel="stylesheet" href="styles.css?v=seoulparking-audit20261219"></head><body>
 <header><a class="home" href="../home/">⌂ 대문</a><h1>서울시 공영주차장 잔여석</h1>
 <button id="refresh">↻ 새로고침</button></header>
 <div id="banner" role="status"></div>
@@ -23,13 +23,14 @@
 <main id="list"></main></div>
 <details id="setup"><summary>실시간 데이터 연결 설정 (인증키·서버)</summary>
  <div class="setup">
-  <p>서울시 주차 데이터는 보안 정책 때문에 이 페이지에서 바로 불러올 수 없어요. 아래 둘 중 하나로 연결하세요.</p>
+  <p>서울시 주차 데이터 주소는 http라서, https인 이 페이지에서 브라우저가 바로 불러오지 못하게 막아요. 그래서 기본 방식은 GitHub가 5분마다 데이터를 받아 넣어주는 것이고, 아래 집 서버 방식도 쓸 수 있어요.</p>
   <ol>
    <li><b>인증키 발급:</b> <a href="https://data.seoul.go.kr" target="_blank" rel="noopener">서울 열린데이터광장</a> 회원가입 → “서울시 공영주차장 주차현황” 검색 → 인증키 신청 (무료).</li>
-   <li><b>방법 A (집 서버):</b> 라즈베리파이에서 이 폴더의 <code>server</code>를 실행하세요.
+   <li><b>방법 A (자동 갱신, 권장):</b> GitHub 저장소 Settings → Secrets and variables → Actions → New repository secret에서 이름 <code>SEOUL_API_KEY</code>로 인증키를 등록하세요. 그러면 5분마다 자동으로 갱신됩니다. 키는 채팅이나 코드에 넣지 마세요.</li>
+   <li><b>방법 B (집 서버):</b> 라즈베리파이에서 이 폴더의 <code>server</code>를 실행하세요.
      <pre>SEOUL_API_KEY=발급받은키 node server/server.js</pre>
      그다음 아래 서버 주소에 <code>http://파이주소:3000</code>을 넣으세요. 이 페이지를 파이 주소로 열면 가장 확실합니다.</li>
-   <li><b>방법 B (키만 입력):</b> 아래에 인증키만 넣으면 직접 불러오기를 시도합니다. 브라우저 정책으로 막히면 방법 A를 쓰세요.</li>
+   <li><b>방법 C (키만 입력):</b> 아래에 인증키만 넣으면 직접 불러오기를 시도합니다. 이 페이지(https)에서는 위 이유로 막힐 수 있어요. 그때는 방법 A나 B를 쓰세요. 집 서버 주소로 이 페이지를 열었을 때는 키만으로 될 수 있습니다.</li>
   </ol>
   <label>서버 주소 <input id="server" placeholder="http://192.168.0.10:3000"></label>
   <label>인증키 <input id="key" placeholder="서울 열린데이터광장 인증키"></label>
@@ -39,8 +40,8 @@
  </div></details>
 <script src="assets/hatch-maps.js"></script>
 <script src="assets/map_helpers.js"></script>
-<script src="libraries.js?v=seoulparking-map20261219"></script>
-<script src="demo.js?v=seoulparking-map20261219"></script>
-<script src="logic.js?v=seoulparking-map20261219"></script>
-<script src="app.js?v=seoulparking-map20261219"></script>
+<script src="libraries.js?v=seoulparking-audit20261219"></script>
+<script src="demo.js?v=seoulparking-audit20261219"></script>
+<script src="logic.js?v=seoulparking-audit20261219"></script>
+<script src="app.js?v=seoulparking-audit20261219"></script>
 </body></html>

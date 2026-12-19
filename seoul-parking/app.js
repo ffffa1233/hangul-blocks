@@ -1,116 +1,204 @@
 const $=id=>document.getElementById(id);
 let settings;try{settings=sanitizeSettings(JSON.parse(localStorage.getItem('seoul-parking')||'{}'));}catch{settings=sanitizeSettings({});}
-let favs=new Set(settings.favs),rows=[],pos={...FALLBACK_POS},posLabel=FALLBACK_POS.label+' (기본 기준)',favOnly=false,live=false,timer=null,selectedCd=null,mapHandle=null,mapSig='';
+// dataState: 'live'(실시간) | 'stale'(오래된 수집본) | 'sample'(샘플). 배너는 데이터 상태 전용이다.
+let favs=new Set(settings.favs),rows=[],pos={...FALLBACK_POS},posLabel=FALLBACK_POS.label+' (기본 기준)',
+  favOnly=false,dataState='sample',timer=null,selectedCd=null,mapHandle=null,mapSig='',mapPts=[],
+  dataFetchedAt='',loading=false,loadedOnce=false,sortTouched=false,guSig='',suppressCardScroll=false;
 function save(){settings.favs=[...favs];try{localStorage.setItem('seoul-parking',JSON.stringify(settings));}catch{}}
-function banner(msg,isLive){const b=$('banner');b.textContent=msg;b.className=isLive?'live':'';}
+function banner(msg,state){const b=$('banner');b.textContent=msg;b.className=state==='live'?'live':state==='stale'?'warn':'';}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function currentList(){
-  return filterSort(rows,{q:$('q').value.trim(),gu:$('gu').value||'전체',sort:$('sort').value,
-    favOnly,favs,pos,radiusKm:Number($('radius').value),kind:$('kind').value});
+function opts(){return{q:$('q').value.trim(),gu:$('gu').value||'전체',sort:$('sort').value,
+  favOnly,favs,pos,radiusKm:Number($('radius').value),kind:$('kind').value};}
+function currentList(){return filterSort(rows,opts());}
+async function fetchT(url,ms=15000){
+  const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
+  try{return await fetch(url,{signal:c.signal,cache:'no-store'});}finally{clearTimeout(t);}
 }
+function destroyMap(){if(mapHandle&&mapHandle.destroy){try{mapHandle.destroy();}catch{}}mapHandle=null;}
 function renderMap(list){
-  const pts=list.filter(p=>p.lat&&p.lot).slice(0,80);
-  const sig=pts.map(p=>p.cd+':'+p.remaining).join('|')+'@'+pos.lat+','+pos.lot;
-  $('mapNote').textContent=pts.length?`지도에 ${pts.length}곳 표시 (좌표 있는 곳만) · 숫자 = 잔여석, 회색 = 실시간 없음`:'좌표 있는 주차장이 없어 지도를 표시할 수 없어요. 목록에서 지도 링크를 이용하세요.';
-  if(sig===mapSig&&mapHandle)return; mapSig=sig;
-  const el=$('map'); el.innerHTML='';
-  if(!pts.length||typeof MapHelpers==='undefined'){el.innerHTML='<p style="padding:16px">지도를 불러올 수 없어요. 아래 목록을 이용하세요.</p>';mapHandle=null;return;}
+  const withCoord=list.filter(p=>validCoord(p.lat,p.lot));
+  const pts=withCoord.slice(0,80);
+  // 재마운트 기준은 "어떤 곳이 보이는지 + 기준 위치"만. 잔여석 숫자만 바뀌면
+  // 지도를 다시 만들지 않아 팬/줌/선택이 풀리지 않는다(숫자는 핀 글자만 교체).
+  const sig=pts.map(p=>p.cd).join('|')+'@'+pos.lat.toFixed(4)+','+pos.lot.toFixed(4);
+  const noCoord=list.length-withCoord.length;
+  $('mapNote').textContent=pts.length
+    ?`지도에 ${pts.length}곳 표시${withCoord.length>80?' (최대 80곳)':''} · 숫자 = 잔여석, 회색 ? = 실시간 없음${noCoord?` · 좌표가 없어 지도에 없는 곳 ${noCoord}곳은 아래 목록에서 확인하세요`:''}`
+    :'좌표 있는 주차장이 없어 지도를 표시할 수 없어요. 목록에서 지도 링크를 이용하세요.';
+  if(sig===mapSig&&mapHandle){
+    const pins=$('map').querySelectorAll('.pin');
+    if(pins.length===pts.length){
+      pts.forEach((p,i)=>{pins[i].textContent=p.remaining==null?'?':p.remaining;
+        pins[i].className='pin '+statusOf(p).key+(p.cd===selectedCd?' pin--on':'');});
+      mapPts=pts;return;
+    }
+    // 핀 수를 못 맞추면 아래에서 다시 마운트한다.
+  }
+  mapSig=sig;mapPts=pts;
+  const el=$('map');destroyMap();el.innerHTML='';
+  if(!pts.length||typeof MapHelpers==='undefined'){el.innerHTML='<p style="padding:16px">지도를 불러올 수 없어요. 아래 목록을 이용하세요.</p>';return;}
   const places=pts.map(p=>({label:p.name,address:p.addr,lat:p.lat,lng:p.lot,cd:p.cd,remaining:p.remaining,status:statusOf(p).key}));
   try{
     mapHandle=MapHelpers.mountMap(el,{places,baseStyle:'dark',
       center:{lat:pos.lat,lng:pos.lot},zoom:13,
       marker:(place,index,selected)=>`<div class="pin ${place.status}${selected?' pin--on':''}">${place.remaining==null?'?':place.remaining}</div>`,
-      onSelectPlace:(index)=>{if(index==null){selectedCd=null;}else{selectedCd=places[index].cd;
-        const card=document.querySelector(`[data-card="${CSS.escape(selectedCd)}"]`);
-        if(card)card.scrollIntoView({block:'nearest',behavior:'smooth'});}
+      onSelectPlace:(index)=>{
+        if(index==null){selectedCd=null;}
+        else{selectedCd=places[index].cd;
+          const card=document.querySelector(`[data-card="${CSS.escape(selectedCd)}"]`);
+          // 카드 클릭으로 선택한 경우엔 스크롤을 건드리지 않는다(점프 방지).
+          if(card&&!suppressCardScroll){
+            const r=card.getBoundingClientRect();
+            if(r.top<0||r.bottom>innerHeight)card.scrollIntoView({block:'nearest',behavior:'smooth'});
+          }}
         document.querySelectorAll('.card').forEach(c=>c.classList.toggle('selected',c.dataset.card===selectedCd));}
-    },()=>{el.innerHTML='<p style="padding:16px">지도를 불러올 수 없어요. 아래 목록을 이용하세요.</p>';mapHandle=null;});
-  }catch(e){el.innerHTML='<p style="padding:16px">지도를 불러올 수 없어요. 아래 목록을 이용하세요.</p>';mapHandle=null;}
+    },()=>{destroyMap();el.innerHTML='<p style="padding:16px">지도를 불러올 수 없어요. 아래 목록을 이용하세요.</p>';mapSig='';});
+    // 재마운트 뒤에도 선택 표시를 되살린다.
+    const si=selectedCd?places.findIndex(p=>p.cd===selectedCd):-1;
+    if(si>=0&&mapHandle&&mapHandle.selectPlace){suppressCardScroll=true;mapHandle.selectPlace(si);suppressCardScroll=false;}
+  }catch(e){destroyMap();el.innerHTML='<p style="padding:16px">지도를 불러올 수 없어요. 아래 목록을 이용하세요.</p>';mapSig='';}
 }
 function render(){
+  // 구 목록은 바뀔 때만 다시 만든다(검색 입력 중 포커스/선택 유지).
   const gus=['전체',...new Set(rows.map(p=>p.gu))].sort((a,b)=>a==='전체'?-1:b==='전체'?1:a.localeCompare(b,'ko'));
-  const cur=$('gu').value||'전체';
-  $('gu').innerHTML=gus.map(g=>`<option${g===cur?' selected':''}>${esc(g)}</option>`).join('');
+  const sig=gus.join('|');
+  if(sig!==guSig){guSig=sig;const cur=$('gu').value||'전체';
+    $('gu').innerHTML=gus.map(g=>`<option${g===cur?' selected':''}>${esc(g)}</option>`).join('');
+    if(!gus.includes(cur))$('gu').value='전체';}
   const list=currentList();
-  const upd=rows.find(p=>p.updated)?.updated||'';
-  const stale=live&&isStale(upd,Date.now());
-  $('meta').textContent=`${list.length}곳 표시 중 · ${live?'실시간 데이터':'샘플 데이터'}${upd?` · 기준 ${upd}`:''}${stale?' · ⚠ 오래된 데이터일 수 있어요':''}`;
-  $('basePos').textContent=`기준 위치: ${posLabel} · 가까운 순 거리 표시`;
+  if(selectedCd&&!list.some(p=>p.cd===selectedCd))selectedCd=null;
+  const upd=latestUpdated(rows);
+  const stale=dataState!=='sample'&&isStale(upd,Date.now());
+  const hidden=radiusHidden(rows,opts());
+  const stateLabel=dataState==='live'?'실시간 데이터':dataState==='stale'?'오래된 수집 데이터':'샘플 데이터';
+  $('meta').textContent=`${list.length}곳 표시 중 · ${stateLabel}${dataFetchedAt?` · 데이터 수집 ${fmtFetchedAt(dataFetchedAt)}`:''}${upd?` · 주차 현황 기준 ${upd}`:''}${stale?' · ⚠ 오래된 데이터일 수 있어요':''}`
+    +(hidden.noCoord?` · 반경 적용으로 좌표 없는 ${hidden.noCoord}곳 제외됨`:'')
+    +(hidden.far?` · 반경 밖 ${hidden.far}곳 제외됨`:'');
+  $('basePos').textContent=`기준 위치: ${posLabel} · 거리 표시 기준`;
+  const emptyMsg=favOnly?'즐겨찾기한 주차장이 조건에 없어요. ★를 눌러 추가하거나 즐겨찾기만 보기를 꺼보세요.'
+    :Number($('radius').value)>0?'조건에 맞는 주차장이 없어요. 반경을 넓히거나 반경 전체로 바꿔보세요.'
+    :'조건에 맞는 주차장이 없어요. 검색어나 구·종류를 바꿔보세요.';
   $('list').innerHTML=list.map(p=>{const st=statusOf(p);const pct=p.total&&p.remaining!=null?Math.round(p.remaining/p.total*100):0;
     const q=encodeURIComponent(p.name+' '+p.addr);
     const remainHtml=p.remaining==null
       ?`<div class="remain"><b>?</b><span>실시간 잔여석 없음 · 현장 확인</span><span class="badge unknown">도서관</span></div>`
       :`<div class="remain"><b>${p.remaining}</b><span>대 남음 / 전체 ${p.total}대</span><span class="badge ${st.key}">${st.label}</span></div>
         <div class="bar"><i style="width:${pct}%"></i></div>`;
-    return `<article class="card${p.cd===selectedCd?' selected':''}" data-card="${esc(p.cd)}"><button class="fav${favs.has(p.cd)?' on':''}" data-fav="${esc(p.cd)}" aria-label="즐겨찾기">${favs.has(p.cd)?'★':'☆'}</button>
-    <h2>${esc(p.name)}</h2><p class="addr">${esc(p.addr)} · ${esc(p.type)}${p.dist!=null?` · ${p.dist.toFixed(1)}km`:''}</p>
+    return `<article class="card${p.cd===selectedCd?' selected':''}" data-card="${esc(p.cd)}" tabindex="0"><button class="fav${favs.has(p.cd)?' on':''}" data-fav="${esc(p.cd)}" aria-label="즐겨찾기" aria-pressed="${favs.has(p.cd)}">${favs.has(p.cd)?'★':'☆'}</button>
+    <h2>${esc(p.name)}</h2><p class="addr">${esc(p.addr)} · ${esc(p.type)}${p.dist!=null?` · ${p.dist.toFixed(1)}km`:' · 거리 정보 없음'}</p>
     ${remainHtml}
     <div class="info">${p.remaining==null?esc(p.note||'실시간 잔여석 없음 · 현장 확인'):`현재 ${p.now}대 주차 중 · ${esc(p.pay)}<br>${esc(feeText(p))}<br>평일 ${fmtTime(p.wdOpen)}~${fmtTime(p.wdClose)} · 주말 ${fmtTime(p.weOpen)}~${fmtTime(p.weClose)}`}${p.tel?`<br>${esc(p.tel)}`:''}</div>
     <div class="actions"><a target="_blank" rel="noopener" href="https://map.naver.com/p/search/${q}">네이버 지도</a>
     <a target="_blank" rel="noopener" href="https://map.kakao.com/?q=${q}">카카오맵</a></div></article>`;}).join('')
-    ||'<p>조건에 맞는 주차장이 없어요. 반경을 넓혀보세요.</p>';
-  document.querySelectorAll('[data-fav]').forEach(b=>b.onclick=e=>{e.stopPropagation();const cd=b.dataset.fav;favs.has(cd)?favs.delete(cd):favs.add(cd);save();render();});
-  document.querySelectorAll('[data-card]').forEach(card=>card.onclick=()=>{
-    selectedCd=card.dataset.card;
-    document.querySelectorAll('.card').forEach(c=>c.classList.toggle('selected',c.dataset.card===selectedCd));
-    const pts=list.filter(p=>p.lat&&p.lot).slice(0,80);
-    const idx=pts.findIndex(p=>p.cd===selectedCd);
-    if(idx>=0&&mapHandle&&mapHandle.selectPlace)mapHandle.selectPlace(idx);
+    ||`<p>${emptyMsg}</p>`;
+  document.querySelectorAll('[data-fav]').forEach(b=>b.onclick=e=>{
+    e.stopPropagation();const cd=b.dataset.fav;
+    favs.has(cd)?favs.delete(cd):favs.add(cd);save();
+    if(favOnly){render();return;} // 목록에서 빠지는 경우만 다시 그림
+    // 그 외에는 버튼만 바꿔 스크롤·포커스가 튀지 않게 한다.
+    b.textContent=favs.has(cd)?'★':'☆';b.classList.toggle('on',favs.has(cd));
+    b.setAttribute('aria-pressed',favs.has(cd));});
+  document.querySelectorAll('[data-card]').forEach(card=>{
+    const pick=()=>{
+      selectedCd=card.dataset.card;
+      document.querySelectorAll('.card').forEach(c=>c.classList.toggle('selected',c.dataset.card===selectedCd));
+      const idx=mapPts.findIndex(p=>p.cd===selectedCd);
+      if(idx>=0&&mapHandle&&mapHandle.selectPlace){
+        suppressCardScroll=true;mapHandle.selectPlace(idx);suppressCardScroll=false;}
+    };
+    card.onclick=e=>{if(e.target.closest('a,button'))return;pick();};
+    card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick();}};
   });
   renderMap(list);
 }
 async function fetchAllDirect(key){
-  const rows=[];let start=1;
-  while(true){const r=await fetch(`http://openapi.seoul.go.kr:8088/${encodeURIComponent(key)}/json/GetParkingInfo/${start}/${start+999}/`);
+  const out=[];let start=1;
+  while(true){const r=await fetchT(`http://openapi.seoul.go.kr:8088/${encodeURIComponent(key)}/json/GetParkingInfo/${start}/${start+999}/`);
     if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();const g=d.GetParkingInfo;
     if(!g||g.RESULT?.CODE!=='INFO-000')throw new Error(g?.RESULT?.MESSAGE||'응답 오류');
-    rows.push(...(g.row||[]));if(rows.length>=(g.list_total_count||0)||!(g.row||[]).length)break;start+=1000;}
-  return rows;
+    out.push(...(g.row||[]));if(out.length>=(g.list_total_count||0)||!(g.row||[]).length)break;start+=1000;}
+  return out;
 }
-function setRows(raw,isLive){
-  const api=raw.map(normalizeRow);
-  rows=mergeLots(api,LIBRARY_LOTS.map(libraryLot),KNOWN_COORDS);
-  live=isLive;
+function setRows(raw,state){
+  rows=mergeLots(raw.map(normalizeRow),LIBRARY_LOTS.map(libraryLot),KNOWN_COORDS);
+  dataState=state;
+}
+async function fetchDataJson(){
+  try{
+    const r=await fetchT('data.json?t='+Date.now());
+    if(!r.ok)return null;
+    return parseDataJson(await r.json(),Date.now());
+  }catch{return null;}
+}
+function serverBase(s){
+  s=String(s||'').trim().replace(/\/+$/,'');
+  if(s&&!/^https?:\/\//i.test(s))s='http://'+s; // "192.168.0.10:3000"만 넣어도 동작
+  return s;
+}
+async function fetchViaProxyOrKey(){
+  if(settings.server){
+    const r=await fetchT(serverBase(settings.server)+'/api/parking'+(settings.key?('?key='+encodeURIComponent(settings.key)):''));
+    if(!r.ok)throw new Error('서버 응답 '+r.status);const d=await r.json();return d.rows||d;
+  }
+  if(settings.key)return fetchAllDirect(settings.key);
+  if(location.protocol==='http:'&&location.hostname!=='localhost'&&location.hostname!=='127.0.0.1'){
+    const r=await fetchT('/api/parking');if(r.ok){const d=await r.json();return d.rows||d;}
+  }
+  return null;
 }
 async function load(){
-  banner('불러오는 중…');
+  if(loading)return; // 자동 새로고침과 수동 새로고침이 겹치지 않게
+  loading=true;
+  if(!loadedOnce)banner('불러오는 중…','sample'); // 이후 자동 갱신 때는 배너를 덮지 않는다
   try{
-    let raw=null;
-    if(settings.server){
-      const base=settings.server.replace(/\/$/,'');
-      const r=await fetch(base+'/api/parking'+(settings.key?('?key='+encodeURIComponent(settings.key)):''));
-      if(!r.ok)throw new Error('서버 응답 '+r.status);const d=await r.json();raw=d.rows||d;
-    }else if(settings.key){raw=await fetchAllDirect(settings.key);}
-    else if(location.protocol==='http:'&&location.hostname!=='localhost'&&location.hostname!=='127.0.0.1'){
-      const r=await fetch('/api/parking');if(r.ok){const d=await r.json();raw=d.rows||d;}
+    // 1) GitHub Actions가 5분마다 갱신하는 data.json (같은 주소라 바로 읽힘)
+    const snap=await fetchDataJson();
+    if(snap&&snap.fresh){
+      dataFetchedAt=snap.fetchedAt;setRows(snap.rows,'live');
+      banner(`실시간 데이터 ${snap.rows.length}곳 + 도서관 주차장 ${LIBRARY_LOTS.length}곳 · ${fmtFetchedAt(snap.fetchedAt)} 수집, 5분마다 자동 갱신돼요. 잔여석은 최대 약 20분 전 기준일 수 있어요.`,'live');
+      render();return;
     }
-    if(raw&&raw.length){setRows(raw,true);
-      banner(`실시간 데이터 ${raw.length}곳 + 도서관 주차장 ${LIBRARY_LOTS.length}곳을 불러왔어요. 잔여석은 최대 약 20분 전 기준일 수 있어요.`,true);render();return;}
-    throw new Error('연결 설정 없음');
-  }catch(e){
-    setRows(DEMO_ROWS,false);
-    banner(`지금은 샘플 데이터예요 (${DEMO_TS} 기준, 공영 5곳 + 도서관 ${LIBRARY_LOTS.length}곳). 실시간으로 보려면 아래 “실시간 데이터 연결 설정”을 따라 인증키와 서버를 연결하세요. (${e.message})`);
-    render();
-  }
+    // 2) 집 서버 프록시 / 인증키 직접 연결
+    try{
+      const raw=await fetchViaProxyOrKey();
+      if(raw&&raw.length){dataFetchedAt='';setRows(raw,'live');
+        banner(`실시간 데이터 ${raw.length}곳 + 도서관 주차장 ${LIBRARY_LOTS.length}곳을 불러왔어요. 잔여석은 최대 약 20분 전 기준일 수 있어요.`,'live');render();return;}
+      throw new Error('연결 설정 없음');
+    }catch(e){
+      // 3) 오래됐더라도 실제 데이터가 샘플보다는 낫다. 단, 실시간인 척하지 않는다.
+      if(snap){
+        dataFetchedAt=snap.fetchedAt;setRows(snap.rows,'stale');
+        banner(`⚠ 자동 갱신이 멈춰 ${fmtFetchedAt(snap.fetchedAt)} 수집 데이터예요. 잔여석이 지금과 다를 수 있어요.`,'stale');
+        render();return;
+      }
+      // 4) 샘플
+      dataFetchedAt='';setRows(DEMO_ROWS,'sample');
+      banner(`지금은 샘플 데이터예요 (${DEMO_TS} 기준, 공영 5곳 + 도서관 ${LIBRARY_LOTS.length}곳). 실시간으로 보려면 아래 “실시간 데이터 연결 설정”을 따라 인증키를 연결하세요. (${e.message})`,'sample');
+      render();
+    }
+  }finally{loading=false;loadedOnce=true;}
 }
-function locate(silent){
-  if(!navigator.geolocation){pos={...FALLBACK_POS};posLabel=FALLBACK_POS.label+' (위치 사용 불가)';render();return;}
-  navigator.geolocation.getCurrentPosition(p=>{
-      pos={lat:p.coords.latitude,lot:p.coords.longitude};posLabel='현재 위치';
-      $('sort').value='near';render();
-      if(!silent)banner('현재 위치 기준으로 가까운 순으로 정렬했어요.',live);
-    },()=>{
-      pos={...FALLBACK_POS};posLabel=FALLBACK_POS.label+' (위치 안 잡힘)';
-      $('sort').value='near';render();
-      if(!silent)banner('위치가 안 잡혀 영등포구 양평역 기준으로 보여줘요.',live);
-    },{timeout:8000,maximumAge:60000});
+function locate(explicit){
+  const apply=(p,label)=>{
+    pos=p;posLabel=label;
+    // 접속 직후 자동 위치 확인은 사용자가 이미 고른 정렬을 덮지 않는다.
+    if(explicit||!sortTouched)$('sort').value='near';
+    render();
+  };
+  if(!navigator.geolocation){apply({...FALLBACK_POS},FALLBACK_POS.label+' (위치 사용 불가)');return;}
+  navigator.geolocation.getCurrentPosition(
+    p=>apply({lat:p.coords.latitude,lot:p.coords.longitude},'현재 위치'),
+    ()=>apply({...FALLBACK_POS},FALLBACK_POS.label+' (위치 안 잡힘)'),
+    {timeout:8000,maximumAge:60000});
 }
 $('server').value=settings.server;$('key').value=settings.key;$('auto').checked=settings.auto;
 $('save').onclick=()=>{settings.server=$('server').value.trim();settings.key=$('key').value.trim();settings.auto=$('auto').checked;save();load();arm();};
 $('refresh').onclick=load;
-['q','gu','sort','radius','kind'].forEach(id=>$(id).addEventListener('input',render));
+['q','gu','radius','kind'].forEach(id=>$(id).addEventListener('input',render));
+$('sort').addEventListener('input',()=>{sortTouched=true;render();});
 $('favOnly').onclick=()=>{favOnly=!favOnly;$('favOnly').setAttribute('aria-pressed',favOnly);render();};
-$('locate').onclick=()=>locate(false);
-$('yangpyeong').onclick=()=>{pos={...FALLBACK_POS};posLabel=FALLBACK_POS.label; $('sort').value='near';render();};
-function arm(){clearInterval(timer);if(settings.auto)timer=setInterval(load,60000);}
-load();arm();locate(true);
+$('locate').onclick=()=>locate(true);
+$('yangpyeong').onclick=()=>{pos={...FALLBACK_POS};posLabel=FALLBACK_POS.label;$('sort').value='near';render();};
+function arm(){clearInterval(timer);if(settings.auto)timer=setInterval(()=>{if(!document.hidden)load();},60000);}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&settings.auto&&loadedOnce)load();});
+load();arm();locate(false);

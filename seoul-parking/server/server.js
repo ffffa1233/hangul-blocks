@@ -2,12 +2,13 @@
 // 실행: SEOUL_API_KEY=발급받은키 node server/server.js  (포트 PORT, 기본 3000)
 const http=require('http'),fs=require('fs'),path=require('path');
 const ROOT=path.join(__dirname,'..');
-const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.md':'text/plain; charset=utf-8'};
+const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.md':'text/plain; charset=utf-8','.json':'application/json; charset=utf-8'};
 let cache={at:0,key:'',rows:null};
 async function fetchAll(key,fetchFn=fetch){
   const rows=[];let start=1;
   while(true){
-    const r=await fetchFn(`http://openapi.seoul.go.kr:8088/${encodeURIComponent(key)}/json/GetParkingInfo/${start}/${start+999}/`);
+    const r=await fetchFn(`http://openapi.seoul.go.kr:8088/${encodeURIComponent(key)}/json/GetParkingInfo/${start}/${start+999}/`,
+      {signal:AbortSignal.timeout(15000)});
     if(!r.ok)throw new Error('서울 API 응답 '+r.status);
     const d=await r.json();const g=d.GetParkingInfo;
     if(!g||g.RESULT?.CODE!=='INFO-000')throw new Error(g?.RESULT?.MESSAGE||'서울 API 오류');
@@ -40,7 +41,9 @@ function createServer(fetchFn){
     }
     let p=decodeURIComponent(url.pathname);if(p==='/')p='/index.html';
     const file=path.normalize(path.join(ROOT,p));
-    if(!file.startsWith(ROOT)||file.includes(`${path.sep}server${path.sep}`)){res.writeHead(403);return res.end('forbidden');}
+    const rel=path.relative(ROOT,file);
+    const blockedDir=['server','tests','scripts'].includes(rel.split(path.sep)[0]);
+    if(rel.startsWith('..'+path.sep)||path.isAbsolute(rel)||blockedDir){res.writeHead(403);return res.end('forbidden');}
     fs.readFile(file,(err,data)=>{
       if(err){res.writeHead(404);return res.end('not found');}
       res.writeHead(200,{'Content-Type':MIME[path.extname(file)]||'application/octet-stream'});res.end(data);
