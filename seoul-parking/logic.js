@@ -2,7 +2,9 @@
 function num(v){const n=Number(v);return Number.isFinite(n)?n:0;}
 // 주소에서 구 이름 추출. "영등포구 ..."뿐 아니라 "서울특별시 영등포구 ..."도 잡는다.
 function guOf(addr){
-  const m=String(addr||'').match(/(?:^|\s)([가-힣]+구)(?:\s|$)/);
+  const a=String(addr||'').trim().replace(/^서울특별시\s*/,'').replace(/^서울시\s*/,'');
+  // "강남구영동대로106길"처럼 구 뒤에 띄어쓰기가 없는 주소도 잡는다.
+  const m=a.match(/^([가-힣]{1,3}구)(?=\s|[가-힣0-9]|$)/)||a.match(/(?:^|\s)([가-힣]{1,3}구)(?:\s|$)/);
   return m?m[1]:'기타';
 }
 // 한국 범위 밖 좌표(0, 뒤바뀐 위경도 등)는 없는 것으로 취급한다.
@@ -35,9 +37,10 @@ function statusOf(p){
 function distKm(a,b,c,d){const R=6371,t=x=>x*Math.PI/180;const h=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
 function ratioOf(p){return(p.total>0&&p.remaining!=null)?p.remaining/p.total:-1;}
 function filterSort(list,{q='',gu='전체',sort='remaining',favOnly=false,favs=new Set(),pos=null,radiusKm=0,kind='전체'}={}){
-  q=String(q||'').trim();
+  q=String(q||'').replace(/\s/g,'');
+  const squash=x=>String(x||'').replace(/\s/g,'');
   let out=list.filter(p=>(gu==='전체'||p.gu===gu)&&(!favOnly||favs.has(p.cd))&&(kind==='전체'||p.kind===kind)&&
-    (!q||p.name.includes(q)||p.addr.includes(q)));
+    (!q||squash(p.name).includes(q)||squash(p.addr).includes(q)));
   if(pos)out.forEach(p=>p.dist=validCoord(p.lat,p.lot)?distKm(pos.lat,pos.lot,p.lat,p.lot):null);
   if(radiusKm>0)out=out.filter(p=>p.dist!=null&&p.dist<=radiusKm);
   const byName=(a,b)=>a.name.localeCompare(b.name,'ko');
@@ -64,7 +67,7 @@ function fmtTime(t){
 function feeText(p){
   if(p.pay==='무료')return'무료';
   if(!p.baseFee)return p.pay||'요금 정보 없음';
-  let s=`기본 ${p.baseMin}분 ${p.baseFee.toLocaleString()}원`;
+  let s=p.baseMin?`기본 ${p.baseMin}분 ${p.baseFee.toLocaleString()}원`:`기본요금 ${p.baseFee.toLocaleString()}원`;
   if(p.addFee)s+=` · 추가 ${p.addMin}분당 ${p.addFee.toLocaleString()}원`;
   if(p.dayMax)s+=` · 1일 최대 ${p.dayMax.toLocaleString()}원`;
   return s;
@@ -144,36 +147,96 @@ if(typeof module!=='undefined')Object.assign(module.exports,{parseDataJson,fmtFe
 // STATIC_LOTS 행: [이름,주소,위도,경도,구획수,요금구분,형태,운영시간]
 function staticLot(a){
   const [name,addr,lat,lot,total,pay,type,hours]=a;
-  return {cd:'static:'+name+'|'+addr,name,addr,gu:guOf(addr),type:(type?type+' ':'')+'공영주차장',
+  // 원본의 "00:00~00:00"은 그날 미운영이라는 뜻이다(24시간은 00:00~23:59로 적혀 있다).
+  const hoursText=String(hours||'').replace(/(평일|토|공휴일) 00:00~00:00/g,'$1 미운영');
+  // 주소가 구 이름뿐인 곳(은평구 7곳)은 상세 주소가 없다는 것을 숨기지 않는다.
+  const addrText=/^[가-힣]{1,3}구$/.test(String(addr||'').trim())?addr+' (상세 주소 정보 없음)':addr;
+  return {cd:'static:'+name+'|'+addr,name,addr:addrText,gu:guOf(addr),type:(type?type+' ':'')+'공영주차장',
     tel:'',total:num(total),now:0,remaining:null,updated:'',pay:String(pay||''),
-    wdOpen:'',wdClose:'',weOpen:'',weClose:'',hours:String(hours||''),
+    wdOpen:'',wdClose:'',weOpen:'',weClose:'',hours:hoursText,
     baseFee:0,baseMin:0,addFee:0,addMin:0,dayMax:0,
     lat:validCoord(num(lat),num(lot))?num(lat):null,lot:validCoord(num(lat),num(lot))?num(lot):null,
-    kind:'public',realtime:false,note:'실시간 연결 전 · 잔여석은 연결 후 표시'};
+    kind:'public',realtime:false,note:''};
+}
+// 같은 이름(공영주차장 표기 차이만)·같은 주소·같은 면수로 두 번 등록된 곳은 하나로 합친다.
+// 운영시간이 서로 다르면 어느 쪽이 맞는지 알 수 없어 현장 확인으로 표시한다.
+function dedupeStatic(lots){
+  const seen=new Map();const out=[];
+  for(const p of lots||[]){
+    const key=normName(p.name)+'|'+addrKey(p.addr);
+    const prev=seen.get(key);
+    if(prev&&prev.total===p.total){
+      if(prev.hours!==p.hours)prev.hours='운영시간 정보가 서로 달라요 · 현장 확인';
+      continue;
+    }
+    if(!prev)seen.set(key,p);
+    out.push(p);
+  }
+  return out;
+}
+function payLabel(pay){return pay==='혼합'?'유료·무료 혼합':String(pay||'');}
+// 잔여석이 비어 있을 때의 카드 문구. 실시간이 연결된 뒤에도 피드에 없는 곳은
+// "연결 후 표시"가 아니라 정보가 없다고 말해야 한다.
+function remainingLabel(p,dataState){
+  if(p.kind==='library')return{text:'실시간 잔여석 없음 · 현장 확인',badge:'도서관'};
+  if(dataState==='live'||dataState==='stale')return{text:'이 주차장은 실시간 잔여석 정보가 없어요 · 현장 확인',badge:'정보 없음'};
+  return{text:'잔여석은 실시간 연결 후 표시',badge:'미연결'};
+}
+// 지도 마커는 목록 순서대로 최대 limit곳. 선택한 곳이 그 밖에 있으면 마지막 자리를 내준다.
+function selectMapPts(list,selectedCd,limit=80){
+  const withCoord=(list||[]).filter(p=>validCoord(p.lat,p.lot));
+  const pts=withCoord.slice(0,limit);
+  if(selectedCd&&!pts.some(p=>p.cd===selectedCd)){
+    const sel=withCoord.find(p=>p.cd===selectedCd);
+    if(sel){if(pts.length>=limit)pts[pts.length-1]=sel;else pts.push(sel);}
+  }
+  return{pts,withCoordCount:withCoord.length};
 }
 function addrKey(s){
   return String(s||'').replace(/서울특별시|서울시/g,'').replace(/[^가-힣0-9]/g,'');
 }
-// 실시간 행이 정적 주차장과 같은 곳인지: 이름 정규화 일치/포함, 주소 일치,
-// 또는 좌표 300m 이내 + 이름 한쪽 포함. 애매하면 붙이지 않는다(잘못된 잔여석 방지).
-function sameLot(a,b){
+// 실시간 행이 정적 주차장과 같은 곳인지 점수로 판단한다. 이름만 같고 구가 다르면
+// 붙이지 않고(예: 양천구 목동 vs 강남구 목동), 주소만 같고 이름이 다르면 붙이지 않으며
+// (같은 주소에 여러 주차장이 있는 경우), 후보가 여럿이라 애매하면 붙이지 않는다.
+function matchScore(a,b){
   const na=normName(a.name),nb=normName(b.name);
-  if(na&&na===nb)return true;
+  if(!na||!nb)return 0;
+  const sameGu=a.gu===b.gu&&a.gu!=='기타';
   const aa=addrKey(a.addr),ab=addrKey(b.addr);
-  if(aa&&ab&&(aa===ab))return true;
-  const nameClose=na&&nb&&(na.includes(nb)||nb.includes(na));
-  if(nameClose&&a.gu===b.gu&&na.length>=3&&nb.length>=3)return true;
-  if(nameClose&&validCoord(a.lat,a.lot)&&validCoord(b.lat,b.lot)&&
-     distKm(a.lat,a.lot,b.lat,b.lot)<=0.3)return true;
-  return false;
+  const sameAddr=!!aa&&aa===ab;
+  const near=validCoord(a.lat,a.lot)&&validCoord(b.lat,b.lot)&&distKm(a.lat,a.lot,b.lat,b.lot)<=0.3;
+  if(na===nb){
+    if(sameAddr)return 100;
+    if(sameGu)return 90;
+    if(near)return 80;
+    if(a.gu==='기타'||b.gu==='기타')return 70; // 구를 못 읽은 경우만 이름 일치를 허용(유일 후보일 때만 채택)
+    return 0;
+  }
+  const nameClose=na.includes(nb)||nb.includes(na);
+  if(!nameClose||na.length<3||nb.length<3)return 0;
+  const lenDiff=Math.abs(na.length-nb.length);
+  if(sameAddr)return 60-lenDiff;
+  if(sameGu)return 50-lenDiff;
+  if(near)return 40-lenDiff;
+  return 0;
 }
+function sameLot(a,b){return matchScore(a,b)>0;}
 // 정적 목록이 기본 화면. 실시간 행은 맞는 곳에 잔여석만 얹고, 못 찾은 실시간 곳은 새로 추가.
-// 도서관은 정적/실시간과 이름이 겹치면 중복 제거.
+// 도서관은 정적/실시간과 이름이나 주소가 겹치면 중복 제거.
 function mergeRealtime(staticLots,libLots,rtLots){
   const out=staticLots.map(p=>({...p}));
-  const used=new Set();
+  const used=new Set();const seenRtCd=new Set();
   for(const rt of rtLots||[]){
-    const idx=out.findIndex((p,i)=>!used.has(i)&&sameLot(p,rt));
+    if(rt.cd&&seenRtCd.has(rt.cd))continue; // 같은 실시간 행이 두 번 와도 카드가 늘지 않게
+    if(rt.cd)seenRtCd.add(rt.cd);
+    let best=-1,bestScore=0,tie=false;
+    out.forEach((p,i)=>{
+      if(i>=staticLots.length||used.has(i)||p.kind==='library')return; // 새로 추가된 실시간 행끼리 합치지 않는다
+      const sc=matchScore(p,rt);
+      if(sc>0&&Math.floor(sc/10)>Math.floor(bestScore/10)){bestScore=sc;best=i;tie=false;}
+      else if(sc>0&&Math.floor(sc/10)===Math.floor(bestScore/10))tie=true;
+    });
+    const idx=bestScore>0&&!tie?best:-1;
     if(idx>=0){
       used.add(idx);const base=out[idx];
       out[idx]={...base,remaining:rt.remaining,now:rt.now,total:rt.total||base.total,
@@ -187,7 +250,10 @@ function mergeRealtime(staticLots,libLots,rtLots){
     }
   }
   const names=new Set(out.map(p=>normName(p.name)));
-  for(const l of libLots||[]){if(!names.has(normName(l.name)))out.push(l);}
+  const addrs=new Set(out.map(p=>addrKey(p.addr)).filter(Boolean));
+  for(const l of libLots||[]){
+    if(!names.has(normName(l.name))&&!addrs.has(addrKey(l.addr)))out.push(l);
+  }
   return out;
 }
-if(typeof module!=='undefined')Object.assign(module.exports,{staticLot,sameLot,mergeRealtime,addrKey});
+if(typeof module!=='undefined')Object.assign(module.exports,{staticLot,sameLot,matchScore,mergeRealtime,addrKey,dedupeStatic,payLabel,remainingLabel,selectMapPts});

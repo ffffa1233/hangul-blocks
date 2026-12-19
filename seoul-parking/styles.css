@@ -50,3 +50,11 @@ input::placeholder{color:#8fa3c0}
 }
 
 #moreBtn{width:100%;font-weight:800}footer{margin:18px 0;line-height:1.6}
+
+/* 휴대폰 가로: 지도와 목록을 나란히 두고 지도는 화면 높이에 맞춘다 */
+@media(orientation:landscape) and (max-height:520px){
+  .layout{grid-template-columns:1fr 1fr}
+  .mapwrap{position:sticky;top:8px}
+  #map{height:calc(100svh - 16px);min-height:240px}
+}
+button:disabled{opacity:.6;cursor:wait}
