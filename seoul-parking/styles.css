@@ -48,3 +48,5 @@ input::placeholder{color:#8fa3c0}
   header{flex-wrap:wrap}
   #map{height:42svh;min-height:280px}
 }
+
+#moreBtn{width:100%;font-weight:800}footer{margin:18px 0;line-height:1.6}

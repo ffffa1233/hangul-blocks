@@ -140,3 +140,54 @@ function fmtFetchedAt(iso){
   return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 if(typeof module!=='undefined')Object.assign(module.exports,{parseDataJson,fmtFetchedAt});
+// --- 정적 주차장 목록 + 실시간 병합 ---
+// STATIC_LOTS 행: [이름,주소,위도,경도,구획수,요금구분,형태,운영시간]
+function staticLot(a){
+  const [name,addr,lat,lot,total,pay,type,hours]=a;
+  return {cd:'static:'+name+'|'+addr,name,addr,gu:guOf(addr),type:(type?type+' ':'')+'공영주차장',
+    tel:'',total:num(total),now:0,remaining:null,updated:'',pay:String(pay||''),
+    wdOpen:'',wdClose:'',weOpen:'',weClose:'',hours:String(hours||''),
+    baseFee:0,baseMin:0,addFee:0,addMin:0,dayMax:0,
+    lat:validCoord(num(lat),num(lot))?num(lat):null,lot:validCoord(num(lat),num(lot))?num(lot):null,
+    kind:'public',realtime:false,note:'실시간 연결 전 · 잔여석은 연결 후 표시'};
+}
+function addrKey(s){
+  return String(s||'').replace(/서울특별시|서울시/g,'').replace(/[^가-힣0-9]/g,'');
+}
+// 실시간 행이 정적 주차장과 같은 곳인지: 이름 정규화 일치/포함, 주소 일치,
+// 또는 좌표 300m 이내 + 이름 한쪽 포함. 애매하면 붙이지 않는다(잘못된 잔여석 방지).
+function sameLot(a,b){
+  const na=normName(a.name),nb=normName(b.name);
+  if(na&&na===nb)return true;
+  const aa=addrKey(a.addr),ab=addrKey(b.addr);
+  if(aa&&ab&&(aa===ab))return true;
+  const nameClose=na&&nb&&(na.includes(nb)||nb.includes(na));
+  if(nameClose&&a.gu===b.gu&&na.length>=3&&nb.length>=3)return true;
+  if(nameClose&&validCoord(a.lat,a.lot)&&validCoord(b.lat,b.lot)&&
+     distKm(a.lat,a.lot,b.lat,b.lot)<=0.3)return true;
+  return false;
+}
+// 정적 목록이 기본 화면. 실시간 행은 맞는 곳에 잔여석만 얹고, 못 찾은 실시간 곳은 새로 추가.
+// 도서관은 정적/실시간과 이름이 겹치면 중복 제거.
+function mergeRealtime(staticLots,libLots,rtLots){
+  const out=staticLots.map(p=>({...p}));
+  const used=new Set();
+  for(const rt of rtLots||[]){
+    const idx=out.findIndex((p,i)=>!used.has(i)&&sameLot(p,rt));
+    if(idx>=0){
+      used.add(idx);const base=out[idx];
+      out[idx]={...base,remaining:rt.remaining,now:rt.now,total:rt.total||base.total,
+        updated:rt.updated,pay:rt.pay||base.pay,tel:rt.tel||base.tel,
+        baseFee:rt.baseFee,baseMin:rt.baseMin,addFee:rt.addFee,addMin:rt.addMin,dayMax:rt.dayMax,
+        wdOpen:rt.wdOpen,wdClose:rt.wdClose,weOpen:rt.weOpen,weClose:rt.weClose,
+        lat:validCoord(base.lat,base.lot)?base.lat:rt.lat,lot:validCoord(base.lat,base.lot)?base.lot:rt.lot,
+        realtime:true,note:'',rtCd:rt.cd,rtName:rt.name};
+    }else{
+      out.push({...rt,kind:rt.kind||'public',realtime:true});
+    }
+  }
+  const names=new Set(out.map(p=>normName(p.name)));
+  for(const l of libLots||[]){if(!names.has(normName(l.name)))out.push(l);}
+  return out;
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{staticLot,sameLot,mergeRealtime,addrKey});

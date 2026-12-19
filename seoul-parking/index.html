@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark"><title>서울시 공영주차장 잔여석</title>
 <link rel="stylesheet" href="assets/hatch-maps.css">
-<link rel="stylesheet" href="styles.css?v=seoulparking-coords20261219"></head><body>
+<link rel="stylesheet" href="styles.css?v=seoulparking-static20261219"></head><body>
 <header><a class="home" href="../home/">⌂ 대문</a><h1>서울시 공영주차장 잔여석</h1>
 <button id="refresh">↻ 새로고침</button></header>
 <div id="banner" role="status"></div>
@@ -36,12 +36,13 @@
   <label>인증키 <input id="key" placeholder="서울 열린데이터광장 인증키"></label>
   <label class="check"><input type="checkbox" id="auto" checked> 60초마다 자동 새로고침</label>
   <button id="save">저장하고 불러오기</button>
-  <p class="note">인증키는 이 기기에만 저장됩니다. 연결 전에는 샘플 데이터가 표시되며 실시간이 아닙니다.</p>
+  <p class="note">인증키는 이 기기에만 저장됩니다. 연결 전에도 서울 공영주차장 위치는 전부 표시되고, 잔여석만 비어 있습니다.</p>
  </div></details>
 <script src="assets/hatch-maps.js"></script>
 <script src="assets/map_helpers.js"></script>
-<script src="libraries.js?v=seoulparking-coords20261219"></script>
-<script src="demo.js?v=seoulparking-coords20261219"></script>
-<script src="logic.js?v=seoulparking-coords20261219"></script>
-<script src="app.js?v=seoulparking-coords20261219"></script>
+<script src="libraries.js?v=seoulparking-static20261219"></script>
+<script src="lots.js?v=seoulparking-static20261219"></script>
+<script src="logic.js?v=seoulparking-static20261219"></script>
+<script src="app.js?v=seoulparking-static20261219"></script>
+<footer class="note">주차장 위치·구획수 출처: 행정안전부 「전국주차장정보표준데이터」 2026-12-14 기준 (공공데이터포털 15012896, 최고수 공작소 가공본에서 서울 공영만 추림). 잔여석 출처: 서울시 열린데이터광장 실시간 주차대수(연결 시).</footer>
 </body></html>

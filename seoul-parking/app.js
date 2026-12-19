@@ -1,9 +1,13 @@
 const $=id=>document.getElementById(id);
 let settings;try{settings=sanitizeSettings(JSON.parse(localStorage.getItem('seoul-parking')||'{}'));}catch{settings=sanitizeSettings({});}
-// dataState: 'live'(실시간) | 'stale'(오래된 수집본) | 'sample'(샘플). 배너는 데이터 상태 전용이다.
-let favs=new Set(settings.favs),rows=[],pos={...FALLBACK_POS},posLabel=FALLBACK_POS.label+' (기본 기준)',
-  favOnly=false,dataState='sample',timer=null,selectedCd=null,mapHandle=null,mapSig='',mapPts=[],
-  dataFetchedAt='',loading=false,loadedOnce=false,sortTouched=false,guSig='',suppressCardScroll=false;
+// dataState: 'live'(실시간) | 'stale'(오래된 수집본) | 'static'(정적 목록만, 잔여석 미연결).
+// 주차장 존재·위치는 정적 목록(STATIC_LOTS)으로 항상 표시하고, 잔여석만 실시간으로 얹는다.
+const STATIC_ALL=STATIC_LOTS.map(staticLot);
+let favs=new Set(settings.favs),rows=mergeRealtime(STATIC_ALL,LIBRARY_LOTS.map(libraryLot),[]),
+  pos={...FALLBACK_POS},posLabel=FALLBACK_POS.label+' (기본 기준)',
+  favOnly=false,dataState='static',timer=null,selectedCd=null,mapHandle=null,mapSig='',mapPts=[],
+  dataFetchedAt='',loading=false,loadedOnce=false,sortTouched=false,guSig='',suppressCardScroll=false,
+  showCount=60;
 function save(){settings.favs=[...favs];try{localStorage.setItem('seoul-parking',JSON.stringify(settings));}catch{}}
 function banner(msg,state){const b=$('banner');b.textContent=msg;b.className=state==='live'?'live':state==='stale'?'warn':'';}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -68,9 +72,9 @@ function render(){
   const list=currentList();
   if(selectedCd&&!list.some(p=>p.cd===selectedCd))selectedCd=null;
   const upd=latestUpdated(rows);
-  const stale=dataState!=='sample'&&isStale(upd,Date.now());
+  const stale=dataState==='stale'||(dataState==='live'&&isStale(upd,Date.now()));
   const hidden=radiusHidden(rows,opts());
-  const stateLabel=dataState==='live'?'실시간 데이터':dataState==='stale'?'오래된 수집 데이터':'샘플 데이터';
+  const stateLabel=dataState==='live'?'실시간 잔여석 연결됨':dataState==='stale'?'오래된 수집 데이터':'주차장 목록 표시 중 · 잔여석은 실시간 연결 전';
   $('meta').textContent=`${list.length}곳 표시 중 · ${stateLabel}${dataFetchedAt?` · 데이터 수집 ${fmtFetchedAt(dataFetchedAt)}`:''}${upd?` · 주차 현황 기준 ${upd}`:''}${stale?' · ⚠ 오래된 데이터일 수 있어요':''}`
     +(hidden.noCoord?` · 반경 적용으로 좌표 없는 ${hidden.noCoord}곳 제외됨`:'')
     +(hidden.far?` · 반경 밖 ${hidden.far}곳 제외됨`:'');
@@ -78,19 +82,26 @@ function render(){
   const emptyMsg=favOnly?'즐겨찾기한 주차장이 조건에 없어요. ★를 눌러 추가하거나 즐겨찾기만 보기를 꺼보세요.'
     :Number($('radius').value)>0?'조건에 맞는 주차장이 없어요. 반경을 넓히거나 반경 전체로 바꿔보세요.'
     :'조건에 맞는 주차장이 없어요. 검색어나 구·종류를 바꿔보세요.';
-  $('list').innerHTML=list.map(p=>{const st=statusOf(p);const pct=p.total&&p.remaining!=null?Math.round(p.remaining/p.total*100):0;
+  const page=list.slice(0,showCount);
+  $('list').innerHTML=page.map(p=>{const st=statusOf(p);const pct=p.total&&p.remaining!=null?Math.round(p.remaining/p.total*100):0;
     const q=encodeURIComponent(p.name+' '+p.addr);
     const remainHtml=p.remaining==null
-      ?`<div class="remain"><b>?</b><span>실시간 잔여석 없음 · 현장 확인</span><span class="badge unknown">도서관</span></div>`
+      ?`<div class="remain"><b>?</b><span>${p.kind==='library'?'실시간 잔여석 없음 · 현장 확인':'잔여석은 실시간 연결 후 표시'}${p.total?` · 전체 ${p.total}면`:''}</span><span class="badge unknown">${p.kind==='library'?'도서관':'미연결'}</span></div>`
       :`<div class="remain"><b>${p.remaining}</b><span>대 남음 / 전체 ${p.total}대</span><span class="badge ${st.key}">${st.label}</span></div>
         <div class="bar"><i style="width:${pct}%"></i></div>`;
     return `<article class="card${p.cd===selectedCd?' selected':''}" data-card="${esc(p.cd)}" tabindex="0"><button class="fav${favs.has(p.cd)?' on':''}" data-fav="${esc(p.cd)}" aria-label="즐겨찾기" aria-pressed="${favs.has(p.cd)}">${favs.has(p.cd)?'★':'☆'}</button>
     <h2>${esc(p.name)}</h2><p class="addr">${esc(p.addr)} · ${esc(p.type)}${p.dist!=null?` · ${p.dist.toFixed(1)}km`:' · 거리 정보 없음'}</p>
     ${remainHtml}
-    <div class="info">${p.remaining==null?esc(p.note||'실시간 잔여석 없음 · 현장 확인'):`현재 ${p.now}대 주차 중 · ${esc(p.pay)}<br>${esc(feeText(p))}<br>평일 ${fmtTime(p.wdOpen)}~${fmtTime(p.wdClose)} · 주말 ${fmtTime(p.weOpen)}~${fmtTime(p.weClose)}`}${p.tel?`<br>${esc(p.tel)}`:''}</div>
+    <div class="info">${p.remaining==null?esc([p.pay,p.hours,p.note].filter(Boolean).join(' · ')||'실시간 잔여석 없음 · 현장 확인'):`현재 ${p.now}대 주차 중 · ${esc(p.pay)}<br>${esc(feeText(p))}<br>평일 ${fmtTime(p.wdOpen)}~${fmtTime(p.wdClose)} · 주말 ${fmtTime(p.weOpen)}~${fmtTime(p.weClose)}`}${p.tel?`<br>${esc(p.tel)}`:''}</div>
     <div class="actions"><a target="_blank" rel="noopener" href="https://map.naver.com/p/search/${q}">네이버 지도</a>
     <a target="_blank" rel="noopener" href="https://map.kakao.com/?q=${q}">카카오맵</a></div></article>`;}).join('')
     ||`<p>${emptyMsg}</p>`;
+  if(list.length>showCount){
+    const more=document.createElement('button');more.id='moreBtn';
+    more.textContent=`더 보기 (${showCount} / ${list.length}곳 표시 중)`;
+    more.onclick=()=>{showCount+=60;render();};
+    $('list').appendChild(more);
+  }
   document.querySelectorAll('[data-fav]').forEach(b=>b.onclick=e=>{
     e.stopPropagation();const cd=b.dataset.fav;
     favs.has(cd)?favs.delete(cd):favs.add(cd);save();
@@ -120,8 +131,15 @@ async function fetchAllDirect(key){
   return out;
 }
 function setRows(raw,state){
-  rows=mergeLots(raw.map(normalizeRow),LIBRARY_LOTS.map(libraryLot),KNOWN_COORDS);
+  rows=mergeRealtime(STATIC_ALL,LIBRARY_LOTS.map(libraryLot),raw.map(normalizeRow));
   dataState=state;
+}
+function setStaticRows(){
+  rows=mergeRealtime(STATIC_ALL,LIBRARY_LOTS.map(libraryLot),[]);
+  dataState='static';dataFetchedAt='';
+}
+function staticBanner(extra=''){
+  banner(`서울 공영주차장 ${STATIC_LOTS.length}곳 + 도서관 ${LIBRARY_LOTS.length}곳의 위치를 표시 중이에요 (${STATIC_SOURCE}). 잔여석만 실시간 연결이 필요해요. 아래 “실시간 데이터 연결 설정”을 따라 인증키를 연결하면 잔여석이 얹힙니다.${extra}`,'static');
 }
 async function fetchDataJson(){
   try{
@@ -149,20 +167,20 @@ async function fetchViaProxyOrKey(){
 async function load(){
   if(loading)return; // 자동 새로고침과 수동 새로고침이 겹치지 않게
   loading=true;
-  if(!loadedOnce)banner('불러오는 중…','sample'); // 이후 자동 갱신 때는 배너를 덮지 않는다
+  if(!loadedOnce)staticBanner(); // 정적 목록은 이미 화면에 있다
   try{
     // 1) GitHub Actions가 5분마다 갱신하는 data.json (같은 주소라 바로 읽힘)
     const snap=await fetchDataJson();
     if(snap&&snap.fresh){
       dataFetchedAt=snap.fetchedAt;setRows(snap.rows,'live');
-      banner(`실시간 데이터 ${snap.rows.length}곳 + 도서관 주차장 ${LIBRARY_LOTS.length}곳 · ${fmtFetchedAt(snap.fetchedAt)} 수집, 5분마다 자동 갱신돼요. 잔여석은 최대 약 20분 전 기준일 수 있어요.`,'live');
+      banner(`실시간 잔여석 ${snap.rows.length}곳 연결됨 · 전체 공영 ${STATIC_LOTS.length}곳 + 도서관 ${LIBRARY_LOTS.length}곳 표시 · ${fmtFetchedAt(snap.fetchedAt)} 수집, 5분마다 자동 갱신돼요. 잔여석은 최대 약 20분 전 기준일 수 있어요.`,'live');
       render();return;
     }
     // 2) 집 서버 프록시 / 인증키 직접 연결
     try{
       const raw=await fetchViaProxyOrKey();
       if(raw&&raw.length){dataFetchedAt='';setRows(raw,'live');
-        banner(`실시간 데이터 ${raw.length}곳 + 도서관 주차장 ${LIBRARY_LOTS.length}곳을 불러왔어요. 잔여석은 최대 약 20분 전 기준일 수 있어요.`,'live');render();return;}
+        banner(`실시간 잔여석 ${raw.length}곳을 불러왔어요. 전체 공영 ${STATIC_LOTS.length}곳 + 도서관 ${LIBRARY_LOTS.length}곳 표시 중. 잔여석은 최대 약 20분 전 기준일 수 있어요.`,'live');render();return;}
       throw new Error('연결 설정 없음');
     }catch(e){
       // 3) 오래됐더라도 실제 데이터가 샘플보다는 낫다. 단, 실시간인 척하지 않는다.
@@ -171,9 +189,8 @@ async function load(){
         banner(`⚠ 자동 갱신이 멈춰 ${fmtFetchedAt(snap.fetchedAt)} 수집 데이터예요. 잔여석이 지금과 다를 수 있어요.`,'stale');
         render();return;
       }
-      // 4) 샘플
-      dataFetchedAt='';setRows(DEMO_ROWS,'sample');
-      banner(`지금은 샘플 데이터예요 (${DEMO_TS} 기준, 공영 5곳 + 도서관 ${LIBRARY_LOTS.length}곳). 실시간으로 보려면 아래 “실시간 데이터 연결 설정”을 따라 인증키를 연결하세요. (${e.message})`,'sample');
+      // 4) 실시간 연결 전: 정적 목록 유지 (잔여석만 없음)
+      setStaticRows();staticBanner();
       render();
     }
   }finally{loading=false;loadedOnce=true;}
@@ -194,11 +211,11 @@ function locate(explicit){
 $('server').value=settings.server;$('key').value=settings.key;$('auto').checked=settings.auto;
 $('save').onclick=()=>{settings.server=$('server').value.trim();settings.key=$('key').value.trim();settings.auto=$('auto').checked;save();load();arm();};
 $('refresh').onclick=load;
-['q','gu','radius','kind'].forEach(id=>$(id).addEventListener('input',render));
-$('sort').addEventListener('input',()=>{sortTouched=true;render();});
-$('favOnly').onclick=()=>{favOnly=!favOnly;$('favOnly').setAttribute('aria-pressed',favOnly);render();};
+['q','gu','radius','kind'].forEach(id=>$(id).addEventListener('input',()=>{showCount=60;render();}));
+$('sort').addEventListener('input',()=>{sortTouched=true;showCount=60;render();});
+$('favOnly').onclick=()=>{favOnly=!favOnly;$('favOnly').setAttribute('aria-pressed',favOnly);showCount=60;render();};
 $('locate').onclick=()=>locate(true);
 $('yangpyeong').onclick=()=>{pos={...FALLBACK_POS};posLabel=FALLBACK_POS.label;$('sort').value='near';render();};
 function arm(){clearInterval(timer);if(settings.auto)timer=setInterval(()=>{if(!document.hidden)load();},60000);}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&settings.auto&&loadedOnce)load();});
-load();arm();locate(false);
+render();load();arm();locate(false);
