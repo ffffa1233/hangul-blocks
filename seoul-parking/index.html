@@ -1,0 +1,38 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark"><title>서울시 공영주차장 잔여석</title>
+<link rel="stylesheet" href="styles.css?v=seoulparking20261219"></head><body>
+<header><a class="home" href="../home/">⌂ 대문</a><h1>서울시 공영주차장 잔여석</h1>
+<button id="refresh">↻ 새로고침</button></header>
+<div id="banner" role="status"></div>
+<section class="controls">
+ <input id="q" type="search" placeholder="주차장 이름·주소 검색" aria-label="검색">
+ <select id="gu" aria-label="구 선택"><option>전체</option></select>
+ <select id="sort" aria-label="정렬">
+  <option value="remaining">잔여 많은순</option><option value="ratio">여유 비율순</option>
+  <option value="near">가까운순</option><option value="name">이름순</option></select>
+ <button id="favOnly" aria-pressed="false">★ 즐겨찾기만</button>
+ <button id="locate">📍 내 위치</button>
+</section>
+<p id="meta"></p>
+<main id="list"></main>
+<details id="setup"><summary>실시간 데이터 연결 설정 (인증키·서버)</summary>
+ <div class="setup">
+  <p>서울시 주차 데이터는 보안 정책 때문에 이 페이지에서 바로 불러올 수 없어요. 아래 둘 중 하나로 연결하세요.</p>
+  <ol>
+   <li><b>인증키 발급:</b> <a href="https://data.seoul.go.kr" target="_blank" rel="noopener">서울 열린데이터광장</a> 회원가입 → “서울시 공영주차장 주차현황” 검색 → 인증키 신청 (무료).</li>
+   <li><b>방법 A (집 서버):</b> 라즈베리파이에서 이 폴더의 <code>server</code>를 실행하세요.
+     <pre>SEOUL_API_KEY=발급받은키 node server/server.js</pre>
+     그다음 아래 서버 주소에 <code>http://파이주소:3000</code>을 넣으세요. 이 페이지를 파이 주소로 열면 가장 확실합니다.</li>
+   <li><b>방법 B (키만 입력):</b> 아래에 인증키만 넣으면 직접 불러오기를 시도합니다. 브라우저 정책으로 막히면 방법 A를 쓰세요.</li>
+  </ol>
+  <label>서버 주소 <input id="server" placeholder="http://192.168.0.10:3000"></label>
+  <label>인증키 <input id="key" placeholder="서울 열린데이터광장 인증키"></label>
+  <label class="check"><input type="checkbox" id="auto" checked> 60초마다 자동 새로고침</label>
+  <button id="save">저장하고 불러오기</button>
+  <p class="note">인증키는 이 기기에만 저장됩니다. 연결 전에는 샘플 데이터가 표시되며 실시간이 아닙니다.</p>
+ </div></details>
+<script src="demo.js?v=seoulparking20261219"></script>
+<script src="logic.js?v=seoulparking20261219"></script>
+<script src="app.js?v=seoulparking20261219"></script>
+</body></html>
