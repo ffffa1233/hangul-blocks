@@ -15,6 +15,7 @@ function normalizeRow(r){
     dayMax:num(r.DAY_MAX_CRG),lat:lat||null,lot:lot||null};
 }
 function statusOf(p){
+  if(p.remaining==null||p.realtime===false)return{key:'unknown',label:'실시간 없음'};
   if(p.total<=0)return{key:'unknown',label:'정보 없음'};
   const ratio=p.remaining/p.total;
   if(p.remaining<=0)return{key:'full',label:'만차'};
@@ -23,14 +24,15 @@ function statusOf(p){
   return{key:'free',label:'여유'};
 }
 function distKm(a,b,c,d){const R=6371,t=x=>x*Math.PI/180;const h=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
-function filterSort(list,{q='',gu='전체',sort='remaining',favOnly=false,favs=new Set(),pos=null}={}){
-  let out=list.filter(p=>(gu==='전체'||p.gu===gu)&&(!favOnly||favs.has(p.cd))&&
+function filterSort(list,{q='',gu='전체',sort='remaining',favOnly=false,favs=new Set(),pos=null,radiusKm=0,kind='전체'}={}){
+  let out=list.filter(p=>(gu==='전체'||p.gu===gu)&&(!favOnly||favs.has(p.cd))&&(kind==='전체'||p.kind===kind)&&
     (!q||p.name.includes(q)||p.addr.includes(q)));
   if(pos)out.forEach(p=>p.dist=(p.lat&&p.lot)?distKm(pos.lat,pos.lot,p.lat,p.lot):null);
-  const by={remaining:(a,b)=>b.remaining-a.remaining||a.name.localeCompare(b.name,'ko'),
+  if(radiusKm>0)out=out.filter(p=>p.dist!=null&&p.dist<=radiusKm);
+  const by={remaining:(a,b)=>(b.remaining??-1)-(a.remaining??-1)||a.name.localeCompare(b.name,'ko'),
     ratio:(a,b)=>(b.total?b.remaining/b.total:0)-(a.total?a.remaining/a.total:0),
     name:(a,b)=>a.name.localeCompare(b.name,'ko'),
-    near:(a,b)=>(a.dist??1e9)-(b.dist??1e9)||b.remaining-a.remaining};
+    near:(a,b)=>(a.dist??1e9)-(b.dist??1e9)||(b.remaining??-1)-(a.remaining??-1)};
   return out.sort(by[sort]||by.remaining);
 }
 function fmtTime(t){t=String(t||'').padStart(4,'0');return t.slice(0,2)+':'+t.slice(2,4);}
@@ -49,3 +51,28 @@ function sanitizeSettings(v){
     auto:o.auto!==false};
 }
 if(typeof module!=='undefined')module.exports={normalizeRow,statusOf,filterSort,fmtTime,feeText,sanitizeSettings,distKm};
+// --- 지도/도서관 확장 ---
+function normName(s){return String(s||'').replace(/\s|공영주차장|\(시\)|주차장/g,'');}
+function libraryLot(x){
+  const gu=(String(x.addr||'').match(/^(\S+구)/)||[])[1]||'기타';
+  return {cd:'lib:'+x.name,name:x.name,addr:x.addr,gu,type:'도서관 주차장',tel:'',total:x.total||0,now:0,
+    remaining:null,updated:'',pay:x.pay||'',wdOpen:'',wdClose:'',weOpen:'',weClose:'',
+    baseFee:0,baseMin:0,addFee:0,addMin:0,dayMax:0,lat:x.lat,lot:x.lot,
+    kind:'library',realtime:false,note:x.note||'실시간 잔여석 없음 · 현장 확인'};
+}
+function mergeLots(apiLots,libLots,knownCoords={}){
+  const out=apiLots.map(p=>{
+    const c=(!p.lat&&knownCoords[p.name])?knownCoords[p.name]:null;
+    return {...p,kind:p.kind||'public',realtime:p.realtime!==false,
+      lat:p.lat||(c?c[0]:null),lot:p.lot||(c?c[1]:null)};
+  });
+  const names=new Set(out.map(p=>normName(p.name)));
+  for(const l of libLots){if(!names.has(normName(l.name)))out.push(l);}
+  return out;
+}
+function isStale(updated,nowMs){
+  if(!updated)return true;
+  const t=Date.parse(String(updated).replace(' ','T'));
+  return !Number.isFinite(t)||(nowMs-t)>25*60*1000;
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{normName,libraryLot,mergeLots,isStale});

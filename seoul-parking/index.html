@@ -1,7 +1,8 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark"><title>서울시 공영주차장 잔여석</title>
-<link rel="stylesheet" href="styles.css?v=seoulparking20261219"></head><body>
+<link rel="stylesheet" href="assets/hatch-maps.css">
+<link rel="stylesheet" href="styles.css?v=seoulparking-map20261219"></head><body>
 <header><a class="home" href="../home/">⌂ 대문</a><h1>서울시 공영주차장 잔여석</h1>
 <button id="refresh">↻ 새로고침</button></header>
 <div id="banner" role="status"></div>
@@ -9,13 +10,17 @@
  <input id="q" type="search" placeholder="주차장 이름·주소 검색" aria-label="검색">
  <select id="gu" aria-label="구 선택"><option>전체</option></select>
  <select id="sort" aria-label="정렬">
-  <option value="remaining">잔여 많은순</option><option value="ratio">여유 비율순</option>
-  <option value="near">가까운순</option><option value="name">이름순</option></select>
+  <option value="near">가까운순</option><option value="remaining">잔여 많은순</option><option value="ratio">여유 비율순</option>
+  <option value="name">이름순</option></select>
  <button id="favOnly" aria-pressed="false">★ 즐겨찾기만</button>
  <button id="locate">📍 내 위치</button>
+ <button id="yangpyeong">양평역 기준</button>
+ <select id="radius" aria-label="반경"><option value="0">반경 전체</option><option value="1">1km</option><option value="3">3km</option><option value="5">5km</option><option value="10">10km</option></select>
+ <select id="kind" aria-label="종류"><option value="전체">전체</option><option value="public">공영주차장</option><option value="library">도서관 주차장</option></select>
 </section>
-<p id="meta"></p>
-<main id="list"></main>
+<p id="meta"></p><p id="basePos"></p>
+<div class="layout"><section class="mapwrap"><div id="map" aria-label="주차장 지도"></div><p id="mapNote"></p></section>
+<main id="list"></main></div>
 <details id="setup"><summary>실시간 데이터 연결 설정 (인증키·서버)</summary>
  <div class="setup">
   <p>서울시 주차 데이터는 보안 정책 때문에 이 페이지에서 바로 불러올 수 없어요. 아래 둘 중 하나로 연결하세요.</p>
@@ -32,7 +37,10 @@
   <button id="save">저장하고 불러오기</button>
   <p class="note">인증키는 이 기기에만 저장됩니다. 연결 전에는 샘플 데이터가 표시되며 실시간이 아닙니다.</p>
  </div></details>
-<script src="demo.js?v=seoulparking20261219"></script>
-<script src="logic.js?v=seoulparking20261219"></script>
-<script src="app.js?v=seoulparking20261219"></script>
+<script src="assets/hatch-maps.js"></script>
+<script src="assets/map_helpers.js"></script>
+<script src="libraries.js?v=seoulparking-map20261219"></script>
+<script src="demo.js?v=seoulparking-map20261219"></script>
+<script src="logic.js?v=seoulparking-map20261219"></script>
+<script src="app.js?v=seoulparking-map20261219"></script>
 </body></html>
