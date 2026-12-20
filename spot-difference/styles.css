@@ -1,0 +1,23 @@
+:root{color-scheme:light dark;--bg:#17130f;--panel:#241c14;--text:#fff7e8;--muted:#d8c7a8;--gold:#e9c46a;--accent:#2a9d8f}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Malgun Gothic',sans-serif;background:var(--bg);color:var(--text)}
+header{display:flex;align-items:center;gap:12px;padding:10px 14px;background:#0f0c09}header h1{font-size:20px;margin:0;flex:1}#record{color:var(--muted);font-size:13px}
+button{font:inherit;border:0;border-radius:12px;padding:11px 16px;background:var(--panel);color:var(--text);cursor:pointer;border:1px solid #4a3a26}
+button:active{transform:scale(.98)}main{max-width:1200px;margin:auto;padding:14px}
+.lead{font-size:18px}.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.mode{font-size:24px;font-weight:800;padding:24px;text-align:left}.mode small{display:block;font-size:14px;font-weight:400;margin-top:8px;color:var(--muted)}
+.mode.kids{background:#14532d}.mode.adult{background:#312e81}
+#stageGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.stageBtn{text-align:left;line-height:1.35}.stageBtn b{color:var(--gold)}.stageBtn.done{outline:2px solid var(--accent)}
+.credit{color:var(--muted);font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:var(--panel);padding:10px 12px;border-radius:12px;margin-bottom:10px}
+.boards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.board{position:relative;background:#000;border:4px solid #6b4f2a;border-radius:8px;overflow:hidden;touch-action:manipulation}
+.board img{display:block;width:100%;height:100%;object-fit:contain;background:#111}
+.diff{position:absolute;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7));opacity:.95}
+.mark{position:absolute;width:11%;aspect-ratio:1;border:4px solid #22c55e;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 0 2px #fff inset}
+.hintMark{position:absolute;width:14%;aspect-ratio:1;border:4px dashed #facc15;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;animation:pulse .6s 3}
+@keyframes pulse{50%{transform:translate(-50%,-50%) scale(1.25)}}
+.controls{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}#nextBtn{background:var(--accent);color:white;font-weight:800}
+#msg{font-size:18px;min-height:28px}
+@media(orientation:portrait){.boards{grid-template-columns:1fr}.modes{grid-template-columns:1fr}.board{max-height:38vh}}
+@media(orientation:landscape){.board{height:calc(100dvh - 190px)}}
