@@ -33,3 +33,14 @@ const d0=L.STAGES[0].diffs[0];
 assert.equal(L.nearest(L.STAGES[0].diffs,d0.x,d0.y,7,new Set()),0);
 assert.equal(L.nearest(L.STAGES[0].diffs,d0.x,d0.y,7,new Set([0])),-1);
 console.log('ok');
+// audit 2026-12-20: guards for defects found after the painterly-difference release
+const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
+const css=fs.readFileSync(new URL('../styles.css',import.meta.url),'utf8');
+assert(app.includes('이미 찾은 곳이에요'),'tapping a found spot must not cost a life');
+assert(app.includes('loaded.delete(file)'),'failed painting load must be retryable');
+assert(app.includes('my!==gen'),'stale async start must not hijack the screen');
+assert(app.includes("classList.toggle('selected'"),'chosen mode is visibly selected');
+assert(!app.includes("renderHome();start(1)"),'mode button selects, stage grid starts');
+assert(css.includes('var(--ar'),'board width follows painting aspect ratio');
+assert(!/\.board\{height:|max-height:38vh/.test(css),'no fixed board height distorting paintings');
+console.log('audit ok');
