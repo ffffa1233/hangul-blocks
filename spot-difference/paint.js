@@ -1,125 +1,132 @@
 (function(root){
 'use strict';
-// Clone-based difference renderer. Nothing is drawn from shapes: every
-// difference copies real painted pixels from the same painting (a star, a
-// boat, a flower, a lit window...), pastes them at a plausible spot through
-// a feathered elliptical mask, and matches brightness/saturation to the
-// destination. Removals clone nearby background texture over the element;
-// colour changes hue-shift the element's own pixels inside the mask.
+// Clone-based difference renderer, subtle edition. Nothing is drawn from
+// shapes: every difference copies real painted pixels from the same
+// painting (a star, a boat, a flower...) into a busy, textured area.
+// Patches are small and composited per pixel with:
+//  - an irregular noisy mask (no ellipse edge to spot),
+//  - mean/std colour matching toward the destination surround,
+//  - destination high-frequency texture laid back over the patch,
+//  - grain matched to the painting.
+// Removals clone nearby busy texture; colour changes hue-shift the
+// element's own pixels very slightly inside the mask.
 function rng(seed){let s=seed>>>0||1;return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
 
-// Feathered elliptical alpha mask: fully opaque core, long soft falloff so
-// no ellipse edge can be seen against the surrounding paint.
-function featherMask(w,h,rand,core){
-  const c=document.createElement('canvas');c.width=w;c.height=h;
-  const o=c.getContext('2d');
-  o.save();o.translate(w/2,h/2);o.scale(w/2,h/2);
-  const g=o.createRadialGradient(0,0,0,0,0,1);
-  g.addColorStop(0,'rgba(0,0,0,1)');
-  g.addColorStop(core==null?0.52:core,'rgba(0,0,0,0.98)');
-  g.addColorStop(0.74,'rgba(0,0,0,0.72)');
-  g.addColorStop(0.9,'rgba(0,0,0,0.3)');
-  g.addColorStop(1,'rgba(0,0,0,0)');
-  o.fillStyle=g;o.beginPath();o.arc(0,0,1,0,7);o.fill();o.restore();
-  // break the falloff ring with noise so the blend follows paint grain,
-  // not a geometric ellipse
-  const img=o.getImageData(0,0,w,h),px=img.data;
+// Smooth value-noise grid, bilinearly sampled: wobbles the mask radius so
+// the blend boundary follows paint grain instead of a geometric ellipse.
+function noiseGrid(rand,n){
+  const g=[];for(let i=0;i<(n+1)*(n+1);i++)g.push(rand());
+  return function(u,v){
+    const x=Math.min(n-0.001,Math.max(0,u*n)),y=Math.min(n-0.001,Math.max(0,v*n));
+    const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;
+    const s=t=>t*t*(3-2*t),a=g[yi*(n+1)+xi],b=g[yi*(n+1)+xi+1],
+      c=g[(yi+1)*(n+1)+xi],d=g[(yi+1)*(n+1)+xi+1];
+    return a+(b-a)*s(xf)+(c-a)*s(yf)+(a-b-c+d)*s(xf)*s(yf);
+  };
+}
+function smoothstep(a,b,x){const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);}
+
+function stats(px,w,h,ringOnly){
+  const mean=[0,0,0],sq=[0,0,0];let n=0;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-    const i=(y*w+x)*4,a=px[i+3]/255;
-    if(a>0.02&&a<0.98){
-      const n=0.82+rand()*0.36;
-      px[i+3]=Math.max(0,Math.min(255,px[i+3]*n));
-    }
+    if(ringOnly){const u=Math.abs(x/w-0.5)*2,v=Math.abs(y/h-0.5)*2;
+      if(Math.max(u,v)<0.72)continue;}
+    const i=(y*w+x)*4;n++;
+    for(let c=0;c<3;c++){mean[c]+=px[i+c];sq[c]+=px[i+c]*px[i+c];}
   }
-  o.putImageData(img,0,0);
-  return c;
+  const sd=[0,0,0];
+  for(let c=0;c<3;c++){mean[c]/=n;sd[c]=Math.sqrt(Math.max(1,sq[c]/n-mean[c]*mean[c]));}
+  return{mean,sd};
 }
 
-function meanColor(ctx,x,y,w,h){
-  try{
-    const d=ctx.getImageData(Math.max(0,Math.round(x)),Math.max(0,Math.round(y)),
-      Math.max(1,Math.round(w)),Math.max(1,Math.round(h))).data;
-    let r=0,g=0,b=0,n=0;
-    for(let i=0;i<d.length;i+=16){r+=d[i];g+=d[i+1];b+=d[i+2];n++;}
-    return[r/n,g/n,b/n];
-  }catch(e){return null;}
+// Box blur via two down/up resamples, for the high-pass texture layer.
+function blurred(canvas,w,h){
+  const small=document.createElement('canvas');
+  small.width=Math.max(2,Math.round(w/6));small.height=Math.max(2,Math.round(h/6));
+  small.getContext('2d').drawImage(canvas,0,0,small.width,small.height);
+  const out=document.createElement('canvas');out.width=w;out.height=h;
+  const o=out.getContext('2d');o.imageSmoothingEnabled=true;
+  o.drawImage(small,0,0,w,h);
+  return o.getImageData(0,0,w,h).data;
 }
 
 function applyDiff(ctx,img,d,W,H,scale,seed){
   const rand=rng(seed);
-  const dw=Math.max(8,d.w/100*W*scale), dh=Math.max(8,d.h/100*H*scale);
-  const dx=d.x/100*W-dw/2, dy=d.y/100*H-dh/2;
-  // source patch: same relative size, centred on (sx,sy); hue uses itself
+  const dw=Math.max(10,Math.round(d.w/100*W*scale));
+  const dh=Math.max(10,Math.round(d.h/100*H*scale));
+  const dx=Math.round(d.x/100*W-dw/2), dy=Math.round(d.y/100*H-dh/2);
   const sw=d.w/100*W, sh=d.h/100*H;
   const sx=(d.op==='hue'?d.x:d.sx)/100*W-sw/2;
   const sy=(d.op==='hue'?d.y:d.sy)/100*H-sh/2;
 
-  const patch=document.createElement('canvas');
-  patch.width=Math.ceil(dw);patch.height=Math.ceil(dh);
+  // source patch pixels
+  const patch=document.createElement('canvas');patch.width=dw;patch.height=dh;
   const p=patch.getContext('2d');
-  const filters=[];
-  if(d.op==='hue')filters.push('hue-rotate('+d.hue+'deg)','saturate(1.08)');
-  if(d.bright)filters.push('brightness('+d.bright+')');
-  if(d.sat)filters.push('saturate('+d.sat+')');
-  // gentle colour match: nudge patch brightness toward destination mean
-  if(d.op!=='hue'){
-    const srcMean=meanColor(ctx,sx,sy,sw,sh);
-    const dstMean=meanColor(ctx,dx,dy,dw,dh);
-    if(srcMean&&dstMean){
-      const lum=c=>0.2126*c[0]+0.7152*c[1]+0.0722*c[2];
-      const ratio=lum(dstMean)/Math.max(1,lum(srcMean));
-      // only part-way: the cloned element must stay recognisable, and a
-      // full match would wash a bright star into dark sky
-      const adj=1+(Math.max(0.6,Math.min(1.6,ratio))-1)*(d.op==='remove'?0.85:0.38);
-      filters.push('brightness('+adj.toFixed(3)+')');
-    }
-  }
-  if(filters.length)p.filter=filters.join(' ');
+  if(d.op==='hue')p.filter='hue-rotate('+d.hue+'deg) saturate(1.04)';
   p.save();
-  if(d.flip){p.translate(patch.width,0);p.scale(-1,1);}
-  // slight overscan so the feathered edge samples real surrounding paint
-  p.drawImage(img,sx,sy,sw,sh,0,0,patch.width,patch.height);
-  p.restore();
-  p.filter='none';
-  // grain: faint noise so a scaled patch keeps the painting's tooth
-  p.globalCompositeOperation='overlay';
-  for(let i=0;i<patch.width*patch.height/26;i++){
-    const v=rand()<0.5?0:255;
-    p.fillStyle='rgba('+v+','+v+','+v+','+(0.03+rand()*0.05)+')';
-    p.fillRect(rand()*patch.width,rand()*patch.height,1.4,1.4);
+  if(d.flip){p.translate(dw,0);p.scale(-1,1);}
+  p.drawImage(img,sx,sy,sw,sh,0,0,dw,dh);
+  p.restore();p.filter='none';
+  const src=p.getImageData(0,0,dw,dh).data;
+
+  // destination pixels (clamped read; diffs are kept inside the canvas)
+  const cx=Math.max(0,Math.min(W-dw,dx)), cy=Math.max(0,Math.min(H-dh,dy));
+  const dstCanvas=document.createElement('canvas');dstCanvas.width=dw;dstCanvas.height=dh;
+  const dc=dstCanvas.getContext('2d');
+  dc.drawImage(ctx.canvas,cx,cy,dw,dh,0,0,dw,dh);
+  const dstImg=dc.getImageData(0,0,dw,dh), dst=dstImg.data;
+  const dstBlur=blurred(dstCanvas,dw,dh);
+  const srcBlur=blurred(patch,dw,dh);
+
+  // colour match: patch mean/std nudged toward the destination surround
+  const pStat=stats(src,dw,dh,false), dStat=stats(dst,dw,dh,true);
+  const matchAmt=d.op==='remove'?0.8:(d.op==='clone'?0.42:0);
+  const gain=[0,0,0],shift=[0,0,0];
+  for(let c=0;c<3;c++){
+    const ratio=Math.max(0.65,Math.min(1.5,dStat.sd[c]/pStat.sd[c]));
+    gain[c]=1+(ratio-1)*matchAmt;
+    shift[c]=(dStat.mean[c]-pStat.mean[c])*matchAmt;
   }
-  if(d.op==='clone'){
-    // key the element out of its own background: alpha grows with colour
-    // distance from the patch border mean, so only the painted element
-    // (star, boat, basket, dog...) travels, not a rectangle of its sky/wall
-    try{
-      const id=p.getImageData(0,0,patch.width,patch.height),px=id.data;
-      let br=0,bg=0,bb=0,bn=0;
-      const ring=(x,y)=>{const i=(y*patch.width+x)*4;br+=px[i];bg+=px[i+1];bb+=px[i+2];bn++;};
-      for(let x=0;x<patch.width;x+=3){ring(x,1);ring(x,patch.height-2);}
-      for(let y=0;y<patch.height;y+=3){ring(1,y);ring(patch.width-2,y);}
-      br/=bn;bg/=bn;bb/=bn;
-      for(let i=0;i<px.length;i+=4){
-        const dist=Math.hypot(px[i]-br,px[i+1]-bg,px[i+2]-bb);
-        const a=Math.max(0,Math.min(1,(dist-10)/42));
-        const floor=d.key?0.42:0.06;px[i+3]=Math.round(px[i+3]*(floor+(1-floor)*a*a*(3-2*a)));
-      }
-      p.putImageData(id,0,0);
-      // soften keyed edges by a down/up resample through the feather mask
-      p.globalCompositeOperation='destination-in';
-      p.drawImage(featherMask(patch.width,patch.height,rand,0.62),0,0);
-    }catch(e){
-      p.globalCompositeOperation='destination-in';
-      p.drawImage(featherMask(patch.width,patch.height,rand),0,0);
+
+  // clone keying reference: source patch border mean colour
+  let br=0,bg=0,bb=0,bn=0;
+  const ring=(x,y)=>{const i=(y*dw+x)*4;br+=src[i];bg+=src[i+1];bb+=src[i+2];bn++;};
+  for(let x=0;x<dw;x+=2){ring(x,0);ring(x,dh-1);}
+  for(let y=0;y<dh;y+=2){ring(0,y);ring(dw-1,y);}
+  br/=bn;bg/=bn;bb/=bn;
+
+  const noise=noiseGrid(rand,7), noise2=noiseGrid(rand,13);
+  const cap=d.op==='hue'?0.34:(d.op==='remove'?0.93:0.88);
+  const core=d.op==='remove'?0.34:0.3;
+
+  for(let y=0;y<dh;y++)for(let x=0;x<dw;x++){
+    const i=(y*dw+x)*4;
+    const u=(x+0.5)/dw-0.5, v=(y+0.5)/dh-0.5;
+    // irregular radius: angular wobble + fine noise, long soft falloff
+    const wob=0.78+0.44*noise(x/dw,y/dh);
+    const r=Math.hypot(u*2,v*2)*wob;
+    let a=1-smoothstep(core,1.02,r);
+    a*=0.9+0.2*noise2(x/dw,y/dh);
+    if(a<=0.003)continue;
+    if(d.op==='clone'){
+      // only the painted element travels; its own background stays behind
+      const dist=Math.hypot(src[i]-br,src[i+1]-bg,src[i+2]-bb);
+      const key=smoothstep(9,52,dist);
+      a*=0.05+0.95*key;
     }
-  }else{
-    p.globalCompositeOperation='destination-in';
-    p.drawImage(featherMask(patch.width,patch.height,rand,d.op==='remove'?0.34:0.44),0,0);
+    a=Math.min(1,a)*cap;
+    for(let c=0;c<3;c++){
+      let pv=(src[i+c]-pStat.mean[c])*gain[c]+pStat.mean[c]+shift[c];
+      // destination texture back over the patch (clone/hue); for removals
+      // the cloned texture itself, so the erased element leaves no ghost
+      const hp=d.op==='remove'?(src[i+c]-srcBlur[i+c]):(dst[i+c]-dstBlur[i+c]);
+      pv+=hp*(d.op==='remove'?0.18:0.3);
+      pv+=(rand()-0.5)*7; // grain
+      dst[i+c]=Math.max(0,Math.min(255,dst[i+c]*(1-a)+pv*a));
+    }
   }
-  ctx.save();
-  if(d.op==='hue')ctx.globalAlpha=0.45;
-  ctx.drawImage(patch,dx,dy);
-  ctx.restore();
+  dc.putImageData(dstImg,0,0);
+  ctx.drawImage(dstCanvas,cx,cy);
 }
 
 function drawModified(canvas,img,diffs,scale){

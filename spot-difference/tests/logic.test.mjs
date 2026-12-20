@@ -9,10 +9,10 @@ for(const s of L.STAGES){
     assert(L.OPS.includes(d.op),s.id+' '+d.op);
     assert(P.ops.includes(d.op),'renderer op '+d.op);
     assert(d.x>=5&&d.x<=95&&d.y>=5&&d.y<=95,s.id+' coords');
-    assert(d.w>=5&&d.w<=32&&d.h>=5&&d.h<=32,s.id+' patch size');
+    assert(d.w>=5&&d.w<=14&&d.h>=5&&d.h<=15,s.id+' small patch size');
     assert(d.r>=3.5&&d.r<=8,s.id+' radius');
     assert(d.label&&d.label.length>=3,s.id+' label');
-    if(d.op==='hue')assert(Math.abs(d.hue)>=8&&Math.abs(d.hue)<=34,s.id+' subtle hue');
+    if(d.op==='hue')assert(Math.abs(d.hue)>=8&&Math.abs(d.hue)<=14,s.id+' very subtle hue');
     else{
       assert(Number.isFinite(d.sx)&&Number.isFinite(d.sy),s.id+' clone source');
       assert(d.sx-d.w/2>=-2&&d.sx+d.w/2<=102&&d.sy-d.h/2>=-2&&d.sy+d.h/2<=102,s.id+' source in bounds');
@@ -47,3 +47,10 @@ assert(!app.includes("renderHome();start(1)"),'mode button selects, stage grid s
 assert(css.includes('var(--ar'),'board width follows painting aspect ratio');
 assert(!/\.board\{height:|max-height:38vh/.test(css),'no fixed board height distorting paintings');
 console.log('audit ok');
+
+// subtle edition guards: irregular mask, colour match, texture overlay, kids scale
+const paint=fs.readFileSync(new URL('../paint.js',import.meta.url),'utf8');
+for(const needle of ['noiseGrid','dStat','dstBlur','cap='])assert(paint.includes(needle),'paint '+needle);
+assert(app.includes("mode==='kids'?1.5:1"),'kids diffs larger');
+assert(!/벽에 바구니 하나 더|왼쪽 의자 사라짐|무대 바닥에 꽃/.test(fs.readFileSync(new URL('../logic.js',import.meta.url),'utf8')),'worst flat-area diffs replaced');
+console.log('subtle ok');
