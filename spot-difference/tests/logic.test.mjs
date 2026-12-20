@@ -6,25 +6,28 @@ for(const s of L.STAGES){
   assert.equal(s.diffs.length,7,s.id);
   const seen=new Set();
   for(const d of s.diffs){
-    assert(L.TYPES.includes(d.type),s.id+' '+d.type);
-    assert(P.painters.includes(d.type),'painter for '+d.type);
+    assert(L.OPS.includes(d.op),s.id+' '+d.op);
+    assert(P.ops.includes(d.op),'renderer op '+d.op);
     assert(d.x>=5&&d.x<=95&&d.y>=5&&d.y<=95,s.id+' coords');
-    assert(d.r>=3&&d.r<=8,s.id+' radius');
+    assert(d.w>=5&&d.w<=32&&d.h>=5&&d.h<=32,s.id+' patch size');
+    assert(d.r>=3.5&&d.r<=8,s.id+' radius');
     assert(d.label&&d.label.length>=3,s.id+' label');
-    if(d.type==='clone'){assert(Number.isFinite(d.dx)&&Number.isFinite(d.dy),s.id+' clone source');
-      assert(d.x+d.dx>=0&&d.x+d.dx<=100&&d.y+d.dy>=0&&d.y+d.dy<=100,s.id+' clone in bounds');}
-    else assert(Array.isArray(d.colors)&&d.colors.length>=1&&d.colors.every(c=>/^#[0-9a-f]{6}$/i.test(c)),s.id+' palette');
+    if(d.op==='hue')assert(Math.abs(d.hue)>=8&&Math.abs(d.hue)<=34,s.id+' subtle hue');
+    else{
+      assert(Number.isFinite(d.sx)&&Number.isFinite(d.sy),s.id+' clone source');
+      assert(d.sx-d.w/2>=-2&&d.sx+d.w/2<=102&&d.sy-d.h/2>=-2&&d.sy+d.h/2<=102,s.id+' source in bounds');
+      assert(Math.hypot(d.sx-d.x,d.sy-d.y)>6,s.id+' source differs from dest: '+d.label);
+    }
     const key=d.x+','+d.y;assert(!seen.has(key),s.id+' duplicate spot');seen.add(key);
   }
-  // toddler subset is the first three and they are the larger, clearer ones
-  const kids=s.diffs.slice(0,3),rest=s.diffs.slice(3);
-  assert(Math.min(...kids.map(d=>d.r))>=3.5,s.id+' kids size');
-  assert(kids.every(d=>d.type!=='clone'),s.id+' kids no clone removal');
+  // every stage mixes cloned elements with removals/colour changes
+  assert(s.diffs.filter(d=>d.op==='clone').length>=2,s.id+' cloned elements');
+  assert(s.diffs.some(d=>d.op!=='clone'),s.id+' removal or hue');
 }
 // no sticker icon types anywhere in shipped code
 for(const f of ['app.js','logic.js','paint.js','index.html']){
   const src=fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
-  assert(!/heart|butterfly|<svg|class=.diff./.test(src),f+' sticker leftover');
+  assert(!/heart|butterfly|<svg|class=.diff.|painters|softDisc|dabs/.test(src),f+' drawn-shape leftover');
 }
 assert.equal(L.diffCount('kids',20),3);assert.equal(L.diffCount('adult',1),5);
 assert.equal(L.diffCount('adult',8),6);assert.equal(L.diffCount('adult',20),7);

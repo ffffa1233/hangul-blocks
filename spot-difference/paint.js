@@ -1,256 +1,139 @@
 (function(root){
 'use strict';
-// Painterly difference renderer: every difference is drawn into the right-hand
-// canvas with soft edges, broken brush strokes and grain, in colours taken from
-// the painting itself. No flat sticker shapes.
+// Clone-based difference renderer. Nothing is drawn from shapes: every
+// difference copies real painted pixels from the same painting (a star, a
+// boat, a flower, a lit window...), pastes them at a plausible spot through
+// a feathered elliptical mask, and matches brightness/saturation to the
+// destination. Removals clone nearby background texture over the element;
+// colour changes hue-shift the element's own pixels inside the mask.
 function rng(seed){let s=seed>>>0||1;return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
-function hexRgb(h){const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255];}
-function rgba(h,a){const c=hexRgb(h);return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';}
-function mix(h1,h2,t){const a=hexRgb(h1),b=hexRgb(h2);return 'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')+')';}
 
-// short curved brush dabs inside an ellipse, colours jittered between palette stops
-function dabs(ctx,cx,cy,rx,ry,colors,rand,count,alpha,len,angle){
-  ctx.save();ctx.lineCap='round';
-  for(let i=0;i<count;i++){
-    const a=rand()*Math.PI*2,rr=Math.sqrt(rand());
-    const x=cx+Math.cos(a)*rx*rr,y=cy+Math.sin(a)*ry*rr;
-    const c=colors[Math.floor(rand()*colors.length)];
-    const ang=(angle==null?rand()*Math.PI:angle+(rand()-0.5)*0.9);
-    const l=len*(0.5+rand());
-    ctx.strokeStyle=rgba(c,alpha*(0.5+rand()*0.8));
-    ctx.lineWidth=Math.max(1,len*0.32*(0.6+rand()*0.8));
-    ctx.beginPath();ctx.moveTo(x-Math.cos(ang)*l/2,y-Math.sin(ang)*l/2);
-    ctx.quadraticCurveTo(x+(rand()-0.5)*l*0.4,y+(rand()-0.5)*l*0.4,x+Math.cos(ang)*l/2,y+Math.sin(ang)*l/2);ctx.stroke();
-  }
-  ctx.restore();
-}
-function glow(ctx,cx,cy,r,color,strength){
-  const g=ctx.createRadialGradient(cx,cy,0,cx,cy,r);
-  g.addColorStop(0,rgba(color,strength));g.addColorStop(0.45,rgba(color,strength*0.42));g.addColorStop(1,rgba(color,0));
-  ctx.save();ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();ctx.restore();
-}
-function softDisc(ctx,cx,cy,r,color,alpha,rand){
-  // irregular-edged painted disc: layered arcs with jittered radius
-  for(let layer=0;layer<3;layer++){
-    const rr=r*(1-layer*0.16);
-    ctx.save();ctx.fillStyle=rgba(color,alpha*(0.35+layer*0.3));ctx.beginPath();
-    for(let i=0;i<=14;i++){const a=i/14*Math.PI*2,j=1+(rand()-0.5)*0.14;
-      const x=cx+Math.cos(a)*rr*j,y=cy+Math.sin(a)*rr*j;
-      if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
-    ctx.closePath();ctx.fill();ctx.restore();
-  }
-}
-function grain(ctx,cx,cy,rx,ry,colors,rand,count){
-  ctx.save();
-  for(let i=0;i<count;i++){const a=rand()*7,rr=Math.sqrt(rand());
-    ctx.fillStyle=rgba(colors[Math.floor(rand()*colors.length)],0.16+rand()*0.3);
-    ctx.fillRect(cx+Math.cos(a)*rx*rr,cy+Math.sin(a)*ry*rr,1.6,1.6);}
-  ctx.restore();
-}
-
-const painters={
-  moon(ctx,x,y,r,c,rand){
-    glow(ctx,x,y,r*2.3,c[1]||c[0],0.34);
-    // broken halo rings like van Gogh / Rousseau moonlight
-    ctx.save();ctx.lineCap='round';
-    for(let ring=0;ring<3;ring++){const rr=r*(1.35+ring*0.42);
-      for(let i=0;i<9;i++){const a0=rand()*7;
-        ctx.strokeStyle=rgba(c[2]||c[0],0.20-ring*0.05);ctx.lineWidth=r*0.16;
-        ctx.beginPath();ctx.arc(x,y,rr,a0,a0+0.5+rand()*0.9);ctx.stroke();}}
-    ctx.restore();
-    softDisc(ctx,x,y,r*0.78,c[0],0.92,rand);
-    // crescent shadow so it reads as a second moon, not a sticker circle
-    ctx.save();ctx.globalCompositeOperation='destination-out';
-    ctx.globalAlpha=0.0;ctx.restore();
-    dabs(ctx,x-r*0.35,y-r*0.2,r*0.55,r*0.55,[c[1]||c[0],c[0]],rand,26,0.5,r*0.34,-0.7);
-    dabs(ctx,x+r*0.45,y+r*0.35,r*0.4,r*0.4,[c[2]||c[0]],rand,14,0.35,r*0.3,0.8);
-    grain(ctx,x,y,r,r,c,rand,40);
-  },
-  sun(ctx,x,y,r,c,rand){
-    glow(ctx,x,y,r*2.5,c[1]||c[0],0.36);
-    softDisc(ctx,x,y,r*0.72,c[0],0.9,rand);
-    dabs(ctx,x,y,r*1.15,r*1.15,c,rand,60,0.4,r*0.4);
-    grain(ctx,x,y,r,r,c,rand,36);
-  },
-  star(ctx,x,y,r,c,rand){
-    glow(ctx,x,y,r*2,c[1]||c[0],0.42);
-    softDisc(ctx,x,y,r*0.42,c[0],0.95,rand);
-    ctx.save();ctx.lineCap='round';
-    for(let i=0;i<7;i++){const a=i/7*Math.PI*2+rand()*0.5,l=r*(0.65+rand()*0.55);
-      ctx.strokeStyle=rgba(c[0],0.34);ctx.lineWidth=Math.max(1,r*0.08);
-      ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+Math.cos(a)*l*0.6,y+Math.sin(a)*l*0.6+(rand()-0.5)*3,x+Math.cos(a)*l,y+Math.sin(a)*l);ctx.stroke();}
-    ctx.restore();
-    dabs(ctx,x,y,r*0.8,r*0.8,c,rand,30,0.45,r*0.3);
-  },
-  cloud(ctx,x,y,r,c,rand){
-    for(let i=0;i<7;i++){const ox=(rand()-0.5)*r*1.7,oy=(rand()-0.5)*r*0.55;
-      softDisc(ctx,x+ox,y+oy,r*(0.42+rand()*0.3),c[i%c.length],0.34,rand);}
-    dabs(ctx,x,y,r*1.25,r*0.5,c,rand,90,0.4,r*0.42,0);
-    grain(ctx,x,y,r*1.2,r*0.5,c,rand,50);
-  },
-  bird(ctx,x,y,r,c,rand){
-    ctx.save();ctx.lineCap='round';ctx.strokeStyle=rgba(c[0],0.88);
-    for(let pass=0;pass<3;pass++){
-      ctx.lineWidth=r*(0.17-pass*0.04);
-      ctx.globalAlpha=0.55+pass*0.2;
-      const j=()=>(rand()-0.5)*r*0.12;
-      ctx.beginPath();
-      ctx.moveTo(x-r+j(),y+r*0.18+j());
-      ctx.quadraticCurveTo(x-r*0.45,y-r*0.55+j(),x+j(),y+j());
-      ctx.quadraticCurveTo(x+r*0.5,y-r*0.6+j(),x+r*1.05+j(),y+r*0.1+j());
-      ctx.stroke();
-      // small body
-      ctx.beginPath();ctx.moveTo(x-r*0.22,y+r*0.05);
-      ctx.quadraticCurveTo(x,y+r*0.3,x+r*0.34,y+r*0.02);ctx.stroke();
+// Feathered elliptical alpha mask: fully opaque core, long soft falloff so
+// no ellipse edge can be seen against the surrounding paint.
+function featherMask(w,h,rand,core){
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const o=c.getContext('2d');
+  o.save();o.translate(w/2,h/2);o.scale(w/2,h/2);
+  const g=o.createRadialGradient(0,0,0,0,0,1);
+  g.addColorStop(0,'rgba(0,0,0,1)');
+  g.addColorStop(core==null?0.52:core,'rgba(0,0,0,0.98)');
+  g.addColorStop(0.74,'rgba(0,0,0,0.72)');
+  g.addColorStop(0.9,'rgba(0,0,0,0.3)');
+  g.addColorStop(1,'rgba(0,0,0,0)');
+  o.fillStyle=g;o.beginPath();o.arc(0,0,1,0,7);o.fill();o.restore();
+  // break the falloff ring with noise so the blend follows paint grain,
+  // not a geometric ellipse
+  const img=o.getImageData(0,0,w,h),px=img.data;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=(y*w+x)*4,a=px[i+3]/255;
+    if(a>0.02&&a<0.98){
+      const n=0.82+rand()*0.36;
+      px[i+3]=Math.max(0,Math.min(255,px[i+3]*n));
     }
-    ctx.restore();
-  },
-  boat(ctx,x,y,r,c,rand){
-    ctx.save();
-    // sail: soft triangle built from dabs, mast and hull as broken strokes
-    ctx.fillStyle=rgba(c[1]||c[0],0.66);ctx.beginPath();
-    ctx.moveTo(x,y-r*1.15);ctx.quadraticCurveTo(x+r*0.75,y-r*0.4,x+r*0.62,y+r*0.28);
-    ctx.lineTo(x-r*0.08,y+r*0.28);ctx.closePath();ctx.fill();
-    ctx.fillStyle=rgba(c[1]||c[0],0.6);ctx.beginPath();
-    ctx.moveTo(x-r*0.12,y-r*0.95);ctx.quadraticCurveTo(x-r*0.7,y-r*0.35,x-r*0.55,y+r*0.28);
-    ctx.lineTo(x-r*0.1,y+r*0.28);ctx.closePath();ctx.fill();
-    ctx.strokeStyle=rgba(c[0],0.9);ctx.lineCap='round';ctx.lineWidth=Math.max(1.4,r*0.09);
-    ctx.beginPath();ctx.moveTo(x,y-r*1.25);ctx.lineTo(x,y+r*0.35);ctx.stroke();
-    ctx.fillStyle=rgba(c[0],0.85);ctx.beginPath();
-    ctx.moveTo(x-r*0.95,y+r*0.34);ctx.lineTo(x+r*0.95,y+r*0.34);
-    ctx.quadraticCurveTo(x+r*0.6,y+r*0.78,x,y+r*0.8);
-    ctx.quadraticCurveTo(x-r*0.6,y+r*0.78,x-r*0.95,y+r*0.34);ctx.fill();
-    ctx.restore();
-    dabs(ctx,x,y-r*0.35,r*0.62,r*0.7,[c[1]||c[0],c[0]],rand,36,0.35,r*0.3,-1.2);
-    // reflection under hull
-    dabs(ctx,x,y+r*1.05,r*0.95,r*0.22,[c[0],c[1]||c[0]],rand,34,0.4,r*0.4,0);
-  },
-  flower(ctx,x,y,r,c,rand){
-    ctx.save();ctx.strokeStyle=rgba(c[2]||'#5d7a42',0.8);ctx.lineCap='round';ctx.lineWidth=Math.max(1.4,r*0.09);
-    ctx.beginPath();ctx.moveTo(x,y+r*0.3);ctx.quadraticCurveTo(x+r*0.2,y+r*0.8,x+r*0.04,y+r*1.3);ctx.stroke();ctx.restore();
-    // petals as clusters of short thick strokes, broken edges, no outline
-    ctx.save();ctx.lineCap='round';
-    for(let i=0;i<46;i++){const a=rand()*Math.PI*2,rr=r*(0.25+rand()*0.62);
-      const px=x+Math.cos(a)*rr*0.72,py=y+Math.sin(a)*rr*0.72;
-      ctx.strokeStyle=rgba(rand()<0.72?c[0]:(c[1]||c[0]),0.5+rand()*0.45);
-      ctx.lineWidth=r*(0.16+rand()*0.17);
-      ctx.beginPath();ctx.moveTo(px-Math.cos(a)*r*0.2,py-Math.sin(a)*r*0.2);
-      ctx.quadraticCurveTo(px,py,px+Math.cos(a)*r*0.24,py+Math.sin(a)*r*0.24);ctx.stroke();}
-    ctx.restore();
-    softDisc(ctx,x,y,r*0.3,c[1]||'#d9a441',0.92,rand);
-    dabs(ctx,x,y,r*0.8,r*0.8,c,rand,34,0.36,r*0.27);
-    grain(ctx,x,y,r*0.75,r*0.75,c,rand,26);
-  },
-  leaf(ctx,x,y,r,c,rand){
-    ctx.save();ctx.lineCap='round';
-    for(let i=0;i<7;i++){const a=-2.5+i*0.6+(rand()-0.5)*0.35;
-      const tx=x+Math.cos(a)*r*0.95,ty=y+Math.sin(a)*r*0.95;
-      ctx.strokeStyle=rgba(c[0],0.75);ctx.lineWidth=Math.max(1.2,r*0.06);
-      ctx.beginPath();ctx.moveTo(x,y+r*0.55);ctx.quadraticCurveTo(x+Math.cos(a)*r*0.4,y+Math.sin(a)*r*0.4,tx,ty);ctx.stroke();
-      for(let j=0;j<9;j++){const t=0.35+rand()*0.65;
-        const px=x+Math.cos(a)*r*0.95*t,py=y+r*0.55+(Math.sin(a)*r*0.95-r*0.55)*t;
-        const side=rand()<0.5?-1:1,la=a+side*(0.7+rand()*0.5),ll=r*(0.3+rand()*0.3)*(1.1-t*0.5);
-        ctx.strokeStyle=rgba(c[Math.floor(rand()*c.length)],0.55+rand()*0.4);
-        ctx.lineWidth=r*(0.11+rand()*0.1);
-        ctx.beginPath();ctx.moveTo(px,py);
-        ctx.quadraticCurveTo(px+Math.cos(la)*ll*0.6,py+Math.sin(la)*ll*0.6,px+Math.cos(la)*ll,py+Math.sin(la)*ll);ctx.stroke();}}
-    ctx.restore();
-    dabs(ctx,x,y,r*0.85,r*0.85,c,rand,36,0.32,r*0.3);
-  },
-  window(ctx,x,y,r,c,rand){
-    glow(ctx,x,y,r*1.9,c[0],0.4);
-    ctx.save();
-    const w=r*1.05,h=r*1.4;
-    const g=ctx.createLinearGradient(x,y-h/2,x,y+h/2);
-    g.addColorStop(0,rgba(c[1]||c[0],0.96));g.addColorStop(1,rgba(c[0],0.9));
-    ctx.fillStyle=g;
-    ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,r*0.14);ctx.fill();
-    // mullion cross, slightly irregular
-    ctx.strokeStyle='rgba(60,40,18,0.55)';ctx.lineWidth=Math.max(1.4,r*0.11);ctx.lineCap='round';
-    ctx.beginPath();ctx.moveTo(x+(rand()-0.5)*2,y-h/2);ctx.lineTo(x+(rand()-0.5)*2,y+h/2);
-    ctx.moveTo(x-w/2,y+(rand()-0.5)*2);ctx.lineTo(x+w/2,y+(rand()-0.5)*2);ctx.stroke();
-    ctx.restore();
-    dabs(ctx,x,y,r*0.55,r*0.7,c,rand,30,0.4,r*0.28,1.57);
-  },
-  lamp(ctx,x,y,r,c,rand){
-    glow(ctx,x,y,r*2.3,c[0],0.45);
-    softDisc(ctx,x,y,r*0.34,c[1]||c[0],0.98,rand);
-    dabs(ctx,x,y,r*0.85,r*0.85,c,rand,46,0.42,r*0.3);
-    grain(ctx,x,y,r,r,c,rand,34);
-  },
-  glow(ctx,x,y,r,c,rand){
-    glow(ctx,x,y,r*1.8,c[1]||c[0],0.34);
-    dabs(ctx,x,y,r*0.95,r*0.95,c,rand,80,0.36,r*0.4);
-    grain(ctx,x,y,r,r,c,rand,44);
-  },
-  reflection(ctx,x,y,r,c,rand){
-    ctx.save();ctx.lineCap='round';
-    for(let i=0;i<26;i++){const yy=y+(rand()-0.5)*r*1.5;
-      const xx=x+(rand()-0.5)*r*1.5,l=r*(0.45+rand()*0.9)*(1-Math.abs(yy-y)/(r*1.6));
-      ctx.strokeStyle=rgba(c[Math.floor(rand()*c.length)],0.4+rand()*0.45);
-      ctx.lineWidth=Math.max(1.2,r*0.11*(0.6+rand()));
-      ctx.beginPath();ctx.moveTo(xx-l/2,yy);
-      ctx.quadraticCurveTo(xx,yy+(rand()-0.5)*r*0.14,xx+l/2,yy);ctx.stroke();}
-    ctx.restore();
-  },
-  tint(ctx,x,y,r,c,rand){
-    // colour-shift what is already painted: 'color' composite inside a feathered blob
-    const size=Math.ceil(r*2.6);
-    const off=document.createElement('canvas');off.width=size;off.height=size;
-    const o=off.getContext('2d');
-    const g=o.createRadialGradient(size/2,size/2,0,size/2,size/2,size/2);
-    g.addColorStop(0,rgba(c[0],0.92));g.addColorStop(0.62,rgba(c[0],0.72));g.addColorStop(1,rgba(c[0],0));
-    o.fillStyle=g;o.beginPath();
-    for(let i=0;i<=16;i++){const a=i/16*Math.PI*2,j=1+(rand()-0.5)*0.16;
-      const px=size/2+Math.cos(a)*size/2*j,py=size/2+Math.sin(a)*size/2*j;
-      if(i===0)o.moveTo(px,py);else o.lineTo(px,py);}
-    o.closePath();o.fill();
-    ctx.save();ctx.globalCompositeOperation='color';ctx.globalAlpha=0.55;
-    ctx.drawImage(off,x-size/2,y-size/2);ctx.restore();
-    ctx.save();ctx.globalCompositeOperation='overlay';ctx.globalAlpha=0.16;
-    ctx.drawImage(off,x-size/2,y-size/2);ctx.restore();
-    dabs(ctx,x,y,r*0.9,r*0.9,[c[0]],rand,36,0.22,r*0.34);
-  },
-  clone(ctx,x,y,r,c,rand,img,d,W,H){
-    // clone-stamp a nearby patch over the element, feathered so no hard circle edge
-    const sx=(d.x+(d.dx||12))/100*W, sy=(d.y+(d.dy||0))/100*H;
-    const size=Math.ceil(r*2.7);
-    const off=document.createElement('canvas');off.width=size;off.height=size;
-    const o=off.getContext('2d');
-    o.drawImage(img,sx-size/2,sy-size/2,size,size,0,0,size,size);
-    o.globalCompositeOperation='destination-in';
-    const g=o.createRadialGradient(size/2,size/2,size*0.1,size/2,size/2,size/2);
-    g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(0.55,'rgba(0,0,0,0.97)');g.addColorStop(0.82,'rgba(0,0,0,0.55)');g.addColorStop(1,'rgba(0,0,0,0)');
-    o.fillStyle=g;o.fillRect(0,0,size,size);
-    ctx.save();ctx.drawImage(off,x-size/2,y-size/2);ctx.restore();
-    // a few strokes sampled from the patch palette to break the seam
-    try{
-      const px=ctx.getImageData(Math.max(0,Math.min(W-1,Math.round(sx))),Math.max(0,Math.min(H-1,Math.round(sy))),1,1).data;
-      const col='#'+[px[0],px[1],px[2]].map(v=>v.toString(16).padStart(2,'0')).join('');
-      dabs(ctx,x,y,r*1.05,r*1.05,[col],rand,42,0.3,r*0.36);
-    }catch(e){/* tainted canvas: seam strokes skipped */}
   }
-};
-
-function drawDiff(ctx,img,d,W,H,scale,seed){
-  const rand=rng(seed);
-  const x=d.x/100*W, y=d.y/100*H;
-  const r=d.r/100*Math.min(W,H)*1.18*scale;
-  const fn=painters[d.type]||painters.glow;
-  fn(ctx,x,y,r,d.colors||['#e8d9a8'],rand,img,d,W,H);
+  o.putImageData(img,0,0);
+  return c;
 }
+
+function meanColor(ctx,x,y,w,h){
+  try{
+    const d=ctx.getImageData(Math.max(0,Math.round(x)),Math.max(0,Math.round(y)),
+      Math.max(1,Math.round(w)),Math.max(1,Math.round(h))).data;
+    let r=0,g=0,b=0,n=0;
+    for(let i=0;i<d.length;i+=16){r+=d[i];g+=d[i+1];b+=d[i+2];n++;}
+    return[r/n,g/n,b/n];
+  }catch(e){return null;}
+}
+
+function applyDiff(ctx,img,d,W,H,scale,seed){
+  const rand=rng(seed);
+  const dw=Math.max(8,d.w/100*W*scale), dh=Math.max(8,d.h/100*H*scale);
+  const dx=d.x/100*W-dw/2, dy=d.y/100*H-dh/2;
+  // source patch: same relative size, centred on (sx,sy); hue uses itself
+  const sw=d.w/100*W, sh=d.h/100*H;
+  const sx=(d.op==='hue'?d.x:d.sx)/100*W-sw/2;
+  const sy=(d.op==='hue'?d.y:d.sy)/100*H-sh/2;
+
+  const patch=document.createElement('canvas');
+  patch.width=Math.ceil(dw);patch.height=Math.ceil(dh);
+  const p=patch.getContext('2d');
+  const filters=[];
+  if(d.op==='hue')filters.push('hue-rotate('+d.hue+'deg)','saturate(1.08)');
+  if(d.bright)filters.push('brightness('+d.bright+')');
+  if(d.sat)filters.push('saturate('+d.sat+')');
+  // gentle colour match: nudge patch brightness toward destination mean
+  if(d.op!=='hue'){
+    const srcMean=meanColor(ctx,sx,sy,sw,sh);
+    const dstMean=meanColor(ctx,dx,dy,dw,dh);
+    if(srcMean&&dstMean){
+      const lum=c=>0.2126*c[0]+0.7152*c[1]+0.0722*c[2];
+      const ratio=lum(dstMean)/Math.max(1,lum(srcMean));
+      // only part-way: the cloned element must stay recognisable, and a
+      // full match would wash a bright star into dark sky
+      const adj=1+(Math.max(0.6,Math.min(1.6,ratio))-1)*(d.op==='remove'?0.85:0.38);
+      filters.push('brightness('+adj.toFixed(3)+')');
+    }
+  }
+  if(filters.length)p.filter=filters.join(' ');
+  p.save();
+  if(d.flip){p.translate(patch.width,0);p.scale(-1,1);}
+  // slight overscan so the feathered edge samples real surrounding paint
+  p.drawImage(img,sx,sy,sw,sh,0,0,patch.width,patch.height);
+  p.restore();
+  p.filter='none';
+  // grain: faint noise so a scaled patch keeps the painting's tooth
+  p.globalCompositeOperation='overlay';
+  for(let i=0;i<patch.width*patch.height/26;i++){
+    const v=rand()<0.5?0:255;
+    p.fillStyle='rgba('+v+','+v+','+v+','+(0.03+rand()*0.05)+')';
+    p.fillRect(rand()*patch.width,rand()*patch.height,1.4,1.4);
+  }
+  if(d.op==='clone'){
+    // key the element out of its own background: alpha grows with colour
+    // distance from the patch border mean, so only the painted element
+    // (star, boat, basket, dog...) travels, not a rectangle of its sky/wall
+    try{
+      const id=p.getImageData(0,0,patch.width,patch.height),px=id.data;
+      let br=0,bg=0,bb=0,bn=0;
+      const ring=(x,y)=>{const i=(y*patch.width+x)*4;br+=px[i];bg+=px[i+1];bb+=px[i+2];bn++;};
+      for(let x=0;x<patch.width;x+=3){ring(x,1);ring(x,patch.height-2);}
+      for(let y=0;y<patch.height;y+=3){ring(1,y);ring(patch.width-2,y);}
+      br/=bn;bg/=bn;bb/=bn;
+      for(let i=0;i<px.length;i+=4){
+        const dist=Math.hypot(px[i]-br,px[i+1]-bg,px[i+2]-bb);
+        const a=Math.max(0,Math.min(1,(dist-10)/42));
+        const floor=d.key?0.42:0.06;px[i+3]=Math.round(px[i+3]*(floor+(1-floor)*a*a*(3-2*a)));
+      }
+      p.putImageData(id,0,0);
+      // soften keyed edges by a down/up resample through the feather mask
+      p.globalCompositeOperation='destination-in';
+      p.drawImage(featherMask(patch.width,patch.height,rand,0.62),0,0);
+    }catch(e){
+      p.globalCompositeOperation='destination-in';
+      p.drawImage(featherMask(patch.width,patch.height,rand),0,0);
+    }
+  }else{
+    p.globalCompositeOperation='destination-in';
+    p.drawImage(featherMask(patch.width,patch.height,rand,d.op==='remove'?0.34:0.44),0,0);
+  }
+  ctx.save();
+  if(d.op==='hue')ctx.globalAlpha=0.45;
+  ctx.drawImage(patch,dx,dy);
+  ctx.restore();
+}
+
 function drawModified(canvas,img,diffs,scale){
   const W=img.naturalWidth,H=img.naturalHeight;
   canvas.width=W;canvas.height=H;
   const ctx=canvas.getContext('2d');
   ctx.drawImage(img,0,0,W,H);
-  diffs.forEach((d,i)=>drawDiff(ctx,img,d,W,H,scale||1,1234+i*777+d.x*31+d.y*17));
+  diffs.forEach((d,i)=>applyDiff(ctx,img,d,W,H,scale||1,987+i*613+d.x*31+d.y*17));
 }
 function drawPlain(canvas,img){
   canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
   canvas.getContext('2d').drawImage(img,0,0);
 }
-const api={drawModified,drawPlain,drawDiff,painters:Object.keys(painters)};
+const api={drawModified,drawPlain,applyDiff,ops:['clone','remove','hue']};
 if(typeof module!=='undefined')module.exports=api;
 root.SpotPaint=api;
 })(typeof window!=='undefined'?window:globalThis);
