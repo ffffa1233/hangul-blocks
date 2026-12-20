@@ -43,4 +43,10 @@ main{width:100%;display:flex;flex-direction:column;align-items:center}
 .empty{color:#a9bedd;margin-top:30px}
 footer{margin-top:auto;padding-top:34px;color:#7d94b8;font-size:.85rem}
 @media (max-width:759px){body{padding:20px 16px 16px}}
+/* 좁은 폰(타일 90~114px)에서는 안쪽 여백·아이콘을 줄여야 이름 두 줄+설명 두 줄이
+   육각형 뾰족한 위아래에 닿지 않는다. 글자 크기는 읽기 쉽게 그대로 둔다. */
+@media (max-width:420px){
+  .hex{padding:10% 8%;gap:3px}
+  .hex svg{width:30%}
+}
 @media (prefers-reduced-motion:reduce){.hex{transition:none}}

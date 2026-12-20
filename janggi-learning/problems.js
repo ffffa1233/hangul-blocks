@@ -35,12 +35,29 @@
     var kx = 3 + Math.floor(rng() * 3), ky = Math.floor(rng() * 3);
     b[J.idx(kx, ky)] = J.piece('han', 'K');
     b[J.idx(4, 8)] = J.piece('cho', 'K');
+    // 실제 대국에서 나올 수 있는 배치만 만든다:
+    // 사는 궁성 안에만, 기물 개수는 실제 보유 수(차·포·마·상·사 각 2, 졸 5) 이내,
+    // 한의 병은 뒤로 못 가므로 시작 줄(y=3)보다 뒤(y<3)에 두지 않는다.
+    var LIMIT = { K: 1, A: 2, E: 2, H: 2, R: 2, C: 2, P: 5 };
     function place(n, side, types, yMax) {
       var placed = 0, guard = 0;
       while (placed < n && guard++ < 80) {
-        var x = Math.floor(rng() * 9), y = Math.floor(rng() * yMax);
+        var counts = {};
+        b.forEach(function (p) { if (p && p.side === side) counts[p.type] = (counts[p.type] || 0) + 1; });
+        var usable = types.filter(function (t) { return (counts[t] || 0) < LIMIT[t]; });
+        if (!usable.length) break;
+        var type = usable[Math.floor(rng() * usable.length)];
+        var x, y;
+        if (type === 'A') { // 사는 궁성 안에서만
+          x = 3 + Math.floor(rng() * 3);
+          y = side === 'han' ? Math.floor(rng() * 3) : 7 + Math.floor(rng() * 3);
+        } else if (side === 'han' && type === 'P') {
+          x = Math.floor(rng() * 9); y = 3 + Math.floor(rng() * Math.max(1, yMax - 3));
+        } else {
+          x = Math.floor(rng() * 9); y = Math.floor(rng() * yMax);
+        }
         if (b[J.idx(x, y)]) continue;
-        b[J.idx(x, y)] = J.piece(side, types[Math.floor(rng() * types.length)]);
+        b[J.idx(x, y)] = J.piece(side, type);
         placed++;
       }
     }
@@ -67,7 +84,7 @@
       if (levelId === 'basic') {
         var captureMode = index % 2 === 1;
         board = randomPosition(rng, 2 + Math.floor(rng() * 2), 2 + Math.floor(rng() * 2), ['R', 'C', 'H', 'P'], ['R', 'C', 'H', 'E', 'P']);
-        if (J.inCheck(board, 'han') || J.inCheck(board, 'cho')) continue;
+        if (J.inCheck(board, 'han') || J.inCheck(board, 'cho') || J.isBikjang(board)) continue; // 시작부터 빅장인 배치는 제외
         if (captureMode) {
           var caps = J.legalMoves(board, 'cho').filter(function (m) { return m.capture; });
           if (!caps.length) continue;
@@ -84,7 +101,7 @@
         }
       } else if (levelId === 'beginner') {
         board = randomPosition(rng, 2 + Math.floor(rng() * 3), Math.floor(rng() * 3), ['R', 'C', 'H', 'P', 'E'], ['A', 'P', 'H', 'E']);
-        if (J.inCheck(board, 'han') || J.inCheck(board, 'cho')) continue;
+        if (J.inCheck(board, 'han') || J.inCheck(board, 'cho') || J.isBikjang(board)) continue; // 시작부터 빅장인 배치는 제외
         solutions = mateMoves(board, 'cho');
         if (solutions.length !== 1) continue;
         goal = { type: 'mate1', text: '한 수로 외통수를 두세요' };
@@ -92,7 +109,7 @@
         var advanced = levelId === 'advanced';
         board = randomPosition(rng, advanced ? 4 : 3 + Math.floor(rng() * 2), advanced ? 3 + Math.floor(rng() * 2) : 1 + Math.floor(rng() * 3),
           ['R', 'C', 'H', 'P'], ['A', 'P', 'H', 'E', 'R']);
-        if (J.inCheck(board, 'han') || J.inCheck(board, 'cho')) continue;
+        if (J.inCheck(board, 'han') || J.inCheck(board, 'cho') || J.isBikjang(board)) continue; // 시작부터 빅장인 배치는 제외
         if (mateMoves(board, 'cho').length) continue;
         solutions = mate2FirstMoves(board, 'cho');
         if (solutions.length !== 1) continue;

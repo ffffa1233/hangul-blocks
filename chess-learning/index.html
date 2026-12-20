@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light dark" />
   <title>체스 학습 — 기초부터 고급까지</title>
   <meta name="description" content="기초·초급·중급·고급 단계별 체스 학습, 메이트·전술 문제 440개, 온디바이스 AI 대국과 용어 사전" />
-  <link rel="stylesheet" href="styles.css?v=chess-darkfix20261218" />
+  <link rel="stylesheet" href="styles.css?v=chess-audit20261220" />
 </head>
 <body>
   <header class="hero">
@@ -79,7 +79,7 @@
           <p id="problemFeedback" class="feedback" role="status"></p>
           <div class="row">
             <button type="button" id="problemRetry" class="btn">다시 시도</button>
-            <button type="button" id="problemHint" class="btn">정답 보기</button>
+            <button type="button" id="problemHint" class="btn">힌트</button>
             <button type="button" id="problemNext" class="btn primary">다음 문제 →</button>
           </div>
           <p class="hint">정답 수와 달라도 메이트가 되거나 퀸을 강제로 딸 수 있으면 정답으로 인정합니다.</p>
@@ -139,6 +139,7 @@
     <div class="modal-box">
       <h2>어떤 기물로 승격할까요?</h2>
       <div class="promo-row" id="promoRow"></div>
+      <div class="row"><button type="button" id="promoCancel" class="btn">취소</button></div>
     </div>
   </div>
 
@@ -146,9 +147,9 @@
     <p>문제 440개는 절차 생성 후 체스 엔진으로 정답을 검증했습니다. AI는 학습용 알파베타 탐색으로, 전문 엔진 수준은 아닙니다.</p>
   </footer>
 
-  <script src="engine.js?v=chess-darkfix20261218"></script>
-  <script src="data.js?v=chess-darkfix20261218"></script>
-  <script src="problems.js?v=chess-darkfix20261218"></script>
-  <script src="app.js?v=chess-darkfix20261218"></script>
+  <script src="engine.js?v=chess-audit20261220"></script>
+  <script src="data.js?v=chess-audit20261220"></script>
+  <script src="problems.js?v=chess-audit20261220"></script>
+  <script src="app.js?v=chess-audit20261220"></script>
 </body>
 </html>

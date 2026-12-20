@@ -79,12 +79,11 @@
     } else if (p.type === 'P') {
       var fwd = p.side === 'cho' ? -1 : 1;
       add(x, y + fwd); add(x - 1, y); add(x + 1, y);
-      // 궁성 안에서는 전진 대각선도 가능
+      // 상대 궁성 안에서만 전진 대각선도 가능 (자기 궁성에서는 대각선 불가)
       [-1, 1].forEach(function (dx) {
         nx = x + dx; ny = y + fwd;
         var foe = other(p.side);
         if (inPalace(foe, nx, ny) && palaceDiag(foe, x, y, nx, ny)) add(nx, ny);
-        if (inPalace(p.side, nx, ny) && palaceDiag(p.side, x, y, nx, ny)) add(nx, ny);
       });
     } else if (p.type === 'H' || p.type === 'E') {
       // 마: 직선 1점 뒤 바깥쪽 대각선 1점 (도착점은 직선 방향 2, 옆 방향 1)
@@ -143,14 +142,71 @@
     for (var i = 0; i < board.length; i++) { var p = board[i]; if (p && p.side === side && p.type === 'K') return { x: i % W, y: Math.floor(i / W) }; }
     return null;
   }
+  // (x,y)가 bySide 기물에 공격받는지. 전체 기물의 수를 생성하는 대신
+  // 차·포는 목표점에서 줄을 거슬러 보고, 마·상·졸·궁·사는 닿을 수 있는
+  // 후보 칸의 기물만 의사합법수로 확인한다(멱·궁성 규칙은 그 확인이 보장).
   function isAttacked(board, x, y, bySide) {
-    for (var yy = 0; yy < H; yy++) for (var xx = 0; xx < W; xx++) {
-      var p = board[idx(xx, yy)];
-      if (!p || p.side !== bySide) continue;
-      var ms = pseudoMoves(board, xx, yy);
-      for (var i = 0; i < ms.length; i++) if (ms[i].tx === x && ms[i].ty === y) return true;
+    var target = board[idx(x, y)];
+    if (target && target.side === bySide) return false; // 자기 기물 자리는 공격 대상이 아니다
+    var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    ['cho', 'han'].forEach(function (s) {
+      [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (dd) {
+        if (inPalace(s, x, y) && palaceDiag(s, x, y, x + dd[0], y + dd[1])) {
+          dirs.push([dd[0], dd[1], s]);
+        }
+      });
+    });
+    for (var i = 0; i < dirs.length; i++) {
+      var dx = dirs[i][0], dy = dirs[i][1], palace = dirs[i][2];
+      var nx = x, ny = y, screen = false;
+      while (true) {
+        nx += dx; ny += dy;
+        if (!inBoard(nx, ny)) break;
+        if (palace && !inPalace(palace, nx, ny)) break;
+        var t = board[idx(nx, ny)];
+        if (!t) continue;
+        if (!screen) {
+          if (t.side === bySide && t.type === 'R') return true;
+          if (t.type === 'C') break; // 포는 포의 다리가 될 수 없어 줄이 막힌다
+          screen = true;
+        } else {
+          if (t.side === bySide && t.type === 'C' && !(target && target.type === 'C')) return true; // 포는 포를 잡지 못한다
+          break;
+        }
+      }
+    }
+    // 마·상·졸·궁·사 후보 칸 (도착점 기준 역방향 오프셋)
+    var cand = [];
+    [[1, 2], [1, -2], [-1, 2], [-1, -2], [2, 1], [2, -1], [-2, 1], [-2, -1]]
+      .forEach(function (o) { cand.push([x + o[0], y + o[1], 'H']); });
+    [[2, 3], [2, -3], [-2, 3], [-2, -3], [3, 2], [3, -2], [-3, 2], [-3, -2]]
+      .forEach(function (o) { cand.push([x + o[0], y + o[1], 'E']); });
+    [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]
+      .forEach(function (o) {
+        cand.push([x + o[0], y + o[1], 'P']);
+        cand.push([x + o[0], y + o[1], 'K']);
+        cand.push([x + o[0], y + o[1], 'A']);
+      });
+    for (var j = 0; j < cand.length; j++) {
+      var cx = cand[j][0], cy = cand[j][1];
+      if (!inBoard(cx, cy)) continue;
+      var p = board[idx(cx, cy)];
+      if (!p || p.side !== bySide || p.type !== cand[j][2]) continue;
+      var ms = pseudoMoves(board, cx, cy);
+      for (var k = 0; k < ms.length; k++) if (ms[k].tx === x && ms[k].ty === y) return true;
     }
     return false;
+  }
+  // 빅장: 두 궁이 같은 세로줄에서 사이에 기물 없이 마주 보는 상태
+  function isBikjang(board) {
+    var cho = findKing(board, 'cho'), han = findKing(board, 'han');
+    if (!cho || !han || cho.x !== han.x) return false;
+    for (var y = han.y + 1; y < cho.y; y++) if (board[idx(cho.x, y)]) return false;
+    return true;
+  }
+  // 한수쉼: 장군을 받지 않았을 때 차례를 넘기는 합법적인 선택
+  function passMove(side) {
+    return { pass: true, fx: -1, fy: -1, tx: -1, ty: -1, piece: null, side: side, capture: null };
   }
   function inCheck(board, side) {
     var k = findKing(board, side); if (!k) return true;
@@ -158,6 +214,7 @@
   }
   function applyMove(board, m) {
     var b = cloneBoard(board);
+    if (m.pass) return b;
     b[idx(m.tx, m.ty)] = b[idx(m.fx, m.fy)];
     b[idx(m.fx, m.fy)] = null;
     return b;
@@ -177,13 +234,16 @@
   }
   function legalMovesFrom(board, x, y) {
     var p = board[idx(x, y)]; if (!p) return [];
-    return legalMoves(board, p.side).filter(function (m) { return m.fx === x && m.fy === y; });
+    return pseudoMoves(board, x, y).filter(function (m) {
+      return m.capture !== 'K' && !inCheck(applyMove(board, m), p.side);
+    });
   }
   function gameStatus(board, sideToMove) {
     var moves = legalMoves(board, sideToMove);
     var check = inCheck(board, sideToMove);
-    if (moves.length === 0) return { over: true, winner: other(sideToMove), reason: check ? '외통수' : '둘 수 없음', check: check };
-    return { over: false, check: check, moveCount: moves.length };
+    // 둘 수가 없어도 장군이 아니면 한수쉼을 할 수 있어 패배가 아니다.
+    if (moves.length === 0 && check) return { over: true, winner: other(sideToMove), reason: '외통수', check: check };
+    return { over: false, check: check, moveCount: moves.length, canPass: !check, bikjang: isBikjang(board) };
   }
   function materialScore(board, side) {
     var s = 0;
@@ -214,7 +274,11 @@
   }
   function negamax(board, side, depth, alpha, beta) {
     var moves = orderMoves(legalMoves(board, side));
-    if (moves.length === 0) return -100000 - depth; // 외통/둘 수 없음
+    if (moves.length === 0) {
+      if (inCheck(board, side)) return -100000 - depth; // 외통
+      if (depth === 0) return evaluate(board, side);
+      return -negamax(board, other(side), depth - 1, -beta, -alpha); // 한수쉼
+    }
     if (depth === 0) return evaluate(board, side);
     var best = -Infinity;
     for (var i = 0; i < moves.length; i++) {
@@ -229,7 +293,7 @@
   function aiMove(board, side, difficulty, rng) {
     rng = rng || Math.random;
     var moves = orderMoves(legalMoves(board, side));
-    if (!moves.length) return null;
+    if (!moves.length) return inCheck(board, side) ? null : passMove(side);
     var depth = difficulty >= 3 ? 3 : difficulty === 2 ? 2 : 1;
     var scored = moves.map(function (m) {
       return { m: m, sc: -negamax(applyMove(board, m), other(side), depth - 1, -Infinity, Infinity) };
@@ -242,6 +306,7 @@
     return top[Math.floor(rng() * top.length)].m;
   }
   function moveNotation(m) {
+    if (m.pass) return '한수쉼';
     // 좌표는 왼쪽 아래를 (1,1)로 본다
     return NAMES[m.piece] + '(' + (m.fx + 1) + ',' + (10 - m.fy) + ')→(' + (m.tx + 1) + ',' + (10 - m.ty) + ')' + (m.capture ? ' ×' + NAMES[m.capture] : '');
   }
@@ -253,7 +318,7 @@
     W: W, H: H, VALUES: VALUES, NAMES: NAMES, HANJA: HANJA, ARRANGEMENTS: ARRANGEMENTS,
     idx: idx, inBoard: inBoard, inPalace: inPalace, emptyBoard: emptyBoard, piece: piece, other: other,
     initialBoard: initialBoard, pseudoMoves: pseudoMoves, legalMoves: legalMoves, legalMovesFrom: legalMovesFrom,
-    applyMove: applyMove, inCheck: inCheck, isAttacked: isAttacked, findKing: findKing, gameStatus: gameStatus,
+    applyMove: applyMove, inCheck: inCheck, isAttacked: isAttacked, isBikjang: isBikjang, passMove: passMove, findKing: findKing, gameStatus: gameStatus,
     materialScore: materialScore, scoreDisplay: scoreDisplay, evaluate: evaluate, aiMove: aiMove,
     moveNotation: moveNotation, seededRng: seededRng, cloneBoard: cloneBoard
   };

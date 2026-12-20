@@ -10,7 +10,7 @@ ok(APPS.length===16,'16 apps');
 ok(JSON.stringify(APPS.map(a=>a.href))===JSON.stringify(expected),'links exact');
 ok(APPS.every(a=>a.name&&a.desc&&ICONS[a.icon]),'name desc icon');
 ok(new Set(APPS.map(a=>a.icon)).size===16,'icons distinct');
-ok(columnsForWidth(1400)===5&&columnsForWidth(900)===4&&columnsForWidth(390)===3,'columns');
+ok(columnsForWidth(1400)===5&&columnsForWidth(1024)===5&&columnsForWidth(820)===4&&columnsForWidth(740)===4&&columnsForWidth(390)===3,'columns');
 const rows=chunkRows(APPS,5);
 ok(rows.map(r=>r.length).join(',')==='5,4,5,2','honeycomb rows desktop');
 ok(chunkRows(APPS,3).map(r=>r.length).join(',')==='3,2,3,2,3,2,1','honeycomb rows phone');

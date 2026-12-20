@@ -35,7 +35,9 @@ const APPS = [
   {name:'홈배틀 AR', desc:'집에서 카메라로 대결', href:'../ar-home-battle/', icon:'arbattle', c1:'#dc2626', c2:'#450a0a'},
   {name:'서울 공영주차장', desc:'잔여석 확인하기', href:'../seoul-parking/', icon:'parking', c1:'#2563eb', c2:'#172554'}
 ];
-function columnsForWidth(w){ return w >= 1100 ? 5 : w >= 760 ? 4 : 3; }
+/* 5열은 너비 900부터 타일 164px로 들어가고, 4열은 680부터 150px로 들어간다.
+   예전 기준(1100/760)은 740·1024 같은 너비에서 열이 적어 세로로 길게 늘어졌다. */
+function columnsForWidth(w){ return w >= 900 ? 5 : w >= 680 ? 4 : 3; }
 /* 브라우저마다 다른 소수점 반올림을 피하려고 모든 배치를 정수 픽셀로 계산한다.
    너비와 간격을 짝수로 맞추면 어긋난 행의 반 칸 이동도 정수가 된다. */
 function hexSizeForWidth(w){
@@ -71,9 +73,16 @@ function chunkRows(apps, cols){
   }
   return rows;
 }
+/* 검색은 대소문자·띄어쓰기·중점 차이를 무시한다. 설명의 'US·UK'를 'us'로 쳐도,
+   '바둑학습'처럼 붙여 쳐도 찾을 수 있어야 한다. */
+function normalizeSearch(s){ return String(s||'').toLowerCase().replace(/[\s·]+/g,''); }
+function filterApps(query){
+  const q=normalizeSearch(query);
+  if(!q) return APPS.slice();
+  return APPS.filter(a=>normalizeSearch(a.name).includes(q)||normalizeSearch(a.desc).includes(q));
+}
 function render(){
-  const q=(document.getElementById('search').value||'').trim().toLowerCase();
-  const list=APPS.filter(a=>!q||a.name.toLowerCase().includes(q)||a.desc.includes(q));
+  const list=filterApps(document.getElementById('search').value);
   const box=document.getElementById('honeycomb');
   box.textContent='';
   document.getElementById('empty').hidden=list.length>0;
@@ -102,4 +111,4 @@ if (typeof document!=='undefined'){
   let t; window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(render,120);});
   render();
 }
-if (typeof module!=='undefined') module.exports={APPS,ICONS,columnsForWidth,chunkRows,hexSizeForWidth,layoutHoneycomb};
+if (typeof module!=='undefined') module.exports={APPS,ICONS,columnsForWidth,chunkRows,hexSizeForWidth,layoutHoneycomb,normalizeSearch,filterApps};

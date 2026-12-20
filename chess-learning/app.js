@@ -21,13 +21,18 @@
   try {
     var raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
     if (raw && Array.isArray(raw.lessonsDone)) {
-      progress.lessonsDone = raw.lessonsDone.filter(function (x) { return typeof x === 'string'; });
+      var lessonIds = D.LESSONS.map(function (l) { return l.id; });
+      progress.lessonsDone = raw.lessonsDone.filter(function (x, i, arr) {
+        return lessonIds.indexOf(x) >= 0 && arr.indexOf(x) === i;
+      });
     }
     if (raw && raw.problemsSolved && typeof raw.problemsSolved === 'object') {
       Object.keys(P).forEach(function (lv) {
         var arr = raw.problemsSolved[lv];
         progress.problemsSolved[lv] = Array.isArray(arr)
-          ? arr.filter(function (x) { return Number.isInteger(x) && x >= 0 && x < P[lv].length; })
+          ? arr.filter(function (x, i) {
+              return Number.isInteger(x) && x >= 0 && x < P[lv].length && arr.indexOf(x) === i;
+            })
           : [];
       });
     }
@@ -111,12 +116,25 @@
       b.title = PIECE_KO[t];
       b.addEventListener('click', function () {
         $('promoModal').hidden = true;
-        if (promoCallback) promoCallback(t);
+        var cb = promoCallback;
+        promoCallback = null;
+        if (cb) cb(t);
       });
       row.appendChild(b);
     });
     $('promoModal').hidden = false;
   }
+  function cancelPromotion() {
+    $('promoModal').hidden = true;
+    promoCallback = null;
+  }
+  $('promoCancel').addEventListener('click', cancelPromotion);
+  $('promoModal').addEventListener('click', function (e) {
+    if (e.target === $('promoModal')) cancelPromotion();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !$('promoModal').hidden) cancelPromotion();
+  });
 
   // 선택/이동 공통 처리기: state와 onMove(move)를 받아 보드 클릭을 처리
   function makeMover(getState, canMove, onMove) {
@@ -172,6 +190,7 @@
   $('homeBtn').addEventListener('click', function () {
     $('lessonView').hidden = true;
     $('lessonList').hidden = false;
+    renderLessonList();
     showTab('learn');
   });
 
@@ -397,6 +416,22 @@
     loadProblem(problem.level, next);
   });
   $('problemHint').addEventListener('click', function () {
+    if (problem.solved) {
+      setFeedback('이미 푼 문제입니다. 다음 문제로 가세요.', 'good');
+      return;
+    }
+    if (problem.waiting) return;
+    if (problem.stage === 2) {
+      var finish = E.legalMoves(problem.state).filter(function (m) {
+        var next = E.makeMove(problem.state, m);
+        var mate = E.inCheck(next, 'b') && E.legalMoves(next).length === 0;
+        return problem.data.goal === 'winQueen' ? (m.captured === 'q' || mate) : mate;
+      })[0];
+      if (finish) {
+        setFeedback('지금 둘 수는 ' + E.moveToSAN(problem.state, finish) + ' 입니다. 직접 둬 보세요.', '');
+      }
+      return;
+    }
     var state = E.parseFEN(problem.data.fen);
     var move = E.findMove(state, problem.data.solution);
     var san = move ? E.moveToSAN(state, move) : problem.data.solution;
@@ -443,6 +478,11 @@
     var token = game;
     setTimeout(function () {
       if (game !== token) return; // 그 사이 새 대국 시작
+      if (game.over || game.resigned) { // 생각하는 사이 기권함
+        game.thinking = false;
+        renderPlay();
+        return;
+      }
       var move = E.bestMove(game.state, game.level);
       game.thinking = false;
       if (move) applyPlayMove(move);
@@ -459,9 +499,14 @@
         counts[p.toLowerCase()]++;
       }
     });
+    // 승격으로 늘어난 기물 수만큼 폰이 사라진 것은 잡힌 게 아님
+    var promoted = ['q', 'r', 'b', 'n'].reduce(function (a, t) {
+      return a + Math.max(0, counts[t] - start[t]);
+    }, 0);
     var html = '', diff = 0;
     ['q', 'r', 'b', 'n', 'p'].forEach(function (t) {
       var missing = Math.max(0, start[t] - counts[t]);
+      if (t === 'p') missing = Math.max(0, missing - promoted);
       diff += missing * E.VALUES[t];
       for (var i = 0; i < missing; i++) {
         html += '<span class="piece ' + enemy + '">' + glyphFor(t, enemy) + '</span>';
@@ -518,8 +563,12 @@
     $('moveList').innerHTML = items.join('');
     $('moveList').scrollTop = $('moveList').scrollHeight;
     $('playUndo').disabled = game.history.length === 0 || game.thinking;
+    $('playResign').disabled = !!game.over;
   }
   $('playNew').addEventListener('click', newGame);
+  $('playLevel').addEventListener('change', function () {
+    if (game) game.level = parseInt($('playLevel').value, 10) || 2;
+  });
   $('playUndo').addEventListener('click', function () {
     if (!game || game.thinking || !game.history.length) return;
     // 내 차례가 될 때까지 되돌리기 (보통 2수)
@@ -531,6 +580,7 @@
     game.resigned = false;
     playMover.reset();
     renderPlay();
+    maybeAiMove(); // 흑으로 첫 AI 수만 무른 경우 AI가 다시 두게
   });
   $('playResign').addEventListener('click', function () {
     if (!game || game.over) return;

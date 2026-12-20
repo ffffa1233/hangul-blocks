@@ -268,10 +268,20 @@
       return { over: true, result: 'draw', reason: 'stalemate' };
     }
     if (state.halfmove >= 100) return { over: true, result: 'draw', reason: 'fifty' };
-    // 기물 부족 무승부 (K vs K, K+마이너 vs K)
+    // 기물 부족 무승부 (K vs K, K+마이너 vs K, 같은 색 칸 비숍끼리 K+B vs K+B)
     var pieces = state.board.filter(Boolean).map(function (p) { return p.toLowerCase(); });
     var nonKing = pieces.filter(function (p) { return p !== 'k'; });
-    if (nonKing.length === 0 ||
+    var sameColorBishops = false;
+    if (nonKing.length === 2 && nonKing[0] === 'b' && nonKing[1] === 'b') {
+      var bishopSq = [];
+      state.board.forEach(function (p, i) {
+        if (p && p.toLowerCase() === 'b') bishopSq.push({ sq: i, color: colorOf(p) });
+      });
+      sameColorBishops = bishopSq.length === 2 && bishopSq[0].color !== bishopSq[1].color &&
+        ((fileOf(bishopSq[0].sq) + (bishopSq[0].sq >> 3)) % 2) ===
+        ((fileOf(bishopSq[1].sq) + (bishopSq[1].sq >> 3)) % 2);
+    }
+    if (nonKing.length === 0 || sameColorBishops ||
         (nonKing.length === 1 && (nonKing[0] === 'b' || nonKing[0] === 'n'))) {
       return { over: true, result: 'draw', reason: 'material' };
     }
@@ -351,7 +361,9 @@
   }
 
   var MATE = 100000;
+  var searchNodes = 0, NODE_LIMIT = 40000; // 캡처 많은 국면에서 화면이 오래 멈추지 않게
   function search(state, depth, alpha, beta, ply) {
+    if (++searchNodes > NODE_LIMIT) return (state.turn === 'w' ? 1 : -1) * evaluate(state);
     if (depth === 0) return quiesce(state, alpha, beta, ply);
     var moves = orderMoves(legalMoves(state));
     if (moves.length === 0) {
@@ -369,12 +381,16 @@
     return best;
   }
   function quiesce(state, alpha, beta, ply) {
+    if (++searchNodes > NODE_LIMIT) return (state.turn === 'w' ? 1 : -1) * evaluate(state);
     var standPat = (state.turn === 'w' ? 1 : -1) * evaluate(state);
-    if (ply > 12) return standPat;
+    if (ply > 8) return standPat;
     if (standPat >= beta) return beta;
     if (standPat > alpha) alpha = standPat;
     var captures = orderMoves(legalMoves(state).filter(function (m) { return m.captured || m.promotion; }));
     for (var i = 0; i < captures.length; i++) {
+      // 델타 가지치기: 잡아도 alpha에 한참 못 미치면 건너뜀 (캡처 많은 국면에서 탐색 폭발 방지)
+      if (!captures[i].promotion && captures[i].captured &&
+          standPat + VALUES[captures[i].captured.toLowerCase()] + 200 < alpha) continue;
       var score = -quiesce(makeMove(state, captures[i]), -beta, -alpha, ply + 1);
       if (score >= beta) return beta;
       if (score > alpha) alpha = score;
@@ -385,6 +401,7 @@
   // 난이도: 1=쉬움(깊이1+실수), 2=보통(깊이2), 3=어려움(깊이3)
   function bestMove(state, level, rng) {
     rng = rng || Math.random;
+    searchNodes = 0;
     var moves = orderMoves(legalMoves(state));
     if (!moves.length) return null;
     var depth = level === 1 ? 1 : level === 2 ? 2 : 3;

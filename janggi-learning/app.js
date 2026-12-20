@@ -7,10 +7,19 @@
     catch (e) { return fallback; }
   }
   function save(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
+  // 깨진 저장값(범위 밖 번호·중복·없는 문제 키)이 진도 숫자를 망치지 않게 거른다.
   var doneLessons = load('janggi-lessons', []);
   if (!Array.isArray(doneLessons)) doneLessons = [];
+  doneLessons = doneLessons.filter(function (v, i) {
+    return Number.isInteger(v) && v >= 0 && v < D.LESSONS.length && doneLessons.indexOf(v) === i;
+  });
   var solved = load('janggi-solved', {});
   if (!solved || typeof solved !== 'object' || Array.isArray(solved)) solved = {};
+  Object.keys(solved).forEach(function (key) {
+    var m = /^([a-z]+)-(\d+)$/.exec(key);
+    var level = m && P.LEVELS.filter(function (l) { return l.id === m[1]; })[0];
+    if (!level || +m[2] >= level.count || solved[key] !== true) delete solved[key];
+  });
 
   // ---------- 보드 렌더링 ----------
   function boardSvg() {
@@ -37,13 +46,19 @@
       if (opts.selected && opts.selected.x === x && opts.selected.y === y) cls += ' selected';
       if (opts.lastMove && ((opts.lastMove.fx === x && opts.lastMove.fy === y) || (opts.lastMove.tx === x && opts.lastMove.ty === y))) cls += ' last';
       if (p && p.type === 'K' && opts.checkSide === p.side) cls += ' check';
-      html += '<button type="button" class="' + cls + '" data-x="' + x + '" data-y="' + y + '" style="left:' + ((x + 0.5) / 9 * 100) + '%;top:' + ((y + 0.5) / 10 * 100) + '%" aria-label="' + (x + 1) + '열 ' + (10 - y) + '행' + (p ? ' ' + (p.side === 'cho' ? '초' : '한') + ' ' + J.NAMES[p.type] : '') + '">';
+      var pos = 'left:' + ((x + 0.5) / 9 * 100) + '%;top:' + ((y + 0.5) / 10 * 100) + '%';
+      if (opts.onTap) {
+        html += '<button type="button" class="' + cls + '" data-x="' + x + '" data-y="' + y + '" style="' + pos + '" aria-label="' + (x + 1) + '열 ' + (10 - y) + '행' + (p ? ' ' + (p.side === 'cho' ? '초' : '한') + ' ' + J.NAMES[p.type] : '') + '">';
+      } else {
+        // 레슨 도면은 눌러도 반응 없는 버튼 90개를 만들지 않는다.
+        html += '<span class="' + cls + '" style="' + pos + '" aria-hidden="true">';
+      }
       if (targets[x + ',' + y]) html += '<span class="dot' + (p ? ' capture' : '') + '"></span>';
       if (p) {
         var size = (p.type === 'K' || p.type === 'R' || p.type === 'C') ? ' big' : (p.type === 'P' || p.type === 'A') ? ' small' : '';
         html += '<span class="piece ' + p.side + size + '">' + J.HANJA[p.side][p.type] + '</span>';
       }
-      html += '</button>';
+      html += opts.onTap ? '</button>' : '</span>';
     }
     el.innerHTML = html;
     if (opts.onTap) {
@@ -65,7 +80,8 @@
     var total = P.LEVELS.reduce(function (a, l) { return a + l.count; }, 0);
     var solvedCount = Object.keys(solved).length;
     $('statProblems').textContent = '문제 ' + solvedCount + '/' + total;
-    var pct = Math.round(doneLessons.length / D.LESSONS.length * 100);
+    $('statTerms').textContent = '전문용어 ' + D.TERMS.length;
+    var pct = Math.min(100, Math.round(doneLessons.length / D.LESSONS.length * 100));
     $('learnProgressText').textContent = pct + '%';
     $('learnProgressBar').style.width = pct + '%';
   }
@@ -160,7 +176,7 @@
     var targets = prob.selected ? J.legalMovesFrom(prob.board, prob.selected.x, prob.selected.y) : [];
     renderBoard($('problemBoard'), prob.board, {
       selected: prob.selected, targets: targets,
-      checkSide: J.inCheck(prob.board, 'han') ? 'han' : null,
+      checkSide: J.inCheck(prob.board, 'han') ? 'han' : J.inCheck(prob.board, 'cho') ? 'cho' : null,
       onTap: problemTap
     });
   }
@@ -206,7 +222,7 @@
     loadProblem();
   });
   $('problemAnswer').addEventListener('click', function () {
-    if (!prob.data) return;
+    if (!prob.data || prob.finished) return;
     var s = prob.data.solution;
     if (prob.stage === 1) {
       var mates = P.mateMoves(prob.board, 'cho');
@@ -219,9 +235,12 @@
 
   // ---------- AI 대국 ----------
   var game = null;
+  var gameSeq = 0; // AI가 생각하는 사이 새 대국·기권을 하면 예약된 AI 수를 버린다
   function newGame() {
+    gameSeq++;
     game = {
-      board: J.initialBoard($('arrangement').value, '상마상마'),
+      board: J.initialBoard($('arrangement').value, $('hanArrangement').value),
+      choArr: $('arrangement').value, hanArr: $('hanArrangement').value,
       turn: 'cho', selected: null, history: [], over: false, lastMove: null, thinking: false
     };
     drawGame();
@@ -242,11 +261,22 @@
       var status = game.thinking ? '한(AI)이 생각 중입니다…'
         : game.turn === 'cho' ? '초(나) 차례' + (J.inCheck(game.board, 'cho') ? ' — 장군입니다. 피하세요.' : '')
         : '한(AI) 차례';
+      if (J.isBikjang(game.board)) status += ' · 빅장입니다(판정 미적용 — 궁을 비키거나 사이를 막으세요)';
       $('playStatus').textContent = status;
     }
     $('undo').disabled = game.thinking || game.history.length === 0;
+    $('pass').disabled = game.over || game.thinking || game.turn !== 'cho' || J.inCheck(game.board, 'cho');
+    $('resign').disabled = game.over;
   }
   function endCheck() {
+    var h = game.history;
+    if (h.length >= 2 && h[h.length - 1].pass && h[h.length - 2].pass) {
+      var score = J.scoreDisplay(game.board);
+      game.over = true;
+      $('playStatus').textContent = '양쪽이 연달아 한수쉼 — 점수 판정: ' +
+        (score.cho > score.han ? '초(나) 승리' : '한(AI) 승리') + ' (초 ' + score.cho + ' · 한 ' + score.han + ')';
+      return true;
+    }
     var st = J.gameStatus(game.board, game.turn);
     if (st.over) {
       game.over = true;
@@ -256,6 +286,7 @@
     return false;
   }
   function doMove(move) {
+    if (game.over) return;
     game.board = J.applyMove(game.board, move);
     game.history.push(move);
     game.lastMove = move;
@@ -266,8 +297,10 @@
     if (game.turn === 'han' && !game.over) {
       game.thinking = true;
       drawGame();
+      var seq = gameSeq, difficulty = +$('difficulty').value;
       setTimeout(function () {
-        var ai = J.aiMove(game.board, 'han', +$('difficulty').value);
+        if (seq !== gameSeq || game.over) return; // 그 사이 새 대국·기권했으면 버린다
+        var ai = J.aiMove(game.board, 'han', difficulty);
         game.thinking = false;
         if (ai) doMove(ai); else drawGame();
       }, 60);
@@ -285,12 +318,16 @@
     else { game.selected = null; drawGame(); }
   }
   $('newGame').addEventListener('click', newGame);
-  $('arrangement').addEventListener('change', newGame);
+  // 차림을 바꾸는 것만으로 진행 중인 대국이 사라지지 않는다. 새 대국부터 적용된다.
+  $('pass').addEventListener('click', function () {
+    if (!game || game.over || game.thinking || game.turn !== 'cho' || J.inCheck(game.board, 'cho')) return;
+    doMove(J.passMove('cho'));
+  });
   $('undo').addEventListener('click', function () {
     if (!game || game.thinking || !game.history.length) return;
     var steps = game.history.length >= 2 && game.turn === 'cho' ? 2 : 1;
     var keep = game.history.slice(0, game.history.length - steps);
-    var board = J.initialBoard($('arrangement').value, '상마상마');
+    var board = J.initialBoard(game.choArr, game.hanArr);
     keep.forEach(function (m) { board = J.applyMove(board, m); });
     game.board = board; game.history = keep; game.turn = 'cho';
     game.over = false; game.selected = null;
@@ -299,6 +336,8 @@
   });
   $('resign').addEventListener('click', function () {
     if (!game || game.over) return;
+    gameSeq++; // AI가 생각 중이었으면 그 수를 버린다
+    game.thinking = false;
     game.over = true;
     $('playStatus').textContent = '기권했습니다. 한(AI) 승리';
     drawGame();

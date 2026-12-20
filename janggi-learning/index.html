@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark" />
   <title>장기 학습 — 기초부터 고급까지</title>
   <meta name="description" content="단계별 장기 학습, 외통수 문제풀이, 온디바이스 AI 대국, 전문용어 사전" />
-  <link rel="stylesheet" href="styles.css?v=janggi-movefix20261218" />
+  <link rel="stylesheet" href="styles.css?v=janggi-audit20261220" />
 </head>
 <body>
   <header class="hero">
@@ -18,7 +18,7 @@
       <div class="hero-stats">
         <span id="statLessons">학습 0/20</span>
         <span id="statProblems">문제 0/480</span>
-        <span>전문용어 30</span>
+        <span id="statTerms">전문용어 31</span>
         <a class="home-link" href="../home/">⌂ 대문으로</a>
       </div>
     </div>
@@ -68,6 +68,12 @@
             <option>마상상마</option><option>상마마상</option>
           </select>
         </label>
+        <label>한 차림
+          <select id="hanArrangement">
+            <option>마상마상</option><option selected>상마상마</option>
+            <option>마상상마</option><option>상마마상</option>
+          </select>
+        </label>
         <label>난이도
           <select id="difficulty">
             <option value="1">쉬움</option>
@@ -76,6 +82,7 @@
           </select>
         </label>
         <button type="button" id="newGame" class="primary">새 대국</button>
+        <button type="button" id="pass">한수쉼</button>
         <button type="button" id="undo">무르기</button>
         <button type="button" id="resign">기권</button>
       </div>
@@ -96,11 +103,11 @@
     </section>
   </main>
 
-  <footer class="footer">AI는 학습용 휴리스틱 엔진이며 프로 수준이 아닙니다. 빅장 무승부 규칙은 적용하지 않았습니다.</footer>
+  <footer class="footer">AI는 학습용 휴리스틱 엔진이며 프로 수준이 아닙니다. 차림은 새 대국부터 적용됩니다. 빅장·반복수 판정은 적용하지 않았고(빅장 상태는 표시), 한수쉼은 장군이 아닐 때 둘 수 있으며 양쪽이 연달아 쉬면 점수로 판정합니다.</footer>
 
-  <script src="engine.js?v=janggi-movefix20261218"></script>
-  <script src="data.js?v=janggi-movefix20261218"></script>
-  <script src="problems.js?v=janggi-movefix20261218"></script>
-  <script src="app.js?v=janggi-movefix20261218"></script>
+  <script src="engine.js?v=janggi-audit20261220"></script>
+  <script src="data.js?v=janggi-audit20261220"></script>
+  <script src="problems.js?v=janggi-audit20261220"></script>
+  <script src="app.js?v=janggi-audit20261220"></script>
 </body>
 </html>
