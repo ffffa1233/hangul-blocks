@@ -4,7 +4,7 @@ let save={};try{save=JSON.parse(localStorage.getItem('spot-difference')||'{}')}c
 if(!save||typeof save!=='object'||Array.isArray(save))save={};
 for(const m of['kids','adult'])if(!save[m]||typeof save[m]!=='object'||Array.isArray(save[m]))save[m]={};
 function persist(){try{localStorage.setItem('spot-difference',JSON.stringify(save))}catch(e){}}
-function loadPaintings(n){const file=n<=7?1:n<=14?2:3;if(loaded.has(file))return Promise.resolve();loaded.add(file);return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=`paintings${file}.js?v=spotsubtle20261220`;sc.onload=res;sc.onerror=()=>{loaded.delete(file);sc.remove();rej(new Error('load'))};document.head.appendChild(sc)})}
+function loadPaintings(n){const file=n<=7?1:n<=14?2:3;if(loaded.has(file))return Promise.resolve();loaded.add(file);return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=`paintings${file}.js?v=spotoverlap20261220`;sc.onload=res;sc.onerror=()=>{loaded.delete(file);sc.remove();rej(new Error('load'))};document.head.appendChild(sc)})}
 function renderHome(){gen++;$('home').hidden=false;$('game').hidden=true;clearInterval(timer);boardKey='';
 $('record').textContent=`유아 ${Object.keys(save.kids).length}/20 · 어른 ${Object.keys(save.adult).length}/20 완료`;
 $('kidsBtn').classList.toggle('selected',mode==='kids');$('adultBtn').classList.toggle('selected',mode==='adult');

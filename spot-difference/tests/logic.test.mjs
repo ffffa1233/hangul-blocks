@@ -54,3 +54,25 @@ for(const needle of ['noiseGrid','dStat','dstBlur','cap='])assert(paint.includes
 assert(app.includes("mode==='kids'?1.5:1"),'kids diffs larger');
 assert(!/벽에 바구니 하나 더|왼쪽 의자 사라짐|무대 바닥에 꽃/.test(fs.readFileSync(new URL('../logic.js',import.meta.url),'utf8')),'worst flat-area diffs replaced');
 console.log('subtle ok');
+
+// overlap edition guards: differences that appear together must not share
+// a spot. Checked for every pair in a stage (not only the sliced adult/kids
+// sets) so a later count change cannot reintroduce a stacked pair.
+for(const s of L.STAGES){
+  for(let i=0;i<s.diffs.length;i++)for(let j=i+1;j<s.diffs.length;j++){
+    const a=s.diffs[i],b=s.diffs[j];
+    const dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y);
+    assert(Math.hypot(dx,dy)>=12,
+      s.id+' diffs too close: '+a.label+' / '+b.label+' dist '+Math.hypot(dx,dy).toFixed(1));
+    assert(!(dx<(a.w+b.w)/2&&dy<(a.h+b.h)/2),
+      s.id+' patches overlap: '+a.label+' / '+b.label);
+    if(j<3)assert(!(dx<(a.w+b.w)/2*1.5&&dy<(a.h+b.h)/2*1.5),
+      s.id+' kids 1.5x patches overlap: '+a.label+' / '+b.label);
+  }
+}
+// clone/remove sources are read from the original painting, never from the
+// already-modified canvas, so a source sitting on another difference's spot
+// cannot copy already-changed pixels.
+assert(paint.includes('p.drawImage(img,sx,sy,sw,sh,0,0,dw,dh)'),
+  'clone source must come from the original image');
+console.log('overlap ok');
