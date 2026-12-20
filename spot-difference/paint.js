@@ -1,15 +1,19 @@
 (function(root){
 'use strict';
-// Clone-based difference renderer, subtle edition. Nothing is drawn from
-// shapes: every difference copies real painted pixels from the same
+// Clone-based difference renderer, perceptible edition. Nothing is drawn
+// from shapes: every difference copies real painted pixels from the same
 // painting (a star, a boat, a flower...) into a busy, textured area.
-// Patches are small and composited per pixel with:
+// The previous subtle edition hid the patches so well that players could
+// not see the differences at all, so patches are now drawn 1.35x larger
+// at near-full alpha with a wide solid core, while keeping:
 //  - an irregular noisy mask (no ellipse edge to spot),
-//  - mean/std colour matching toward the destination surround,
+//  - mild mean/std colour matching toward the destination surround,
 //  - destination high-frequency texture laid back over the patch,
 //  - grain matched to the painting.
 // Removals clone nearby busy texture; colour changes hue-shift the
-// element's own pixels very slightly inside the mask.
+// element's own pixels (data hue is final degrees, warm elements rotate
+// toward red/orange) with alpha weighted by pixel saturation so skin and
+// pale background inside the patch are barely touched.
 function rng(seed){let s=seed>>>0||1;return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
 
 // Smooth value-noise grid, bilinearly sampled: wobbles the mask radius so
@@ -52,8 +56,8 @@ function blurred(canvas,w,h){
 
 function applyDiff(ctx,img,d,W,H,scale,seed){
   const rand=rng(seed);
-  const dw=Math.max(10,Math.round(d.w/100*W*scale));
-  const dh=Math.max(10,Math.round(d.h/100*H*scale));
+  const dw=Math.max(10,Math.round(d.w/100*W*scale*1.35));
+  const dh=Math.max(10,Math.round(d.h/100*H*scale*1.35));
   const dx=Math.round(d.x/100*W-dw/2), dy=Math.round(d.y/100*H-dh/2);
   const sw=d.w/100*W, sh=d.h/100*H;
   const sx=(d.op==='hue'?d.x:d.sx)/100*W-sw/2;
@@ -62,7 +66,7 @@ function applyDiff(ctx,img,d,W,H,scale,seed){
   // source patch pixels
   const patch=document.createElement('canvas');patch.width=dw;patch.height=dh;
   const p=patch.getContext('2d');
-  if(d.op==='hue')p.filter='hue-rotate('+d.hue+'deg) saturate(1.04)';
+  if(d.op==='hue')p.filter='hue-rotate('+d.hue+'deg) saturate(1.12) brightness(1.05)';
   p.save();
   if(d.flip){p.translate(dw,0);p.scale(-1,1);}
   p.drawImage(img,sx,sy,sw,sh,0,0,dw,dh);
@@ -80,7 +84,7 @@ function applyDiff(ctx,img,d,W,H,scale,seed){
 
   // colour match: patch mean/std nudged toward the destination surround
   const pStat=stats(src,dw,dh,false), dStat=stats(dst,dw,dh,true);
-  const matchAmt=d.op==='remove'?0.8:(d.op==='clone'?0.42:0);
+  const matchAmt=d.op==='remove'?0.5:(d.op==='clone'?0.2:0);
   const gain=[0,0,0],shift=[0,0,0];
   for(let c=0;c<3;c++){
     const ratio=Math.max(0.65,Math.min(1.5,dStat.sd[c]/pStat.sd[c]));
@@ -96,8 +100,8 @@ function applyDiff(ctx,img,d,W,H,scale,seed){
   br/=bn;bg/=bn;bb/=bn;
 
   const noise=noiseGrid(rand,7), noise2=noiseGrid(rand,13);
-  const cap=d.op==='hue'?0.34:(d.op==='remove'?0.93:0.88);
-  const core=d.op==='remove'?0.34:0.3;
+  const cap=d.op==='hue'?0.72:(d.op==='remove'?0.98:0.97);
+  const core=d.op==='remove'?0.52:0.5;
 
   for(let y=0;y<dh;y++)for(let x=0;x<dw;x++){
     const i=(y*dw+x)*4;
@@ -105,14 +109,21 @@ function applyDiff(ctx,img,d,W,H,scale,seed){
     // irregular radius: angular wobble + fine noise, long soft falloff
     const wob=0.78+0.44*noise(x/dw,y/dh);
     const r=Math.hypot(u*2,v*2)*wob;
-    let a=1-smoothstep(core,1.02,r);
+    let a=1-smoothstep(core,1.0,r);
     a*=0.9+0.2*noise2(x/dw,y/dh);
     if(a<=0.003)continue;
     if(d.op==='clone'){
       // only the painted element travels; its own background stays behind
       const dist=Math.hypot(src[i]-br,src[i+1]-bg,src[i+2]-bb);
-      const key=smoothstep(9,52,dist);
-      a*=0.05+0.95*key;
+      const key=smoothstep(5,34,dist);
+      a*=0.16+0.84*key;
+    }
+    if(d.op==='hue'){
+      // saturated element pixels take the colour change; pale skin and
+      // background inside the patch stay almost untouched
+      const mx=Math.max(dst[i],dst[i+1],dst[i+2]),mn=Math.min(dst[i],dst[i+1],dst[i+2]);
+      const sat=(mx-mn)/Math.max(mx,1);
+      a*=0.55+0.45*smoothstep(0.08,0.35,sat);
     }
     a=Math.min(1,a)*cap;
     for(let c=0;c<3;c++){
@@ -120,8 +131,8 @@ function applyDiff(ctx,img,d,W,H,scale,seed){
       // destination texture back over the patch (clone/hue); for removals
       // the cloned texture itself, so the erased element leaves no ghost
       const hp=d.op==='remove'?(src[i+c]-srcBlur[i+c]):(dst[i+c]-dstBlur[i+c]);
-      pv+=hp*(d.op==='remove'?0.18:0.3);
-      pv+=(rand()-0.5)*7; // grain
+      pv+=hp*(d.op==='remove'?0.09:0.13);
+      pv+=(rand()-0.5)*5; // grain
       dst[i+c]=Math.max(0,Math.min(255,dst[i+c]*(1-a)+pv*a));
     }
   }

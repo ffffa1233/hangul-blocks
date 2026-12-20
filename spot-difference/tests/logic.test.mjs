@@ -9,10 +9,10 @@ for(const s of L.STAGES){
     assert(L.OPS.includes(d.op),s.id+' '+d.op);
     assert(P.ops.includes(d.op),'renderer op '+d.op);
     assert(d.x>=5&&d.x<=95&&d.y>=5&&d.y<=95,s.id+' coords');
-    assert(d.w>=5&&d.w<=14&&d.h>=5&&d.h<=15,s.id+' small patch size');
+    assert(d.w>=5&&d.w<=14&&d.h>=5&&d.h<=15,s.id+' patch size');
     assert(d.r>=3.5&&d.r<=8,s.id+' radius');
     assert(d.label&&d.label.length>=3,s.id+' label');
-    if(d.op==='hue')assert(Math.abs(d.hue)>=8&&Math.abs(d.hue)<=14,s.id+' very subtle hue');
+    if(d.op==='hue')assert(Math.abs(d.hue)>=16&&Math.abs(d.hue)<=28,s.id+' perceptible hue degrees');
     else{
       assert(Number.isFinite(d.sx)&&Number.isFinite(d.sy),s.id+' clone source');
       assert(d.sx-d.w/2>=-2&&d.sx+d.w/2<=102&&d.sy-d.h/2>=-2&&d.sy+d.h/2<=102,s.id+' source in bounds');
@@ -48,12 +48,16 @@ assert(css.includes('var(--ar'),'board width follows painting aspect ratio');
 assert(!/\.board\{height:|max-height:38vh/.test(css),'no fixed board height distorting paintings');
 console.log('audit ok');
 
-// subtle edition guards: irregular mask, colour match, texture overlay, kids scale
+// perceptible edition guards: irregular mask, colour match, texture
+// overlay, plus the strength constants the perceptibility audit measured
 const paint=fs.readFileSync(new URL('../paint.js',import.meta.url),'utf8');
-for(const needle of ['noiseGrid','dStat','dstBlur','cap='])assert(paint.includes(needle),'paint '+needle);
-assert(app.includes("mode==='kids'?1.5:1"),'kids diffs larger');
+for(const needle of ['noiseGrid','dStat','dstBlur','cap=','scale*1.35',
+  "cap=d.op==='hue'?0.72:(d.op==='remove'?0.98:0.97)",
+  'saturate(1.12) brightness(1.05)','smoothstep(0.08,0.35,sat)'])
+  assert(paint.includes(needle),'paint '+needle);
+assert(app.includes("mode==='kids'?1.25:1"),'kids diffs larger');
 assert(!/벽에 바구니 하나 더|왼쪽 의자 사라짐|무대 바닥에 꽃/.test(fs.readFileSync(new URL('../logic.js',import.meta.url),'utf8')),'worst flat-area diffs replaced');
-console.log('subtle ok');
+console.log('perceptible ok');
 
 // overlap edition guards: differences that appear together must not share
 // a spot. Checked for every pair in a stage (not only the sliced adult/kids
@@ -64,10 +68,11 @@ for(const s of L.STAGES){
     const dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y);
     assert(Math.hypot(dx,dy)>=12,
       s.id+' diffs too close: '+a.label+' / '+b.label+' dist '+Math.hypot(dx,dy).toFixed(1));
-    assert(!(dx<(a.w+b.w)/2&&dy<(a.h+b.h)/2),
-      s.id+' patches overlap: '+a.label+' / '+b.label);
-    if(j<3)assert(!(dx<(a.w+b.w)/2*1.5&&dy<(a.h+b.h)/2*1.5),
-      s.id+' kids 1.5x patches overlap: '+a.label+' / '+b.label);
+    // rendered patches are 1.35x the data size (adult) and a further
+    // 1.25x in kids mode; rects must not overlap at rendered size
+    const f=j<3?1.35*1.25:1.35;
+    assert(!(dx<(a.w+b.w)/2*f&&dy<(a.h+b.h)/2*f),
+      s.id+' rendered patches overlap: '+a.label+' / '+b.label);
   }
 }
 // clone/remove sources are read from the original painting, never from the
@@ -76,3 +81,16 @@ for(const s of L.STAGES){
 assert(paint.includes('p.drawImage(img,sx,sy,sw,sh,0,0,dw,dh)'),
   'clone source must come from the original image');
 console.log('overlap ok');
+
+// perceptibility audit data: every difference measured (Python replica of
+// paint.js, mean abs RGB diff inside the patch rect) above the threshold
+// where a side-by-side change is clearly visible. The constants asserted
+// above are the ones this audit ran with; changing them requires re-audit.
+const perc=JSON.parse(fs.readFileSync(new URL('./perceptibility.json',import.meta.url),'utf8'));
+assert(perc.modes.adult.n===140&&perc.modes.kids.n===60,'audit covers all diffs');
+assert(perc.modes.adult.madMin>=perc.thresholds.adultMad,'adult weakest diff visible: '+perc.modes.adult.madMin);
+assert(perc.modes.kids.madMin>=perc.thresholds.kidsMad,'kids weakest diff visible: '+perc.modes.kids.madMin);
+assert(perc.modes.adult.coreMin>=perc.thresholds.coreMad,'adult core visible');
+assert(perc.modes.kids.coreMin>=perc.thresholds.coreMad,'kids core visible');
+console.log('perceptibility ok',perc.modes.adult.madMin,perc.modes.adult.madMedian,
+  perc.modes.kids.madMin,perc.modes.kids.madMedian);
