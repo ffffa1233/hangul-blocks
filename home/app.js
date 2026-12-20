@@ -15,7 +15,8 @@ const ICONS = {
   chess:'<path d="M31 41H15l1-7c-4-3-5-8-3-12l8-11c1 3 3 4 6 4l5-2-1 7c4 2 6 6 5 11l-2 10z"/><circle cx="24" cy="17" r="1.6" fill="#ffe9a8"/><path d="M13 41h24"/>',
   recipe:'<path d="M17 6c-2 3 2 4 0 7M24 5c-2 3 2 4 0 7M31 6c-2 3 2 4 0 7"/><path d="M10 20h28l-2 18a3 3 0 0 1-3 3H15a3 3 0 0 1-3-3z"/><path d="M7 20h34M10 26H6a3 3 0 0 0 3 5h2M38 26h4a3 3 0 0 1-3 5h-2"/><circle cx="19" cy="32" r="2"/><circle cx="28" cy="32" r="2"/>',
   arbattle:'<path d="M8 22L24 8l16 14"/><path d="M12 20v20h24V20"/><circle cx="24" cy="29" r="7"/><path d="M24 18v6M24 34v6M13 29h6M29 29h6"/><circle cx="24" cy="29" r="1.6" fill="#ffe9a8"/>',
-  parking:'<rect x="8" y="6" width="32" height="36" rx="4"/><path d="M19 35V13h7a7 7 0 0 1 0 14h-7"/><path d="M13 40h22"/>'
+  parking:'<rect x="8" y="6" width="32" height="36" rx="4"/><path d="M19 35V13h7a7 7 0 0 1 0 14h-7"/><path d="M13 40h22"/>',
+  spot:'<rect x="5" y="10" width="16" height="24" rx="2"/><rect x="27" y="10" width="16" height="24" rx="2"/><circle cx="13" cy="18" r="3"/><path d="M7 31l5-6 4 4 3-3"/><circle cx="35" cy="18" r="3" fill="#ffe9a8"/><path d="M29 31l5-6 4 4 3-3"/><circle cx="35" cy="27" r="1.8" fill="#ffe9a8"/>'
 };
 const APPS = [
   {name:'가나다 블록', desc:'한글 블록 놀이', href:'../', icon:'blocks', c1:'#2563eb', c2:'#1e3a8a'},
@@ -33,7 +34,8 @@ const APPS = [
   {name:'체스 학습', desc:'단계별 체스 공부', href:'../chess-learning/', icon:'chess', c1:'#0f766e', c2:'#042f2e'},
   {name:'재료 요리 추천', desc:'있는 재료로 요리 찾기', href:'../recipe-by-ingredients/', icon:'recipe', c1:'#ea580c', c2:'#7c2d12'},
   {name:'홈배틀 AR', desc:'집에서 카메라로 대결', href:'../ar-home-battle/', icon:'arbattle', c1:'#dc2626', c2:'#450a0a'},
-  {name:'서울 공영주차장', desc:'잔여석 확인하기', href:'../seoul-parking/', icon:'parking', c1:'#2563eb', c2:'#172554'}
+  {name:'서울 공영주차장', desc:'잔여석 확인하기', href:'../seoul-parking/', icon:'parking', c1:'#2563eb', c2:'#172554'},
+  {name:'틀린그림찾기', desc:'유아·어른 스테이지 20', href:'../spot-difference/', icon:'spot', c1:'#881337', c2:'#4c0519'}
 ];
 /* 5열은 너비 900부터 타일 164px로 들어가고, 4열은 680부터 150px로 들어간다.
    예전 기준(1100/760)은 740·1024 같은 너비에서 열이 적어 세로로 길게 늘어졌다. */
