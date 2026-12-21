@@ -1,5 +1,5 @@
 {
- "metric": "mean abs RGB diff in patch rect, Python replica of paint.js",
+ "metric": "mean abs RGB diff in patch rect, Python replica of paint.js (2026-12-21 polish)",
  "thresholds": {
   "adultMad": 3.2,
   "kidsMad": 3.4,
@@ -8,101 +8,110 @@
  "modes": {
   "adult": {
    "n": 140,
-   "madMin": 3.35,
-   "madMedian": 12.09,
-   "coreMin": 5.94,
-   "coreMedian": 24.68,
+   "madMin": 3.61,
+   "madMedian": 13.73,
+   "coreMin": 6.73,
+   "coreMedian": 25.65,
    "weakest": [
     {
      "stage": "turner",
      "index": 1,
      "op": "clone",
      "label": "하늘에 구름 결 하나 더",
-     "mad": 3.35,
-     "core": 6.54
-    },
-    {
-     "stage": "degas",
-     "index": 0,
-     "op": "hue",
-     "label": "무용수 치마 색",
-     "mad": 3.41,
-     "core": 5.94
-    },
-    {
-     "stage": "manet",
-     "index": 5,
-     "op": "hue",
-     "label": "오른쪽 남자 옷 색",
-     "mad": 3.46,
-     "core": 5.97
-    },
-    {
-     "stage": "pearl",
-     "index": 1,
-     "op": "hue",
-     "label": "파란 두건 색",
-     "mad": 3.79,
-     "core": 7.99
-    },
-    {
-     "stage": "rousseau",
-     "index": 2,
-     "op": "remove",
-     "label": "사자 꼬리 끝 털 사라짐",
-     "mad": 3.93,
-     "core": 8.08
-    }
-   ]
-  },
-  "kids": {
-   "n": 60,
-   "madMin": 3.52,
-   "madMedian": 12.79,
-   "coreMin": 6.03,
-   "coreMedian": 25.17,
-   "weakest": [
-    {
-     "stage": "turner",
-     "index": 1,
-     "op": "clone",
-     "label": "하늘에 구름 결 하나 더",
-     "mad": 3.52,
-     "core": 6.87
-    },
-    {
-     "stage": "rousseau",
-     "index": 2,
-     "op": "remove",
-     "label": "사자 꼬리 끝 털 사라짐",
-     "mad": 3.98,
-     "core": 8.09
-    },
-    {
-     "stage": "degas",
-     "index": 0,
-     "op": "hue",
-     "label": "무용수 치마 색",
-     "mad": 4.05,
-     "core": 6.03
-    },
-    {
-     "stage": "turner",
-     "index": 2,
-     "op": "clone",
-     "label": "물 위에 부표 하나 더",
-     "mad": 4.14,
-     "core": 8.67
+     "mad": 3.61,
+     "core": 6.73
     },
     {
      "stage": "constable",
      "index": 1,
      "op": "clone",
      "label": "강에 수레 하나 더",
-     "mad": 4.23,
-     "core": 9.3
+     "mad": 3.82,
+     "core": 7.89
+    },
+    {
+     "stage": "pearl",
+     "index": 1,
+     "op": "hue",
+     "label": "파란 두건 색",
+     "mad": 4.04,
+     "core": 7.95
+    },
+    {
+     "stage": "pissarro",
+     "index": 4,
+     "op": "hue",
+     "label": "오른쪽 건물 불빛 색",
+     "mad": 4.2,
+     "core": 7.34
+    },
+    {
+     "stage": "milkmaid",
+     "index": 1,
+     "op": "hue",
+     "label": "파란 앞치마 색",
+     "mad": 4.25,
+     "core": 9.66
+    }
+   ]
+  },
+  "kids": {
+   "n": 60,
+   "madMin": 3.76,
+   "madMedian": 14.29,
+   "coreMin": 7.11,
+   "coreMedian": 26.74,
+   "weakest": [
+    {
+     "stage": "turner",
+     "index": 1,
+     "op": "clone",
+     "label": "하늘에 구름 결 하나 더",
+     "mad": 3.76,
+     "core": 7.11
+    },
+    {
+     "stage": "constable",
+     "index": 1,
+     "op": "clone",
+     "label": "강에 수레 하나 더",
+     "mad": 3.9,
+     "core": 7.8
+    },
+    {
+     "stage": "rousseau",
+     "index": 2,
+     "op": "remove",
+     "label": "사자 꼬리 끝 털 사라짐",
+     "mad": 4.59,
+     "core": 9.52
+    },
+    {
+     "stage": "pearl",
+     "index": 1,
+     "op": "hue",
+     "label": "파란 두건 색",
+     "mad": 4.63,
+     "core": 9.53
+    },
+    {
+     "stage": "turner",
+     "index": 2,
+     "op": "clone",
+     "label": "물 위에 부표 하나 더",
+     "mad": 4.87,
+     "core": 9.87
     }
    ]
   }
+ },
+ "blotch": {
+  "note": "hueStain=flat-area low-frequency change x mask-shape correlation (hue diffs); halo=mean change on source-background pixels (clone diffs); lower is less stain/halo. before=2026-12-20 uploaded version, same replica.",
+  "hueStainMedianBefore": 2.23,
+  "hueStainMedianAfter": 2.04,
+  "hueCountBefore": 31,
+  "hueCountAfter": 19,
+  "cloneHaloMedianBefore": 5.63,
+  "cloneHaloMedianAfter": 4.13
  }
 }

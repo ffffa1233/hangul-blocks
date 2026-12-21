@@ -52,12 +52,20 @@ console.log('audit ok');
 // overlay, plus the strength constants the perceptibility audit measured
 const paint=fs.readFileSync(new URL('../paint.js',import.meta.url),'utf8');
 for(const needle of ['noiseGrid','dStat','dstBlur','cap=','scale*1.35',
-  "cap=d.op==='hue'?0.72:(d.op==='remove'?0.98:0.97)",
-  'saturate(1.12) brightness(1.05)','smoothstep(0.08,0.35,sat)'])
+  "cap=d.op==='hue'?0.82:(d.op==='remove'?0.98:0.97)",
+  'saturate(1.12) brightness(1.05)','smoothstep(0.08,0.35,sat)',
+  '0.05+0.95*key','domHue','smoothstep(6,30,dist)'])
   assert(paint.includes(needle),'paint '+needle);
 assert(app.includes("mode==='kids'?1.25:1"),'kids diffs larger');
 assert(!/벽에 바구니 하나 더|왼쪽 의자 사라짐|무대 바닥에 꽃/.test(fs.readFileSync(new URL('../logic.js',import.meta.url),'utf8')),'worst flat-area diffs replaced');
 console.log('perceptible ok');
+
+// polish edition guards (2026-12-21): flat-background colour blobs read as
+// stains (gold ground, sky, wall, vase, field...), so those spots clone or
+// remove a real element instead; hue diffs remain only on defined elements.
+assert(!/왼쪽 배경 색|노을 색|카페 벽 색|벽 그림 색|앞 들판 색|꽃병 색|황금 옷 무늬 색|무용수 치마 색|오른쪽 남자 옷 색|배경 나뭇잎 색|흰 옷깃 색|침대 이불 색/.test(fs.readFileSync(new URL('../logic.js',import.meta.url),'utf8')),'flat-area hue stain diffs replaced');
+assert(L.STAGES.reduce((n,s)=>n+s.diffs.filter(d=>d.op==='hue').length,0)<=20,'hue diffs only on elements');
+console.log('polish ok');
 
 // overlap edition guards: differences that appear together must not share
 // a spot. Checked for every pair in a stage (not only the sliced adult/kids
