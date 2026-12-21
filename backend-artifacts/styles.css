@@ -455,3 +455,6 @@ body[data-mode="autosar"] .file-tree li.picked{background:var(--autosar-bg)}
   .packet.run{animation:none;opacity:0}
   .deck-progress span,[data-col],.file-tree li,.trace-lines li{transition:none}
 }
+.bv-iface{border:2px solid var(--ink)}
+.bv-boundary{text-align:center;color:var(--sub);font-size:13px;font-weight:700;letter-spacing:.02em;padding:10px 0 2px;border-top:2px dashed var(--line);margin-top:10px;width:100%}
+.layer-boundary{text-align:center;color:var(--sub);font-size:13px;font-weight:700;padding:8px 0;border-top:2px dashed var(--line)}

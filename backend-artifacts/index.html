@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>backend 선택 = 어떤 코드를 타는가</title>
-<link rel="stylesheet" href="styles.css?v=backend-deck20261221">
+<link rel="stylesheet" href="styles.css?v=backend-lib20261221">
 </head>
 <body class="deck-body">
 <header class="deck-bar">
@@ -41,15 +41,17 @@
   <h2 class="slide-title">같은 앱 코드, 갈리는 건 그 아래</h2>
   <div class="branch-viz" data-anim="branch">
     <div class="bv-box bv-app">앱 코드<span>우리 소스 · 양쪽 공통</span></div>
-    <div class="bv-arrow">↓ backend</div>
+    <div class="bv-arrow">↓ lib 인터페이스만 호출</div>
+    <div class="bv-box bv-iface">middleware lib 인터페이스<span>예: log lib API <i class="ex">예시</i> · 양쪽 공통</span></div>
+    <div class="bv-boundary">— 여기 아래가 backend로 갈린다 · log.cpp 직접 사용 금지 —</div>
     <div class="bv-cols">
       <div class="bv-col" data-col="native">
-        <div class="bv-box bv-native">네이티브 소스 컴파일<span>platform/native/*.cpp <i class="ex">예시</i></span></div>
+        <div class="bv-box bv-native">구현 소스로 lib 빌드<span>middleware/native/log.cpp 등 <i class="ex">예시</i></span></div>
         <div class="bv-arrow">↓</div>
-        <div class="bv-box">자체 빌드 lib<span>libplatform.a <i class="ex">예시</i></span></div>
+        <div class="bv-box">자체 빌드 lib<span>libmiddleware.a <i class="ex">예시</i></span></div>
       </div>
       <div class="bv-col" data-col="autosar">
-        <div class="bv-box bv-autosar">네이티브 소스 제외<span>컴파일 대상에서 빠짐</span></div>
+        <div class="bv-box bv-autosar">구현 소스 제외<span>lib 빌드 대상에서 빠짐</span></div>
         <div class="bv-arrow">↓</div>
         <div class="bv-box">autosar-sdk lib 링킹<span>libautosar_sdk.a <i class="ex">예시</i></span></div>
       </div>
@@ -57,8 +59,8 @@
     <span class="packet" aria-hidden="true"></span>
   </div>
   <ul class="slide-bullets">
-    <li><b>native</b>: 우리 소스가 그 자리를 채운다</li>
-    <li><b>autosar</b>: SDK lib가 그 자리를 채운다</li>
+    <li>양쪽 다 <b>lib를 쓴다</b> — 앱은 log.cpp를 직접 쓰지 않는다</li>
+    <li>차이는 lib 구현의 출처: <b>자체 소스 빌드</b> vs <b>SDK 제공</b></li>
   </ul>
   <a class="detail-link" href="detail-build.html#flow">상세 보기 →</a>
 </section>
@@ -70,17 +72,17 @@
     <ul class="file-tree">
       <li data-kind="common"><code>app/main.cpp</code><em>선택</em></li>
       <li data-kind="common"><code>app/perception.cpp</code><em>선택</em></li>
-      <li data-kind="common"><code>interface/platform_if.h</code><em>선택</em></li>
-      <li data-kind="native"><code>platform/native/exec.cpp</code><em>선택</em></li>
-      <li data-kind="native"><code>platform/native/com.cpp</code><em>선택</em></li>
-      <li data-kind="native"><code>platform/native/log.cpp</code><em>선택</em></li>
+      <li data-kind="common"><code>middleware/include/log.h</code><em>선택</em></li>
+      <li data-kind="native"><code>middleware/native/log.cpp</code><em>선택</em></li>
+      <li data-kind="native"><code>middleware/native/exec.cpp</code><em>선택</em></li>
+      <li data-kind="native"><code>middleware/native/com.cpp</code><em>선택</em></li>
       <li data-kind="generated"><code>generated/proxy.cpp</code><em>선택</em></li>
       <li data-kind="sdk"><code>autosar-sdk/lib/libautosar_sdk.a</code><em>링크</em></li>
     </ul>
     <p class="tree-note" data-tree-note>backend를 고르면 선택/제외가 갈립니다.</p>
   </div>
   <ul class="slide-bullets">
-    <li>토글을 눌러보세요 — 파일 선택이 색으로 갈립니다</li>
+    <li>앱·인터페이스는 항상 선택, 갈리는 건 <b>구현 소스</b>뿐</li>
   </ul>
   <a class="detail-link" href="detail-code.html#code">상세 보기 →</a>
 </section>
@@ -104,19 +106,19 @@
 </section>
 
 <section class="slide" data-title="링킹">
-  <h2 class="slide-title">링킹: lib 출처가 다르다</h2>
+  <h2 class="slide-title">링킹: 양쪽 다 lib, 출처만 다르다</h2>
   <div class="link-viz" data-anim="link">
     <div class="link-objs">
       <div class="bv-box">app.o</div>
       <div class="bv-box">generated/proxy.o</div>
-      <div class="bv-box link-lib" data-col="native">libplatform.a<span>자체 빌드</span></div>
+      <div class="bv-box link-lib" data-col="native">libmiddleware.a<span>구현 소스로 자체 빌드</span></div>
       <div class="bv-box link-lib" data-col="autosar">libautosar_sdk.a<span>SDK 제공</span></div>
     </div>
     <div class="mf-arrow">→ 링크 →</div>
     <div class="bv-box bv-exe">실행 파일<span>app <i class="ex">예시</i></span></div>
   </div>
   <ul class="slide-bullets">
-    <li>심볼 출처: 자체 오브젝트 vs SDK lib</li>
+    <li>심볼 출처: 자체 빌드 lib vs SDK lib</li>
     <li>autosar는 SDK 버전과 한 몸으로 움직인다</li>
   </ul>
   <a class="detail-link" href="detail-code.html#linking">상세 보기 →</a>
@@ -129,9 +131,9 @@
       <p class="trace-head">native 경로</p>
       <ol class="trace-lines">
         <li><code>app/main.cpp</code> main()</li>
-        <li><code>interface/</code> 공통 인터페이스 호출</li>
-        <li><code>platform/native/exec.cpp</code> 우리 함수 실행</li>
-        <li><code>platform/native/com.cpp</code> 자체 서비스 등록</li>
+        <li><code>log.h</code> log lib API 호출</li>
+        <li><code>libmiddleware.a</code> 자체 빌드 lib 진입</li>
+        <li><code>middleware/native/log.cpp</code> 구현 함수 실행</li>
         <li>ready 통지 → 정상 동작</li>
       </ol>
     </div>
@@ -139,15 +141,15 @@
       <p class="trace-head">autosar 경로</p>
       <ol class="trace-lines">
         <li><code>app/main.cpp</code> main()</li>
-        <li><code>interface/</code> 공통 인터페이스 호출</li>
+        <li><code>log.h</code> log lib API 호출</li>
         <li><code>generated/proxy.cpp</code> 생성 코드 경유</li>
-        <li><code>SDK lib</code> ara::exec / ara::com 실행</li>
+        <li><code>SDK lib</code> 안의 구현 함수 실행</li>
         <li>kRunning 보고 → OfferService</li>
       </ol>
     </div>
   </div>
   <ul class="slide-bullets">
-    <li>앱 코드는 같고, 그 아래 호출 경로가 갈린다</li>
+    <li>앱 코드와 lib 인터페이스는 같고, 인터페이스 아래만 갈린다</li>
     <li>누가 앱을 띄우는가(런처/EM)는 상세 페이지에</li>
   </ul>
   <div class="anim-ctrl"><button type="button" class="deck-btn" data-trace-act="play">재생</button><button type="button" class="deck-btn" data-trace-act="pause">일시정지</button></div>
@@ -159,7 +161,7 @@
   <div class="stack-viz">
     <div class="stack-row" data-col="native"><span class="stack-label">native</span>
       <div class="stack-bar">
-        <i style="width:25%" class="seg-app" title="앱 25%">앱 25</i><i style="width:10%" class="seg-common" title="공통 10%">10</i><i style="width:45%" class="seg-native" title="네이티브 소스 45%">네이티브 45</i><i style="width:5%" class="seg-gen" title="생성 5%">5</i><i style="width:2%" class="seg-mf" title="manifest 2%"></i><i style="width:13%" class="seg-soc" title="soc/os 13%">13</i>
+        <i style="width:25%" class="seg-app" title="앱 25%">앱 25</i><i style="width:10%" class="seg-common" title="공통 10%">10</i><i style="width:45%" class="seg-native" title="자체 빌드 lib 45%">자체 lib 45</i><i style="width:5%" class="seg-gen" title="생성 5%">5</i><i style="width:2%" class="seg-mf" title="manifest 2%"></i><i style="width:13%" class="seg-soc" title="soc/os 13%">13</i>
       </div>
     </div>
     <div class="stack-row" data-col="autosar"><span class="stack-label">autosar</span>
@@ -170,7 +172,7 @@
     <p class="stack-note">산출물 구성 비율 % <span class="ex">예시</span> · 자세한 표는 상세에</p>
   </div>
   <ul class="slide-bullets">
-    <li>차이는 가운데 덩어리: 네이티브 소스 ↔ SDK lib</li>
+    <li>차이는 가운데 덩어리: 자체 빌드 lib ↔ SDK lib</li>
   </ul>
   <a class="detail-link" href="detail-build.html#compare">상세 보기 →</a>
 </section>
@@ -178,15 +180,15 @@
 <section class="slide" data-title="수정 반영">
   <h2 class="slide-title">소스를 고치면, 어디까지 반영되나</h2>
   <div class="edit-viz">
-    <div class="bv-box">platform 코드 수정<span>예: exec 동작 변경</span></div>
+    <div class="bv-box">middleware 구현 소스 수정<span>예: log.cpp 동작 변경</span></div>
     <div class="bv-cols">
       <div class="bv-col" data-col="native">
         <div class="bv-arrow">↓ native</div>
-        <div class="bv-box bv-native">재컴파일 → 바로 반영<span>디버거로 우리 소스 추적 가능</span></div>
+        <div class="bv-box bv-native">lib 재빌드 → 바로 반영<span>디버거로 구현 소스 추적 가능</span></div>
       </div>
       <div class="bv-col" data-col="autosar">
         <div class="bv-arrow">↓ autosar</div>
-        <div class="bv-box bv-autosar">네이티브 소스 수정은 무반영<span>SDK lib 교체·버전 업이 필요</span></div>
+        <div class="bv-box bv-autosar">구현 소스 수정은 무반영<span>SDK lib 교체·버전 업이 필요</span></div>
       </div>
     </div>
   </div>
@@ -199,14 +201,14 @@
 <section class="slide" data-title="요약">
   <h2 class="slide-title">요약: backend = 코드 경로 선택</h2>
   <div class="summary-viz">
-    <div class="sum-q">네이티브 소스를 직접 고쳐야 하나?</div>
+    <div class="sum-q">middleware 구현 소스를 직접 고쳐야 하나?</div>
     <div class="bv-cols">
-      <div class="bv-col" data-col="native"><div class="bv-arrow">예 ↓</div><div class="bv-box bv-native"><b>native</b><span>우리 소스 컴파일·추적·수정</span></div></div>
+      <div class="bv-col" data-col="native"><div class="bv-arrow">예 ↓</div><div class="bv-box bv-native"><b>native</b><span>구현 소스로 lib 빌드·추적·수정</span></div></div>
       <div class="bv-col" data-col="autosar"><div class="bv-arrow">아니오, AUTOSAR 환경 ↓</div><div class="bv-box bv-autosar"><b>autosar</b><span>SDK lib 링킹·생성 코드·변환 manifest</span></div></div>
     </div>
   </div>
   <ul class="slide-bullets">
-    <li>앱 코드는 하나, 아래층을 누가 채우는가의 선택</li>
+    <li>앱과 lib 인터페이스는 하나, lib 구현을 누가 채우는가의 선택</li>
   </ul>
   <a class="detail-link" href="detail-build.html#overview">상세 보기 →</a>
 </section>
@@ -305,8 +307,8 @@
     });
     var note = document.querySelector('[data-tree-note]');
     if (note) note.textContent = mode === 'autosar'
-      ? 'autosar: 네이티브 소스 제외, 생성 코드 + SDK lib 사용'
-      : mode === 'native' ? 'native: 네이티브 소스 컴파일, SDK lib 없음'
+      ? 'autosar: 구현 소스는 lib 빌드에서 제외, 생성 코드 + SDK lib 링크'
+      : mode === 'native' ? 'native: 구현 소스로 lib를 빌드해 링크'
       : 'backend를 고르면 선택/제외가 갈립니다.';
     restartAnims();
   }

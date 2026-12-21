@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>상세 — 빌드 구조 — backend 산출물 차이</title>
-<link rel="stylesheet" href="styles.css?v=backend-deck20261221">
+<link rel="stylesheet" href="styles.css?v=backend-lib20261221">
 </head>
 <body>
 <header class="topbar">
@@ -38,7 +38,7 @@
 <thead><tr><th>축</th><th>정하는 것</th><th>산출물에 미치는 영향</th></tr></thead>
 <tbody>
 <tr><td><code>--soc</code></td><td>대상 SoC. 툴체인, 컴파일 옵션, 하드웨어 종속 코드 선택</td><td>바이너리가 어느 칩에서 도는지가 정해진다</td></tr>
-<tr><td><code>--backend</code></td><td>플랫폼 백엔드. <code>native</code> 또는 <code>autosar</code> 중 하나</td><td>컴파일할 소스, 링크할 라이브러리, manifest 형식이 갈린다</td></tr>
+<tr><td><code>--backend</code></td><td>플랫폼 백엔드. <code>native</code> 또는 <code>autosar</code> 중 하나</td><td>lib 구현 출처(자체 빌드/SDK), manifest 형식이 갈린다</td></tr>
 <tr><td><code>--os</code></td><td>대상 OS. 시스템 라이브러리, OS 종속 코드 선택</td><td>링크되는 시스템 쪽 구성과 실행 환경이 정해진다</td></tr>
 </tbody>
 </table>
@@ -50,15 +50,16 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 <div class="col col-native" data-col="native">
 <h3>backend = native</h3>
 <ul>
-<li>네이티브 소스를 골라 직접 컴파일한다</li>
-<li>라이브러리도 자체 소스로 빌드한다</li>
+<li>앱은 middleware lib 인터페이스만 쓴다 (양쪽 공통)</li>
+<li>그 lib를 구현 소스(log.cpp 등)로 자체 빌드한다</li>
 <li>manifest는 native 형식으로 변환해 낸다</li>
 </ul>
 </div>
 <div class="col col-autosar" data-col="autosar">
 <h3>backend = autosar</h3>
 <ul>
-<li>네이티브 소스는 선택하지 않는다</li>
+<li>앱은 middleware lib 인터페이스만 쓴다 (양쪽 공통)</li>
+<li>구현 소스는 lib 빌드에 선택하지 않는다</li>
 <li>autosar-sdk가 제공하는 lib를 링크한다</li>
 <li>manifest는 autosar 형식으로 변환해 낸다</li>
 </ul>
@@ -82,7 +83,7 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 <line x1="360" y1="148" x2="360" y2="170" class="fl" data-dec-edge="sdk-yes" marker-end="url(#arr2)"/>
 <text x="378" y="163" class="fs">예</text>
 <polygon points="360,172 520,212 360,252 200,212" class="fb fb-decide" data-dec-node="src"/>
-<text x="360" y="207" text-anchor="middle" class="ft">네이티브 플랫폼 소스를</text>
+<text x="360" y="207" text-anchor="middle" class="ft">middleware 구현 소스를</text>
 <text x="360" y="225" text-anchor="middle" class="ft">직접 고쳐야 하는가?</text>
 <path d="M200 212 L110 212 L110 254" class="fl" data-dec-edge="src-yes" marker-end="url(#arr2)"/>
 <text x="150" y="204" text-anchor="middle" class="fs">예</text>
@@ -114,7 +115,7 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 </div>
 <div class="dec-ctl" role="group" aria-label="의사결정 조건 선택">
 <button type="button" data-dec="sdk" aria-pressed="false">SDK 제공됨</button>
-<button type="button" data-dec="src" aria-pressed="false">네이티브 소스 수정 필요</button>
+<button type="button" data-dec="src" aria-pressed="false">middleware 구현 소스 수정 필요</button>
 <button type="button" data-dec="env" aria-pressed="false">AUTOSAR 환경 배포</button>
 </div>
 <p class="viz-read" data-dec-out>이 그림에서 볼 것: 조건 버튼을 눌러 보면 결론이 어느 backend로 떨어지는지 경로가 강조된다.</p>
@@ -155,14 +156,14 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 
 <g data-col="native">
 <rect x="30" y="234" width="300" height="86" rx="6" class="fb fb-native"></rect>
-<text x="180" y="255" text-anchor="middle" class="ft">네이티브 소스 선택·컴파일</text>
+<text x="180" y="255" text-anchor="middle" class="ft">구현 소스로 lib 빌드</text>
 <text x="180" y="274" text-anchor="middle" class="fs">lib를 자체 소스로 빌드</text>
 <text x="180" y="292" text-anchor="middle" class="fs">manifest → native 형식 변환</text>
 <text x="180" y="310" text-anchor="middle" class="fs">자체 lib와 링크</text>
 </g>
 <g data-col="autosar">
 <rect x="390" y="234" width="300" height="86" rx="6" class="fb fb-autosar"></rect>
-<text x="540" y="255" text-anchor="middle" class="ft">네이티브 소스 선택 안 함</text>
+<text x="540" y="255" text-anchor="middle" class="ft">구현 소스 lib 빌드 제외</text>
 <text x="540" y="274" text-anchor="middle" class="fs">autosar-sdk lib를 링크</text>
 <text x="540" y="292" text-anchor="middle" class="fs">manifest → autosar 형식 변환</text>
 <text x="540" y="310" text-anchor="middle" class="fs">SDK lib와 링크</text>
@@ -208,7 +209,7 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 <!-- inputs -->
 <rect x="20" y="30" width="150" height="34" rx="4" class="fb"/><text x="95" y="51" text-anchor="middle" class="ft">앱 소스</text>
 <rect x="20" y="84" width="150" height="34" rx="4" class="fb"/><text x="95" y="105" text-anchor="middle" class="ft">manifest 원본</text>
-<g data-col="native"><rect x="20" y="138" width="150" height="34" rx="4" class="fb fb-native"/><text x="95" y="159" text-anchor="middle" class="ft">네이티브 소스</text></g>
+<g data-col="native"><rect x="20" y="138" width="150" height="34" rx="4" class="fb fb-native"/><text x="95" y="159" text-anchor="middle" class="ft">구현 소스 (log.cpp 등)</text></g>
 <g data-col="autosar"><rect x="20" y="192" width="150" height="34" rx="4" class="fb fb-autosar"/><text x="95" y="213" text-anchor="middle" class="ft">autosar-sdk lib</text></g>
 <rect x="20" y="246" width="150" height="34" rx="4" class="fb"/><text x="95" y="267" text-anchor="middle" class="ft">soc/os 시스템 lib</text>
 <!-- middle -->
@@ -219,7 +220,7 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 <rect x="550" y="168" width="150" height="44" rx="4" class="fb"/><text x="625" y="187" text-anchor="middle" class="ft">변환된 manifest</text><text x="625" y="204" text-anchor="middle" class="fs">native / autosar 형식</text>
 <!-- flows: stroke-width = 상대 비중 예시 -->
 <path d="M170 47 C 240 47, 240 96, 300 96" class="sk sk-app tip" tabindex="0" data-tip="앱 소스 → 컴파일: backend와 무관하게 항상 포함 (예시 비중 25)"/>
-<path d="M170 155 C 240 155, 240 108, 300 108" class="sk sk-native tip" tabindex="0" data-tip="네이티브 소스 → 컴파일: native에서만 흐름이 있다 (예시 비중 45)"/>
+<path d="M170 155 C 240 155, 240 108, 300 108" class="sk sk-native tip" tabindex="0" data-tip="middleware 구현 소스 → lib 빌드: native에서만 흐름이 있다 (예시 비중 45)"/>
 <path d="M170 209 C 320 209, 420 130, 550 100" class="sk sk-sdk tip" tabindex="0" data-tip="autosar-sdk lib → 실행 파일: autosar에서만 링킹으로 유입 (예시 비중 40)"/>
 <path d="M170 263 C 340 263, 430 150, 550 112" class="sk sk-sys tip" tabindex="0" data-tip="soc/os 시스템 lib → 실행 파일: 두 backend 공통 (예시 비중 12)"/>
 <path d="M170 101 C 240 101, 240 188, 300 188" class="sk sk-mf tip" tabindex="0" data-tip="manifest 원본 → 변환: 원본은 하나 (예시 비중 3)"/>
@@ -228,12 +229,12 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 </g>
 </svg>
 </div>
-<p class="viz-read">이 그림에서 볼 것: 왼쪽 목차에서 backend를 바꾸면 네이티브 소스 흐름과 SDK lib 흐름 중 하나가 끊긴다. 선 굵기는 상대 비중 예시이며, manifest 흐름은 보이도록 최소 굵기로 그렸다.</p>
+<p class="viz-read">이 그림에서 볼 것: 왼쪽 목차에서 backend를 바꾸면 구현 소스 흐름과 SDK lib 흐름 중 하나가 끊긴다. 선 굵기는 상대 비중 예시이며, manifest 흐름은 보이도록 최소 굵기로 그렸다.</p>
 </figure>
 <ol class="steps">
 <li><strong>옵션 해석</strong> — <code>build.sh</code>가 세 축을 받아 조합이 지원 범위인지 확인하고, CMake configure 인자로 넘긴다.</li>
 <li><strong>Configure</strong> — aggregator 최상위에서 <code>project()</code>가 한 번 실행되고, 하위 디렉터리가 <code>add_subdirectory</code>로 붙는다. backend 값은 캐시 변수로 고정된다.</li>
-<li><strong>소스 선택</strong> — backend에 따라 컴파일 대상 소스 목록이 정해진다. autosar면 네이티브 소스는 목록에서 빠진다.</li>
+<li><strong>소스 선택</strong> — backend에 따라 컴파일 대상 소스 목록이 정해진다. autosar면 middleware 구현 소스는 lib 빌드 목록에서 빠진다.</li>
 <li><strong>Manifest 변환</strong> — 원본 manifest를 backend 형식으로 변환해 산출물 쪽에 생성한다.</li>
 <li><strong>컴파일·링킹</strong> — native면 자체 빌드한 lib와, autosar면 autosar-sdk lib와 링크한다.</li>
 </ol>
@@ -246,14 +247,14 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 </thead>
 <tbody>
 <tr><th>실행 파일</th>
-<td data-col="native">자체 소스를 컴파일·링크해 생성</td>
-<td data-col="autosar">앱 소스는 컴파일하되, 플랫폼 기능은 SDK lib를 통해 링크</td></tr>
+<td data-col="native">앱 소스 컴파일 + 자체 빌드 lib 링크해 생성</td>
+<td data-col="autosar">앱 소스 컴파일 + SDK lib 링크해 생성</td></tr>
 <tr><th>라이브러리</th>
-<td data-col="native">네이티브 소스를 골라 <strong>자체 빌드</strong></td>
+<td data-col="native">middleware 구현 소스로 lib를 <strong>자체 빌드</strong></td>
 <td data-col="autosar">자체 빌드하지 않고 <strong>autosar-sdk의 lib를 링킹</strong></td></tr>
 <tr><th>포함되는 소스</th>
-<td data-col="native">앱 소스 + 네이티브 플랫폼 소스</td>
-<td data-col="autosar">앱 소스만. 네이티브 플랫폼 소스는 선택되지 않음</td></tr>
+<td data-col="native">앱 소스 + middleware 구현 소스(lib 빌드용)</td>
+<td data-col="autosar">앱 소스만. middleware 구현 소스는 lib 빌드에 선택되지 않음</td></tr>
 <tr><th>링크 대상</th>
 <td data-col="native">자체 빌드 lib (+ soc/os 쪽 시스템 lib)</td>
 <td data-col="autosar">autosar-sdk lib (+ soc/os 쪽 시스템 lib)</td></tr>
@@ -279,11 +280,11 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 <g font-size="12">
 <text x="90" y="42" text-anchor="end" class="ft" data-col="native">native</text>
 <text x="90" y="102" text-anchor="end" class="ft" data-col="autosar">autosar</text>
-<!-- native: 앱25 공통10 네이티브45 생성5 manifest2 soc/os13 ; x0=100 w=520 -->
+<!-- native: 앱25 공통10 자체lib45 생성5 manifest2 soc/os13 ; x0=100 w=520 -->
 <g class="seg-row" data-col="native">
 <rect x="100" y="20" width="130" height="34" class="seg seg-app tip" tabindex="0" data-tip="native · 앱 코드 25% (예시)"/><text x="165" y="41" text-anchor="middle" class="seg-t seg-t-dark">앱 25%</text>
 <rect x="230" y="20" width="52" height="34" class="seg seg-common tip" tabindex="0" data-tip="native · 공통 인터페이스 10% (예시)"/><text x="256" y="41" text-anchor="middle" class="seg-t seg-t-dark">공통 10</text>
-<rect x="282" y="20" width="234" height="34" class="seg seg-native tip" tabindex="0" data-tip="native · 네이티브 소스 자체 빌드 45% (예시)"/><text x="399" y="41" text-anchor="middle" class="seg-t">네이티브 소스 45%</text>
+<rect x="282" y="20" width="234" height="34" class="seg seg-native tip" tabindex="0" data-tip="native · 자체 빌드 lib 45% (예시)"/><text x="399" y="41" text-anchor="middle" class="seg-t">자체 빌드 lib 45%</text>
 <rect x="516" y="20" width="26" height="34" class="seg seg-gen tip" tabindex="0" data-tip="native · 생성 코드 5% (예시)"/><text x="529" y="41" text-anchor="middle" class="seg-t seg-t-dark">5</text>
 <rect x="542" y="20" width="10" height="34" class="seg seg-mf tip" tabindex="0" data-tip="native · manifest 2% (예시)"/>
 <rect x="552" y="20" width="68" height="34" class="seg seg-sys tip" tabindex="0" data-tip="native · soc/os 시스템 13% (예시)"/><text x="586" y="41" text-anchor="middle" class="seg-t seg-t-dark">soc/os 13</text>
@@ -302,7 +303,7 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 <g class="legend">
 <rect x="100" y="162" width="12" height="12" class="seg seg-app"/><text x="117" y="172">앱</text>
 <rect x="155" y="162" width="12" height="12" class="seg seg-common"/><text x="172" y="172">공통</text>
-<rect x="210" y="162" width="12" height="12" class="seg seg-native"/><text x="227" y="172">네이티브 소스</text>
+<rect x="210" y="162" width="12" height="12" class="seg seg-native"/><text x="227" y="172">자체 빌드 lib</text>
 <rect x="320" y="162" width="12" height="12" class="seg seg-sdk"/><text x="337" y="172">SDK lib</text>
 <rect x="400" y="162" width="12" height="12" class="seg seg-gen"/><text x="417" y="172">생성 코드</text>
 <rect x="485" y="162" width="12" height="12" class="seg seg-mf"/><text x="502" y="172">manifest</text>
@@ -311,9 +312,9 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 </g>
 </svg>
 </div>
-<p class="viz-read">이 그림에서 볼 것: 가운데 큰 덩어리가 자체 빌드(네이티브 소스)에서 SDK lib로 바뀌고, 생성 코드 비중이 autosar 쪽에서 커진다. 구간에 마우스를 올리거나 포커스하면 정확한 값이 보인다.</p>
+<p class="viz-read">이 그림에서 볼 것: 가운데 큰 덩어리가 자체 빌드 lib에서 SDK lib로 바뀌고, 생성 코드 비중이 autosar 쪽에서 커진다. 구간에 마우스를 올리거나 포커스하면 정확한 값이 보인다.</p>
 </figure>
-<p>핵심 차이는 두 가지다. 첫째, 라이브러리를 <em>만드느냐 가져다 쓰느냐</em>.
+<p>핵심 차이는 두 가지다. 첫째, 양쪽 다 쓰는 lib의 구현을 <em>자체 소스로 빌드하느냐 SDK에서 가져오느냐</em>.
 둘째, manifest가 <em>어느 형식으로 나가느냐</em>. 나머지는 이 두 가지에서 따라 나온다.</p>
 </section>
 <section id="tree">
@@ -326,7 +327,7 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 ├─ bin/
 │  └─ app                  <span class="cm"># 실행 파일</span>
 ├─ lib/
-│  └─ libplatform.a        <span class="cm"># 자체 빌드한 lib</span>
+│  └─ libmiddleware.a        <span class="cm"># 자체 빌드한 lib</span>
 └─ manifest/
    └─ app.manifest         <span class="cm"># native 형식으로 변환됨</span></code></pre>
 </div>
@@ -336,13 +337,13 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 ├─ bin/
 │  └─ app                  <span class="cm"># 실행 파일 (SDK lib 링크됨)</span>
 ├─ lib/
-│  └─ (자체 lib 없음)       <span class="cm"># SDK lib는 SDK 쪽에 위치</span>
+│  └─ (SDK lib 참조)       <span class="cm"># 자체 빌드 lib 산출물은 없음</span>
 └─ manifest/
    └─ app.manifest         <span class="cm"># autosar 형식으로 변환됨</span></code></pre>
 </div>
 </div>
 <ul>
-<li>native 쪽은 lib 산출물이 디렉터리 안에 있고, autosar 쪽은 없다. 대신 실행 파일이 SDK lib에 묶여 있다.</li>
+<li>native 쪽은 자체 빌드한 lib 산출물이 디렉터리 안에 있고, autosar 쪽은 자체 빌드 lib 산출물 대신 실행 파일이 SDK lib에 묶여 있다. lib를 쓰는 구조 자체는 양쪽 다 같다.</li>
 <li>manifest 파일 이름이 같아도 내용은 형식이 다르다. 이름만 보고 같은 파일로 취급하면 안 된다.</li>
 <li>backend별로 산출물 디렉터리를 나누면, 한쪽 빌드가 다른 쪽 산출물을 덮지 않는다.</li>
 </ul>
@@ -362,7 +363,7 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 <pre><code><span class="cm"># 구조 예시</span>
 CMakeLists.txt            <span class="cm"># aggregator: project()는 여기 단 하나</span>
 ├─ cmake/                 <span class="cm"># 3축 옵션 처리, 툴체인 선택 (예시)</span>
-├─ platform/              <span class="cm"># backend 분기: 소스 선택 또는 SDK 링킹</span>
+├─ platform/              <span class="cm"># backend 분기: 구현 소스로 lib 빌드 또는 SDK lib 링킹</span>
 ├─ apps/                  <span class="cm"># 앱 타깃들</span>
 └─ manifest/              <span class="cm"># 원본 manifest + 변환 규칙</span></code></pre>
 
@@ -443,18 +444,18 @@ CMakeLists.txt            <span class="cm"># aggregator: project()는 여기 단
   var mode = 'both';
 
   var branchText = {
-    native:  { branch: '네이티브 소스 선택', manifest: '원본 → native 형식', link: '자체 빌드 lib와 합침',
+    native:  { branch: '구현 소스로 lib 빌드', manifest: '원본 → native 형식', link: '자체 빌드 lib와 합침',
                mfTag: 'native 형식', mfFields: '네이티브 실행 환경이 읽는 필드 구성',
-               layerName: 'backend 구현 — native', layerDesc: '네이티브 소스를 직접 컴파일해 이 층을 채운다',
-               lkNote: 'native: 네이티브 소스를 컴파일해 만든 lib가 실행 파일에 합쳐진다.', libObj: 'libplatform.a' },
-    autosar: { branch: '네이티브 소스 제외, SDK 참조', manifest: '원본 → autosar 형식', link: 'autosar-sdk lib와 합침',
+               layerName: 'backend 구현 — native', layerDesc: '구현 소스(log.cpp 등)로 middleware lib를 빌드해 이 층을 채운다',
+               lkNote: 'native: 구현 소스를 컴파일해 만든 자체 lib가 링크된다. 앱은 lib 인터페이스만 쓴다.', libObj: 'libmiddleware.a' },
+    autosar: { branch: '구현 소스 제외, SDK lib 링크', manifest: '원본 → autosar 형식', link: 'autosar-sdk lib와 합침',
                mfTag: 'autosar 형식', mfFields: 'AUTOSAR 플랫폼이 읽는 필드 구성',
-               layerName: 'backend 구현 — autosar', layerDesc: '네이티브 소스는 선택하지 않고 autosar-sdk lib가 이 층을 채운다',
-               lkNote: 'autosar: 네이티브 소스는 제외되고, SDK lib가 실행 파일에 링크된다.', libObj: 'libautosar_sdk.a' },
-    both:    { branch: 'backend가 컴파일 대상을 가른다', manifest: '원본 → backend 형식', link: '자체 lib 또는 SDK lib와 합침',
+               layerName: 'backend 구현 — autosar', layerDesc: '구현 소스는 lib 빌드에 선택하지 않고, 같은 인터페이스를 autosar-sdk lib가 채운다',
+               lkNote: 'autosar: 구현 소스는 lib 빌드에서 제외되고, 같은 인터페이스의 SDK lib가 링크된다.', libObj: 'libautosar_sdk.a' },
+    both:    { branch: 'backend가 lib 구현 출처를 가른다', manifest: '원본 → backend 형식', link: '자체 lib 또는 SDK lib와 합침',
                mfTag: '변환 결과', mfFields: 'backend를 고르면 형식이 정해진다',
                layerName: 'backend 구현', layerDesc: 'native 소스 또는 autosar-sdk가 이 자리를 채운다',
-               lkNote: '왼쪽 목차에서 backend를 고르면 소스 선택이 바뀐다.', libObj: 'libplatform.a' }
+               lkNote: '왼쪽 목차에서 backend를 고르면 소스 선택이 바뀐다.', libObj: 'libmiddleware.a' }
   };
 
   function setText(sel, text) {
@@ -606,12 +607,12 @@ CMakeLists.txt            <span class="cm"># aggregator: project()는 여기 단
   function paintDecision() {
     var result, edges, verdict;
     if (!dec.sdk) { result = 'native-a'; edges = ['sdk-no'];
-      verdict = '결론: native — autosar-sdk가 이 조합으로 제공되지 않으면 네이티브 소스를 골라 자체 빌드한다.' +
+      verdict = '결론: native — autosar-sdk가 이 조합으로 제공되지 않으면 구현 소스로 middleware lib를 자체 빌드한다.' +
         ((dec.src || dec.env) ? ' SDK가 없으면 아래 조건과 무관하다.' : ''); }
     else if (dec.src) { result = 'native-b'; edges = ['sdk-yes', 'src-yes'];
-      verdict = '결론: native — 네이티브 소스를 직접 고쳐야 하면 자체 빌드 쪽이 소스 수정·디버깅에 유리하다.'; }
+      verdict = '결론: native — middleware 구현 소스를 직접 고쳐야 하면 자체 빌드 쪽이 소스 수정·디버깅에 유리하다.'; }
     else if (dec.env) { result = 'autosar'; edges = ['sdk-yes', 'src-no', 'env-yes'];
-      verdict = '결론: autosar — 네이티브 소스는 선택하지 않고 autosar-sdk lib를 링크한다.'; }
+      verdict = '결론: autosar — 구현 소스는 lib 빌드에 선택하지 않고 autosar-sdk lib를 링크한다.'; }
     else { result = 'native-b'; edges = ['sdk-yes', 'src-no', 'env-no'];
       verdict = '결론: native로 검증 후 전환 검토 — 배포 환경이 AUTOSAR 플랫폼이 아니면 autosar로 갈 이유가 약하다.'; }
     document.querySelectorAll('[data-dec-edge]').forEach(function (e) {
@@ -642,7 +643,7 @@ CMakeLists.txt            <span class="cm"># aggregator: project()는 여기 단
   function paintDep() {
     if (!depName) return;
     var m = document.body.getAttribute('data-backend-view');
-    if (m === 'native') { depName.textContent = 'platform (자체 빌드)'; depSub.textContent = '네이티브 소스로 add_library'; }
+    if (m === 'native') { depName.textContent = 'middleware lib (자체 빌드)'; depSub.textContent = '구현 소스로 add_library'; }
     else if (m === 'autosar') { depName.textContent = 'autosar_sdk::platform'; depSub.textContent = 'SDK import 타깃, 소스 없음'; }
     else { depName.textContent = 'platform'; depSub.textContent = 'backend가 채우는 자리'; }
     if (depBox) depBox.setAttribute('class', 'fb ' + (m === 'autosar' ? 'fb-autosar' : m === 'native' ? 'fb-native' : 'fb-decide'));
@@ -754,8 +755,8 @@ CMakeLists.txt            <span class="cm"># aggregator: project()는 여기 단
     setText('[data-dag-note]', emMode() === 'a'
       ? '의존성 선언 위치: Execution Manifest. EM이 읽어 기동 순서를 정한다.'
       : '의존성 선언 위치: native manifest 또는 런처 코드. 런처가 읽어 기동 순서를 정한다.');
-    setText('[data-call-head]', emMode() === 'a' ? 'SDK lib (autosar)' : '네이티브 소스 구현');
-    setText('[data-call-1]', emMode() === 'a' ? 'ara::exec ExecutionClient' : '네이티브 소스 구현');
+    setText('[data-call-head]', emMode() === 'a' ? 'SDK lib (autosar)' : '자체 빌드 lib 구현');
+    setText('[data-call-1]', emMode() === 'a' ? 'ara::exec ExecutionClient' : '자체 빌드 lib 구현');
     setText('[data-call-2]', emMode() === 'a' ? 'ReportExecutionState(kRunning)' : '자체 ready 통지');
     setText('[data-call-3]', emMode() === 'a' ? 'ara::com OfferService' : '자체 서비스 등록');
   }

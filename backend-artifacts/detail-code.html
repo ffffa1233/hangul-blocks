@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>상세 — 코드 구조와 링킹 — backend 산출물 차이</title>
-<link rel="stylesheet" href="styles.css?v=backend-deck20261221">
+<link rel="stylesheet" href="styles.css?v=backend-lib20261221">
 </head>
 <body>
 <header class="topbar">
@@ -32,22 +32,22 @@
 <p class="note"><a href="index.html">← 슬라이드 덱으로 돌아가기</a> · 파일 이름·경로 중 <span class="ex">예시</span> 표시는 설명용 가상 예시다.</p>
 <section id="linking">
 <h2>5. 라이브러리 선택과 링킹</h2>
-<p>라이브러리를 만들 때 backend가 소스 선택을 가른다.</p>
+<p>앱은 어느 backend에서도 middleware lib 인터페이스(예: log lib API)만 쓴다. log.cpp 같은 구현 소스를 앱이 직접 쓰지 않는다. backend가 가르는 것은 <strong>그 lib를 무엇으로 채우는가</strong>다.</p>
 <ul>
-<li><strong>native</strong> — 네이티브 소스를 골라 라이브러리를 직접 빌드하고, 실행 파일이 그 lib와 링크한다.</li>
-<li><strong>autosar</strong> — 네이티브 소스를 선택하지 않는다. 같은 역할의 lib를 autosar-sdk가 제공하므로, SDK lib를 링크한다.</li>
+<li><strong>native</strong> — middleware 구현 소스(log.cpp 등)를 골라 lib를 자체 빌드하고, 실행 파일이 그 lib와 링크한다.</li>
+<li><strong>autosar</strong> — middleware 구현 소스를 lib 빌드에 선택하지 않는다. 같은 인터페이스의 lib를 autosar-sdk가 제공하므로, SDK lib를 링크한다.</li>
 </ul>
-<p>즉 autosar 빌드에서는 그 라이브러리의 소스 컴파일 자체가 일어나지 않는다.
+<p>즉 autosar 빌드에서는 그 lib의 구현 소스 컴파일이 일어나지 않는다. lib 자체는 양쪽 다 있고, 앱이 lib 인터페이스만 쓰는 것도 양쪽 다 같다.
 빌드 로그에 해당 소스의 컴파일 줄이 없는 것이 정상이고, 대신 링크 줄에 SDK lib 경로가 나타난다.</p>
 
 <pre><code><span class="cm"># CMake 관점 예시 — 실제 타깃/변수 이름은 프로젝트마다 다름</span>
 if(BACKEND STREQUAL "autosar")
-  <span class="cm"># 네이티브 소스는 선택하지 않고 SDK lib를 링크</span>
-  target_link_libraries(app PRIVATE autosar_sdk::platform)  <span class="cm"># 예시</span>
+  <span class="cm"># 구현 소스는 lib 빌드에 선택하지 않고 SDK lib를 링크</span>
+  target_link_libraries(app PRIVATE autosar_sdk::middleware)  <span class="cm"># 예시</span>
 else()
-  <span class="cm"># 네이티브 소스를 골라 lib를 직접 빌드</span>
-  add_library(platform STATIC ${NATIVE_SOURCES})            <span class="cm"># 예시</span>
-  target_link_libraries(app PRIVATE platform)
+  <span class="cm"># 구현 소스를 골라 lib를 자체 빌드</span>
+  add_library(middleware STATIC ${IMPL_SOURCES})            <span class="cm"># 예시</span>
+  target_link_libraries(app PRIVATE middleware)
 endif()</code></pre>
 <div class="anim" id="linkAnim">
   <div class="anim-head"><strong>소스 선택과 링킹 재생</strong>
@@ -57,18 +57,18 @@ endif()</code></pre>
     <ul class="src-list">
       <li data-src="app"><span class="src-mark">선택</span><code>apps/app_main.cpp</code> <span class="ex">예시</span></li>
       <li data-src="gen"><span class="src-mark">선택</span><code>generated/proxy.cpp</code> <span class="ex">예시 · 생성 코드</span></li>
-      <li data-src="native"><span class="src-mark">선택</span><code>platform/native/*.cpp</code> <span class="ex">예시</span></li>
+      <li data-src="native"><span class="src-mark">선택</span><code>middleware/native/log.cpp 등</code> <span class="ex">예시</span></li>
       <li data-src="sdk"><span class="src-mark">제외</span><code>autosar-sdk/lib/*.a</code> <span class="ex">예시 · SDK lib</span></li>
     </ul>
     <div class="lk-stage" aria-hidden="true">
       <span class="lk-obj" data-obj="app">app.o</span>
       <span class="lk-obj" data-obj="gen">proxy.o</span>
-      <span class="lk-obj" data-obj="lib">libplatform.a</span>
+      <span class="lk-obj" data-obj="lib">libmiddleware.a</span>
       <span class="lk-arrow">링킹 →</span>
       <span class="lk-exe">app (실행 파일)</span>
     </div>
   </div>
-  <p class="anim-note" data-lk-note>native: 네이티브 소스를 컴파일해 만든 lib가 실행 파일에 합쳐진다.</p>
+  <p class="anim-note" data-lk-note>native: 구현 소스를 컴파일해 만든 자체 lib가 링크된다. 앱은 lib 인터페이스만 쓴다.</p>
 </div>
 
 
@@ -102,19 +102,20 @@ endif()</code></pre>
 <h3>레이어 구조</h3>
 <div class="layers" id="layerDiagram">
   <div class="layer"><span class="layer-name">앱 코드</span><span class="layer-desc">backend와 무관하게 항상 컴파일된다</span></div>
-  <div class="layer"><span class="layer-name">공통 인터페이스</span><span class="layer-desc">앱이 보는 헤더. backend가 바뀌어도 이 면은 유지되는 것이 목표다</span></div>
-  <div class="layer layer-backend"><span class="layer-name" data-layer-name>backend 구현</span><span class="layer-desc" data-layer-desc>native 소스 또는 autosar-sdk가 이 자리를 채운다</span></div>
+  <div class="layer"><span class="layer-name">middleware lib 인터페이스</span><span class="layer-desc">예: log lib API. 앱은 이 면만 호출한다. backend가 바뀌어도 유지되는 것이 목표다</span></div>
+  <div class="layer-boundary">— 경계 아래가 backend로 갈린다 · 앱이 log.cpp를 직접 쓰는 것은 금지 —</div>
+  <div class="layer layer-backend"><span class="layer-name" data-layer-name>lib 구현</span><span class="layer-desc" data-layer-desc>구현 소스로 자체 빌드한 lib 또는 autosar-sdk lib가 이 자리를 채운다</span></div>
   <div class="layer"><span class="layer-name">soc · os</span><span class="layer-desc">툴체인, 시스템 라이브러리, 하드웨어 종속 부분</span></div>
 </div>
-<p class="note">왼쪽 목차에서 backend를 고르면 가운데 층이 무엇으로 채워지는지 바뀐다.</p>
+<p class="note">왼쪽 목차에서 backend를 고르면 경계 아래 lib 구현 층이 무엇으로 채워지는지 바뀐다. 경계 위 앱과 인터페이스는 양쪽 다 같다.</p>
 
 <h3>소스 트리 vs 빌드 트리</h3>
 <table>
 <thead><tr><th>관점</th><th data-col="native">native</th><th data-col="autosar">autosar</th></tr></thead>
 <tbody>
 <tr><th>컴파일 단위</th>
-<td data-col="native">앱 소스 + 네이티브 플랫폼 소스가 전부 TU가 된다</td>
-<td data-col="autosar">앱 소스 + 생성 코드만 TU가 된다. 네이티브 소스는 빌드 그래프에 아예 안 들어간다</td></tr>
+<td data-col="native">앱 소스 + middleware 구현 소스(lib 빌드용)가 TU가 된다</td>
+<td data-col="autosar">앱 소스 + 생성 코드만 TU가 된다. middleware 구현 소스는 lib 빌드 그래프에 안 들어간다</td></tr>
 <tr><th>생성 코드 비중</th>
 <td data-col="native">manifest 변환물 정도. 코드 생성은 상대적으로 적다</td>
 <td data-col="autosar">manifest 변환물에 더해 인터페이스 프록시·스켈레톤 같은 생성 코드가 빌드 트리에 생기는 경우가 많다 <span class="ex">예시</span></td></tr>
@@ -156,7 +157,7 @@ endif()</code></pre>
 </g>
 </svg>
 </div>
-<p class="viz-read">이 그림에서 볼 것: 앱 파일 변경이 적을 때는 두 backend의 재빌드 범위가 비슷하고, 많아지면 네이티브 소스까지 다시 도는 native 쪽이 더 커진다. 플랫폼 소스나 manifest 원본을 고칠 때의 차이는 그림 5를 본다. 가로 간격은 파일 수에 비례하지 않고 구간을 같은 폭으로 편 것이다.</p>
+<p class="viz-read">이 그림에서 볼 것: 앱 파일 변경이 적을 때는 두 backend의 재빌드 범위가 비슷하고, 많아지면 middleware lib 재빌드까지 도는 native 쪽이 더 커진다. middleware 구현 소스나 manifest 원본을 고칠 때의 차이는 그림 5를 본다. 가로 간격은 파일 수에 비례하지 않고 구간을 같은 폭으로 편 것이다.</p>
 </figure>
 <h3>디버그 · 추적 관점</h3>
 <table>
@@ -166,10 +167,10 @@ endif()</code></pre>
 <td data-col="native">앱부터 플랫폼 lib 내부까지 소스 위치가 보인다</td>
 <td data-col="autosar">SDK lib 내부 프레임은 심볼만 보이거나 소스 위치가 없다</td></tr>
 <tr><th>소스 수정 반영</th>
-<td data-col="native">플랫폼 소스 수정이 재빌드로 바로 반영</td>
-<td data-col="autosar">네이티브 소스 수정은 무반영. SDK 배포본 교체가 필요하다</td></tr>
+<td data-col="native">middleware 구현 소스 수정이 재빌드로 바로 반영</td>
+<td data-col="autosar">middleware 구현 소스 수정은 무반영. SDK 배포본 교체가 필요하다</td></tr>
 <tr><th>빌드 시간</th>
-<td data-col="native">플랫폼 소스 전체 컴파일 포함. 첫 빌드가 길다</td>
+<td data-col="native">middleware 구현 소스 전체 컴파일 포함. 첫 빌드가 길다</td>
 <td data-col="autosar">플랫폼 컴파일이 빠져 짧지만, 생성 코드 재생성 범위가 넓으면 그만큼 다시 돈다</td></tr>
 <tr><th>증분 빌드 범위</th>
 <td data-col="native">고친 소스와 그걸 포함하는 TU만 다시 컴파일</td>
@@ -191,18 +192,18 @@ endif()</code></pre>
   var mode = 'both';
 
   var branchText = {
-    native:  { branch: '네이티브 소스 선택', manifest: '원본 → native 형식', link: '자체 빌드 lib와 합침',
+    native:  { branch: '구현 소스로 lib 빌드', manifest: '원본 → native 형식', link: '자체 빌드 lib와 합침',
                mfTag: 'native 형식', mfFields: '네이티브 실행 환경이 읽는 필드 구성',
-               layerName: 'backend 구현 — native', layerDesc: '네이티브 소스를 직접 컴파일해 이 층을 채운다',
-               lkNote: 'native: 네이티브 소스를 컴파일해 만든 lib가 실행 파일에 합쳐진다.', libObj: 'libplatform.a' },
-    autosar: { branch: '네이티브 소스 제외, SDK 참조', manifest: '원본 → autosar 형식', link: 'autosar-sdk lib와 합침',
+               layerName: 'backend 구현 — native', layerDesc: '구현 소스(log.cpp 등)로 middleware lib를 빌드해 이 층을 채운다',
+               lkNote: 'native: 구현 소스를 컴파일해 만든 자체 lib가 링크된다. 앱은 lib 인터페이스만 쓴다.', libObj: 'libmiddleware.a' },
+    autosar: { branch: '구현 소스 제외, SDK lib 링크', manifest: '원본 → autosar 형식', link: 'autosar-sdk lib와 합침',
                mfTag: 'autosar 형식', mfFields: 'AUTOSAR 플랫폼이 읽는 필드 구성',
-               layerName: 'backend 구현 — autosar', layerDesc: '네이티브 소스는 선택하지 않고 autosar-sdk lib가 이 층을 채운다',
-               lkNote: 'autosar: 네이티브 소스는 제외되고, SDK lib가 실행 파일에 링크된다.', libObj: 'libautosar_sdk.a' },
-    both:    { branch: 'backend가 컴파일 대상을 가른다', manifest: '원본 → backend 형식', link: '자체 lib 또는 SDK lib와 합침',
+               layerName: 'backend 구현 — autosar', layerDesc: '구현 소스는 lib 빌드에 선택하지 않고, 같은 인터페이스를 autosar-sdk lib가 채운다',
+               lkNote: 'autosar: 구현 소스는 lib 빌드에서 제외되고, 같은 인터페이스의 SDK lib가 링크된다.', libObj: 'libautosar_sdk.a' },
+    both:    { branch: 'backend가 lib 구현 출처를 가른다', manifest: '원본 → backend 형식', link: '자체 lib 또는 SDK lib와 합침',
                mfTag: '변환 결과', mfFields: 'backend를 고르면 형식이 정해진다',
                layerName: 'backend 구현', layerDesc: 'native 소스 또는 autosar-sdk가 이 자리를 채운다',
-               lkNote: '왼쪽 목차에서 backend를 고르면 소스 선택이 바뀐다.', libObj: 'libplatform.a' }
+               lkNote: '왼쪽 목차에서 backend를 고르면 소스 선택이 바뀐다.', libObj: 'libmiddleware.a' }
   };
 
   function setText(sel, text) {
@@ -354,12 +355,12 @@ endif()</code></pre>
   function paintDecision() {
     var result, edges, verdict;
     if (!dec.sdk) { result = 'native-a'; edges = ['sdk-no'];
-      verdict = '결론: native — autosar-sdk가 이 조합으로 제공되지 않으면 네이티브 소스를 골라 자체 빌드한다.' +
+      verdict = '결론: native — autosar-sdk가 이 조합으로 제공되지 않으면 구현 소스로 middleware lib를 자체 빌드한다.' +
         ((dec.src || dec.env) ? ' SDK가 없으면 아래 조건과 무관하다.' : ''); }
     else if (dec.src) { result = 'native-b'; edges = ['sdk-yes', 'src-yes'];
-      verdict = '결론: native — 네이티브 소스를 직접 고쳐야 하면 자체 빌드 쪽이 소스 수정·디버깅에 유리하다.'; }
+      verdict = '결론: native — middleware 구현 소스를 직접 고쳐야 하면 자체 빌드 쪽이 소스 수정·디버깅에 유리하다.'; }
     else if (dec.env) { result = 'autosar'; edges = ['sdk-yes', 'src-no', 'env-yes'];
-      verdict = '결론: autosar — 네이티브 소스는 선택하지 않고 autosar-sdk lib를 링크한다.'; }
+      verdict = '결론: autosar — 구현 소스는 lib 빌드에 선택하지 않고 autosar-sdk lib를 링크한다.'; }
     else { result = 'native-b'; edges = ['sdk-yes', 'src-no', 'env-no'];
       verdict = '결론: native로 검증 후 전환 검토 — 배포 환경이 AUTOSAR 플랫폼이 아니면 autosar로 갈 이유가 약하다.'; }
     document.querySelectorAll('[data-dec-edge]').forEach(function (e) {
@@ -390,8 +391,8 @@ endif()</code></pre>
   function paintDep() {
     if (!depName) return;
     var m = document.body.getAttribute('data-backend-view');
-    if (m === 'native') { depName.textContent = 'platform (자체 빌드)'; depSub.textContent = '네이티브 소스로 add_library'; }
-    else if (m === 'autosar') { depName.textContent = 'autosar_sdk::platform'; depSub.textContent = 'SDK import 타깃, 소스 없음'; }
+    if (m === 'native') { depName.textContent = 'middleware lib (자체 빌드)'; depSub.textContent = '구현 소스로 add_library'; }
+    else if (m === 'autosar') { depName.textContent = 'autosar_sdk::middleware'; depSub.textContent = 'SDK import 타깃, 소스 없음'; }
     else { depName.textContent = 'platform'; depSub.textContent = 'backend가 채우는 자리'; }
     if (depBox) depBox.setAttribute('class', 'fb ' + (m === 'autosar' ? 'fb-autosar' : m === 'native' ? 'fb-native' : 'fb-decide'));
   }
@@ -502,8 +503,8 @@ endif()</code></pre>
     setText('[data-dag-note]', emMode() === 'a'
       ? '의존성 선언 위치: Execution Manifest. EM이 읽어 기동 순서를 정한다.'
       : '의존성 선언 위치: native manifest 또는 런처 코드. 런처가 읽어 기동 순서를 정한다.');
-    setText('[data-call-head]', emMode() === 'a' ? 'SDK lib (autosar)' : '네이티브 소스 구현');
-    setText('[data-call-1]', emMode() === 'a' ? 'ara::exec ExecutionClient' : '네이티브 소스 구현');
+    setText('[data-call-head]', emMode() === 'a' ? 'SDK lib (autosar)' : '자체 빌드 lib 구현');
+    setText('[data-call-1]', emMode() === 'a' ? 'ara::exec ExecutionClient' : '자체 빌드 lib 구현');
     setText('[data-call-2]', emMode() === 'a' ? 'ReportExecutionState(kRunning)' : '자체 ready 통지');
     setText('[data-call-3]', emMode() === 'a' ? 'ara::com OfferService' : '자체 서비스 등록');
   }

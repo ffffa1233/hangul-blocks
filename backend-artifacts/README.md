@@ -1,6 +1,6 @@
 # backend 종류에 따른 산출물 차이
 
-`build.sh --soc --backend --os` 3축 빌드에서, backend(`native` / `autosar`) 선택에 따라
+`build.sh --soc --backend --os` 3축 빌드에서, backend(`native` / `autosar`) 선택에 따라 lib 구현 출처가 어떻게 갈리는지
 산출물이 어떻게 달라지는지 설명하는 기술 문서 웹페이지입니다.
 
 - `index.html` — PPT식 슬라이드 덱 (9장, 시각 중심, backend 토글·코드 경로 트레이스 애니메이션)
@@ -17,7 +17,7 @@
 2. 빌드 흐름 — build.sh → CMake configure(aggregator, `project()` 하나) → 소스 선택 → manifest 변환 → 링킹 → 산출물
 3. backend별 산출물 비교표
 4. Manifest 변환 — 원본 하나를 native 형식 / autosar 형식으로 변환
-5. 라이브러리 선택과 링킹 — native는 자체 빌드, autosar는 네이티브 소스를 선택하지 않고 autosar-sdk lib 링킹
+5. 라이브러리 선택과 링킹 — 양쪽 다 middleware lib 인터페이스를 쓰고(log.cpp 직접 사용 금지), 차이는 lib 구현 출처 — native는 구현 소스로 lib 자체 빌드, autosar는 구현 소스를 lib 빌드에 선택하지 않고 autosar-sdk lib 링킹
 6. Aggregator와 `project()` 하나인 이유, 조합 폭발 방지
 7. 산출물 디렉터리 예시 트리
 8. 코드 관점 구조 차이 — 레이어 구조, 소스 트리 vs 빌드 트리(컴파일 단위·생성 코드·헤더 경로·링크 심볼 출처), 생성 코드의 자리, 디버그·추적 관점
@@ -45,7 +45,7 @@
 표만으로 안 보이는 관계를 그림으로 병기했습니다. 수치가 들어간 그림은 전부 예시입니다.
 
 - 그림 1 backend 선택 의사결정 흐름도 — 조건 버튼으로 경로 강조
-- 그림 2 입력→산출물 Sankey — backend 토글에 따라 네이티브 소스/SDK lib 흐름 전환
+- 그림 2 입력→산출물 Sankey — backend 토글에 따라 구현 소스/SDK lib 흐름 전환
 - 그림 3 산출물 구성 비율 스택 막대 (native/autosar)
 - 그림 4 manifest 변환 시퀀스 다이어그램
 - 그림 5 backend별 빌드 시간 막대 차트 (5절 표와 병기)

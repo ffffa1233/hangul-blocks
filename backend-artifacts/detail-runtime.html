@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>상세 — 실행 경로 (EM 등) — backend 산출물 차이</title>
-<link rel="stylesheet" href="styles.css?v=backend-deck20261221">
+<link rel="stylesheet" href="styles.css?v=backend-lib20261221">
 </head>
 <body>
 <header class="topbar">
@@ -110,12 +110,12 @@ Execution Manifest를 기준으로 동작하고, native에서는 자체 런처�
 <div class="call-node">Init()</div><div class="call-arrow">↓</div><div class="call-node">RunLoop()</div></div>
 <div class="call-col"><h4>생성 코드 <span class="ex">예시</span></h4><div class="call-node gen">proxy / skeleton</div>
 <div class="call-arrow">↓</div><div class="call-node gen">manifest 바인딩</div></div>
-<div class="call-col"><h4 data-call-head>backend 구현</h4><div class="call-node be" data-call-1>네이티브 소스 구현</div>
+<div class="call-col"><h4 data-call-head>backend 구현</h4><div class="call-node be" data-call-1>자체 빌드 lib 구현</div>
 <div class="call-arrow">↓</div><div class="call-node be" data-call-2>자체 ready 통지</div>
 <div class="call-arrow">↓</div><div class="call-node be" data-call-3>자체 서비스 등록</div></div>
 <div class="call-col"><h4>OS / 시스템</h4><div class="call-node sys">fork · exec · signal</div>
 <div class="call-arrow">↓</div><div class="call-node sys">소켓 · IPC</div></div></div>
-<p class="viz-read">이 그림에서 볼 것: app의 main()과 초기화는 두 backend 모두 우리 코드다. 갈리는 것은 그 아래층으로, native는 네이티브 소스로 빌드한 구현이, autosar는 SDK lib 안의 코드와 생성 코드가 실행된다.</p>
+<p class="viz-read">이 그림에서 볼 것: app의 main()과 초기화는 두 backend 모두 우리 코드다. 갈리는 것은 그 아래층으로, native는 구현 소스로 빌드한 자체 lib 안의 코드가, autosar는 SDK lib 안의 코드와 생성 코드가 실행된다. 앱이 lib 인터페이스만 쓰는 것은 양쪽 다 같다.</p>
 </figure>
 
 <figure class="viz" id="emFail">
@@ -149,18 +149,18 @@ Execution Manifest를 기준으로 동작하고, native에서는 자체 런처�
   var mode = 'both';
 
   var branchText = {
-    native:  { branch: '네이티브 소스 선택', manifest: '원본 → native 형식', link: '자체 빌드 lib와 합침',
+    native:  { branch: '구현 소스로 lib 빌드', manifest: '원본 → native 형식', link: '자체 빌드 lib와 합침',
                mfTag: 'native 형식', mfFields: '네이티브 실행 환경이 읽는 필드 구성',
-               layerName: 'backend 구현 — native', layerDesc: '네이티브 소스를 직접 컴파일해 이 층을 채운다',
-               lkNote: 'native: 네이티브 소스를 컴파일해 만든 lib가 실행 파일에 합쳐진다.', libObj: 'libplatform.a' },
-    autosar: { branch: '네이티브 소스 제외, SDK 참조', manifest: '원본 → autosar 형식', link: 'autosar-sdk lib와 합침',
+               layerName: 'backend 구현 — native', layerDesc: '구현 소스(log.cpp 등)로 middleware lib를 빌드해 이 층을 채운다',
+               lkNote: 'native: 구현 소스를 컴파일해 만든 자체 lib가 링크된다. 앱은 lib 인터페이스만 쓴다.', libObj: 'libmiddleware.a' },
+    autosar: { branch: '구현 소스 제외, SDK lib 링크', manifest: '원본 → autosar 형식', link: 'autosar-sdk lib와 합침',
                mfTag: 'autosar 형식', mfFields: 'AUTOSAR 플랫폼이 읽는 필드 구성',
-               layerName: 'backend 구현 — autosar', layerDesc: '네이티브 소스는 선택하지 않고 autosar-sdk lib가 이 층을 채운다',
-               lkNote: 'autosar: 네이티브 소스는 제외되고, SDK lib가 실행 파일에 링크된다.', libObj: 'libautosar_sdk.a' },
-    both:    { branch: 'backend가 컴파일 대상을 가른다', manifest: '원본 → backend 형식', link: '자체 lib 또는 SDK lib와 합침',
+               layerName: 'backend 구현 — autosar', layerDesc: '구현 소스는 lib 빌드에 선택하지 않고, 같은 인터페이스를 autosar-sdk lib가 채운다',
+               lkNote: 'autosar: 구현 소스는 lib 빌드에서 제외되고, 같은 인터페이스의 SDK lib가 링크된다.', libObj: 'libautosar_sdk.a' },
+    both:    { branch: 'backend가 lib 구현 출처를 가른다', manifest: '원본 → backend 형식', link: '자체 lib 또는 SDK lib와 합침',
                mfTag: '변환 결과', mfFields: 'backend를 고르면 형식이 정해진다',
                layerName: 'backend 구현', layerDesc: 'native 소스 또는 autosar-sdk가 이 자리를 채운다',
-               lkNote: '왼쪽 목차에서 backend를 고르면 소스 선택이 바뀐다.', libObj: 'libplatform.a' }
+               lkNote: '왼쪽 목차에서 backend를 고르면 소스 선택이 바뀐다.', libObj: 'libmiddleware.a' }
   };
 
   function setText(sel, text) {
@@ -312,12 +312,12 @@ Execution Manifest를 기준으로 동작하고, native에서는 자체 런처�
   function paintDecision() {
     var result, edges, verdict;
     if (!dec.sdk) { result = 'native-a'; edges = ['sdk-no'];
-      verdict = '결론: native — autosar-sdk가 이 조합으로 제공되지 않으면 네이티브 소스를 골라 자체 빌드한다.' +
+      verdict = '결론: native — autosar-sdk가 이 조합으로 제공되지 않으면 구현 소스로 middleware lib를 자체 빌드한다.' +
         ((dec.src || dec.env) ? ' SDK가 없으면 아래 조건과 무관하다.' : ''); }
     else if (dec.src) { result = 'native-b'; edges = ['sdk-yes', 'src-yes'];
-      verdict = '결론: native — 네이티브 소스를 직접 고쳐야 하면 자체 빌드 쪽이 소스 수정·디버깅에 유리하다.'; }
+      verdict = '결론: native — middleware 구현 소스를 직접 고쳐야 하면 자체 빌드 쪽이 소스 수정·디버깅에 유리하다.'; }
     else if (dec.env) { result = 'autosar'; edges = ['sdk-yes', 'src-no', 'env-yes'];
-      verdict = '결론: autosar — 네이티브 소스는 선택하지 않고 autosar-sdk lib를 링크한다.'; }
+      verdict = '결론: autosar — 구현 소스는 lib 빌드에 선택하지 않고 autosar-sdk lib를 링크한다.'; }
     else { result = 'native-b'; edges = ['sdk-yes', 'src-no', 'env-no'];
       verdict = '결론: native로 검증 후 전환 검토 — 배포 환경이 AUTOSAR 플랫폼이 아니면 autosar로 갈 이유가 약하다.'; }
     document.querySelectorAll('[data-dec-edge]').forEach(function (e) {
@@ -348,7 +348,7 @@ Execution Manifest를 기준으로 동작하고, native에서는 자체 런처�
   function paintDep() {
     if (!depName) return;
     var m = document.body.getAttribute('data-backend-view');
-    if (m === 'native') { depName.textContent = 'platform (자체 빌드)'; depSub.textContent = '네이티브 소스로 add_library'; }
+    if (m === 'native') { depName.textContent = 'middleware lib (자체 빌드)'; depSub.textContent = '구현 소스로 add_library'; }
     else if (m === 'autosar') { depName.textContent = 'autosar_sdk::platform'; depSub.textContent = 'SDK import 타깃, 소스 없음'; }
     else { depName.textContent = 'platform'; depSub.textContent = 'backend가 채우는 자리'; }
     if (depBox) depBox.setAttribute('class', 'fb ' + (m === 'autosar' ? 'fb-autosar' : m === 'native' ? 'fb-native' : 'fb-decide'));
@@ -460,8 +460,8 @@ Execution Manifest를 기준으로 동작하고, native에서는 자체 런처�
     setText('[data-dag-note]', emMode() === 'a'
       ? '의존성 선언 위치: Execution Manifest. EM이 읽어 기동 순서를 정한다.'
       : '의존성 선언 위치: native manifest 또는 런처 코드. 런처가 읽어 기동 순서를 정한다.');
-    setText('[data-call-head]', emMode() === 'a' ? 'SDK lib (autosar)' : '네이티브 소스 구현');
-    setText('[data-call-1]', emMode() === 'a' ? 'ara::exec ExecutionClient' : '네이티브 소스 구현');
+    setText('[data-call-head]', emMode() === 'a' ? 'SDK lib (autosar)' : '자체 빌드 lib 구현');
+    setText('[data-call-1]', emMode() === 'a' ? 'ara::exec ExecutionClient' : '자체 빌드 lib 구현');
     setText('[data-call-2]', emMode() === 'a' ? 'ReportExecutionState(kRunning)' : '자체 ready 통지');
     setText('[data-call-3]', emMode() === 'a' ? 'ara::com OfferService' : '자체 서비스 등록');
   }
