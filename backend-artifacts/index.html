@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>backend 선택 = 어떤 코드를 타는가</title>
-<link rel="stylesheet" href="styles.css?v=backend-diagram20261221">
+<link rel="stylesheet" href="styles.css?v=backend-diagramaudit20261221">
 </head>
 <body class="deck-body">
 <header class="deck-bar">
@@ -52,6 +52,16 @@
     <rect x="800" y="292" width="120" height="34" rx="6" class="fb"/><text x="860" y="314" text-anchor="middle" class="fs">qnx <tspan class="ex">예시</tspan></text>
     <path class="mm-line" d="M770 284 L 735 292 M835 284 L 855 292"/>
   </svg>
+  <div class="mm-fallback" aria-label="build.sh 세 축: soc, backend, os">
+    <p class="mm-fb-center">build.sh <span>CMake · aggregator</span></p>
+    <div class="mm-fb-row"><b>--soc</b><span>어느 칩인가 · soc-a / soc-b <i class="ex">예시</i></span></div>
+    <div class="mm-fb-row mm-fb-hot"><b>--backend</b><span data-axis-backend>native | autosar ← 오늘 이야기</span></div>
+    <div class="mm-fb-cols">
+      <p data-col="native"><b>native</b><span>구현 소스로 lib 빌드</span></p>
+      <p data-col="autosar"><b>autosar</b><span>SDK lib 링킹</span></p>
+    </div>
+    <div class="mm-fb-row"><b>--os</b><span>어느 OS인가 · linux / qnx <i class="ex">예시</i></span></div>
+  </div>
   <figcaption class="diagram-cap">그림 · 마인드맵 — 세 축 중 backend 가지가 코드 경로를 가른다</figcaption>
 </figure>
   <ul class="slide-bullets">
@@ -87,7 +97,7 @@
       <div class="swim-head"><span></span><span>① 소스 선택</span><span>② lib 준비</span><span>③ 링킹</span><span>④ 실행</span></div>
       <div class="swim-row"><b>앱</b><span>소스 선택</span><span>인터페이스 헤더 참조</span><span>app.o</span><span>main() → log lib API 호출</span></div>
       <div class="swim-row"><b>middleware lib</b><span>인터페이스 고정</span><span>API 선언 제공</span><span>심볼 연결 지점</span><span>호출을 구현으로 전달</span></div>
-      <div class="swim-row"><b>구현</b><span data-col="native">구현 소스 포함</span><span data-col="native">자체 lib 빌드</span><span data-col="autosar">구현 소스 제외 → SDK lib</span><span>native: 자체 lib 함수 · autosar: 생성 코드 → SDK 함수</span></div>
+      <div class="swim-row swim-impl"><b>구현</b><span><i data-col="native">native: 구현 소스 포함</i><i data-col="autosar">autosar: 구현 소스 제외</i></span><span><i data-col="native">native: 자체 lib 빌드</i><i data-col="autosar">autosar: SDK lib 준비</i></span><span><i data-col="native">native: 자체 lib 링크</i><i data-col="autosar">autosar: SDK lib 링크</i></span><span><i data-col="native">native: 자체 lib 함수</i><i data-col="autosar">autosar: 생성 코드 → SDK 함수</i></span></div>
       <div class="swim-row"><b>빌드 시스템</b><span>backend 축 해석</span><span>manifest 변환</span><span>실행 파일 생성</span><span>산출물 배치</span></div>
     </div>
     <figcaption class="diagram-cap">그림 · 스윔레인 — 누가 무엇을 하는가. 갈리는 칸은 구현 레인뿐</figcaption>
@@ -244,12 +254,12 @@
   <div class="stack-viz">
     <div class="stack-row" data-col="native"><span class="stack-label">native</span>
       <div class="stack-bar">
-        <i style="width:25%" class="seg-app" title="앱 25%">앱 25</i><i style="width:10%" class="seg-common" title="공통 10%">10</i><i style="width:45%" class="seg-native" title="자체 빌드 lib 45%">자체 lib 45</i><i style="width:5%" class="seg-gen" title="생성 5%">5</i><i style="width:2%" class="seg-mf" title="manifest 2%">2</i><i style="width:13%" class="seg-soc" title="soc/os 13%">13</i>
+        <i style="width:25%" class="seg-app tip" tabindex="0" role="img" aria-label="앱 25% (예시)" data-tip="앱 25% (예시)">앱 25</i><i style="width:10%" class="seg-common tip" tabindex="0" role="img" aria-label="공통 10% (예시)" data-tip="공통 10% (예시)">10</i><i style="width:45%" class="seg-native tip" tabindex="0" role="img" aria-label="자체 빌드 lib 45% (예시)" data-tip="자체 빌드 lib 45% (예시)">자체 lib 45</i><i style="width:5%" class="seg-gen tip" tabindex="0" role="img" aria-label="생성 5% (예시)" data-tip="생성 5% (예시)">5</i><i style="width:2%" class="seg-mf tip" tabindex="0" role="img" aria-label="manifest 2% (예시)" data-tip="manifest 2% (예시)">2</i><i style="width:13%" class="seg-soc tip" tabindex="0" role="img" aria-label="soc/os 13% (예시)" data-tip="soc/os 13% (예시)">13</i>
       </div>
     </div>
     <div class="stack-row" data-col="autosar"><span class="stack-label">autosar</span>
       <div class="stack-bar">
-        <i style="width:25%" class="seg-app" title="앱 25%">앱 25</i><i style="width:10%" class="seg-common" title="공통 10%">10</i><i style="width:40%" class="seg-sdk" title="SDK lib 40%">SDK lib 40</i><i style="width:12%" class="seg-gen" title="생성 12%">생성 12</i><i style="width:3%" class="seg-mf" title="manifest 3%">3</i><i style="width:10%" class="seg-soc" title="soc/os 10%">10</i>
+        <i style="width:25%" class="seg-app tip" tabindex="0" role="img" aria-label="앱 25% (예시)" data-tip="앱 25% (예시)">앱 25</i><i style="width:10%" class="seg-common tip" tabindex="0" role="img" aria-label="공통 10% (예시)" data-tip="공통 10% (예시)">10</i><i style="width:40%" class="seg-sdk tip" tabindex="0" role="img" aria-label="SDK lib 40% (예시)" data-tip="SDK lib 40% (예시)">SDK lib 40</i><i style="width:12%" class="seg-gen tip" tabindex="0" role="img" aria-label="생성 12% (예시)" data-tip="생성 12% (예시)">생성 12</i><i style="width:3%" class="seg-mf tip" tabindex="0" role="img" aria-label="manifest 3% (예시)" data-tip="manifest 3% (예시)">3</i><i style="width:10%" class="seg-soc tip" tabindex="0" role="img" aria-label="soc/os 10% (예시)" data-tip="soc/os 10% (예시)">10</i>
       </div>
     </div>
     <p class="stack-note">산출물 구성 비율 % <span class="ex">예시</span> · 작은 회색 칸은 manifest 2~3% · 자세한 표는 상세에</p>
@@ -257,7 +267,7 @@
 
   <figure class="diagram-fig">
     <div class="treemap">
-<div class="tm-panel" data-col="native"><p class="tm-head">native</p><div class="tm-box"><div class="tm-row" style="height:70%"><i class="tm-cell seg-native" style="width:64.29%" title="자체 lib 45% (예시)">자체 lib<b>45</b></i><i class="tm-cell seg-app" style="width:35.71%" title="앱 25% (예시)">앱<b>25</b></i></div><div class="tm-row" style="height:30%"><i class="tm-cell seg-common" style="width:33.33%" title="공통 10% (예시)">공통<b>10</b></i><i class="tm-cell seg-soc" style="width:43.33%" title="soc/os 13% (예시)">soc/os<b>13</b></i><i class="tm-cell seg-gen" style="width:16.67%" title="생성 5% (예시)">생성<b>5</b></i><i class="tm-cell seg-mf" style="width:6.67%" title="mf 2% (예시)">mf<b>2</b></i></div></div></div><div class="tm-panel" data-col="autosar"><p class="tm-head">autosar</p><div class="tm-box"><div class="tm-row" style="height:65%"><i class="tm-cell seg-sdk" style="width:61.54%" title="SDK lib 40% (예시)">SDK lib<b>40</b></i><i class="tm-cell seg-app" style="width:38.46%" title="앱 25% (예시)">앱<b>25</b></i></div><div class="tm-row" style="height:35%"><i class="tm-cell seg-common" style="width:28.57%" title="공통 10% (예시)">공통<b>10</b></i><i class="tm-cell seg-gen" style="width:34.29%" title="생성 12% (예시)">생성<b>12</b></i><i class="tm-cell seg-soc" style="width:28.57%" title="soc/os 10% (예시)">soc/os<b>10</b></i><i class="tm-cell seg-mf" style="width:8.57%" title="mf 3% (예시)">mf<b>3</b></i></div></div></div>
+<div class="tm-panel" data-col="native"><p class="tm-head">native</p><div class="tm-box"><div class="tm-row" style="height:70%"><i class="tm-cell seg-native tip" style="width:64.29%" tabindex="0" role="img" aria-label="자체 lib 45% (예시)" data-tip="자체 lib 45% (예시)">자체 lib<b>45</b></i><i class="tm-cell seg-app tip" style="width:35.71%" tabindex="0" role="img" aria-label="앱 25% (예시)" data-tip="앱 25% (예시)">앱<b>25</b></i></div><div class="tm-row" style="height:30%"><i class="tm-cell seg-common tip" style="width:33.33%" tabindex="0" role="img" aria-label="공통 10% (예시)" data-tip="공통 10% (예시)">공통<b>10</b></i><i class="tm-cell seg-soc tip" style="width:43.33%" tabindex="0" role="img" aria-label="soc/os 13% (예시)" data-tip="soc/os 13% (예시)">soc/os<b>13</b></i><i class="tm-cell seg-gen tip" style="width:16.67%" tabindex="0" role="img" aria-label="생성 5% (예시)" data-tip="생성 5% (예시)">생성<b>5</b></i><i class="tm-cell seg-mf tip" style="width:6.67%" tabindex="0" role="img" aria-label="mf 2% (예시)" data-tip="mf 2% (예시)">mf<b>2</b></i></div></div></div><div class="tm-panel" data-col="autosar"><p class="tm-head">autosar</p><div class="tm-box"><div class="tm-row" style="height:65%"><i class="tm-cell seg-sdk tip" style="width:61.54%" tabindex="0" role="img" aria-label="SDK lib 40% (예시)" data-tip="SDK lib 40% (예시)">SDK lib<b>40</b></i><i class="tm-cell seg-app tip" style="width:38.46%" tabindex="0" role="img" aria-label="앱 25% (예시)" data-tip="앱 25% (예시)">앱<b>25</b></i></div><div class="tm-row" style="height:35%"><i class="tm-cell seg-common tip" style="width:28.57%" tabindex="0" role="img" aria-label="공통 10% (예시)" data-tip="공통 10% (예시)">공통<b>10</b></i><i class="tm-cell seg-gen tip" style="width:34.29%" tabindex="0" role="img" aria-label="생성 12% (예시)" data-tip="생성 12% (예시)">생성<b>12</b></i><i class="tm-cell seg-soc tip" style="width:28.57%" tabindex="0" role="img" aria-label="soc/os 10% (예시)" data-tip="soc/os 10% (예시)">soc/os<b>10</b></i><i class="tm-cell seg-mf tip" style="width:8.57%" tabindex="0" role="img" aria-label="mf 3% (예시)" data-tip="mf 3% (예시)">mf<b>3</b></i></div></div></div>
     </div>
     <figcaption class="diagram-cap">그림 · 트리맵 — 면적이 산출물 구성 비율 % <span class="ex">예시</span>. 위 막대와 같은 수치</figcaption>
   </figure>
@@ -303,9 +313,9 @@
       <span class="mx-y">구현 수정 필요도 ↑</span>
       <div class="mx-grid">
         <div class="mx-cell mx-native" data-col="native"><b>native</b><span>고쳐야 하고 SDK도 약함</span></div>
-        <div class="mx-cell mx-mid"><b>검토</b><span>고칠 일 많으면 native 우세</span></div>
-        <div class="mx-cell mx-mid"><b>검토</b><span>자체 유지 비용과 비교</span></div>
-        <div class="mx-cell mx-autosar" data-col="autosar"><b>autosar</b><span>SDK가 채우고 수정 불필요</span></div>
+        <div class="mx-cell mx-mid"><b>검토</b><span>SDK가 있어도 고쳐야 하면 native (플로차트 결론)</span></div>
+        <div class="mx-cell mx-native" data-col="native"><b>native</b><span>SDK가 약하면 자체 lib 빌드</span></div>
+        <div class="mx-cell mx-autosar" data-col="autosar"><b>autosar</b><span>SDK가 채우고 수정 불필요 · AUTOSAR 환경일 때</span></div>
       </div>
       <span class="mx-x">SDK 제공 수준 →</span>
     </div>
@@ -339,6 +349,7 @@
   </ul>
 </div>
 
+<div class="chart-tip" id="chartTip" role="status" hidden></div>
 <script>
 (function () {
   'use strict';
@@ -377,6 +388,11 @@
     document.getElementById('nextBtn').disabled = cur === slides.length - 1;
     try { history.replaceState(null, '', '#slide-' + (cur + 1)); } catch (e) {}
     try { localStorage.setItem('backend-deck-slide', String(cur + 1)); } catch (e) {}
+    if (document.activeElement && document.activeElement.closest &&
+        document.activeElement.closest('.slide') &&
+        !document.activeElement.closest('.slide').classList.contains('active')) {
+      document.activeElement.blur();
+    }
     restartAnims();
   }
   document.getElementById('prevBtn').addEventListener('click', function () { show(cur - 1); });
@@ -387,10 +403,18 @@
         e.target.tagName === 'SELECT' || e.target.isContentEditable)) return;
     if (!document.getElementById('deckOverview').hidden) {
       if (e.key === 'Escape') hideOverview();
+      if (e.key === 'Tab') {
+        var focusables = ov.querySelectorAll('button, a[href]');
+        if (focusables.length) {
+          var first = focusables[0], last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
+      }
       return;
     }
     if (e.key === ' ' && e.target && (e.target.tagName === 'BUTTON' || e.target.tagName === 'A' ||
-        (e.target.closest && e.target.closest('button, a, .lbl-code')))) return;
+        (e.target.closest && e.target.closest('button, a, .lbl-code, .tip')))) return;
     if (slides[cur] && slides[cur].querySelector('.lbl-viz')) {
       if (e.key === 'ArrowDown' || e.key === '.') { e.preventDefault(); stepLbl(1); return; }
       if (e.key === 'ArrowUp' || e.key === ',') { e.preventDefault(); stepLbl(-1); return; }
@@ -403,7 +427,7 @@
   });
   var touchX = null, touchY = null;
   document.addEventListener('touchstart', function (e) {
-    if (!ov.hidden || (e.target && e.target.closest && e.target.closest('button, a, .lbl-viz'))) { touchX = null; return; }
+    if (!ov.hidden || (e.target && e.target.closest && e.target.closest('button, a, .lbl-viz, .swimlane, .tip'))) { touchX = null; return; }
     touchX = e.changedTouches[0].clientX;
     touchY = e.changedTouches[0].clientY;
   }, { passive: true });
@@ -441,8 +465,9 @@
       var em = li.querySelector('em');
       if (em) em.textContent = excluded ? '제외' : (kind === 'sdk' ? '링크' : '선택');
     });
-    var axis = document.querySelector('[data-axis-backend]');
-    if (axis) axis.textContent = (mode === 'both' ? 'native | autosar' : mode) + ' ← 오늘 이야기';
+    document.querySelectorAll('[data-axis-backend]').forEach(function (axis) {
+      axis.textContent = (mode === 'both' ? 'native | autosar' : mode) + ' ← 오늘 이야기';
+    });
     var note = document.querySelector('[data-tree-note]');
     if (note) note.textContent = mode === 'autosar'
       ? 'autosar: 구현 소스는 lib 빌드에서 제외, 생성 코드 + SDK lib 링크'
@@ -870,6 +895,28 @@
       paintLbl();
     } else if (!lblPaused) pauseLbl();
   }
+  var tip = document.getElementById('chartTip');
+  function showTip(el) {
+    if (!tip) return;
+    tip.textContent = el.getAttribute('data-tip');
+    tip.hidden = false;
+    var r = el.getBoundingClientRect();
+    tip.style.left = Math.max(8, Math.min(window.innerWidth - 260, r.left)) + 'px';
+    var top = r.bottom + 6;
+    if (top + tip.offsetHeight > window.innerHeight - 8) top = Math.max(8, r.top - tip.offsetHeight - 6);
+    tip.style.top = top + 'px';
+  }
+  function hideTip() { if (tip) tip.hidden = true; }
+  document.querySelectorAll('.tip[data-tip]').forEach(function (el) {
+    el.addEventListener('mouseenter', function () { showTip(el); });
+    el.addEventListener('mouseleave', hideTip);
+    el.addEventListener('focus', function () { showTip(el); });
+    el.addEventListener('blur', hideTip);
+    el.addEventListener('click', function () { showTip(el); });
+  });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('.tip[data-tip]')) hideTip();
+  });
   var m = location.hash.match(/#slide-(\d+)/);
   applyMode();
   show(m ? parseInt(m[1], 10) - 1 : 0);

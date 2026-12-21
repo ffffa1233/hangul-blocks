@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>상세 — 빌드 구조 — backend 산출물 차이</title>
-<link rel="stylesheet" href="styles.css?v=backend-diagram20261221">
+<link rel="stylesheet" href="styles.css?v=backend-diagramaudit20261221">
 </head>
 <body>
 <header class="topbar">
@@ -68,7 +68,7 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 
 <h3>그림 · 플로차트 — backend 선택 의사결정</h3>
 <figure class="viz" id="decisionFig">
-<figcaption class="viz-title">그림 1. 어느 backend를 고를 것인가 <span class="ex">예시</span></figcaption>
+<figcaption class="viz-title">그림 1 · 플로차트 — 어느 backend를 고를 것인가 <span class="ex">예시</span></figcaption>
 <div class="viz-scroll">
 <svg viewBox="0 0 720 360" role="img" aria-label="그림 · 플로차트 — backend 선택 의사결정">
 <defs><marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6470"/></marker></defs>
@@ -118,7 +118,7 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 <button type="button" data-dec="src" aria-pressed="false">middleware 구현 소스 수정 필요</button>
 <button type="button" data-dec="env" aria-pressed="false">AUTOSAR 환경 배포</button>
 </div>
-<p class="viz-read" data-dec-out>이 그림에서 볼 것: 조건 버튼을 눌러 보면 결론이 어느 backend로 떨어지는지 경로가 강조된다.</p>
+<p class="viz-read" data-dec-out>이 그림에서 볼 것: 조건 버튼을 눌러 보면 결론이 어느 backend로 떨어지는지 경로가 강조된다. 이 그림은 backend 강조 토글이 아니라 조건 버튼으로 읽는다.</p>
 </figure>
 </section>
 <section id="flow">
@@ -205,10 +205,12 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 <figure class="viz" id="ganttFig">
 <figcaption class="viz-title">그림 · 간트 차트 — 빌드 단계 시간축 <span class="ex">예시 시간</span></figcaption>
 <div class="gantt">
-<div class="gantt-row" data-col="native"><span class="gantt-label">native</span><div class="gantt-track"><i class="gantt-bar seg-common" tabindex="0" style="left:0.0%;width:8.9%" title="native configure: 0~8초 (예시)">configure</i><i class="gantt-bar seg-mf" tabindex="0" style="left:8.9%;width:4.4%" title="native manifest: 8~12초 (예시)">manifest</i><i class="gantt-bar seg-native" tabindex="0" style="left:13.3%;width:64.4%" title="native 컴파일: 12~70초 (예시)">컴파일</i><i class="gantt-bar seg-app" tabindex="0" style="left:77.8%;width:13.3%" title="native 링킹: 70~82초 (예시)">링킹</i></div></div><div class="gantt-row" data-col="autosar"><span class="gantt-label">autosar</span><div class="gantt-track"><i class="gantt-bar seg-common" tabindex="0" style="left:0.0%;width:11.1%" title="autosar configure: 0~10초 (예시)">configure</i><i class="gantt-bar seg-mf" tabindex="0" style="left:11.1%;width:11.1%" title="autosar manifest: 10~20초 (예시)">manifest</i><i class="gantt-bar seg-sdk" tabindex="0" style="left:22.2%;width:27.8%" title="autosar 생성+컴파일: 20~45초 (예시)">생성+컴파일</i><i class="gantt-bar seg-app" tabindex="0" style="left:50.0%;width:11.1%" title="autosar 링킹: 45~55초 (예시)">링킹</i></div></div>
-<div class="gantt-axis"><span style="left:0%">0초</span><span style="left:33.3%">30</span><span style="left:66.7%">60</span><span style="left:100%">90</span></div>
+<div class="gantt-row" data-col="native"><span class="gantt-label">native</span><div class="gantt-track"><i class="gantt-bar seg-common tip" tabindex="0" role="img" aria-label="native configure 0~41초 (예시)" style="left:0%;width:9.1%" data-tip="native configure: 0~41초 (예시)"></i><i class="gantt-bar seg-mf tip" tabindex="0" role="img" aria-label="native manifest 41~61초 (예시)" style="left:9.1%;width:4.4%" data-tip="native manifest: 41~61초 (예시)"></i><i class="gantt-bar seg-native tip" tabindex="0" role="img" aria-label="native 컴파일 61~358초 (예시)" style="left:13.6%;width:66%" data-tip="native 컴파일: 61~358초 (예시)">컴파일</i><i class="gantt-bar seg-app tip" tabindex="0" role="img" aria-label="native 링킹 358~420초 (예시)" style="left:79.6%;width:13.8%" data-tip="native 링킹: 358~420초 (예시)">링킹</i></div></div>
+<div class="gantt-row" data-col="autosar"><span class="gantt-label">autosar</span><div class="gantt-track"><i class="gantt-bar seg-common tip" tabindex="0" role="img" aria-label="autosar configure 0~27초 (예시)" style="left:0%;width:6%" data-tip="autosar configure: 0~27초 (예시)"></i><i class="gantt-bar seg-mf tip" tabindex="0" role="img" aria-label="autosar manifest 27~55초 (예시)" style="left:6%;width:6.2%" data-tip="autosar manifest: 27~55초 (예시)"></i><i class="gantt-bar seg-sdk tip" tabindex="0" role="img" aria-label="autosar 생성+컴파일 55~123초 (예시)" style="left:12.2%;width:15.1%" data-tip="autosar 생성+컴파일: 55~123초 (예시)">생성+컴파일</i><i class="gantt-bar seg-app tip" tabindex="0" role="img" aria-label="autosar 링킹 123~150초 (예시)" style="left:27.3%;width:6%" data-tip="autosar 링킹: 123~150초 (예시)">링킹</i></div></div>
+<div class="gantt-axis"><span style="left:0%">0초</span><span style="left:33.3%">150</span><span style="left:66.7%">300</span><span style="left:100%">450</span></div>
+<p class="gantt-legend"><span class="tl-key seg-common"></span>configure<span class="tl-key seg-mf"></span>manifest<span class="tl-key seg-native"></span>컴파일 (native)<span class="tl-key seg-sdk"></span>생성+컴파일 (autosar)<span class="tl-key seg-app"></span>링킹</p>
 </div>
-<p class="viz-read">이 그림에서 볼 것: native는 구현 소스 컴파일이 길고, autosar는 manifest 변환·생성 비중이 크다. 수치는 예시이며 실제 시간은 소스 규모와 SDK에 따라 다르다.</p>
+<p class="viz-read">이 그림에서 볼 것: 전체 빌드 native 420초 · autosar 150초로, detail-code 그림 5의 전체 빌드 수치와 같은 예시다. native는 구현 소스 컴파일이 길고, autosar는 manifest 변환·생성 비중이 크다. 구간에 마우스를 올리거나 포커스·클릭하면 구간 시간이 보인다.</p>
 </figure>
 <figure class="viz" id="sankeyFig">
 <figcaption class="viz-title">그림 · 생키 다이어그램 — 입력에서 산출물까지의 흐름 <span class="ex">예시</span></figcaption>
@@ -231,14 +233,14 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 <path d="M170 47 C 240 47, 240 96, 300 96" class="sk sk-app tip" tabindex="0" data-tip="앱 소스 → 컴파일: backend와 무관하게 항상 포함 (예시 비중 25)"/>
 <path d="M170 155 C 240 155, 240 108, 300 108" class="sk sk-native tip" tabindex="0" data-tip="middleware 구현 소스 → lib 빌드: native에서만 흐름이 있다 (예시 비중 45)"/>
 <path d="M170 209 C 320 209, 420 130, 550 100" class="sk sk-sdk tip" tabindex="0" data-tip="autosar-sdk lib → 실행 파일: autosar에서만 링킹으로 유입 (예시 비중 40)"/>
-<path d="M170 263 C 340 263, 430 150, 550 112" class="sk sk-sys tip" tabindex="0" data-tip="soc/os 시스템 lib → 실행 파일: 두 backend 공통 (예시 비중 12)"/>
-<path d="M170 101 C 240 101, 240 188, 300 188" class="sk sk-mf tip" tabindex="0" data-tip="manifest 원본 → 변환: 원본은 하나 (예시 비중 3)"/>
+<path d="M170 263 C 340 263, 430 150, 550 112" class="sk sk-sys tip" tabindex="0" data-tip="soc/os 시스템 lib → 실행 파일: 두 backend 공통 (예시 비중 native 13 · autosar 10)"/>
+<path d="M170 101 C 240 101, 240 188, 300 188" class="sk sk-mf tip" tabindex="0" data-tip="manifest 원본 → 변환: 원본은 하나 (예시 비중 native 2 · autosar 3)"/>
 <path d="M430 104 C 490 104, 490 92, 550 92" class="sk sk-out tip" tabindex="0" data-tip="오브젝트+lib → 실행 파일 링킹"/>
 <path d="M430 188 L 550 188" class="sk sk-mf tip" tabindex="0" data-tip="변환 결과 manifest 산출"/>
 </g>
 </svg>
 </div>
-<p class="viz-read">이 그림에서 볼 것: 왼쪽 목차에서 backend를 바꾸면 구현 소스 흐름과 SDK lib 흐름 중 하나가 끊긴다. 선 굵기는 상대 비중 예시이며, manifest 흐름은 보이도록 최소 굵기로 그렸다.</p>
+<p class="viz-read">이 그림에서 볼 것: 왼쪽 목차에서 backend를 바꾸면 구현 소스 흐름과 SDK lib 흐름 중 하나가 끊긴다. 선 굵기는 상대 비중 예시이며, manifest 흐름은 보이도록 최소 굵기로 그렸다. 공통 인터페이스·생성 코드 흐름은 그림을 단순하게 하려고 생략했다.</p>
 </figure>
 <ol class="steps">
 <li><strong>옵션 해석</strong> — <code>build.sh</code>가 세 축을 받아 조합이 지원 범위인지 확인하고, CMake configure 인자로 넘긴다.</li>
@@ -283,7 +285,7 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 </table>
 
 <figure class="viz" id="stackFig">
-<figcaption class="viz-title">그림 3. 산출물 구성 비율 <span class="ex">예시</span></figcaption>
+<figcaption class="viz-title">그림 3 · 스택 막대 — 산출물 구성 비율 <span class="ex">예시</span></figcaption>
 <div class="viz-scroll">
 <svg viewBox="0 0 720 210" role="group" aria-label="backend별 산출물 구성 비율 스택 막대">
 <g font-size="12">

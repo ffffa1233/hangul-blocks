@@ -589,3 +589,88 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid 
 @media (prefers-reduced-motion: reduce){
   .gantt-bar,.tm-cell,.mx-cell{transition:none}
 }
+
+/* ===== diagram audit 2026-12-21: deck fit / toggle emphasis / phone labels ===== */
+.slide:has(.diagram-fig){padding:20px 40px 16px;gap:12px}
+.slide:has(.diagram-fig) .slide-title{font-size:clamp(26px,3.6vw,38px)}
+.slide:has(.diagram-fig) .slide-bullets{font-size:16.5px;line-height:1.5}
+.slide:has(.diagram-fig) .bv-box{padding:10px 14px;font-size:19px;line-height:1.3}
+.slide:has(.diagram-fig) .bv-box span{font-size:12.5px}
+.slide:has(.diagram-fig) .bv-arrow{padding:3px 0;font-size:13.5px}
+.slide:has(.diagram-fig) .bv-boundary{padding:6px 0 0;margin-top:6px}
+.mindmap{max-width:880px;margin:0 auto}
+.mindmap .fs{font-size:13px}
+.mindmap .ft{font-size:16px}
+.mm-fallback{display:none}
+.swimlane{overflow-x:visible;font-size:12.5px}
+.swim-head,.swim-row{grid-template-columns:84px repeat(4,minmax(0,1fr));min-width:0}
+.swim-head span{padding:6px 9px}
+.swim-row b,.swim-row span{padding:6px 9px}
+.swim-impl i{display:block;font-style:normal}
+.slide.active:has(.swim-fig){display:grid;grid-template-columns:1fr 1.12fr;align-content:start;column-gap:20px}
+.slide:has(.swim-fig) .slide-title,.slide:has(.swim-fig) .slide-bullets,.slide:has(.swim-fig) .detail-link{grid-column:1/-1}
+.slide:has(.swim-fig) .detail-link{margin-top:0}
+.slide:has(.swim-fig) .bv-cols{gap:12px}
+.tm-box{height:180px}
+.mx-cell{min-height:76px;padding:13px 16px}
+.matrix2{max-width:600px}
+.stack-bar{height:44px}
+.stack-row{margin:8px 0}
+/* selected-side emphasis beyond the .85 dim (keeps dimmed labels readable) */
+body[data-mode="native"] .tm-panel[data-col="native"] .tm-box,
+body[data-mode="autosar"] .tm-panel[data-col="autosar"] .tm-box{box-shadow:0 0 0 2px var(--ink)}
+body[data-mode="native"] .mx-cell[data-col="native"],
+body[data-mode="autosar"] .mx-cell[data-col="autosar"]{box-shadow:inset 0 0 0 2px var(--ink)}
+body[data-mode="native"] .mx-mid,body[data-mode="autosar"] .mx-mid{opacity:.72}
+body[data-mode="native"] .swim-impl i[data-col="native"],
+body[data-mode="autosar"] .swim-impl i[data-col="autosar"]{font-weight:700}
+body[data-mode="native"] .mindmap g[data-col="native"] rect,
+body[data-mode="autosar"] .mindmap g[data-col="autosar"] rect{stroke-width:2.5}
+.gantt-legend{margin:2px 0 0 82px;font-size:12px;color:var(--sub)}
+.gantt-legend .tl-key{border:1px solid var(--line)}
+#decisionFig svg,#sankeyFig svg{min-width:720px}
+#fishFig svg{min-width:760px}
+@media (max-width:860px){
+  .mindmap{display:none}
+  .mm-fallback{display:grid;gap:8px;width:100%}
+  .mm-fb-center{margin:0;text-align:center;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:10px;font-weight:700;font-size:17px}
+  .mm-fb-center span{display:block;font-size:12px;color:#9fb4c4;font-weight:400}
+  .mm-fb-row{display:flex;gap:12px;align-items:baseline;border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:9px 14px;font-size:13.5px}
+  .mm-fb-row b{flex:none;font-size:15px}
+  .mm-fb-row span{color:var(--sub)}
+  .mm-fb-hot{border:2px solid var(--ink);background:var(--native-bg)}
+  body[data-mode="autosar"] .mm-fb-hot{background:var(--autosar-bg)}
+  .mm-fb-cols{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .mm-fb-cols p{margin:0;border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:13.5px;background:var(--paper)}
+  .mm-fb-cols p[data-col="native"]{background:var(--native-bg);border-color:var(--native)}
+  .mm-fb-cols p[data-col="autosar"]{background:var(--autosar-bg);border-color:var(--autosar)}
+  .mm-fb-cols span{display:block;color:var(--sub);font-size:12.5px}
+}
+@media (max-width:720px){
+  .deck-bar{padding:8px 12px;gap:10px;flex-wrap:nowrap}
+  .deck-toggle{min-width:176px}
+  .deck-bar .deck-btn{padding:6px 10px;font-size:13px;white-space:nowrap}
+  .deck-nav{padding:8px 12px}
+  .deck-nav-btn{padding:8px 16px}
+  .slide:has(.diagram-fig){padding:14px 14px 12px;gap:10px}
+  .slide:has(.diagram-fig) .slide-title{font-size:24px}
+  .slide:has(.diagram-fig) .slide-bullets{display:none}
+  .slide:has(.diagram-fig) .bv-box{padding:8px 10px;font-size:15px}
+  .slide:has(.diagram-fig) .bv-box span{font-size:11.5px}
+  .slide:has(.diagram-fig) .bv-cols{grid-template-columns:1fr 1fr;gap:10px}
+  .slide.active:has(.swim-fig){display:flex}
+  .swimlane{font-size:11.5px}
+  .swim-head,.swim-row{grid-template-columns:54px repeat(4,minmax(0,1fr))}
+  .swim-head span,.swim-row b,.swim-row span{padding:5px 5px}
+  .tm-box{height:110px}
+  .tm-cell{font-size:11.5px}
+  .tm-cell b{font-size:14px}
+  .stack-bar{height:38px}
+  .mx-cell{min-height:64px;padding:10px}
+  .mx-cell b{font-size:16px}
+  .mx-cell span{font-size:12px}
+  .sum-q{font-size:17px;padding:10px}
+  .gantt-legend{margin-left:0}
+  .gantt-label{width:56px}
+  .gantt-axis{margin-left:68px}
+}

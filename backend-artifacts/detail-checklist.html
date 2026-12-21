@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>상세 — 체크리스트 — backend 산출물 차이</title>
-<link rel="stylesheet" href="styles.css?v=backend-diagram20261221">
+<link rel="stylesheet" href="styles.css?v=backend-diagramaudit20261221">
 </head>
 <body>
 <header class="topbar">
@@ -50,16 +50,16 @@
 <text x="365" y="84" class="fs">이전 backend 잔재</text><text x="365" y="100" class="fs">빌드 디렉터리 공유</text>
 <path d="M450 160 L 510 70" class="fish-bone"/><text x="515" y="66" class="ft">manifest</text>
 <text x="515" y="84" class="fs">생성물 직접 수정</text><text x="515" y="100" class="fs">변환 단계 미실행</text>
-<path d="M150 160 L 210 250" class="fish-bone"/><text x="215" y="246" class="ft">소스 선택</text>
-<text x="215" y="264" class="fs">autosar에서 구현 소스 수정</text><text x="215" y="280" class="fs">선택 목록 미확인</text>
-<path d="M300 160 L 360 250" class="fish-bone"/><text x="365" y="246" class="ft">SDK 버전</text>
-<text x="365" y="264" class="fs">소스 리비전과 불일치</text><text x="365" y="280" class="fs">경로가 다른 SDK</text>
+<g data-col="autosar"><path d="M150 160 L 210 250" class="fish-bone"/><text x="215" y="246" class="ft">소스 선택</text>
+<text x="215" y="264" class="fs">autosar에서 구현 소스 수정</text><text x="215" y="280" class="fs">선택 목록 미확인</text></g>
+<g data-col="autosar"><path d="M300 160 L 360 250" class="fish-bone"/><text x="365" y="246" class="ft">SDK 버전</text>
+<text x="365" y="264" class="fs">소스 리비전과 불일치</text><text x="365" y="280" class="fs">경로가 다른 SDK</text></g>
 <path d="M450 160 L 510 250" class="fish-bone"/><text x="515" y="246" class="ft">기록</text>
-<text x="515" y="264" class="fs">SDK 버전 미기록</text><text x="515" y="280" class="fs">조합 표 밖 빌드</text>
+<text x="515" y="264" class="fs">SDK 버전 미기록</text><text x="515" y="280" class="fs">소스 리비전 미기록</text>
 </g>
 </svg>
 </div>
-<p class="viz-read">이 그림에서 볼 것: 증상에서 거꾸로 여섯 가지 중 어느 가지인지 먼저 좁힌 뒤, 아래 항목을 본다.</p>
+<p class="viz-read">이 그림에서 볼 것: 증상에서 거꾸로 여섯 가지 중 어느 가지인지 먼저 좁힌 뒤, 아래 항목을 본다. 소스 선택·SDK 버전 가지는 autosar에서만 생기는 원인이라 backend 토글에서 native를 고르면 흐려진다.</p>
 </figure>
 <h3>backend를 바꿨는데 산출물이 그대로다</h3>
 <p>CMake 캐시에 이전 backend 값이 남아 있는 경우가 많다. 같은 빌드 디렉터리에서
@@ -99,6 +99,7 @@
 <li>빌드 디렉터리가 이 backend 전용인가 (이전 backend 캐시가 남아 있지 않은가)</li>
 <li>autosar라면 SDK 경로와 버전이 맞는가</li>
 <li>manifest 원본을 고쳤는가 (생성물을 고치지 않았는가)</li>
+<li>autosar라면 middleware 구현 소스 수정이 반영 안 되는 것이 정상인지 확인했는가 (반영하려면 SDK 배포본 교체)</li>
 <li>산출물 기록에 소스 리비전과 (autosar면) SDK 버전을 함께 남겼는가</li>
 </ul>
 </section>
