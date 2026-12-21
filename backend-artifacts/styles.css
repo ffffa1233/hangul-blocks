@@ -915,3 +915,17 @@ body[data-backend-view="both"] .lk-obj[data-obj="gen"]{opacity:.7}
 .spec-lead{border:1px solid var(--line);border-left:4px solid var(--accent,#2f6f6a);border-radius:8px;padding:14px 18px;margin:16px 0;background:var(--paper)}
 .spec-lead p{margin:6px 0;font-size:15px;line-height:1.6}
 @media (max-width:720px){.slide .bv-box span,.diagram-cap,.spec-lead p{font-size:12px}}
+
+/* ===== spec audit 2026-12-21: phone labels >=12px / timeline toggle ===== */
+body[data-backend-view="native"] .tl-bar.tl-autosar,
+body[data-backend-view="autosar"] .tl-bar.tl-native{opacity:.25}
+.tl-bar{transition:opacity .3s ease}
+@media (prefers-reduced-motion:reduce){.tl-bar{transition:none}}
+@media (max-width:720px){
+  .ex,.toc-head,.toggle-label,.fs-desc,.mf-tag,.src-mark,.em-rail button b,
+  .tl-axis,.gantt-bar,.gantt-axis,.iso-fb-file em{font-size:12px}
+  .lbl-line code{font-size:12px}
+  .lbl-file{font-size:12px}
+  .lbl-divide{font-size:12px}
+  .slide:has(.diagram-fig) .bv-box span{font-size:12px}
+}
