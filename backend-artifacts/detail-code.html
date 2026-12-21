@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>상세 — 코드 구조와 링킹 — backend 산출물 차이</title>
-<link rel="stylesheet" href="styles.css?v=backend-iso20261221">
+<link rel="stylesheet" href="styles.css?v=backend-spec20261221">
 </head>
 <body>
 <header class="topbar">
@@ -29,6 +29,7 @@
   </div>
 </nav>
 <main>
+<div class="spec-lead"><p><b>핵심 한 줄: 앱은 양쪽 다 middleware lib 인터페이스를 쓰고, log.cpp를 직접 쓰지 않는다.</b></p><p>지금 상황: native는 구현 소스로 자체 lib를 빌드하고, autosar는 구현 소스를 고르지 않고 SDK lib를 링크한다.</p><p>이렇게 해보세요: 링크 목록에서 lib의 출처를 확인하세요.</p><p>조심할 점: 구현 소스를 고쳤는데 autosar에서 안 바뀌면 구조상 정상입니다.</p></div>
 <p class="note"><a href="index.html">← 슬라이드 덱으로 돌아가기</a> · 파일 이름·경로 중 <span class="ex">예시</span> 표시는 설명용 가상 예시다.</p>
 <section id="linking">
 <h2>5. 라이브러리 선택과 링킹</h2>
@@ -73,16 +74,16 @@ endif()</code></pre>
 
 
 
-<figure class="viz iso-stage"><figcaption class="viz-title">그림 · 아이소메트릭 — 링킹 구조 (양쪽 다 lib)</figcaption><div class="iso-scroll"><svg class="iso-svg" viewBox="0 0 720 335" role="img" aria-label="app.o가 자체 빌드 lib 또는 SDK lib와 링크되어 실행 파일이 되는 그림"><defs><marker id="isoArrdc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6470"/></marker><pattern id="isoGriddc" width="56" height="28" patternUnits="userSpaceOnUse"><path d="M0 28 L28 14 L56 28 M0 0 L28 14 L56 0" fill="none" stroke="#ddd8c9" stroke-width="1"/></pattern></defs><rect class="iso-floor" x="0" y="0" width="100%" height="100%" fill="url(#isoGriddc)"/><g class="iso-block " ><ellipse class="iso-shadow" cx="130" cy="157.0" rx="94" ry="9"/><polygon points="34,80 130,128.0 130,150.0 34,102" fill="#84bda9"/><polygon points="130,128.0 226,80 226,102 130,150.0" fill="#5d9782"/><polygon points="130,32.0 226,80 130,128.0 34,80" fill="#c4e2d9"/><text class="iso-t" x="130" y="85" text-anchor="middle" font-size="16">app.o</text><text class="iso-s" x="130" y="174.0" text-anchor="middle" font-size="12.5">앱 오브젝트</text></g><g data-col="native"><g class="iso-block " ><ellipse class="iso-shadow" cx="380" cy="177.0" rx="122" ry="9"/><polygon points="256,80 380,142.0 380,170.0 256,108" fill="#86aec9"/><polygon points="380,142.0 504,80 504,108 380,170.0" fill="#5f89a9"/><polygon points="380,18.0 504,80 380,142.0 256,80" fill="#bfd6e6"/><text class="iso-t" x="380" y="85" text-anchor="middle" font-size="15">자체 빌드 lib</text><text class="iso-s" x="380" y="194.0" text-anchor="middle" font-size="12.5">구현 소스로 빌드</text></g></g><g data-col="autosar"><g class="iso-block " ><ellipse class="iso-shadow" cx="380" cy="302.0" rx="122" ry="9"/><polygon points="256,205 380,267.0 380,295.0 256,233" fill="#e0b672"/><polygon points="380,267.0 504,205 504,233 380,295.0" fill="#c49145"/><polygon points="380,143.0 504,205 380,267.0 256,205" fill="#f3dcb2"/><text class="iso-t" x="380" y="210" text-anchor="middle" font-size="15">SDK lib</text><text class="iso-s" x="380" y="319.0" text-anchor="middle" font-size="12.5">autosar-sdk 제공</text></g></g><path class="iso-arrow" d="M234 88 L286 88" marker-end="url(#isoArrdc)"/><path class="iso-arrow" d="M234 120 L286 190" marker-end="url(#isoArrdc)"/><path class="iso-arrow" d="M514 140 L580 140" marker-end="url(#isoArrdc)"/><g class="iso-block " ><ellipse class="iso-shadow" cx="648" cy="217.0" rx="71" ry="9"/><polygon points="576,140 648,176.0 648,210.0 576,174" fill="#9db0c2"/><polygon points="648,176.0 720,140 720,174 648,210.0" fill="#71879c"/><polygon points="648,104.0 720,140 648,176.0 576,140" fill="#d3dbe4"/><text class="iso-t" x="648" y="145" text-anchor="middle" font-size="14">실행 파일</text></g></svg></div><p class="viz-read">이 그림에서 볼 것: 앱이 붙는 곳은 lib 인터페이스뿐이고, lib를 채우는 출처만 backend로 갈린다.</p></figure>
+<figure class="viz iso-stage"><figcaption class="viz-title">그림 · 아이소메트릭 — 링킹 구조 (양쪽 다 lib) <span class="ex">예시</span></figcaption><div class="iso-scroll"><svg class="iso-svg" viewBox="0 0 720 335" role="img" aria-label="app.o가 자체 빌드 lib 또는 SDK lib와 링크되어 실행 파일이 되는 그림"><defs><marker id="isoArrdc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6470"/></marker><pattern id="isoGriddc" width="56" height="28" patternUnits="userSpaceOnUse"><path d="M0 28 L28 14 L56 28 M0 0 L28 14 L56 0" fill="none" stroke="#ddd8c9" stroke-width="1"/></pattern></defs><rect class="iso-floor" x="0" y="0" width="100%" height="100%" fill="url(#isoGriddc)"/><g class="iso-block " ><ellipse class="iso-shadow" cx="130" cy="157.0" rx="94" ry="9"/><polygon points="34,80 130,128.0 130,150.0 34,102" fill="#84bda9"/><polygon points="130,128.0 226,80 226,102 130,150.0" fill="#5d9782"/><polygon points="130,32.0 226,80 130,128.0 34,80" fill="#c4e2d9"/><text class="iso-t" x="130" y="85" text-anchor="middle" font-size="16">app.o</text><text class="iso-s" x="130" y="174.0" text-anchor="middle" font-size="12.5">앱 오브젝트</text></g><g data-col="native"><g class="iso-block " ><ellipse class="iso-shadow" cx="380" cy="177.0" rx="122" ry="9"/><polygon points="256,80 380,142.0 380,170.0 256,108" fill="#86aec9"/><polygon points="380,142.0 504,80 504,108 380,170.0" fill="#5f89a9"/><polygon points="380,18.0 504,80 380,142.0 256,80" fill="#bfd6e6"/><text class="iso-t" x="380" y="85" text-anchor="middle" font-size="15">자체 빌드 lib</text><text class="iso-s" x="380" y="194.0" text-anchor="middle" font-size="12.5">구현 소스로 빌드</text></g></g><g data-col="autosar"><g class="iso-block " ><ellipse class="iso-shadow" cx="380" cy="302.0" rx="122" ry="9"/><polygon points="256,205 380,267.0 380,295.0 256,233" fill="#e0b672"/><polygon points="380,267.0 504,205 504,233 380,295.0" fill="#c49145"/><polygon points="380,143.0 504,205 380,267.0 256,205" fill="#f3dcb2"/><text class="iso-t" x="380" y="210" text-anchor="middle" font-size="15">SDK lib</text><text class="iso-s" x="380" y="319.0" text-anchor="middle" font-size="12.5">autosar-sdk 제공</text></g></g><path class="iso-arrow" d="M234 88 L286 88" marker-end="url(#isoArrdc)"/><path class="iso-arrow" d="M234 120 L286 190" marker-end="url(#isoArrdc)"/><path class="iso-arrow" d="M514 140 L580 140" marker-end="url(#isoArrdc)"/><g class="iso-block " ><ellipse class="iso-shadow" cx="648" cy="217.0" rx="71" ry="9"/><polygon points="576,140 648,176.0 648,210.0 576,174" fill="#9db0c2"/><polygon points="648,176.0 720,140 720,174 648,210.0" fill="#71879c"/><polygon points="648,104.0 720,140 648,176.0 576,140" fill="#d3dbe4"/><text class="iso-t" x="648" y="145" text-anchor="middle" font-size="14">실행 파일</text></g></svg></div><div class="iso-fallback" role="img" aria-label="app.o가 자체 빌드 lib 또는 SDK lib와 링크되어 실행 파일이 된다"><div class="iso-fb-row iso-fb-app"><b>app.o</b><span>앱 오브젝트</span></div><div class="iso-fb-arrow" aria-hidden="true">↓</div><div class="iso-fb-cols"><div class="iso-fb-row iso-fb-native" data-col="native"><b>native — 자체 빌드 lib</b><span>구현 소스로 빌드</span></div><div class="iso-fb-row iso-fb-autosar" data-col="autosar"><b>autosar — SDK lib</b><span>autosar-sdk 제공 · 구현 소스는 빌드 대상에서 제외</span></div></div><div class="iso-fb-arrow" aria-hidden="true">↓</div><div class="iso-fb-row iso-fb-exe"><b>실행 파일</b></div><p class="iso-fb-boundary">양쪽 다 lib와 링크한다 · log.cpp 직접 연결 없음</p></div><p class="viz-read">이 그림에서 볼 것: 앱이 붙는 곳은 lib 인터페이스뿐이고, lib를 채우는 출처만 backend로 갈린다.</p></figure>
 <figure class="viz" id="barFig">
-<figcaption class="viz-title">그림 5. backend별 빌드 시간 비교 <span class="ex">예시</span></figcaption>
+<figcaption class="viz-title">그림 5 · 막대 차트 — backend별 빌드 시간 비교 <span class="ex">예시</span></figcaption>
 <div class="viz-scroll">
 <svg viewBox="0 0 720 230" role="group" aria-label="backend별 빌드 시간 막대 차트">
 <g font-size="12.5"><line x1="210" y1="18" x2="210" y2="190" class="grid"/><text x="210" y="206" text-anchor="middle" class="fs">0</text><line x1="303" y1="18" x2="303" y2="190" class="grid"/><text x="303" y="206" text-anchor="middle" class="fs">100</text><line x1="397" y1="18" x2="397" y2="190" class="grid"/><text x="397" y="206" text-anchor="middle" class="fs">200</text><line x1="490" y1="18" x2="490" y2="190" class="grid"/><text x="490" y="206" text-anchor="middle" class="fs">300</text><line x1="583" y1="18" x2="583" y2="190" class="grid"/><text x="583" y="206" text-anchor="middle" class="fs">400</text><text x="200" y="43" text-anchor="end" class="ft">전체 빌드</text><g data-col="native"><rect x="210" y="30" width="392" height="16" class="bar bar-native tip" tabindex="0" data-tip="native · 전체 빌드 420초 (예시)"/><text x="608" y="43" class="fs">native 420초</text></g><g data-col="autosar"><rect x="210" y="50" width="140" height="16" class="bar bar-autosar tip" tabindex="0" data-tip="autosar · 전체 빌드 150초 (예시)"/><text x="356" y="63" class="fs">autosar 150초</text></g><text x="200" y="101" text-anchor="end" class="ft">증분 빌드 (앱 소스 1개)</text><g data-col="native"><rect x="210" y="88" width="33" height="16" class="bar bar-native tip" tabindex="0" data-tip="native · 증분 빌드 (앱 소스 1개) 35초 (예시)"/><text x="249" y="101" class="fs">native 35초</text></g><g data-col="autosar"><rect x="210" y="108" width="28" height="16" class="bar bar-autosar tip" tabindex="0" data-tip="autosar · 증분 빌드 (앱 소스 1개) 30초 (예시)"/><text x="244" y="121" class="fs">autosar 30초</text></g><text x="200" y="159" text-anchor="end" class="ft">manifest 원본 수정 후</text><g data-col="native"><rect x="210" y="146" width="19" height="16" class="bar bar-native tip" tabindex="0" data-tip="native · manifest 원본 수정 후 20초 (예시)"/><text x="235" y="159" class="fs">native 20초</text></g><g data-col="autosar"><rect x="210" y="166" width="89" height="16" class="bar bar-autosar tip" tabindex="0" data-tip="autosar · manifest 원본 수정 후 95초 (예시)"/><text x="305" y="179" class="fs">autosar 95초</text></g>
 <text x="420" y="222" text-anchor="middle" class="fs">빌드 시간 (초, 예시)</text></g>
 </svg>
-</div>
-<p class="viz-read">이 그림에서 볼 것: 전체 빌드는 lib 컴파일이 빠지는 autosar가 짧지만, manifest 원본을 고치면 생성물 재생성 범위가 넓어 autosar 쪽이 길어질 수 있다. 아래 표의 "빌드 시간" 행과 같은 내용이다.</p>
+</div><div class="svg-fallback" role="img" aria-label="backend별 빌드 시간 초 예시"><ul><li><b>전체 빌드</b> — native 420초 · autosar 150초</li><li><b>증분 빌드 (앱 소스 1개)</b> — native 35초 · autosar 30초</li><li><b>manifest 원본 수정 후</b> — native 20초 · autosar 95초</li></ul></div>
+<p class="viz-read">이 그림에서 볼 것: 전체 빌드는 lib 컴파일이 빠지는 autosar가 짧지만, manifest 원본을 고치면 생성물 재생성 범위가 넓어 autosar 쪽이 길어질 수 있다. 아래 표의 "빌드 시간" 행과 함께 본다. manifest 수정 수치는 이 그림에만 있다.</p>
 </figure>
 <h3>이 구조에서 생기는 차이</h3>
 <table>
@@ -142,7 +143,7 @@ endif()</code></pre>
 
 
 <figure class="viz" id="lineFig">
-<figcaption class="viz-title">그림 8. 앱 파일 변경 범위에 따른 재빌드 규모 <span class="ex">예시</span></figcaption>
+<figcaption class="viz-title">그림 8 · 꺾은선 차트 — 앱 파일 변경 범위에 따른 재빌드 규모 <span class="ex">예시</span></figcaption>
 <div class="viz-scroll">
 <svg viewBox="0 0 720 250" role="group" aria-label="변경 파일 수에 따른 재빌드 번역 단위 수 꺾은선 차트">
 <g font-size="12.5"><line x1="70" y1="190" x2="660" y2="190" class="grid"/><text x="62" y="194" text-anchor="end" class="fs">0</text><line x1="70" y1="133" x2="660" y2="133" class="grid"/><text x="62" y="137" text-anchor="end" class="fs">20</text><line x1="70" y1="77" x2="660" y2="77" class="grid"/><text x="62" y="81" text-anchor="end" class="fs">40</text><line x1="70" y1="20" x2="660" y2="20" class="grid"/><text x="62" y="24" text-anchor="end" class="fs">60</text>
@@ -157,8 +158,8 @@ endif()</code></pre>
 <g data-col="autosar"><line x1="480" y1="54" x2="512" y2="54" class="ln ln-autosar"/><text x="518" y="58" class="fs">autosar (앱 파일 변경)</text></g>
 </g>
 </svg>
-</div>
-<p class="viz-read">이 그림에서 볼 것: 앱 파일 변경이 적을 때는 두 backend의 재빌드 범위가 비슷하고, 많아지면 middleware lib 재빌드까지 도는 native 쪽이 더 커진다. middleware 구현 소스나 manifest 원본을 고칠 때의 차이는 그림 5를 본다. 가로 간격은 파일 수에 비례하지 않고 구간을 같은 폭으로 편 것이다.</p>
+</div><div class="svg-fallback" role="img" aria-label="변경 파일 수에 따른 재빌드 번역 단위 수 예시"><ul><li>변경 1개 → 재빌드 native 2 TU · autosar 2 TU</li><li>변경 5개 → native 8 TU · autosar 7 TU</li><li>변경 10개 → native 15 TU · autosar 13 TU</li><li>변경 20개 → native 29 TU · autosar 24 TU</li><li>변경 40개 → native 58 TU · autosar 45 TU</li></ul></div>
+<p class="viz-read">이 그림에서 볼 것: 앱 파일 변경이 적을 때는 두 backend의 재빌드 범위가 비슷하고, 많아지면 이 예시에서는 native 쪽 재빌드 범위가 더 크게 잡혀 있다(공통 헤더를 건드리는 변경이 섞인 경우). middleware 구현 소스나 manifest 원본을 고칠 때의 차이는 그림 5를 본다. 가로 간격은 파일 수에 비례하지 않고 구간을 같은 폭으로 편 것이다.</p>
 </figure>
 <h3>디버그 · 추적 관점</h3>
 <table>
@@ -231,7 +232,7 @@ endif()</code></pre>
     both:    { branch: 'backend가 lib 구현 출처를 가른다', manifest: '원본 → backend 형식', link: '자체 lib 또는 SDK lib와 합침',
                mfTag: '변환 결과', mfFields: 'backend를 고르면 형식이 정해진다',
                layerName: 'backend 구현', layerDesc: 'native 소스 또는 autosar-sdk가 이 자리를 채운다',
-               lkNote: '왼쪽 목차에서 backend를 고르면 소스 선택이 바뀐다.', libObj: 'libmiddleware.a',
+               lkNote: '왼쪽 목차에서 backend를 고르면 소스 선택이 바뀐다.', libObj: 'lib (자체/SDK)',
                check: 'backend를 고르면 이 페이지에서 먼저 볼 항목이 바뀐다. 선택은 슬라이드 덱과 공유된다.' }
   };
 
@@ -259,7 +260,7 @@ endif()</code></pre>
                      (mode === 'native' && (kind === 'sdk' || kind === 'gen'));
       li.classList.toggle('excluded', excluded);
       var mark = li.querySelector('.src-mark');
-      if (mark) mark.textContent = excluded ? '제외' : (kind === 'sdk' ? '링크' : '선택');
+      if (mark) mark.textContent = excluded ? '제외' : (mode === 'both' && kind !== 'common' ? 'backend별' : (kind === 'sdk' ? '링크' : '선택'));
     });
   }
 
@@ -273,9 +274,13 @@ endif()</code></pre>
     syncBackend();
     var stage = document.querySelector('.lk-stage');
     if (stage) stage.classList.remove('merged');
+    if (typeof lkTimer !== 'undefined' && lkTimer) { clearTimeout(lkTimer); lkTimer = null; }
   }
   buttons.forEach(function (b) {
     b.addEventListener('click', function () { apply(b.getAttribute('data-backend')); });
+  });
+  window.addEventListener('storage', function (e) {
+    if (e.key === 'backend-artifacts-view' && ['native', 'autosar', 'both'].indexOf(e.newValue) >= 0 && e.newValue !== mode) apply(e.newValue);
   });
 
   /* --- build flow stepper --- */
@@ -288,10 +293,17 @@ endif()</code></pre>
       li.classList.toggle('done', i < cur);
     });
   }
-  function stopFlow() { if (timer) { clearInterval(timer); timer = null; } }
+  function setPlayState(root, playSel, pauseSel, playing) {
+    if (!root) return;
+    var p = root.querySelector(playSel), q = root.querySelector(pauseSel);
+    if (p) { p.disabled = playing; p.setAttribute('aria-pressed', String(playing)); }
+    if (q) { q.disabled = !playing; q.setAttribute('aria-pressed', String(!playing)); }
+  }
+  function stopFlow() { if (timer) { clearInterval(timer); timer = null; } setPlayState(flow, '[data-act="play"]', '[data-act="pause"]', false); }
   function playFlow() {
-    if (reduced) { cur = steps.length - 1; steps.forEach(function (li) { li.classList.add('done'); }); paintFlow(); return; }
+    if (reduced) { cur = steps.length - 1; steps.forEach(function (li) { li.classList.add('done'); }); paintFlow(); setPlayState(flow, '[data-act="play"]', '[data-act="pause"]', false); return; }
     stopFlow();
+    setPlayState(flow, '[data-act="play"]', '[data-act="pause"]', true);
     if (cur >= steps.length - 1) cur = -1;
     timer = setInterval(function () {
       if (!visible) return;
@@ -305,6 +317,7 @@ endif()</code></pre>
     flow.querySelector('[data-act="pause"]').addEventListener('click', stopFlow);
     flow.querySelector('[data-act="reset"]').addEventListener('click', function () { stopFlow(); cur = -1; paintFlow(); });
     if (reduced) { cur = steps.length - 1; paintFlow(); }
+    setPlayState(flow, '[data-act="play"]', '[data-act="pause"]', false);
   }
 
   /* --- manifest packet --- */
@@ -424,6 +437,10 @@ endif()</code></pre>
     else if (m === 'autosar') { depName.textContent = 'autosar_sdk::middleware'; depSub.textContent = 'SDK import 타깃, 소스 없음'; }
     else { depName.textContent = 'platform'; depSub.textContent = 'backend가 채우는 자리'; }
     if (depBox) depBox.setAttribute('class', 'fb ' + (m === 'autosar' ? 'fb-autosar' : m === 'native' ? 'fb-native' : 'fb-decide'));
+    var depFb = document.querySelector('[data-dep-platform-fb]');
+    if (depFb) depFb.textContent = m === 'native' ? 'middleware lib (자체 빌드) — 구현 소스로 add_library'
+      : m === 'autosar' ? 'autosar_sdk::platform — SDK import 타깃, 소스 없음'
+      : 'platform — backend가 채우는 자리 (토글을 바꾸면 자체 빌드 타깃 / SDK import 타깃으로 교체)';
   }
   new MutationObserver(paintDep).observe(document.body, { attributes: true, attributeFilter: ['data-backend-view'] });
   paintDep();
@@ -532,15 +549,19 @@ endif()</code></pre>
     setText('[data-dag-note]', emMode() === 'a'
       ? '의존성 선언 위치: Execution Manifest. EM이 읽어 기동 순서를 정한다.'
       : '의존성 선언 위치: native manifest 또는 런처 코드. 런처가 읽어 기동 순서를 정한다.');
+    setText('[data-dag-note-fb]', emMode() === 'a'
+      ? '의존성 선언 위치: Execution Manifest. EM이 읽어 기동 순서를 정한다.'
+      : '의존성 선언 위치: native manifest 또는 런처 코드. 런처가 읽어 기동 순서를 정한다.');
     setText('[data-call-head]', emMode() === 'a' ? 'SDK lib (autosar)' : '자체 빌드 lib 구현');
     setText('[data-call-1]', emMode() === 'a' ? 'ara::exec ExecutionClient' : '자체 빌드 lib 구현');
     setText('[data-call-2]', emMode() === 'a' ? 'ReportExecutionState(kRunning)' : '자체 ready 통지');
     setText('[data-call-3]', emMode() === 'a' ? 'ara::com OfferService' : '자체 서비스 등록');
   }
-  function stopEm() { if (emTimer) { clearInterval(emTimer); emTimer = null; } }
+  function stopEm() { if (emTimer) { clearInterval(emTimer); emTimer = null; } setPlayState(emRoot, '[data-em-act="play"]', '[data-em-act="pause"]', false); }
   function playEm() {
-    if (reduced) { emCur = EM_STEPS.length - 1; paintEm(); return; }
+    if (reduced) { emCur = EM_STEPS.length - 1; paintEm(); setPlayState(emRoot, '[data-em-act="play"]', '[data-em-act="pause"]', false); return; }
     stopEm();
+    setPlayState(emRoot, '[data-em-act="play"]', '[data-em-act="pause"]', true);
     if (emCur >= EM_STEPS.length - 1) emCur = 0;
     paintEm();
     emTimer = setInterval(function () {
@@ -554,6 +575,7 @@ endif()</code></pre>
     emRoot.querySelectorAll('[data-em-step]').forEach(function (b, i) {
       b.addEventListener('click', function () { stopEm(); emCur = i; paintEm(); });
     });
+    setPlayState(emRoot, '[data-em-act="play"]', '[data-em-act="pause"]', false);
     emRoot.querySelector('[data-em-act="play"]').addEventListener('click', playEm);
     emRoot.querySelector('[data-em-act="pause"]').addEventListener('click', stopEm);
     emRoot.querySelector('[data-em-act="prev"]').addEventListener('click', function () {

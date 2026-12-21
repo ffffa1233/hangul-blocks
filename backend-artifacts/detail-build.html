@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>상세 — 빌드 구조 — backend 산출물 차이</title>
-<link rel="stylesheet" href="styles.css?v=backend-iso20261221">
+<link rel="stylesheet" href="styles.css?v=backend-spec20261221">
 </head>
 <body>
 <header class="topbar">
@@ -29,6 +29,7 @@
   </div>
 </nav>
 <main>
+<div class="spec-lead"><p><b>핵심 한 줄: backend는 configure 단계에서 갈리고, 그 뒤 소스 선택·manifest 형식·링킹 대상이 따라 정해진다.</b></p><p>지금 상황: 앱 코드와 lib 인터페이스는 공통이고, lib 구현을 자체 소스로 빌드할지 SDK lib로 채울지가 갈린다.</p><p>이렇게 해보세요: 빌드 로그에서 선택된 소스와 링크된 lib를 먼저 확인하세요.</p><p>조심할 점: 축을 바꿨는데 산출물이 같으면 캐시와 manifest 변환 결과부터 의심하세요.</p></div>
 <p class="note"><a href="index.html">← 슬라이드 덱으로 돌아가기</a> · 파일 이름·경로 중 <span class="ex">예시</span> 표시는 설명용 가상 예시다.</p>
 <section id="overview">
 <h2>1. 개요 — 3축이 정하는 것</h2>
@@ -112,7 +113,7 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 <text x="240" y="352" text-anchor="middle" class="fs">아니오 → native로 검증 후 전환 검토</text>
 </g>
 </svg>
-</div>
+</div><div class="svg-fallback" role="img" aria-label="backend 선택 의사결정 흐름"><ul><li><b>1. autosar-sdk가 이 soc/os 조합으로 제공되는가?</b> 아니오 → <b>native</b> (자체 소스 빌드)</li><li><b>2. middleware 구현 소스를 직접 고쳐야 하는가?</b> 예 → <b>native</b> (소스 수정·디버깅 우선)</li><li><b>3. 배포 환경이 AUTOSAR 플랫폼인가?</b> 예 → <b>autosar</b> (SDK lib 링킹) · 아니오 → native로 검증 후 전환 검토</li></ul></div>
 <div class="dec-ctl" role="group" aria-label="의사결정 조건 선택">
 <button type="button" data-dec="sdk" aria-pressed="false">SDK 제공됨</button>
 <button type="button" data-dec="src" aria-pressed="false">middleware 구현 소스 수정 필요</button>
@@ -127,8 +128,8 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 이후 단계마다 분기 조건으로 쓰인다.</p>
 
 <figure class="flow iso-stage" aria-label="빌드 흐름도">
-<div class="iso-scroll"><svg class="iso-svg" viewBox="0 0 720 500" role="img" aria-label="build.sh에서 configure를 거쳐 backend별로 갈렸다가 산출물로 모이는 아이소메트릭 빌드 흐름"><defs><marker id="isoArrdb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6470"/></marker><pattern id="isoGriddb" width="56" height="28" patternUnits="userSpaceOnUse"><path d="M0 28 L28 14 L56 28 M0 0 L28 14 L56 0" fill="none" stroke="#ddd8c9" stroke-width="1"/></pattern></defs><rect class="iso-floor" x="0" y="0" width="100%" height="100%" fill="url(#isoGriddb)"/><g class="iso-block " ><ellipse class="iso-shadow" cx="360" cy="143.0" rx="118" ry="9"/><polygon points="240,52 360,112.0 360,136.0 240,76" fill="#84bda9"/><polygon points="360,112.0 480,52 480,76 360,136.0" fill="#5d9782"/><polygon points="360,-8.0 480,52 360,112.0 240,52" fill="#c4e2d9"/><text class="iso-t" x="360" y="57" text-anchor="middle" font-size="16">build.sh</text><text class="iso-s" x="360" y="160.0" text-anchor="middle" font-size="12.5">--soc · --backend · --os</text></g><path class="iso-arrow" d="M360 112 L360 132" marker-end="url(#isoArrdb)"/><g class="iso-block " ><ellipse class="iso-shadow" cx="360" cy="266.0" rx="147" ry="9"/><polygon points="210,160 360,235.0 360,259.0 210,184" fill="#9db0c2"/><polygon points="360,235.0 510,160 510,184 360,259.0" fill="#71879c"/><polygon points="360,85.0 510,160 360,235.0 210,160" fill="#d3dbe4"/><text class="iso-t" x="360" y="165" text-anchor="middle" font-size="15">CMake configure</text><text class="iso-s" x="360" y="283.0" text-anchor="middle" font-size="12.5">aggregator · project() 하나</text></g><path class="iso-arrow" d="M280 205 L190 228" marker-end="url(#isoArrdb)"/><path class="iso-arrow" d="M440 205 L530 228" marker-end="url(#isoArrdb)"/><g data-col="native"><g class="iso-block " ><ellipse class="iso-shadow" cx="190" cy="365.0" rx="137" ry="9"/><polygon points="50,258 190,328.0 190,358.0 50,288" fill="#86aec9"/><polygon points="190,328.0 330,258 330,288 190,358.0" fill="#5f89a9"/><polygon points="190,188.0 330,258 190,328.0 50,258" fill="#bfd6e6"/><text class="iso-t" x="190" y="263" text-anchor="middle" font-size="15">구현 소스로 lib 빌드</text><text class="iso-s" x="190" y="382.0" text-anchor="middle" font-size="12.5">manifest → native 형식 · 자체 lib 링크</text></g></g><g data-col="autosar"><g class="iso-block " ><ellipse class="iso-shadow" cx="530" cy="365.0" rx="137" ry="9"/><polygon points="390,258 530,328.0 530,358.0 390,288" fill="#e0b672"/><polygon points="530,328.0 670,258 670,288 530,358.0" fill="#c49145"/><polygon points="530,188.0 670,258 530,328.0 390,258" fill="#f3dcb2"/><text class="iso-t" x="530" y="263" text-anchor="middle" font-size="15">구현 소스 제외</text><text class="iso-s" x="530" y="382.0" text-anchor="middle" font-size="12.5">manifest → autosar 형식 · SDK lib 링크</text></g></g><path class="iso-arrow" d="M250 318 L320 342" marker-end="url(#isoArrdb)"/><path class="iso-arrow" d="M470 318 L400 342" marker-end="url(#isoArrdb)"/><g class="iso-block " ><ellipse class="iso-shadow" cx="360" cy="470.0" rx="127" ry="9"/><polygon points="230,372 360,437.0 360,463.0 230,398" fill="#c6ccd2"/><polygon points="360,437.0 490,372 490,398 360,463.0" fill="#9fa8b1"/><polygon points="360,307.0 490,372 360,437.0 230,372" fill="#e6e8ea"/><text class="iso-t" x="360" y="377" text-anchor="middle" font-size="16">산출물</text><text class="iso-s" x="360" y="487.0" text-anchor="middle" font-size="12.5">실행 파일 · lib · 변환된 manifest</text></g></svg></div>
-<figcaption>backend 분기는 configure 단계에서 정해지고, 소스 선택·manifest 변환·링킹에 일관되게 적용된다.</figcaption>
+<div class="iso-scroll"><svg class="iso-svg" viewBox="0 -12 720 512" role="img" aria-label="build.sh에서 configure를 거쳐 backend별로 갈렸다가 산출물로 모이는 아이소메트릭 빌드 흐름"><defs><marker id="isoArrdb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6470"/></marker><pattern id="isoGriddb" width="56" height="28" patternUnits="userSpaceOnUse"><path d="M0 28 L28 14 L56 28 M0 0 L28 14 L56 0" fill="none" stroke="#ddd8c9" stroke-width="1"/></pattern></defs><rect class="iso-floor" x="0" y="0" width="100%" height="100%" fill="url(#isoGriddb)"/><g class="iso-block " ><ellipse class="iso-shadow" cx="360" cy="143.0" rx="118" ry="9"/><polygon points="240,52 360,112.0 360,136.0 240,76" fill="#84bda9"/><polygon points="360,112.0 480,52 480,76 360,136.0" fill="#5d9782"/><polygon points="360,-8.0 480,52 360,112.0 240,52" fill="#c4e2d9"/><text class="iso-t" x="360" y="57" text-anchor="middle" font-size="16">build.sh</text><text class="iso-s" x="360" y="160.0" text-anchor="middle" font-size="12.5">--soc · --backend · --os</text></g><path class="iso-arrow" d="M360 112 L360 132" marker-end="url(#isoArrdb)"/><g class="iso-block " ><ellipse class="iso-shadow" cx="360" cy="266.0" rx="147" ry="9"/><polygon points="210,160 360,235.0 360,259.0 210,184" fill="#9db0c2"/><polygon points="360,235.0 510,160 510,184 360,259.0" fill="#71879c"/><polygon points="360,85.0 510,160 360,235.0 210,160" fill="#d3dbe4"/><text class="iso-t" x="360" y="165" text-anchor="middle" font-size="15">CMake configure</text><text class="iso-s" x="360" y="283.0" text-anchor="middle" font-size="12.5">aggregator · project() 하나</text></g><path class="iso-arrow" d="M280 205 L190 228" marker-end="url(#isoArrdb)"/><path class="iso-arrow" d="M440 205 L530 228" marker-end="url(#isoArrdb)"/><g data-col="native"><g class="iso-block " ><ellipse class="iso-shadow" cx="190" cy="365.0" rx="137" ry="9"/><polygon points="50,258 190,328.0 190,358.0 50,288" fill="#86aec9"/><polygon points="190,328.0 330,258 330,288 190,358.0" fill="#5f89a9"/><polygon points="190,188.0 330,258 190,328.0 50,258" fill="#bfd6e6"/><text class="iso-t" x="190" y="263" text-anchor="middle" font-size="15">구현 소스로 lib 빌드</text><text class="iso-s" x="190" y="382.0" text-anchor="middle" font-size="12.5">manifest → native 형식 · 자체 lib 링크</text></g></g><g data-col="autosar"><g class="iso-block " ><ellipse class="iso-shadow" cx="530" cy="365.0" rx="137" ry="9"/><polygon points="390,258 530,328.0 530,358.0 390,288" fill="#e0b672"/><polygon points="530,328.0 670,258 670,288 530,358.0" fill="#c49145"/><polygon points="530,188.0 670,258 530,328.0 390,258" fill="#f3dcb2"/><text class="iso-t" x="530" y="263" text-anchor="middle" font-size="15">구현 소스 제외</text><text class="iso-s" x="530" y="382.0" text-anchor="middle" font-size="12.5">manifest → autosar 형식 · SDK lib 링크</text></g></g><path class="iso-arrow" d="M250 318 L320 342" marker-end="url(#isoArrdb)"/><path class="iso-arrow" d="M470 318 L400 342" marker-end="url(#isoArrdb)"/><g class="iso-block " ><ellipse class="iso-shadow" cx="360" cy="470.0" rx="127" ry="9"/><polygon points="230,372 360,437.0 360,463.0 230,398" fill="#c6ccd2"/><polygon points="360,437.0 490,372 490,398 360,463.0" fill="#9fa8b1"/><polygon points="360,307.0 490,372 360,437.0 230,372" fill="#e6e8ea"/><text class="iso-t" x="360" y="377" text-anchor="middle" font-size="16">산출물</text><text class="iso-s" x="360" y="487.0" text-anchor="middle" font-size="12.5">실행 파일 · lib · 변환된 manifest</text></g></svg></div><div class="iso-fallback" role="img" aria-label="build.sh에서 configure를 거쳐 backend별로 갈렸다가 산출물로 모인다"><div class="iso-fb-row iso-fb-app"><b>build.sh</b><span>--soc · --backend · --os</span></div><div class="iso-fb-arrow" aria-hidden="true">↓</div><div class="iso-fb-row iso-fb-iface"><b>CMake configure</b><span>aggregator · project() 하나</span></div><div class="iso-fb-arrow" aria-hidden="true">↓</div><div class="iso-fb-cols"><div class="iso-fb-row iso-fb-native" data-col="native"><b>native — 구현 소스로 lib 빌드</b><span>manifest → native 형식 · 자체 lib 링크</span></div><div class="iso-fb-row iso-fb-autosar" data-col="autosar"><b>autosar — 구현 소스 제외</b><span>manifest → autosar 형식 · SDK lib 링크</span></div></div><div class="iso-fb-arrow" aria-hidden="true">↓</div><div class="iso-fb-row iso-fb-exe"><b>산출물</b><span>실행 파일 · lib · 변환된 manifest</span></div></div>
+<figcaption>그림 · 아이소메트릭 — backend 분기는 configure 단계에서 정해지고, 소스 선택·manifest 변환·링킹에 일관되게 적용된다. <span class="ex">예시</span></figcaption>
 </figure>
 
 
@@ -164,7 +165,7 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 <p class="viz-read">이 그림에서 볼 것: 전체 빌드 native 420초 · autosar 150초로, detail-code 그림 5의 전체 빌드 수치와 같은 예시다. native는 구현 소스 컴파일이 길고, autosar는 manifest 변환·생성 비중이 크다. 구간에 마우스를 올리거나 포커스·클릭하면 구간 시간이 보인다.</p>
 </figure>
 <figure class="viz" id="sankeyFig">
-<figcaption class="viz-title">그림 · 생키 다이어그램 — 입력에서 산출물까지의 흐름 <span class="ex">예시</span></figcaption>
+<figcaption class="viz-title">그림 2 · 생키 다이어그램 — 입력에서 산출물까지의 흐름 <span class="ex">예시</span></figcaption>
 <div class="viz-scroll">
 <svg viewBox="0 0 720 300" role="group" aria-label="소스 입력에서 산출물까지의 흐름 다이어그램">
 <g font-size="12.5">
@@ -190,8 +191,8 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 <path d="M430 188 L 550 188" class="sk sk-mf tip" tabindex="0" data-tip="변환 결과 manifest 산출"/>
 </g>
 </svg>
-</div>
-<p class="viz-read">이 그림에서 볼 것: 왼쪽 목차에서 backend를 바꾸면 구현 소스 흐름과 SDK lib 흐름 중 하나가 끊긴다. 선 굵기는 상대 비중 예시이며, manifest 흐름은 보이도록 최소 굵기로 그렸다. 공통 인터페이스·생성 코드 흐름은 그림을 단순하게 하려고 생략했다.</p>
+</div><div class="svg-fallback" role="img" aria-label="입력에서 산출물까지의 흐름"><ul><li>앱 소스 → 컴파일 (항상 포함, 예시 비중 25)</li><li><span data-col="native">middleware 구현 소스 → lib 빌드 (native에서만, 예시 비중 45)</span></li><li><span data-col="autosar">autosar-sdk lib → 실행 파일 링킹 (autosar에서만, 예시 비중 40)</span></li><li>soc/os 시스템 lib → 실행 파일 (공통, 예시 비중 native 13 · autosar 10)</li><li>manifest 원본 → 변환 → 변환된 manifest (예시 비중 native 2 · autosar 3)</li><li>오브젝트 + lib → 링킹 → 실행 파일</li></ul></div>
+<p class="viz-read">이 그림에서 볼 것: 왼쪽 목차에서 backend를 바꾸면 구현 소스 흐름과 SDK lib 흐름 중 하나가 끊긴다. 선 굵기는 상대 비중 예시이며, manifest 흐름은 보이도록 최소 굵기로 그렸고, soc/os 흐름 굵기는 두 backend 수치(13·10)의 대표값이다. 공통 인터페이스·생성 코드 흐름은 그림을 단순하게 하려고 생략했다.</p>
 </figure>
 <ol class="steps">
 <li><strong>옵션 해석</strong> — <code>build.sh</code>가 세 축을 받아 조합이 지원 범위인지 확인하고, CMake configure 인자로 넘긴다.</li>
@@ -236,7 +237,7 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 </table>
 
 <figure class="viz" id="stackFig">
-<figcaption class="viz-title">그림 3 · 스택 막대 — 산출물 구성 비율 <span class="ex">예시</span></figcaption>
+<figcaption class="viz-title">그림 3 · 스택 막대 차트 — 산출물 구성 비율 <span class="ex">예시</span></figcaption>
 <div class="viz-scroll">
 <svg viewBox="0 0 720 210" role="group" aria-label="backend별 산출물 구성 비율 스택 막대">
 <g font-size="12">
@@ -273,7 +274,7 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 </g>
 </g>
 </svg>
-</div>
+</div><div class="svg-fallback" role="img" aria-label="산출물 구성 비율 퍼센트 예시"><ul><li><b>native</b> — 자체 빌드 lib 45% · 앱 25% · soc/os 13% · 공통 10% · 생성 5% · manifest 2%</li><li><b>autosar</b> — SDK lib 40% · 앱 25% · 생성 12% · 공통 10% · soc/os 10% · manifest 3%</li></ul></div>
 <p class="viz-read">이 그림에서 볼 것: 가운데 큰 덩어리가 자체 빌드 lib에서 SDK lib로 바뀌고, 생성 코드 비중이 autosar 쪽에서 커진다. 구간에 마우스를 올리거나 포커스하면 정확한 값이 보인다.</p>
 </figure>
 <p>핵심 차이는 두 가지다. 첫째, 양쪽 다 쓰는 lib의 구현을 <em>자체 소스로 빌드하느냐 SDK에서 가져오느냐</em>.
@@ -331,7 +332,7 @@ CMakeLists.txt            <span class="cm"># aggregator: project()는 여기 단
 
 
 <figure class="viz" id="depFig">
-<figcaption class="viz-title">그림 6. aggregator 타깃 의존 그래프 <span class="ex">예시</span></figcaption>
+<figcaption class="viz-title">그림 6 · 의존 그래프 — aggregator 타깃 <span class="ex">예시</span></figcaption>
 <div class="viz-scroll">
 <svg viewBox="0 0 720 280" role="img" aria-label="CMake 타깃 의존 그래프">
 <defs><marker id="arr4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6470"/></marker></defs>
@@ -357,8 +358,8 @@ CMakeLists.txt            <span class="cm"># aggregator: project()는 여기 단
 <text x="360" y="140" text-anchor="middle" class="fs">화살표 = 의존 (target_link_libraries)</text>
 </g>
 </svg>
-</div>
-<p class="viz-read">이 그림에서 볼 것: 그래프 모양은 같고 platform 노드 하나만 backend에 따라 자체 빌드 타깃에서 SDK import 타깃으로 교체된다. 왼쪽 목차 토글로 바꿔 볼 수 있다.</p>
+</div><div class="svg-fallback" role="img" aria-label="aggregator 타깃 의존 그래프"><ul><li><b>app (실행 파일)</b>가 의존하는 타깃:</li><li>interface — 공통 헤더 타깃</li><li>generated — 생성 코드 타깃</li><li><span data-dep-platform-fb>platform — backend가 채우는 자리 (토글을 바꾸면 자체 빌드 타깃 / SDK import 타깃으로 교체)</span></li><li>soc / os lib — 시스템 라이브러리</li><li>툴체인 · 컴파일 옵션 / manifest 변환 규칙</li><li>화살표 = 의존 (target_link_libraries)</li></ul></div>
+<p class="viz-read">이 그림에서 볼 것: 그래프 모양은 같고 platform 노드 하나만 backend에 따라 자체 빌드 타깃에서 SDK import 타깃으로 교체된다. 왼쪽 목차 토글로 바꿔 볼 수 있다. app→generated 화살표는 생성 헤더 참조를 뜻하고, 호출은 lib 인터페이스를 거친다.</p>
 </figure>
 <h3>3축이 흘러가는 방식</h3>
 <ol class="steps">
@@ -381,7 +382,7 @@ CMakeLists.txt            <span class="cm"># aggregator: project()는 여기 단
 </table>
 <p class="note">위 표는 형식을 보여주는 예시다. 실제 지원 조합은 프로젝트 기준으로 채운다.</p>
 <figure class="viz" id="heatFig">
-<figcaption class="viz-title">그림 7. 지원 조합 매트릭스 (soc × os × backend) <span class="ex">예시</span></figcaption>
+<figcaption class="viz-title">그림 7 · 히트맵 매트릭스 — 지원 조합 (soc × os × backend) <span class="ex">예시</span></figcaption>
 <div class="heat" role="table" aria-label="지원 조합 매트릭스 예시">
 <div class="heat-row heat-head" role="row"><span role="columnheader">조합</span><span role="columnheader" data-col="native">native</span><span role="columnheader" data-col="autosar">autosar</span></div>
 <div class="heat-row" role="row"><span role="rowheader">soc-a · linux</span><span class="hm hm-ok tip" role="cell" data-col="native" tabindex="0" data-tip="soc-a · linux · native: 지원 (예시)">지원</span><span class="hm hm-ok tip" role="cell" data-col="autosar" tabindex="0" data-tip="soc-a · linux · autosar: 지원 (예시)">지원</span></div>
@@ -419,7 +420,7 @@ CMakeLists.txt            <span class="cm"># aggregator: project()는 여기 단
     both:    { branch: 'backend가 lib 구현 출처를 가른다', manifest: '원본 → backend 형식', link: '자체 lib 또는 SDK lib와 합침',
                mfTag: '변환 결과', mfFields: 'backend를 고르면 형식이 정해진다',
                layerName: 'backend 구현', layerDesc: 'native 소스 또는 autosar-sdk가 이 자리를 채운다',
-               lkNote: '왼쪽 목차에서 backend를 고르면 소스 선택이 바뀐다.', libObj: 'libmiddleware.a',
+               lkNote: '왼쪽 목차에서 backend를 고르면 소스 선택이 바뀐다.', libObj: 'lib (자체/SDK)',
                check: 'backend를 고르면 이 페이지에서 먼저 볼 항목이 바뀐다. 선택은 슬라이드 덱과 공유된다.' }
   };
 
@@ -447,7 +448,7 @@ CMakeLists.txt            <span class="cm"># aggregator: project()는 여기 단
                      (mode === 'native' && (kind === 'sdk' || kind === 'gen'));
       li.classList.toggle('excluded', excluded);
       var mark = li.querySelector('.src-mark');
-      if (mark) mark.textContent = excluded ? '제외' : (kind === 'sdk' ? '링크' : '선택');
+      if (mark) mark.textContent = excluded ? '제외' : (mode === 'both' && kind !== 'common' ? 'backend별' : (kind === 'sdk' ? '링크' : '선택'));
     });
   }
 
@@ -461,9 +462,13 @@ CMakeLists.txt            <span class="cm"># aggregator: project()는 여기 단
     syncBackend();
     var stage = document.querySelector('.lk-stage');
     if (stage) stage.classList.remove('merged');
+    if (typeof lkTimer !== 'undefined' && lkTimer) { clearTimeout(lkTimer); lkTimer = null; }
   }
   buttons.forEach(function (b) {
     b.addEventListener('click', function () { apply(b.getAttribute('data-backend')); });
+  });
+  window.addEventListener('storage', function (e) {
+    if (e.key === 'backend-artifacts-view' && ['native', 'autosar', 'both'].indexOf(e.newValue) >= 0 && e.newValue !== mode) apply(e.newValue);
   });
 
   /* --- build flow stepper --- */
@@ -476,10 +481,17 @@ CMakeLists.txt            <span class="cm"># aggregator: project()는 여기 단
       li.classList.toggle('done', i < cur);
     });
   }
-  function stopFlow() { if (timer) { clearInterval(timer); timer = null; } }
+  function setPlayState(root, playSel, pauseSel, playing) {
+    if (!root) return;
+    var p = root.querySelector(playSel), q = root.querySelector(pauseSel);
+    if (p) { p.disabled = playing; p.setAttribute('aria-pressed', String(playing)); }
+    if (q) { q.disabled = !playing; q.setAttribute('aria-pressed', String(!playing)); }
+  }
+  function stopFlow() { if (timer) { clearInterval(timer); timer = null; } setPlayState(flow, '[data-act="play"]', '[data-act="pause"]', false); }
   function playFlow() {
-    if (reduced) { cur = steps.length - 1; steps.forEach(function (li) { li.classList.add('done'); }); paintFlow(); return; }
+    if (reduced) { cur = steps.length - 1; steps.forEach(function (li) { li.classList.add('done'); }); paintFlow(); setPlayState(flow, '[data-act="play"]', '[data-act="pause"]', false); return; }
     stopFlow();
+    setPlayState(flow, '[data-act="play"]', '[data-act="pause"]', true);
     if (cur >= steps.length - 1) cur = -1;
     timer = setInterval(function () {
       if (!visible) return;
@@ -493,6 +505,7 @@ CMakeLists.txt            <span class="cm"># aggregator: project()는 여기 단
     flow.querySelector('[data-act="pause"]').addEventListener('click', stopFlow);
     flow.querySelector('[data-act="reset"]').addEventListener('click', function () { stopFlow(); cur = -1; paintFlow(); });
     if (reduced) { cur = steps.length - 1; paintFlow(); }
+    setPlayState(flow, '[data-act="play"]', '[data-act="pause"]', false);
   }
 
   /* --- manifest packet --- */
@@ -612,6 +625,10 @@ CMakeLists.txt            <span class="cm"># aggregator: project()는 여기 단
     else if (m === 'autosar') { depName.textContent = 'autosar_sdk::platform'; depSub.textContent = 'SDK import 타깃, 소스 없음'; }
     else { depName.textContent = 'platform'; depSub.textContent = 'backend가 채우는 자리'; }
     if (depBox) depBox.setAttribute('class', 'fb ' + (m === 'autosar' ? 'fb-autosar' : m === 'native' ? 'fb-native' : 'fb-decide'));
+    var depFb = document.querySelector('[data-dep-platform-fb]');
+    if (depFb) depFb.textContent = m === 'native' ? 'middleware lib (자체 빌드) — 구현 소스로 add_library'
+      : m === 'autosar' ? 'autosar_sdk::platform — SDK import 타깃, 소스 없음'
+      : 'platform — backend가 채우는 자리 (토글을 바꾸면 자체 빌드 타깃 / SDK import 타깃으로 교체)';
   }
   new MutationObserver(paintDep).observe(document.body, { attributes: true, attributeFilter: ['data-backend-view'] });
   paintDep();
@@ -720,15 +737,19 @@ CMakeLists.txt            <span class="cm"># aggregator: project()는 여기 단
     setText('[data-dag-note]', emMode() === 'a'
       ? '의존성 선언 위치: Execution Manifest. EM이 읽어 기동 순서를 정한다.'
       : '의존성 선언 위치: native manifest 또는 런처 코드. 런처가 읽어 기동 순서를 정한다.');
+    setText('[data-dag-note-fb]', emMode() === 'a'
+      ? '의존성 선언 위치: Execution Manifest. EM이 읽어 기동 순서를 정한다.'
+      : '의존성 선언 위치: native manifest 또는 런처 코드. 런처가 읽어 기동 순서를 정한다.');
     setText('[data-call-head]', emMode() === 'a' ? 'SDK lib (autosar)' : '자체 빌드 lib 구현');
     setText('[data-call-1]', emMode() === 'a' ? 'ara::exec ExecutionClient' : '자체 빌드 lib 구현');
     setText('[data-call-2]', emMode() === 'a' ? 'ReportExecutionState(kRunning)' : '자체 ready 통지');
     setText('[data-call-3]', emMode() === 'a' ? 'ara::com OfferService' : '자체 서비스 등록');
   }
-  function stopEm() { if (emTimer) { clearInterval(emTimer); emTimer = null; } }
+  function stopEm() { if (emTimer) { clearInterval(emTimer); emTimer = null; } setPlayState(emRoot, '[data-em-act="play"]', '[data-em-act="pause"]', false); }
   function playEm() {
-    if (reduced) { emCur = EM_STEPS.length - 1; paintEm(); return; }
+    if (reduced) { emCur = EM_STEPS.length - 1; paintEm(); setPlayState(emRoot, '[data-em-act="play"]', '[data-em-act="pause"]', false); return; }
     stopEm();
+    setPlayState(emRoot, '[data-em-act="play"]', '[data-em-act="pause"]', true);
     if (emCur >= EM_STEPS.length - 1) emCur = 0;
     paintEm();
     emTimer = setInterval(function () {
@@ -742,6 +763,7 @@ CMakeLists.txt            <span class="cm"># aggregator: project()는 여기 단
     emRoot.querySelectorAll('[data-em-step]').forEach(function (b, i) {
       b.addEventListener('click', function () { stopEm(); emCur = i; paintEm(); });
     });
+    setPlayState(emRoot, '[data-em-act="play"]', '[data-em-act="pause"]', false);
     emRoot.querySelector('[data-em-act="play"]').addEventListener('click', playEm);
     emRoot.querySelector('[data-em-act="pause"]').addEventListener('click', stopEm);
     emRoot.querySelector('[data-em-act="prev"]').addEventListener('click', function () {

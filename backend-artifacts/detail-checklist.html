@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>상세 — 체크리스트 — backend 산출물 차이</title>
-<link rel="stylesheet" href="styles.css?v=backend-iso20261221">
+<link rel="stylesheet" href="styles.css?v=backend-spec20261221">
 </head>
 <body>
 <header class="topbar">
@@ -29,6 +29,7 @@
   </div>
 </nav>
 <main>
+<div class="spec-lead"><p><b>핵심 한 줄: 산출물이 예상과 다르면 축 선택부터 거꾸로 확인한다.</b></p><p>지금 상황: 원인 후보는 축·캐시·manifest·소스 선택·SDK 버전·기록이다.</p><p>이렇게 해보세요: 피시본 가지 순서대로 하나씩 지워 나가세요.</p><p>조심할 점: 없는 실시간 숫자를 지어내지 말고, 확인한 값만 기록하세요.</p></div>
 <p class="note"><a href="index.html">← 슬라이드 덱으로 돌아가기</a> · 파일 이름·경로 중 <span class="ex">예시</span> 표시는 설명용 가상 예시다.</p>
 <section id="faq">
 <h2>10. 자주 헷갈리는 점 · 체크리스트</h2>
@@ -58,7 +59,7 @@
 <text x="515" y="264" class="fs">SDK 버전 미기록</text><text x="515" y="280" class="fs">소스 리비전 미기록</text>
 </g>
 </svg>
-</div>
+</div><div class="svg-fallback" role="img" aria-label="산출물이 예상과 다를 때 원인 지도"><ul><li><b>축 선택</b> — backend 값 확인, soc/os와 혼동</li><li><b>캐시</b> — 이전 backend 잔재, 빌드 디렉터리 공유</li><li><b>manifest</b> — 생성물 직접 수정, 변환 단계 미실행</li><li data-col="autosar"><b>소스 선택</b> — autosar에서 구현 소스 수정, 선택 목록 미확인</li><li data-col="autosar"><b>SDK 버전</b> — 소스 리비전과 불일치, 경로가 다른 SDK</li><li><b>기록</b> — SDK 버전 미기록, 소스 리비전 미기록</li></ul></div>
 <p class="viz-read">이 그림에서 볼 것: 증상에서 거꾸로 여섯 가지 중 어느 가지인지 먼저 좁힌 뒤, 아래 항목을 본다. 소스 선택·SDK 버전 가지는 autosar에서만 생기는 원인이라 backend 토글에서 native를 고르면 흐려진다.</p>
 </figure>
 <h3>backend를 바꿨는데 산출물이 그대로다</h3>
@@ -127,7 +128,7 @@
     both:    { branch: 'backend가 lib 구현 출처를 가른다', manifest: '원본 → backend 형식', link: '자체 lib 또는 SDK lib와 합침',
                mfTag: '변환 결과', mfFields: 'backend를 고르면 형식이 정해진다',
                layerName: 'backend 구현', layerDesc: 'native 소스 또는 autosar-sdk가 이 자리를 채운다',
-               lkNote: '왼쪽 목차에서 backend를 고르면 소스 선택이 바뀐다.', libObj: 'libmiddleware.a',
+               lkNote: '왼쪽 목차에서 backend를 고르면 소스 선택이 바뀐다.', libObj: 'lib (자체/SDK)',
                check: 'backend를 고르면 이 페이지에서 먼저 볼 항목이 바뀐다. 선택은 슬라이드 덱과 공유된다.' }
   };
 
@@ -155,7 +156,7 @@
                      (mode === 'native' && (kind === 'sdk' || kind === 'gen'));
       li.classList.toggle('excluded', excluded);
       var mark = li.querySelector('.src-mark');
-      if (mark) mark.textContent = excluded ? '제외' : (kind === 'sdk' ? '링크' : '선택');
+      if (mark) mark.textContent = excluded ? '제외' : (mode === 'both' && kind !== 'common' ? 'backend별' : (kind === 'sdk' ? '링크' : '선택'));
     });
   }
 
@@ -169,9 +170,13 @@
     syncBackend();
     var stage = document.querySelector('.lk-stage');
     if (stage) stage.classList.remove('merged');
+    if (typeof lkTimer !== 'undefined' && lkTimer) { clearTimeout(lkTimer); lkTimer = null; }
   }
   buttons.forEach(function (b) {
     b.addEventListener('click', function () { apply(b.getAttribute('data-backend')); });
+  });
+  window.addEventListener('storage', function (e) {
+    if (e.key === 'backend-artifacts-view' && ['native', 'autosar', 'both'].indexOf(e.newValue) >= 0 && e.newValue !== mode) apply(e.newValue);
   });
 
   /* --- build flow stepper --- */
@@ -184,10 +189,17 @@
       li.classList.toggle('done', i < cur);
     });
   }
-  function stopFlow() { if (timer) { clearInterval(timer); timer = null; } }
+  function setPlayState(root, playSel, pauseSel, playing) {
+    if (!root) return;
+    var p = root.querySelector(playSel), q = root.querySelector(pauseSel);
+    if (p) { p.disabled = playing; p.setAttribute('aria-pressed', String(playing)); }
+    if (q) { q.disabled = !playing; q.setAttribute('aria-pressed', String(!playing)); }
+  }
+  function stopFlow() { if (timer) { clearInterval(timer); timer = null; } setPlayState(flow, '[data-act="play"]', '[data-act="pause"]', false); }
   function playFlow() {
-    if (reduced) { cur = steps.length - 1; steps.forEach(function (li) { li.classList.add('done'); }); paintFlow(); return; }
+    if (reduced) { cur = steps.length - 1; steps.forEach(function (li) { li.classList.add('done'); }); paintFlow(); setPlayState(flow, '[data-act="play"]', '[data-act="pause"]', false); return; }
     stopFlow();
+    setPlayState(flow, '[data-act="play"]', '[data-act="pause"]', true);
     if (cur >= steps.length - 1) cur = -1;
     timer = setInterval(function () {
       if (!visible) return;
@@ -201,6 +213,7 @@
     flow.querySelector('[data-act="pause"]').addEventListener('click', stopFlow);
     flow.querySelector('[data-act="reset"]').addEventListener('click', function () { stopFlow(); cur = -1; paintFlow(); });
     if (reduced) { cur = steps.length - 1; paintFlow(); }
+    setPlayState(flow, '[data-act="play"]', '[data-act="pause"]', false);
   }
 
   /* --- manifest packet --- */
@@ -320,6 +333,10 @@
     else if (m === 'autosar') { depName.textContent = 'autosar_sdk::platform'; depSub.textContent = 'SDK import 타깃, 소스 없음'; }
     else { depName.textContent = 'platform'; depSub.textContent = 'backend가 채우는 자리'; }
     if (depBox) depBox.setAttribute('class', 'fb ' + (m === 'autosar' ? 'fb-autosar' : m === 'native' ? 'fb-native' : 'fb-decide'));
+    var depFb = document.querySelector('[data-dep-platform-fb]');
+    if (depFb) depFb.textContent = m === 'native' ? 'middleware lib (자체 빌드) — 구현 소스로 add_library'
+      : m === 'autosar' ? 'autosar_sdk::platform — SDK import 타깃, 소스 없음'
+      : 'platform — backend가 채우는 자리 (토글을 바꾸면 자체 빌드 타깃 / SDK import 타깃으로 교체)';
   }
   new MutationObserver(paintDep).observe(document.body, { attributes: true, attributeFilter: ['data-backend-view'] });
   paintDep();
@@ -428,15 +445,19 @@
     setText('[data-dag-note]', emMode() === 'a'
       ? '의존성 선언 위치: Execution Manifest. EM이 읽어 기동 순서를 정한다.'
       : '의존성 선언 위치: native manifest 또는 런처 코드. 런처가 읽어 기동 순서를 정한다.');
+    setText('[data-dag-note-fb]', emMode() === 'a'
+      ? '의존성 선언 위치: Execution Manifest. EM이 읽어 기동 순서를 정한다.'
+      : '의존성 선언 위치: native manifest 또는 런처 코드. 런처가 읽어 기동 순서를 정한다.');
     setText('[data-call-head]', emMode() === 'a' ? 'SDK lib (autosar)' : '자체 빌드 lib 구현');
     setText('[data-call-1]', emMode() === 'a' ? 'ara::exec ExecutionClient' : '자체 빌드 lib 구현');
     setText('[data-call-2]', emMode() === 'a' ? 'ReportExecutionState(kRunning)' : '자체 ready 통지');
     setText('[data-call-3]', emMode() === 'a' ? 'ara::com OfferService' : '자체 서비스 등록');
   }
-  function stopEm() { if (emTimer) { clearInterval(emTimer); emTimer = null; } }
+  function stopEm() { if (emTimer) { clearInterval(emTimer); emTimer = null; } setPlayState(emRoot, '[data-em-act="play"]', '[data-em-act="pause"]', false); }
   function playEm() {
-    if (reduced) { emCur = EM_STEPS.length - 1; paintEm(); return; }
+    if (reduced) { emCur = EM_STEPS.length - 1; paintEm(); setPlayState(emRoot, '[data-em-act="play"]', '[data-em-act="pause"]', false); return; }
     stopEm();
+    setPlayState(emRoot, '[data-em-act="play"]', '[data-em-act="pause"]', true);
     if (emCur >= EM_STEPS.length - 1) emCur = 0;
     paintEm();
     emTimer = setInterval(function () {
@@ -450,6 +471,7 @@
     emRoot.querySelectorAll('[data-em-step]').forEach(function (b, i) {
       b.addEventListener('click', function () { stopEm(); emCur = i; paintEm(); });
     });
+    setPlayState(emRoot, '[data-em-act="play"]', '[data-em-act="pause"]', false);
     emRoot.querySelector('[data-em-act="play"]').addEventListener('click', playEm);
     emRoot.querySelector('[data-em-act="pause"]').addEventListener('click', stopEm);
     emRoot.querySelector('[data-em-act="prev"]').addEventListener('click', function () {

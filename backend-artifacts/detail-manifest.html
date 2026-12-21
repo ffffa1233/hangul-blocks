@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>상세 — Manifest 변환 — backend 산출물 차이</title>
-<link rel="stylesheet" href="styles.css?v=backend-iso20261221">
+<link rel="stylesheet" href="styles.css?v=backend-spec20261221">
 </head>
 <body>
 <header class="topbar">
@@ -29,6 +29,7 @@
   </div>
 </nav>
 <main>
+<div class="spec-lead"><p><b>핵심 한 줄: 원본 manifest는 하나, 나가는 형식은 backend가 정한다.</b></p><p>지금 상황: 빌드 때 native 형식 또는 autosar 형식으로 변환돼 배치된다.</p><p>이렇게 해보세요: 원본을 고치고 변환 결과를 확인하세요. 변환본을 직접 고치지 마세요.</p><p>조심할 점: 변환본만 고치면 다음 빌드에서 덮어써집니다.</p></div>
 <p class="note"><a href="index.html">← 슬라이드 덱으로 돌아가기</a> · 파일 이름·경로 중 <span class="ex">예시</span> 표시는 설명용 가상 예시다.</p>
 <section id="manifest">
 <h2>4. Manifest 변환</h2>
@@ -60,7 +61,7 @@
 <li>변환은 빌드 과정(configure 또는 generate 단계)에서 일어난다. 산출물 디렉터리의 manifest는 <strong>생성물</strong>이다.</li>
 <li><strong>생성된 manifest를 직접 고치지 않는다.</strong> 다음 빌드에서 덮어써지고, 원본과 어긋난 상태가 조용히 남는다.</li>
 <li>내용을 바꾸려면 원본 manifest나 변환 규칙을 고치고 다시 빌드한다.</li>
-<li>backend를 바꿨는데 manifest 형식이 그대로면, 변환이 다시 돌지 않은 것이다. 9절의 캐시 항목을 본다.</li>
+<li>backend를 바꿨는데 manifest 형식이 그대로면, 변환이 다시 돌지 않은 것이다. <a href="detail-checklist.html#faq">10절 체크리스트의 캐시 항목</a>을 본다.</li>
 </ul>
 <pre><code><span class="cm"># 개념 예시 — 원본 하나, 산출 형식은 backend가 결정</span>
 manifest/&lt;app&gt;.manifest            <span class="cm"># 원본 (수정 지점)</span>
@@ -81,9 +82,8 @@ manifest/&lt;app&gt;.manifest            <span class="cm"># 원본 (수정 지�
 
 
 <figure class="viz iso-stage" id="seqFig">
-<figcaption class="viz-title">그림 4. manifest 변환 시퀀스 <span class="ex">예시</span></figcaption>
-<div class="iso-scroll"><svg class="iso-svg" viewBox="0 0 720 225" role="img" aria-label="manifest 원본이 변환기를 거쳐 backend 형식으로 나가는 아이소메트릭 그림"><defs><marker id="isoArrdm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6470"/></marker><pattern id="isoGriddm" width="56" height="28" patternUnits="userSpaceOnUse"><path d="M0 28 L28 14 L56 28 M0 0 L28 14 L56 0" fill="none" stroke="#ddd8c9" stroke-width="1"/></pattern></defs><rect class="iso-floor" x="0" y="0" width="100%" height="100%" fill="url(#isoGriddm)"/><g class="iso-block " ><ellipse class="iso-shadow" cx="120" cy="188.0" rx="98" ry="9"/><polygon points="20,105 120,155.0 120,181.0 20,131" fill="#84bda9"/><polygon points="120,155.0 220,105 220,131 120,181.0" fill="#5d9782"/><polygon points="120,55.0 220,105 120,155.0 20,105" fill="#c4e2d9"/><text class="iso-t" x="120" y="110" text-anchor="middle" font-size="16">manifest 원본</text><text class="iso-s" x="120" y="205.0" text-anchor="middle" font-size="12.5">수정 지점</text></g><path class="iso-arrow" d="M228 105 L292 105" marker-end="url(#isoArrdm)"/><g class="iso-block " ><ellipse class="iso-shadow" cx="360" cy="190.0" rx="78" ry="9"/><polygon points="280,105 360,145.0 360,183.0 280,143" fill="#9db0c2"/><polygon points="360,145.0 440,105 440,143 360,183.0" fill="#71879c"/><polygon points="360,65.0 440,105 360,145.0 280,105" fill="#d3dbe4"/><text class="iso-t" x="360" y="110" text-anchor="middle" font-size="16">변환기</text><text class="iso-s" x="360" y="207.0" text-anchor="middle" font-size="12.5">backend 형식 지시</text></g><path class="iso-arrow" d="M448 88 L520 62" marker-end="url(#isoArrdm)"/><path class="iso-arrow" d="M448 122 L520 148" marker-end="url(#isoArrdm)"/><g data-col="native"><g class="iso-block " ><ellipse class="iso-shadow" cx="618" cy="137.0" rx="90" ry="9"/><polygon points="526,62 618,108.0 618,130.0 526,84" fill="#86aec9"/><polygon points="618,108.0 710,62 710,84 618,130.0" fill="#5f89a9"/><polygon points="618,16.0 710,62 618,108.0 526,62" fill="#bfd6e6"/><text class="iso-t" x="618" y="67" text-anchor="middle" font-size="14">native 형식</text></g></g><g data-col="autosar"><g class="iso-block " ><ellipse class="iso-shadow" cx="618" cy="223.0" rx="90" ry="9"/><polygon points="526,148 618,194.0 618,216.0 526,170" fill="#e0b672"/><polygon points="618,194.0 710,148 710,170 618,216.0" fill="#c49145"/><polygon points="618,102.0 710,148 618,194.0 526,148" fill="#f3dcb2"/><text class="iso-t" x="618" y="153" text-anchor="middle" font-size="14">autosar 형식</text></g></g></svg></div>
-<div class="viz-scroll">
+<figcaption class="viz-title">그림 4 · 시퀀스 다이어그램 — manifest 변환 <span class="ex">예시</span></figcaption>
+<div class="iso-scroll"><svg class="iso-svg" viewBox="0 0 720 225" role="img" aria-label="manifest 원본이 변환기를 거쳐 backend 형식으로 나가는 아이소메트릭 그림"><defs><marker id="isoArrdm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6470"/></marker><pattern id="isoGriddm" width="56" height="28" patternUnits="userSpaceOnUse"><path d="M0 28 L28 14 L56 28 M0 0 L28 14 L56 0" fill="none" stroke="#ddd8c9" stroke-width="1"/></pattern></defs><rect class="iso-floor" x="0" y="0" width="100%" height="100%" fill="url(#isoGriddm)"/><g class="iso-block " ><ellipse class="iso-shadow" cx="120" cy="188.0" rx="98" ry="9"/><polygon points="20,105 120,155.0 120,181.0 20,131" fill="#84bda9"/><polygon points="120,155.0 220,105 220,131 120,181.0" fill="#5d9782"/><polygon points="120,55.0 220,105 120,155.0 20,105" fill="#c4e2d9"/><text class="iso-t" x="120" y="110" text-anchor="middle" font-size="16">manifest 원본</text><text class="iso-s" x="120" y="205.0" text-anchor="middle" font-size="12.5">수정 지점</text></g><path class="iso-arrow" d="M228 105 L292 105" marker-end="url(#isoArrdm)"/><g class="iso-block " ><ellipse class="iso-shadow" cx="360" cy="190.0" rx="78" ry="9"/><polygon points="280,105 360,145.0 360,183.0 280,143" fill="#9db0c2"/><polygon points="360,145.0 440,105 440,143 360,183.0" fill="#71879c"/><polygon points="360,65.0 440,105 360,145.0 280,105" fill="#d3dbe4"/><text class="iso-t" x="360" y="110" text-anchor="middle" font-size="16">변환기</text><text class="iso-s" x="360" y="207.0" text-anchor="middle" font-size="12.5">backend 형식 지시</text></g><path class="iso-arrow" d="M448 88 L520 62" marker-end="url(#isoArrdm)"/><path class="iso-arrow" d="M448 122 L520 148" marker-end="url(#isoArrdm)"/><g data-col="native"><g class="iso-block " ><ellipse class="iso-shadow" cx="618" cy="137.0" rx="90" ry="9"/><polygon points="526,62 618,108.0 618,130.0 526,84" fill="#86aec9"/><polygon points="618,108.0 710,62 710,84 618,130.0" fill="#5f89a9"/><polygon points="618,16.0 710,62 618,108.0 526,62" fill="#bfd6e6"/><text class="iso-t" x="618" y="67" text-anchor="middle" font-size="14">native 형식</text></g></g><g data-col="autosar"><g class="iso-block " ><ellipse class="iso-shadow" cx="618" cy="223.0" rx="90" ry="9"/><polygon points="526,148 618,194.0 618,216.0 526,170" fill="#e0b672"/><polygon points="618,194.0 710,148 710,170 618,216.0" fill="#c49145"/><polygon points="618,102.0 710,148 618,194.0 526,148" fill="#f3dcb2"/><text class="iso-t" x="618" y="153" text-anchor="middle" font-size="14">autosar 형식</text></g></g></svg></div><div class="iso-fallback" role="img" aria-label="manifest 원본이 변환기를 거쳐 backend 형식으로 나간다"><div class="iso-fb-row iso-fb-app"><b>manifest 원본</b><span>수정 지점</span></div><div class="iso-fb-arrow" aria-hidden="true">↓</div><div class="iso-fb-row iso-fb-iface"><b>변환기</b><span>backend 형식 지시</span></div><div class="iso-fb-arrow" aria-hidden="true">↓</div><div class="iso-fb-cols"><div class="iso-fb-row iso-fb-native" data-col="native"><b>native 형식</b></div><div class="iso-fb-row iso-fb-autosar" data-col="autosar"><b>autosar 형식</b></div></div></div><figcaption class="diagram-cap">그림 · 아이소메트릭 — 원본 하나, 나가는 형식은 backend가 정한다 <span class="ex">예시</span></figcaption><div class="viz-scroll">
 <svg viewBox="0 0 720 340" role="img" aria-label="manifest 변환 시퀀스 다이어그램">
 <defs><marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6470"/></marker></defs>
 <g font-size="12.5">
@@ -104,7 +104,7 @@ manifest/&lt;app&gt;.manifest            <span class="cm"># 원본 (수정 지�
 <line x1="670" y1="312" x2="77" y2="312" class="fl dash" marker-end="url(#arr3)"/><text x="374" y="304" text-anchor="middle" class="fs">변환된 manifest가 산출물에 놓임 (생성물 직접 수정 금지)</text>
 </g>
 </svg>
-</div>
+</div><div class="svg-fallback" role="img" aria-label="manifest 변환 시퀀스"><ul><li>개발자 → build.sh: --backend 지정해 빌드</li><li>build.sh → CMake configure: 3축을 옵션으로 전달</li><li>CMake configure: backend 캐시 변수 고정</li><li>configure → 변환기: 원본 manifest + backend 형식 지시</li><li>변환기: 형식 변환 → 생성물 기록</li><li>산출물: 변환된 manifest가 놓임 (생성물 직접 수정 금지)</li></ul></div>
 <p class="viz-read">이 그림에서 볼 것: 원본을 고치는 지점은 맨 왼쪽 한 곳뿐이고, 형식 결정은 configure에서 고정된 backend 값을 변환기가 받아서 한다.</p>
 </figure>
 </section>
@@ -132,7 +132,7 @@ manifest/&lt;app&gt;.manifest            <span class="cm"># 원본 (수정 지�
     both:    { branch: 'backend가 lib 구현 출처를 가른다', manifest: '원본 → backend 형식', link: '자체 lib 또는 SDK lib와 합침',
                mfTag: '변환 결과', mfFields: 'backend를 고르면 형식이 정해진다',
                layerName: 'backend 구현', layerDesc: 'native 소스 또는 autosar-sdk가 이 자리를 채운다',
-               lkNote: '왼쪽 목차에서 backend를 고르면 소스 선택이 바뀐다.', libObj: 'libmiddleware.a',
+               lkNote: '왼쪽 목차에서 backend를 고르면 소스 선택이 바뀐다.', libObj: 'lib (자체/SDK)',
                check: 'backend를 고르면 이 페이지에서 먼저 볼 항목이 바뀐다. 선택은 슬라이드 덱과 공유된다.' }
   };
 
@@ -160,7 +160,7 @@ manifest/&lt;app&gt;.manifest            <span class="cm"># 원본 (수정 지�
                      (mode === 'native' && (kind === 'sdk' || kind === 'gen'));
       li.classList.toggle('excluded', excluded);
       var mark = li.querySelector('.src-mark');
-      if (mark) mark.textContent = excluded ? '제외' : (kind === 'sdk' ? '링크' : '선택');
+      if (mark) mark.textContent = excluded ? '제외' : (mode === 'both' && kind !== 'common' ? 'backend별' : (kind === 'sdk' ? '링크' : '선택'));
     });
   }
 
@@ -174,9 +174,13 @@ manifest/&lt;app&gt;.manifest            <span class="cm"># 원본 (수정 지�
     syncBackend();
     var stage = document.querySelector('.lk-stage');
     if (stage) stage.classList.remove('merged');
+    if (typeof lkTimer !== 'undefined' && lkTimer) { clearTimeout(lkTimer); lkTimer = null; }
   }
   buttons.forEach(function (b) {
     b.addEventListener('click', function () { apply(b.getAttribute('data-backend')); });
+  });
+  window.addEventListener('storage', function (e) {
+    if (e.key === 'backend-artifacts-view' && ['native', 'autosar', 'both'].indexOf(e.newValue) >= 0 && e.newValue !== mode) apply(e.newValue);
   });
 
   /* --- build flow stepper --- */
@@ -189,10 +193,17 @@ manifest/&lt;app&gt;.manifest            <span class="cm"># 원본 (수정 지�
       li.classList.toggle('done', i < cur);
     });
   }
-  function stopFlow() { if (timer) { clearInterval(timer); timer = null; } }
+  function setPlayState(root, playSel, pauseSel, playing) {
+    if (!root) return;
+    var p = root.querySelector(playSel), q = root.querySelector(pauseSel);
+    if (p) { p.disabled = playing; p.setAttribute('aria-pressed', String(playing)); }
+    if (q) { q.disabled = !playing; q.setAttribute('aria-pressed', String(!playing)); }
+  }
+  function stopFlow() { if (timer) { clearInterval(timer); timer = null; } setPlayState(flow, '[data-act="play"]', '[data-act="pause"]', false); }
   function playFlow() {
-    if (reduced) { cur = steps.length - 1; steps.forEach(function (li) { li.classList.add('done'); }); paintFlow(); return; }
+    if (reduced) { cur = steps.length - 1; steps.forEach(function (li) { li.classList.add('done'); }); paintFlow(); setPlayState(flow, '[data-act="play"]', '[data-act="pause"]', false); return; }
     stopFlow();
+    setPlayState(flow, '[data-act="play"]', '[data-act="pause"]', true);
     if (cur >= steps.length - 1) cur = -1;
     timer = setInterval(function () {
       if (!visible) return;
@@ -206,6 +217,7 @@ manifest/&lt;app&gt;.manifest            <span class="cm"># 원본 (수정 지�
     flow.querySelector('[data-act="pause"]').addEventListener('click', stopFlow);
     flow.querySelector('[data-act="reset"]').addEventListener('click', function () { stopFlow(); cur = -1; paintFlow(); });
     if (reduced) { cur = steps.length - 1; paintFlow(); }
+    setPlayState(flow, '[data-act="play"]', '[data-act="pause"]', false);
   }
 
   /* --- manifest packet --- */
@@ -325,6 +337,10 @@ manifest/&lt;app&gt;.manifest            <span class="cm"># 원본 (수정 지�
     else if (m === 'autosar') { depName.textContent = 'autosar_sdk::platform'; depSub.textContent = 'SDK import 타깃, 소스 없음'; }
     else { depName.textContent = 'platform'; depSub.textContent = 'backend가 채우는 자리'; }
     if (depBox) depBox.setAttribute('class', 'fb ' + (m === 'autosar' ? 'fb-autosar' : m === 'native' ? 'fb-native' : 'fb-decide'));
+    var depFb = document.querySelector('[data-dep-platform-fb]');
+    if (depFb) depFb.textContent = m === 'native' ? 'middleware lib (자체 빌드) — 구현 소스로 add_library'
+      : m === 'autosar' ? 'autosar_sdk::platform — SDK import 타깃, 소스 없음'
+      : 'platform — backend가 채우는 자리 (토글을 바꾸면 자체 빌드 타깃 / SDK import 타깃으로 교체)';
   }
   new MutationObserver(paintDep).observe(document.body, { attributes: true, attributeFilter: ['data-backend-view'] });
   paintDep();
@@ -433,15 +449,19 @@ manifest/&lt;app&gt;.manifest            <span class="cm"># 원본 (수정 지�
     setText('[data-dag-note]', emMode() === 'a'
       ? '의존성 선언 위치: Execution Manifest. EM이 읽어 기동 순서를 정한다.'
       : '의존성 선언 위치: native manifest 또는 런처 코드. 런처가 읽어 기동 순서를 정한다.');
+    setText('[data-dag-note-fb]', emMode() === 'a'
+      ? '의존성 선언 위치: Execution Manifest. EM이 읽어 기동 순서를 정한다.'
+      : '의존성 선언 위치: native manifest 또는 런처 코드. 런처가 읽어 기동 순서를 정한다.');
     setText('[data-call-head]', emMode() === 'a' ? 'SDK lib (autosar)' : '자체 빌드 lib 구현');
     setText('[data-call-1]', emMode() === 'a' ? 'ara::exec ExecutionClient' : '자체 빌드 lib 구현');
     setText('[data-call-2]', emMode() === 'a' ? 'ReportExecutionState(kRunning)' : '자체 ready 통지');
     setText('[data-call-3]', emMode() === 'a' ? 'ara::com OfferService' : '자체 서비스 등록');
   }
-  function stopEm() { if (emTimer) { clearInterval(emTimer); emTimer = null; } }
+  function stopEm() { if (emTimer) { clearInterval(emTimer); emTimer = null; } setPlayState(emRoot, '[data-em-act="play"]', '[data-em-act="pause"]', false); }
   function playEm() {
-    if (reduced) { emCur = EM_STEPS.length - 1; paintEm(); return; }
+    if (reduced) { emCur = EM_STEPS.length - 1; paintEm(); setPlayState(emRoot, '[data-em-act="play"]', '[data-em-act="pause"]', false); return; }
     stopEm();
+    setPlayState(emRoot, '[data-em-act="play"]', '[data-em-act="pause"]', true);
     if (emCur >= EM_STEPS.length - 1) emCur = 0;
     paintEm();
     emTimer = setInterval(function () {
@@ -455,6 +475,7 @@ manifest/&lt;app&gt;.manifest            <span class="cm"># 원본 (수정 지�
     emRoot.querySelectorAll('[data-em-step]').forEach(function (b, i) {
       b.addEventListener('click', function () { stopEm(); emCur = i; paintEm(); });
     });
+    setPlayState(emRoot, '[data-em-act="play"]', '[data-em-act="pause"]', false);
     emRoot.querySelector('[data-em-act="play"]').addEventListener('click', playEm);
     emRoot.querySelector('[data-em-act="pause"]').addEventListener('click', stopEm);
     emRoot.querySelector('[data-em-act="prev"]').addEventListener('click', function () {
