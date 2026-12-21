@@ -3,8 +3,13 @@
 `build.sh --soc --backend --os` 3축 빌드에서, backend(`native` / `autosar`) 선택에 따라
 산출물이 어떻게 달라지는지 설명하는 기술 문서 웹페이지입니다.
 
-- `index.html` — 문서 본문 (한국어)
-- `styles.css` — 문서 스타일
+- `index.html` — PPT식 슬라이드 덱 (9장, 시각 중심, backend 토글·코드 경로 트레이스 애니메이션)
+- `detail-build.html` — 상세: 빌드 구조·산출물 비교·Aggregator
+- `detail-manifest.html` — 상세: Manifest 변환
+- `detail-code.html` — 상세: 코드 구조와 링킹
+- `detail-runtime.html` — 상세: 실행 경로 (EM 12단계 등)
+- `detail-checklist.html` — 상세: 체크리스트
+- `styles.css` — 덱+상세 공통 스타일
 
 ## 다루는 내용
 

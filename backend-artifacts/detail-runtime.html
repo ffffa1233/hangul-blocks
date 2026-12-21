@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>상세 — 실행 경로 (EM 등) — backend 산출물 차이</title>
+<link rel="stylesheet" href="styles.css?v=backend-deck20261221">
+</head>
+<body>
+<header class="topbar">
+  <a class="home" href="index.html">← 슬라이드로</a>
+  <span class="topbar-title">상세 — 실행 경로 (EM 등)</span>
+  <span class="topbar-meta">backend 종류에 따른 산출물 차이 · 상세</span>
+</header>
+<div class="layout">
+<nav class="toc" aria-label="목차">
+  <p class="toc-head">이 페이지</p>
+  <ol><li><a href="#em">9. EM 실행 경로</a></li></ol>
+  <p class="toc-head" style="margin-top:18px">다른 상세</p>
+  <ol><li><a href="detail-build.html">상세 — 빌드 구조</a></li><li><a href="detail-manifest.html">상세 — Manifest 변환</a></li><li><a href="detail-code.html">상세 — 코드 구조와 링킹</a></li><li><a href="detail-checklist.html">상세 — 체크리스트</a></li></ol>
+  <div class="toggle-box">
+    <p class="toggle-label">backend 강조</p>
+    <div class="toggle" role="group" aria-label="backend 선택">
+      <button type="button" data-backend="native" aria-pressed="false">native</button>
+      <button type="button" data-backend="autosar" aria-pressed="false">autosar</button>
+      <button type="button" data-backend="both" aria-pressed="true">둘 다</button>
+    </div>
+  </div>
+</nav>
+<main>
+<p class="note"><a href="index.html">← 슬라이드 덱으로 돌아가기</a> · 파일 이름·경로 중 <span class="ex">예시</span> 표시는 설명용 가상 예시다.</p>
+<section id="em">
+<h2>9. EM 실행 경로 — 코드 레벨</h2>
+<p>빌드 산출물이 실제로 어떻게 실행되는지를 순서대로 본다. EM(Execution Management)은
+어떤 프로세스를 어떤 순서로 켜고 끌지를 정하는 실행 관리자다. autosar에서는 플랫폼의 EM이
+Execution Manifest를 기준으로 동작하고, native에서는 자체 런처가 같은 역할을 한다.
+아래 단계·코드·이름·시간은 <span class="ex">예시</span>이며, 왼쪽 목차의 backend 토글을 바꾸면
+전체의 동작 경로가 함께 바뀐다.</p>
+
+<figure class="viz" id="emWalk">
+<figcaption class="viz-title">그림 9. EM 실행 단계 재생 — 전원 인가부터 app 동작까지 <span class="ex">예시</span></figcaption>
+<div class="anim-ctl em-ctl">
+<button type="button" data-em-act="play">재생</button>
+<button type="button" data-em-act="pause">일시정지</button>
+<button type="button" data-em-act="prev">이전 단계</button>
+<button type="button" data-em-act="next">다음 단계</button>
+<button type="button" data-em-act="reset">처음으로</button>
+<span class="em-count" data-em-count>1 / 12</span>
+</div>
+<div class="em-progress"><span data-em-bar></span></div>
+<div class="em-grid" tabindex="0" aria-label="EM 실행 단계. 좌우 방향키로 단계를 이동합니다">
+<ol class="em-rail"><li><button type="button" data-em-step="0"><b>1</b><span>전원 · OS 부팅</span></button></li><li><button type="button" data-em-step="1"><b>2</b><span>EM / 런처 기동</span></button></li><li><button type="button" data-em-step="2"><b>3</b><span>Manifest 로드 · 파싱</span></button></li><li><button type="button" data-em-step="3"><b>4</b><span>Machine State 전이 결정</span></button></li><li><button type="button" data-em-step="4"><b>5</b><span>Function Group 상태 · 기동 순서 결정</span></button></li><li><button type="button" data-em-step="5"><b>6</b><span>프로세스 기동 (의존성 순서)</span></button></li><li><button type="button" data-em-step="6"><b>7</b><span>app main() 진입</span></button></li><li><button type="button" data-em-step="7"><b>8</b><span>app 초기화</span></button></li><li><button type="button" data-em-step="8"><b>9</b><span>Running 보고</span></button></li><li><button type="button" data-em-step="9"><b>10</b><span>서비스 Offer · 구독 연결</span></button></li><li><button type="button" data-em-step="10"><b>11</b><span>정상 동작 · 헬스 모니터링</span></button></li><li><button type="button" data-em-step="11"><b>12</b><span>종료 · 재시작 경로</span></button></li></ol>
+<div class="em-panel">
+<p class="em-actor">실행 주체: <b data-em-actor></b> · 상태: <b data-em-state></b></p>
+<h3 data-em-title></h3>
+<p data-em-desc></p>
+<pre><code data-em-code></code></pre>
+<table class="em-io"><tbody>
+<tr><th>입력 → 출력</th><td data-em-io></td></tr>
+<tr><th>실패하면</th><td data-em-fail></td></tr>
+</tbody></table>
+</div>
+</div>
+<p class="viz-read">이 그림에서 볼 것: 같은 12단계라도 실행 주체와 코드가 backend마다 다르다. autosar에서는 EM과 SDK lib 안의 코드가, native에서는 자체 런처 코드가 그 자리를 채운다. 방향키(←/→)로도 단계를 넘길 수 있다.</p>
+</figure>
+
+<figure class="viz" id="emSeq">
+<figcaption class="viz-title">그림 10. EM 실행 시퀀스 — 누가 누구에게 무엇을 보내는가 <span class="ex">예시</span></figcaption>
+<div class="viz-scroll"><svg viewBox="0 0 760 478" role="img" aria-label="EM 실행 시퀀스 다이어그램"><defs><marker id="arr5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6470"/></marker></defs><g class="life"><line x1="90" y1="34" x2="90" y2="470"/></g><rect class="fb" x="32" y="6" width="116" height="26" rx="4"/><text class="ft" x="90" y="23" text-anchor="middle" font-size="12" data-actor="0" data-native="SM / 요청자" data-autosar="요청자">SM / 요청자</text><g class="life"><line x1="250" y1="34" x2="250" y2="470"/></g><rect class="fb" x="192" y="6" width="116" height="26" rx="4"/><text class="ft" x="250" y="23" text-anchor="middle" font-size="12" data-actor="1" data-native="EM / 런처" data-autosar="런처">EM / 런처</text><g class="life"><line x1="410" y1="34" x2="410" y2="470"/></g><rect class="fb" x="352" y="6" width="116" height="26" rx="4"/><text class="ft" x="410" y="23" text-anchor="middle" font-size="12" data-actor="2" data-native="app A" data-autosar="app A">app A</text><g class="life"><line x1="560" y1="34" x2="560" y2="470"/></g><rect class="fb" x="502" y="6" width="116" height="26" rx="4"/><text class="ft" x="560" y="23" text-anchor="middle" font-size="12" data-actor="3" data-native="app B" data-autosar="app B">app B</text><g class="life"><line x1="690" y1="34" x2="690" y2="470"/></g><rect class="fb" x="632" y="6" width="116" height="26" rx="4"/><text class="ft" x="690" y="23" text-anchor="middle" font-size="12" data-actor="4" data-native="통신 계층" data-autosar="통신">통신 계층</text><g class="seq-msg" data-seq="0"><circle class="seq-num" cx="26" cy="50" r="10"/><text class="seq-num-t" x="26" y="54" text-anchor="middle">1</text><line class="fl seq-line" x1="90" y1="50" x2="250" y2="50" marker-end="url(#arr5)"/><text class="fs seq-label" x="170" y="44" text-anchor="middle" data-native="부팅 완료 통지" data-autosar="Machine State: Startup 진입">부팅 완료 통지</text></g><g class="seq-msg" data-seq="1"><circle class="seq-num" cx="26" cy="84" r="10"/><text class="seq-num-t" x="26" y="88" text-anchor="middle">2</text><path class="fl seq-line" d="M250 84 h34 v12 h-34" marker-end="url(#arr5)"/><text class="fs seq-label" x="292" y="91" data-native="런처 main() 시작" data-autosar="EM 프로세스 기동">런처 main() 시작</text></g><g class="seq-msg" data-seq="2"><circle class="seq-num" cx="26" cy="118" r="10"/><text class="seq-num-t" x="26" y="122" text-anchor="middle">3</text><path class="fl seq-line" d="M250 118 h34 v12 h-34" marker-end="url(#arr5)"/><text class="fs seq-label" x="292" y="125" data-native="native manifest 파싱" data-autosar="Machine/Execution Manifest 로드">native manifest 파싱</text></g><g class="seq-msg" data-seq="3"><circle class="seq-num" cx="26" cy="152" r="10"/><text class="seq-num-t" x="26" y="156" text-anchor="middle">4</text><line class="fl seq-line" x1="90" y1="152" x2="250" y2="152" marker-end="url(#arr5)"/><text class="fs seq-label" x="170" y="146" text-anchor="middle" data-native="실행 모드 요청" data-autosar="SM: Machine State Running 요청">실행 모드 요청</text></g><g class="seq-msg" data-seq="4"><circle class="seq-num" cx="26" cy="186" r="10"/><text class="seq-num-t" x="26" y="190" text-anchor="middle">5</text><path class="fl seq-line" d="M250 186 h34 v12 h-34" marker-end="url(#arr5)"/><text class="fs seq-label" x="292" y="193" data-native="기동 목록 · 순서 계산" data-autosar="FG 상태 결정 · 의존성 정렬">기동 목록 · 순서 계산</text></g><g class="seq-msg" data-seq="5"><circle class="seq-num" cx="26" cy="220" r="10"/><text class="seq-num-t" x="26" y="224" text-anchor="middle">6</text><line class="fl seq-line" x1="250" y1="220" x2="410" y2="220" marker-end="url(#arr5)"/><text class="fs seq-label" x="330" y="214" text-anchor="middle" data-native="fork/exec app A" data-autosar="EM: Process 기동 (app A)">fork/exec app A</text></g><g class="seq-msg" data-seq="6"><circle class="seq-num" cx="26" cy="254" r="10"/><text class="seq-num-t" x="26" y="258" text-anchor="middle">7</text><path class="fl seq-line" d="M410 254 h34 v12 h-34" marker-end="url(#arr5)"/><text class="fs seq-label" x="452" y="261" data-native="main() 진입" data-autosar="main() 진입">main() 진입</text></g><g class="seq-msg" data-seq="7"><circle class="seq-num" cx="26" cy="288" r="10"/><text class="seq-num-t" x="26" y="292" text-anchor="middle">8</text><path class="fl seq-line" d="M410 288 h34 v12 h-34" marker-end="url(#arr5)"/><text class="fs seq-label" x="452" y="295" data-native="자체 초기화" data-autosar="ExecutionClient 생성 · 초기화">자체 초기화</text></g><g class="seq-msg" data-seq="8"><circle class="seq-num" cx="26" cy="322" r="10"/><text class="seq-num-t" x="26" y="326" text-anchor="middle">9</text><line class="fl seq-line" x1="410" y1="322" x2="250" y2="322" marker-end="url(#arr5)"/><text class="fs seq-label" x="330" y="316" text-anchor="middle" data-native="ready 파일/소켓 통지" data-autosar="ReportExecutionState(kRunning)">ready 파일/소켓 통지</text></g><g class="seq-msg" data-seq="9"><circle class="seq-num" cx="26" cy="356" r="10"/><text class="seq-num-t" x="26" y="360" text-anchor="middle">10</text><line class="fl seq-line" x1="410" y1="356" x2="690" y2="356" marker-end="url(#arr5)"/><text class="fs seq-label" x="550" y="350" text-anchor="middle" data-native="서비스 등록" data-autosar="ara::com OfferService">서비스 등록</text></g><g class="seq-msg" data-seq="10"><circle class="seq-num" cx="26" cy="390" r="10"/><text class="seq-num-t" x="26" y="394" text-anchor="middle">11</text><line class="fl seq-line" x1="560" y1="390" x2="690" y2="390" marker-end="url(#arr5)"/><text class="fs seq-label" x="625" y="384" text-anchor="middle" data-native="구독 · 데이터 수신" data-autosar="FindService · Subscribe">구독 · 데이터 수신</text></g><g class="seq-msg" data-seq="11"><circle class="seq-num" cx="26" cy="424" r="10"/><text class="seq-num-t" x="26" y="428" text-anchor="middle">12</text><line class="fl seq-line" x1="90" y1="424" x2="250" y2="424" marker-end="url(#arr5)"/><text class="fs seq-label" x="170" y="418" text-anchor="middle" data-native="종료 요청 → SIGTERM" data-autosar="SM: FG Off 요청 → EM 종료/재시작">종료 요청 → SIGTERM</text></g></svg></div>
+<p class="viz-read">이 그림에서 볼 것: 번호는 그림 9의 단계 번호와 같다. backend를 바꾸면 라이프라인 이름과 메시지 문구가 함께 바뀐다.</p>
+</figure>
+
+<figure class="viz" id="emState">
+<figcaption class="viz-title">그림 11. Machine State · Function Group 상태 머신</figcaption>
+<div class="viz-scroll"><svg viewBox="0 0 760 250" role="img" aria-label="Machine State와 Function Group 상태 머신"><defs><marker id="arr6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6470"/></marker></defs><text class="ft" x="16" y="24" font-size="13">Machine State</text><g class="state-node" data-state="m-off"><rect class="fb" x="16" y="36" width="138" height="44" rx="6"/><text class="ft" x="85" y="55" text-anchor="middle" font-size="12.5">Off</text><text class="fs" x="85" y="71" text-anchor="middle">전원 꺼짐</text></g><g class="state-node" data-state="m-startup"><rect class="fb" x="206" y="36" width="138" height="44" rx="6"/><text class="ft" x="275" y="55" text-anchor="middle" font-size="12.5">Startup</text><text class="fs" x="275" y="71" text-anchor="middle">EM 기동 · manifest 로드</text></g><g class="state-node" data-state="m-running"><rect class="fb" x="416" y="36" width="138" height="44" rx="6"/><text class="ft" x="485" y="55" text-anchor="middle" font-size="12.5">Running</text><text class="fs" x="485" y="71" text-anchor="middle">FG 기동 허용</text></g><g class="state-node" data-state="m-shutdown"><rect class="fb" x="606" y="36" width="138" height="44" rx="6"/><text class="ft" x="675" y="55" text-anchor="middle" font-size="12.5">Shutdown</text><text class="fs" x="675" y="71" text-anchor="middle">종료 처리</text></g><line class="fl" x1="154" y1="58" x2="206" y2="58" marker-end="url(#arr6)"/><text class="fs" x="180" y="48" text-anchor="middle">전원 인가</text><line class="fl" x1="344" y1="58" x2="416" y2="58" marker-end="url(#arr6)"/><text class="fs" x="380" y="48" text-anchor="middle">SM 요청</text><line class="fl" x1="554" y1="58" x2="606" y2="58" marker-end="url(#arr6)"/><text class="fs" x="580" y="48" text-anchor="middle">SM 요청</text><path class="fl dash" d="M675 80 v22 H85 V80" marker-end="url(#arr6)"/><text class="fs" x="380" y="116" text-anchor="middle">종료 완료</text><text class="ft" x="16" y="150" font-size="13">Function Group (예시: FG_Main)</text><g class="state-node" data-state="f-off"><rect class="fb" x="16" y="162" width="138" height="44" rx="6"/><text class="ft" x="85" y="181" text-anchor="middle" font-size="12.5">Off</text><text class="fs" x="85" y="197" text-anchor="middle">프로세스 없음</text></g><g class="state-node" data-state="f-starting"><rect class="fb" x="206" y="162" width="138" height="44" rx="6"/><text class="ft" x="275" y="181" text-anchor="middle" font-size="12.5">Starting</text><text class="fs" x="275" y="197" text-anchor="middle">의존성 순서로 기동 중</text></g><g class="state-node" data-state="f-running"><rect class="fb" x="416" y="162" width="138" height="44" rx="6"/><text class="ft" x="485" y="181" text-anchor="middle" font-size="12.5">Running</text><text class="fs" x="485" y="197" text-anchor="middle">전원 Running 보고</text></g><g class="state-node" data-state="f-stopping"><rect class="fb" x="606" y="162" width="138" height="44" rx="6"/><text class="ft" x="675" y="181" text-anchor="middle" font-size="12.5">Stopping</text><text class="fs" x="675" y="197" text-anchor="middle">종료 · 재시작 판정</text></g><line class="fl" x1="154" y1="184" x2="206" y2="184" marker-end="url(#arr6)"/><text class="fs" x="180" y="174" text-anchor="middle">EM 전이</text><line class="fl" x1="344" y1="184" x2="416" y2="184" marker-end="url(#arr6)"/><text class="fs" x="380" y="174" text-anchor="middle">전원 kRunning</text><line class="fl" x1="554" y1="184" x2="606" y2="184" marker-end="url(#arr6)"/><text class="fs" x="580" y="174" text-anchor="middle">SM 요청 / 장애</text><path class="fl dash" d="M675 206 v22 H85 V206" marker-end="url(#arr6)"/><text class="fs" x="380" y="242" text-anchor="middle">전원 종료 확인 후 Off (재시작 정책이면 Starting으로)</text></svg></div>
+<p class="viz-read">이 그림에서 볼 것: Machine State가 Running이어야 Function Group이 기동할 수 있고, FG가 Running이 되려면 소속 프로세스 전원이 Running을 보고해야 한다. 그림 9의 단계를 넘기면 현재 상태가 함께 강조된다. native에서는 같은 상태 개념을 런처 내부 상태로 들고 있는 경우가 많다 <span class="ex">예시</span>.</p>
+</figure>
+
+<figure class="viz" id="emTimeline">
+<figcaption class="viz-title">그림 12. 부팅 타임라인 — 단계별 소요 구간 <span class="ex">예시</span></figcaption>
+<p class="tl-legend"><span class="tl-key tl-native"></span> native <span class="tl-key tl-autosar"></span> autosar</p>
+<div class="tl-row"><span class="tl-name">부트로더 · OS</span>
+        <span class="tl-track"><i class="tl-bar tl-native tip" tabindex="0" data-tip="native 부트로더 · OS: 0–900 ms (예시)" style="left:0.0%;width:37.5%"></i>
+        <i class="tl-bar tl-autosar tip" tabindex="0" data-tip="autosar 부트로더 · OS: 0–900 ms (예시)" style="left:0.0%;width:37.5%"></i></span></div><div class="tl-row"><span class="tl-name">EM / 런처 기동</span>
+        <span class="tl-track"><i class="tl-bar tl-native tip" tabindex="0" data-tip="native EM / 런처 기동: 900–1050 ms (예시)" style="left:37.5%;width:6.25%"></i>
+        <i class="tl-bar tl-autosar tip" tabindex="0" data-tip="autosar EM / 런처 기동: 900–1250 ms (예시)" style="left:37.5%;width:14.583333333333334%"></i></span></div><div class="tl-row"><span class="tl-name">Manifest 로드</span>
+        <span class="tl-track"><i class="tl-bar tl-native tip" tabindex="0" data-tip="native Manifest 로드: 1050–1120 ms (예시)" style="left:43.75%;width:2.9166666666666665%"></i>
+        <i class="tl-bar tl-autosar tip" tabindex="0" data-tip="autosar Manifest 로드: 1250–1450 ms (예시)" style="left:52.083333333333336%;width:8.333333333333334%"></i></span></div><div class="tl-row"><span class="tl-name">앱 기동 (병렬)</span>
+        <span class="tl-track"><i class="tl-bar tl-native tip" tabindex="0" data-tip="native 앱 기동 (병렬): 1120–1500 ms (예시)" style="left:46.666666666666664%;width:15.833333333333334%"></i>
+        <i class="tl-bar tl-autosar tip" tabindex="0" data-tip="autosar 앱 기동 (병렬): 1450–1950 ms (예시)" style="left:60.416666666666664%;width:20.833333333333332%"></i></span></div><div class="tl-row"><span class="tl-name">Running 보고</span>
+        <span class="tl-track"><i class="tl-bar tl-native tip" tabindex="0" data-tip="native Running 보고: 1500–1560 ms (예시)" style="left:62.5%;width:2.5%"></i>
+        <i class="tl-bar tl-autosar tip" tabindex="0" data-tip="autosar Running 보고: 1950–2050 ms (예시)" style="left:81.25%;width:4.166666666666667%"></i></span></div><div class="tl-row"><span class="tl-name">서비스 Offer · 연결</span>
+        <span class="tl-track"><i class="tl-bar tl-native tip" tabindex="0" data-tip="native 서비스 Offer · 연결: 1560–1750 ms (예시)" style="left:65.0%;width:7.916666666666667%"></i>
+        <i class="tl-bar tl-autosar tip" tabindex="0" data-tip="autosar 서비스 Offer · 연결: 2050–2300 ms (예시)" style="left:85.41666666666667%;width:10.416666666666666%"></i></span></div><div class="tl-axis"><span style="left:0.0%">0ms</span><span style="left:25.0%">600ms</span><span style="left:50.0%">1200ms</span><span style="left:75.0%">1800ms</span><span style="left:100.0%">2400ms</span></div>
+<p class="viz-read">이 그림에서 볼 것: autosar 쪽이 manifest 로드와 앱 기동 구간이 길게 잡힌 것은 EM의 상태 전이와 보고 확인 절차 때문이다. 실제 시간은 SoC·OS·앱 수에 따라 달라지므로 구간 모양만 본다.</p>
+</figure>
+
+<figure class="viz" id="emDag">
+<figcaption class="viz-title">그림 13. 프로세스 기동 의존성 그래프 <span class="ex">예시</span></figcaption>
+<div class="viz-scroll"><svg viewBox="0 0 760 240" role="img" aria-label="프로세스 기동 의존성 그래프">
+<defs><marker id="arr7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6470"/></marker></defs><rect class="fb" x="30" y="90" width="110" height="44" rx="6"/><text class="ft" x="85" y="109" text-anchor="middle" font-size="11.5">platform_svc</text><text class="fs" x="85" y="125" text-anchor="middle">순서 1 · 기반 서비스</text><rect class="fb" x="250" y="30" width="110" height="44" rx="6"/><text class="ft" x="305" y="49" text-anchor="middle" font-size="11.5">sensor_svc</text><text class="fs" x="305" y="65" text-anchor="middle">순서 2 · 병렬 가능</text><rect class="fb" x="250" y="150" width="110" height="44" rx="6"/><text class="ft" x="305" y="169" text-anchor="middle" font-size="11.5">com_svc</text><text class="fs" x="305" y="185" text-anchor="middle">순서 2 · 병렬 가능</text><rect class="fb" x="470" y="90" width="110" height="44" rx="6"/><text class="ft" x="525" y="109" text-anchor="middle" font-size="11.5">perception_app</text><text class="fs" x="525" y="125" text-anchor="middle">순서 3</text><rect class="fb" x="640" y="90" width="110" height="44" rx="6"/><text class="ft" x="695" y="109" text-anchor="middle" font-size="11.5">control_app</text><text class="fs" x="695" y="125" text-anchor="middle">순서 4</text><line class="fl" x1="140" y1="105" x2="250" y2="55" marker-end="url(#arr7)"/><line class="fl" x1="140" y1="120" x2="250" y2="165" marker-end="url(#arr7)"/><line class="fl" x1="360" y1="52" x2="470" y2="100" marker-end="url(#arr7)"/><line class="fl" x1="360" y1="165" x2="470" y2="120" marker-end="url(#arr7)"/><line class="fl" x1="580" y1="112" x2="640" y2="112" marker-end="url(#arr7)"/><text class="fs" x="30" y="228" data-dag-note>의존성 선언 위치: backend를 고르면 표시됩니다.</text></svg></div>
+<p class="viz-read">이 그림에서 볼 것: 화살표 방향이 기동 선행 조건이다. 순서 2의 두 서비스는 병렬 기동이 가능하고, perception_app은 둘 다 Running을 보고한 뒤에 뜬다.</p>
+</figure>
+
+<figure class="viz" id="emCall">
+<figcaption class="viz-title">그림 14. 코드 경로 지도 — 어느 코드가 실행되는가 <span class="ex">예시</span></figcaption>
+<div class="call-grid">
+<div class="call-col"><h4>우리 코드</h4><div class="call-node">main()</div><div class="call-arrow">↓</div>
+<div class="call-node">Init()</div><div class="call-arrow">↓</div><div class="call-node">RunLoop()</div></div>
+<div class="call-col"><h4>생성 코드 <span class="ex">예시</span></h4><div class="call-node gen">proxy / skeleton</div>
+<div class="call-arrow">↓</div><div class="call-node gen">manifest 바인딩</div></div>
+<div class="call-col"><h4 data-call-head>backend 구현</h4><div class="call-node be" data-call-1>네이티브 소스 구현</div>
+<div class="call-arrow">↓</div><div class="call-node be" data-call-2>자체 ready 통지</div>
+<div class="call-arrow">↓</div><div class="call-node be" data-call-3>자체 서비스 등록</div></div>
+<div class="call-col"><h4>OS / 시스템</h4><div class="call-node sys">fork · exec · signal</div>
+<div class="call-arrow">↓</div><div class="call-node sys">소켓 · IPC</div></div></div>
+<p class="viz-read">이 그림에서 볼 것: app의 main()과 초기화는 두 backend 모두 우리 코드다. 갈리는 것은 그 아래층으로, native는 네이티브 소스로 빌드한 구현이, autosar는 SDK lib 안의 코드와 생성 코드가 실행된다.</p>
+</figure>
+
+<figure class="viz" id="emFail">
+<figcaption class="viz-title">그림 15. 장애 시 재시작 · SafeStop 경로</figcaption>
+<div class="viz-scroll"><svg viewBox="0 0 760 300" role="img" aria-label="장애 시 재시작 경로 흐름도">
+<defs><marker id="arr8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6470"/></marker></defs><rect class="fb" x="20" y="20" width="170" height="46" rx="6"/><text class="ft" x="105" y="40" text-anchor="middle" font-size="12">장애 발생</text><text class="fs" x="105" y="57" text-anchor="middle">크래시 · 보고 누락 · 타임아웃</text><rect class="fb" x="300" y="20" width="170" height="46" rx="6"/><text class="ft" x="385" y="40" text-anchor="middle" font-size="12">EM / 런처 감지</text><text class="fs" x="385" y="57" text-anchor="middle">종료 코드 · 감독 타이머</text><rect class="fb" x="560" y="20" width="180" height="46" rx="6"/><text class="ft" x="650" y="40" text-anchor="middle" font-size="12">재시작 정책 판정</text><text class="fs" x="650" y="57" text-anchor="middle">횟수 · 간격 · FG 영향</text><path class="fl" d="M190 43 H300" marker-end="url(#arr8)"/><path class="fl" d="M470 43 H560" marker-end="url(#arr8)"/><rect class="fb fb-native" x="560" y="120" width="180" height="46" rx="6"/><text class="ft" x="650" y="140" text-anchor="middle" font-size="12">프로세스 재기동</text><text class="fs" x="650" y="157" text-anchor="middle">같은 순서로 다시 기동</text><rect class="fb" x="300" y="120" width="170" height="46" rx="6"/><text class="ft" x="385" y="140" text-anchor="middle" font-size="12">FG 상태 유지/전이</text><text class="fs" x="385" y="157" text-anchor="middle">Running 또는 Degraded</text><rect class="fb" x="20" y="120" width="170" height="46" rx="6"/><text class="ft" x="105" y="140" text-anchor="middle" font-size="12">정상 복귀</text><text class="fs" x="105" y="157" text-anchor="middle">Running 보고 재확인</text><path class="fl" d="M650 66 V120" marker-end="url(#arr8)"/><text class="fs" x="658" y="98">정책 내</text><path class="fl" d="M560 143 H470" marker-end="url(#arr8)"/><path class="fl" d="M300 143 H190" marker-end="url(#arr8)"/><rect class="fb fb-autosar" x="560" y="220" width="180" height="46" rx="6"/><text class="ft" x="650" y="240" text-anchor="middle" font-size="12">SafeStop / FG Off</text><text class="fs" x="650" y="257" text-anchor="middle">재시작 한도 초과 시</text><path class="fl dash" d="M620 66 V220" marker-end="url(#arr8)"/><text class="fs" x="628" y="200">한도 초과</text><rect class="fb" x="300" y="220" width="170" height="46" rx="6"/><text class="ft" x="385" y="240" text-anchor="middle" font-size="12">SM에 상태 통보</text><text class="fs" x="385" y="257" text-anchor="middle">차량 기능 제한 결정</text><path class="fl" d="M560 243 H470" marker-end="url(#arr8)"/></svg></div>
+<p class="viz-read">이 그림에서 볼 것: 재시작은 무한 반복이 아니라 정책(횟수·간격) 안에서만 돈다. 한도를 넘기면 FG를 내리거나 SafeStop으로 가고, 그 결정은 SM에 통보된다. native에서는 같은 정책을 런처 코드로 직접 구현해야 한다.</p>
+</figure>
+
+<h3>backend별 실행 경로 요약</h3>
+<table>
+<thead><tr><th>항목</th><th data-col="native">native</th><th data-col="autosar">autosar</th></tr></thead>
+<tbody>
+<tr><th>실행 관리자</th><td data-col="native">자체 런처 / init 스크립트</td><td data-col="autosar">플랫폼 EM (ara::exec)</td></tr>
+<tr><th>기동 기준 데이터</th><td data-col="native">native 형식 manifest를 자체 코드로 파싱</td><td data-col="autosar">Machine / Execution Manifest</td></tr>
+<tr><th>상태 개념</th><td data-col="native">런처 내부 상태 (자체 정의)</td><td data-col="autosar">Machine State · Function Group</td></tr>
+<tr><th>Running 보고</th><td data-col="native">ready 파일 · 소켓 등 자체 규약</td><td data-col="autosar"><code>ReportExecutionState(kRunning)</code></td></tr>
+<tr><th>서비스 공개</th><td data-col="native">자체 등록/탐색 규약</td><td data-col="autosar"><code>ara::com</code> OfferService</td></tr>
+<tr><th>재시작 정책</th><td data-col="native">런처 코드로 직접 구현</td><td data-col="autosar">manifest 정책 + EM 집행, PHM 감독 연계</td></tr>
+</tbody>
+</table>
+</section>
+<footer><p><a href="index.html">슬라이드로</a> · <a href="../home/">대문으로</a></p></footer>
+</main>
+<div class="chart-tip" id="chartTip" role="status" hidden></div>
+</div>
+<script>
+(function () {
+  var buttons = document.querySelectorAll('.toggle button[data-backend]');
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var mode = 'both';
+
+  var branchText = {
+    native:  { branch: '네이티브 소스 선택', manifest: '원본 → native 형식', link: '자체 빌드 lib와 합침',
+               mfTag: 'native 형식', mfFields: '네이티브 실행 환경이 읽는 필드 구성',
+               layerName: 'backend 구현 — native', layerDesc: '네이티브 소스를 직접 컴파일해 이 층을 채운다',
+               lkNote: 'native: 네이티브 소스를 컴파일해 만든 lib가 실행 파일에 합쳐진다.', libObj: 'libplatform.a' },
+    autosar: { branch: '네이티브 소스 제외, SDK 참조', manifest: '원본 → autosar 형식', link: 'autosar-sdk lib와 합침',
+               mfTag: 'autosar 형식', mfFields: 'AUTOSAR 플랫폼이 읽는 필드 구성',
+               layerName: 'backend 구현 — autosar', layerDesc: '네이티브 소스는 선택하지 않고 autosar-sdk lib가 이 층을 채운다',
+               lkNote: 'autosar: 네이티브 소스는 제외되고, SDK lib가 실행 파일에 링크된다.', libObj: 'libautosar_sdk.a' },
+    both:    { branch: 'backend가 컴파일 대상을 가른다', manifest: '원본 → backend 형식', link: '자체 lib 또는 SDK lib와 합침',
+               mfTag: '변환 결과', mfFields: 'backend를 고르면 형식이 정해진다',
+               layerName: 'backend 구현', layerDesc: 'native 소스 또는 autosar-sdk가 이 자리를 채운다',
+               lkNote: '왼쪽 목차에서 backend를 고르면 소스 선택이 바뀐다.', libObj: 'libplatform.a' }
+  };
+
+  function setText(sel, text) {
+    var el = document.querySelector(sel);
+    if (el) el.textContent = text;
+  }
+
+  function syncBackend() {
+    var t = branchText[mode];
+    setText('[data-branch-desc]', t.branch);
+    setText('[data-manifest-desc]', t.manifest);
+    setText('[data-link-desc]', t.link);
+    setText('[data-mf-tag]', t.mfTag);
+    setText('[data-mf-fields]', t.mfFields);
+    setText('[data-layer-name]', t.layerName);
+    setText('[data-layer-desc]', t.layerDesc);
+    setText('[data-lk-note]', t.lkNote);
+    setText('[data-obj="lib"]', t.libObj);
+    // source selection: native sources in for native, SDK lib in for autosar
+    document.querySelectorAll('.src-list li').forEach(function (li) {
+      var kind = li.getAttribute('data-src');
+      var excluded = (mode === 'autosar' && kind === 'native') ||
+                     (mode === 'native' && kind === 'sdk') ||
+                     (mode === 'both' && kind === 'sdk');
+      li.classList.toggle('excluded', excluded);
+      var mark = li.querySelector('.src-mark');
+      if (mark) mark.textContent = excluded ? '제외' : '선택';
+    });
+  }
+
+  function apply(next) {
+    mode = next;
+    document.body.setAttribute('data-backend-view', mode);
+    buttons.forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-backend') === mode));
+    });
+    try { localStorage.setItem('backend-artifacts-view', mode); } catch (e) {}
+    syncBackend();
+    var stage = document.querySelector('.lk-stage');
+    if (stage) stage.classList.remove('merged');
+  }
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () { apply(b.getAttribute('data-backend')); });
+  });
+
+  /* --- build flow stepper --- */
+  var flow = document.getElementById('flowAnim');
+  var steps = flow ? flow.querySelectorAll('.flow-steps li') : [];
+  var cur = -1, timer = null, visible = true;
+  function paintFlow() {
+    steps.forEach(function (li, i) {
+      li.classList.toggle('active', i === cur);
+      li.classList.toggle('done', i < cur);
+    });
+  }
+  function stopFlow() { if (timer) { clearInterval(timer); timer = null; } }
+  function playFlow() {
+    if (reduced) { cur = steps.length - 1; steps.forEach(function (li) { li.classList.add('done'); }); paintFlow(); return; }
+    stopFlow();
+    if (cur >= steps.length - 1) cur = -1;
+    timer = setInterval(function () {
+      if (!visible) return;
+      cur += 1;
+      paintFlow();
+      if (cur >= steps.length - 1) stopFlow();
+    }, 850);
+  }
+  if (flow) {
+    flow.querySelector('[data-act="play"]').addEventListener('click', playFlow);
+    flow.querySelector('[data-act="pause"]').addEventListener('click', stopFlow);
+    flow.querySelector('[data-act="reset"]').addEventListener('click', function () { stopFlow(); cur = -1; paintFlow(); });
+    if (reduced) { cur = steps.length - 1; paintFlow(); }
+  }
+
+  /* --- manifest packet --- */
+  var mf = document.getElementById('manifestAnim');
+  var mfTimers = [];
+  if (mf) {
+    mf.querySelector('[data-act="play"]').addEventListener('click', function () {
+      mfTimers.forEach(clearTimeout); mfTimers = [];
+      var row = mf.querySelector('.mf-row');
+      var out = mf.querySelector('.mf-out');
+      if (reduced) { syncBackend(); return; }
+      row.classList.remove('playing');
+      out.classList.add('swap');
+      void row.offsetWidth;
+      row.classList.add('playing');
+      mfTimers.push(setTimeout(function () { syncBackend(); out.classList.remove('swap'); }, 720));
+      mfTimers.push(setTimeout(function () { row.classList.remove('playing'); }, 1000));
+    });
+  }
+
+  /* --- linking merge --- */
+  var lk = document.getElementById('linkAnim');
+  var lkTimer = null;
+  if (lk) {
+    lk.querySelector('[data-act="play"]').addEventListener('click', function () {
+      if (lkTimer) clearTimeout(lkTimer);
+      var stage = lk.querySelector('.lk-stage');
+      if (reduced) { stage.classList.add('merged'); return; }
+      stage.classList.remove('merged');
+      void stage.offsetWidth;
+      lkTimer = setTimeout(function () { stage.classList.add('merged'); }, 60);
+    });
+  }
+
+  /* pause flow timer work when off-screen */
+  if ('IntersectionObserver' in window && flow) {
+    new IntersectionObserver(function (entries) {
+      visible = entries[0].isIntersecting;
+      if (!visible) stopFlow();
+    }, { threshold: 0.15 }).observe(flow);
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) stopFlow();
+  });
+
+
+  /* --- charts: tooltip --- */
+  var tip = document.getElementById('chartTip');
+  function showTip(el) {
+    if (!tip) return;
+    tip.textContent = el.getAttribute('data-tip');
+    tip.hidden = false;
+    var r = el.getBoundingClientRect();
+    tip.style.left = Math.max(8, Math.min(window.innerWidth - 260, r.left)) + 'px';
+    var top = r.bottom + 6;
+    if (top + tip.offsetHeight > window.innerHeight - 8) top = Math.max(8, r.top - tip.offsetHeight - 6);
+    tip.style.top = top + 'px';
+  }
+  function hideTip() { if (tip) tip.hidden = true; }
+  document.querySelectorAll('.tip[data-tip]').forEach(function (el) {
+    el.addEventListener('mouseenter', function () { showTip(el); });
+    el.addEventListener('mouseleave', hideTip);
+    el.addEventListener('focus', function () { showTip(el); });
+    el.addEventListener('blur', hideTip);
+    el.addEventListener('click', function () { showTip(el); });
+  });
+
+  document.addEventListener('scroll', hideTip, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideTip(); });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('.tip[data-tip]')) hideTip();
+  });
+
+  /* --- decision flowchart --- */
+  var dec = { sdk: false, src: false, env: false };
+  var decTouched = false;
+  function paintDecision() {
+    var result, edges, verdict;
+    if (!dec.sdk) { result = 'native-a'; edges = ['sdk-no'];
+      verdict = '결론: native — autosar-sdk가 이 조합으로 제공되지 않으면 네이티브 소스를 골라 자체 빌드한다.' +
+        ((dec.src || dec.env) ? ' SDK가 없으면 아래 조건과 무관하다.' : ''); }
+    else if (dec.src) { result = 'native-b'; edges = ['sdk-yes', 'src-yes'];
+      verdict = '결론: native — 네이티브 소스를 직접 고쳐야 하면 자체 빌드 쪽이 소스 수정·디버깅에 유리하다.'; }
+    else if (dec.env) { result = 'autosar'; edges = ['sdk-yes', 'src-no', 'env-yes'];
+      verdict = '결론: autosar — 네이티브 소스는 선택하지 않고 autosar-sdk lib를 링크한다.'; }
+    else { result = 'native-b'; edges = ['sdk-yes', 'src-no', 'env-no'];
+      verdict = '결론: native로 검증 후 전환 검토 — 배포 환경이 AUTOSAR 플랫폼이 아니면 autosar로 갈 이유가 약하다.'; }
+    document.querySelectorAll('[data-dec-edge]').forEach(function (e) {
+      e.classList.toggle('dec-on', edges.indexOf(e.getAttribute('data-dec-edge')) >= 0);
+    });
+    document.querySelectorAll('[data-dec-result]').forEach(function (g) {
+      g.classList.toggle('dec-on', g.getAttribute('data-dec-result') === result);
+    });
+    var out = document.querySelector('[data-dec-out]');
+    if (out && decTouched) out.textContent = verdict + ' 조건 버튼을 바꿔 보면 경로가 다시 그려진다.';
+  }
+  document.querySelectorAll('[data-dec]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = b.getAttribute('data-dec');
+      dec[k] = !dec[k];
+      decTouched = true;
+      var fig = document.getElementById('decisionFig');
+      if (fig) fig.classList.add('dec-active');
+      b.setAttribute('aria-pressed', String(dec[k]));
+      paintDecision();
+    });
+  });
+
+  /* --- dependency graph platform node follows backend toggle --- */
+  var depName = document.querySelector('[data-dep-platform]');
+  var depSub = document.querySelector('[data-dep-platform-sub]');
+  var depBox = document.querySelector('[data-dep-box]');
+  function paintDep() {
+    if (!depName) return;
+    var m = document.body.getAttribute('data-backend-view');
+    if (m === 'native') { depName.textContent = 'platform (자체 빌드)'; depSub.textContent = '네이티브 소스로 add_library'; }
+    else if (m === 'autosar') { depName.textContent = 'autosar_sdk::platform'; depSub.textContent = 'SDK import 타깃, 소스 없음'; }
+    else { depName.textContent = 'platform'; depSub.textContent = 'backend가 채우는 자리'; }
+    if (depBox) depBox.setAttribute('class', 'fb ' + (m === 'autosar' ? 'fb-autosar' : m === 'native' ? 'fb-native' : 'fb-decide'));
+  }
+  new MutationObserver(paintDep).observe(document.body, { attributes: true, attributeFilter: ['data-backend-view'] });
+  paintDep();
+
+  /* --- EM execution walkthrough --- */
+  var EM_STEPS = [
+   {t:'전원 · OS 부팅', st:'Machine: Off → Startup',
+    n:{a:'부트로더 / OS', d:'전원이 인가되면 부트로더와 OS가 올라오고, 파일시스템과 디바이스가 준비된다. 아직 앱은 하나도 뜨지 않은 상태다.',
+       c:'// 예시: 커널 부팅 후 init 시작\n// rootfs 마운트, 드라이버 로드\n// → 런처를 서비스로 기동', io:'전원 인가 → OS 준비 완료', f:'부팅 실패 시 EM 이전 단계라 앱 로그가 없다. 커널/부트로더 로그부터 본다.'},
+    a:{a:'부트로더 / OS', d:'전원이 인가되면 부트로더와 OS가 올라온다. EM은 아직 시작 전이며 Machine State는 Startup으로 들어갈 준비를 한다.',
+       c:'// 예시: 커널 부팅 후 init 시작\n// rootfs 마운트, 드라이버 로드\n// → EM 프로세스 기동', io:'전원 인가 → OS 준비 완료', f:'부팅 실패 시 EM 이전 단계라 앱 로그가 없다. 커널/부트로더 로그부터 본다.'}},
+   {t:'EM / 런처 기동', st:'Machine: Startup',
+    n:{a:'자체 런처', d:'자체 런처가 첫 프로세스로 뜬다. 이후 모든 앱 기동·감시·종료는 이 런처가 맡는다.',
+       c:'// 예시 launcher/main.cpp\nint main() {\n  Launcher launcher;\n  return launcher.Run();\n}', io:'OS 기동 완료 → 런처 프로세스', f:'런처가 죽으면 전체 앱이 관리 불능이 된다. init의 재기동 설정이 안전망이다.'},
+    a:{a:'EM (ara::exec)', d:'플랫폼 EM 프로세스가 뜬다. EM 자체는 SDK/플랫폼이 제공하는 실행 파일이며, 우리 코드는 아직 실행되지 않는다.',
+       c:'// 예시: 플랫폼이 EM을 기동\n// exec-manager --machine-manifest ...\n// EM 내부 초기화, 감독 타이머 준비', io:'OS 기동 완료 → EM 프로세스', f:'EM 기동 실패는 플랫폼 문제로 본다. Machine Manifest 경로·권한부터 확인한다.'}},
+   {t:'Manifest 로드 · 파싱', st:'Machine: Startup',
+    n:{a:'자체 런처', d:'런처가 native 형식 manifest를 읽어 앱 목록, 실행 파일 경로, 기동 순서, 재시작 정책을 내부 표로 만든다.',
+       c:'// 예시\nauto apps = ParseNativeManifest(\n    "manifest/native/apps.json");\n// 이름, 경로, 의존성, 재시작 정책 적재', io:'native manifest → 앱 표', f:'파싱 오류면 해당 앱만 제외하거나 전체 기동을 멈춘다. 정책은 런처 코드가 정한다.'},
+    a:{a:'EM', d:'EM이 Machine Manifest와 각 앱의 Execution Manifest를 읽는다. 프로세스, Function Group 소속, 의존성, 재시작 정책이 여기서 정해진다.',
+       c:'// 예시: EM이 읽는 입력\n// MachineManifest: Machine State, FG 목록\n// ExecutionManifest: 프로세스별 설정\n// → 내부 프로세스 표 구성', io:'Machine/Execution Manifest → 프로세스 표', f:'manifest 오류면 EM이 해당 FG 전이를 거부한다. 변환 생성물이 최신인지부터 본다.'}},
+   {t:'Machine State 전이 결정', st:'Machine: Startup → Running',
+    n:{a:'런처 / 모드 결정 코드', d:'자체 규약으로 실행 모드를 정한다. 예컨대 정상 모드면 전체 앱을, 진단 모드면 일부만 켜는 식이다.',
+       c:'// 예시\nMode mode = DecideMode();  // Normal/Diag\nif (mode == Mode::Normal) StartAll();', io:'모드 입력 → 기동 대상 집합', f:'모드 판정이 틀리면 엉뚱한 앱 집합이 뜬다. 판정 입력 로그를 남겨야 추적이 된다.'},
+    a:{a:'SM → EM', d:'SM(State Management)이 Machine State를 Running으로 요청하면 EM이 전이를 수행한다. Running이 되어야 Function Group 기동이 허용된다.',
+       c:'// 예시: SM 쪽 요청 (개념)\n// RequestMachineState(Running)\n// EM: Startup → Running 전이 수행', io:'SM 요청 → Machine State Running', f:'전이가 거부되면 FG가 뜨지 않는다. SM 요청 시점과 EM 로그를 대조한다.'}},
+   {t:'Function Group 상태 · 기동 순서 결정', st:'FG: Off → Starting',
+    n:{a:'자체 런처', d:'런처가 의존성 그래프를 정렬해 기동 순서를 정한다. 병렬로 띄울 수 있는 앱과 기다려야 하는 앱을 가른다.',
+       c:'// 예시\nauto order = TopoSort(apps);\n// platform_svc → (sensor, com) → perception', io:'앱 표 + 의존성 → 기동 순서', f:'순환 의존성이면 정렬이 실패한다. manifest 의존성 선언을 고쳐야 한다.'},
+    a:{a:'EM', d:'EM이 Function Group을 Starting으로 전이하고, Execution Manifest의 의존성대로 프로세스 기동 순서를 정한다.',
+       c:'// 예시: EM 내부 처리\n// FG_Main: Off → Starting\n// 의존성 정렬 → 기동 웨이브 결정', io:'FG 전이 요청 → 기동 순서', f:'의존 프로세스가 Running을 보고하지 않으면 다음 웨이브가 막힌다. 타임아웃 정책이 판정한다.'}},
+   {t:'프로세스 기동 (의존성 순서)', st:'FG: Starting',
+    n:{a:'자체 런처', d:'런처가 순서대로 fork/exec 한다. 선행 앱의 ready 통지를 확인한 뒤 다음 앱을 띄운다.',
+       c:'// 예시\nfor (auto& app : order) {\n  pid_t pid = fork();\n  if (pid == 0) execv(app.path, app.argv);\n  WaitReady(app);  // 자체 규약\n}', io:'기동 순서 → 프로세스 생성', f:'exec 실패(경로·권한)면 재시작 정책으로 넘긴다. 종료 코드를 기록한다.'},
+    a:{a:'EM', d:'EM이 의존성 순서대로 프로세스를 기동한다. 각 프로세스의 환경, 작업 디렉터리, 리소스 제한은 Execution Manifest를 따른다.',
+       c:'// 예시: EM 내부 처리\n// Process 기동 (manifest 설정 적용)\n// Running 보고 대기 → 다음 웨이브', io:'기동 순서 → 프로세스 생성', f:'기동 실패나 보고 타임아웃이면 재시작 정책 또는 FG 전이 실패로 처리된다.'}},
+   {t:'app main() 진입', st:'FG: Starting',
+    n:{a:'app (우리 코드)', d:'앱 실행 파일의 main()에 진입한다. 여기서부터는 우리 코드다. 런처는 밖에서 감시만 한다.',
+       c:'// 예시 app/main.cpp\nint main(int argc, char** argv) {\n  App app;\n  return app.Run();\n}', io:'exec → main() 진입', f:'main 진입 전 크래시는 정적 초기화·링크 문제인 경우가 많다. 종료 코드를 본다.'},
+    a:{a:'app (우리 코드)', d:'앱 실행 파일의 main()에 진입한다. EM이 띄웠을 뿐, 여기서부터는 우리 코드다. 단, 링크된 SDK lib 코드는 초기화 과정에서 함께 실행될 수 있다.',
+       c:'// 예시 app/main.cpp\nint main(int argc, char** argv) {\n  App app;\n  return app.Run();\n}', io:'EM 기동 → main() 진입', f:'main 진입 전 크래시는 정적 초기화·SDK lib 버전 문제인 경우가 많다.'}},
+   {t:'app 초기화', st:'FG: Starting',
+    n:{a:'app (우리 코드)', d:'설정 로드, 디바이스 열기, 스레드 시작 등 자체 초기화를 한다. 준비가 끝나면 런처에 알릴 차례다.',
+       c:'// 예시\nbool App::Init() {\n  LoadConfig();\n  OpenDevices();\n  StartThreads();\n  return true;\n}', io:'main 진입 → 초기화 완료', f:'초기화 실패면 앱이 스스로 종료하거나 ready를 보내지 않는다. 런처 타임아웃이 감지한다.'},
+    a:{a:'app + SDK lib', d:'ExecutionClient를 만들고 초기화한다. DeterministicClient를 쓰는 앱은 주기 실행 틀 안에서 초기화한다. 이 구간의 일부 코드는 SDK lib 안에서 실행된다.',
+       c:'// 예시\nara::exec::ExecutionClient client;\n// 설정 로드, 디바이스 열기\n// (일부 처리는 SDK lib 내부)', io:'main 진입 → 초기화 완료', f:'초기화 실패면 kRunning을 보고하지 않는다. EM 보고 타임아웃이 감지한다.'}},
+   {t:'Running 보고', st:'FG: Starting → Running',
+    n:{a:'app → 런처', d:'앱이 준비 완료를 자체 규약으로 알린다. 런처는 이 신호를 받아 다음 앱 기동이나 정상 판정을 한다.',
+       c:'// 예시\nNotifyReady();  // ready 파일 생성\n// 또는 소켓으로 "READY" 전송', io:'초기화 완료 → ready 통지', f:'통지가 없으면 런처가 타임아웃으로 재시작하거나 장애로 판정한다.'},
+    a:{a:'app → EM', d:'앱이 EM에 kRunning을 보고한다. FG 소속 전원이 보고해야 FG가 Running이 된다.',
+       c:'// 예시\nclient.ReportExecutionState(\n    ara::exec::ExecutionState::kRunning);', io:'초기화 완료 → kRunning 보고', f:'보고가 없으면 EM이 타임아웃으로 재시작 정책이나 FG 전이 실패를 판정한다.'}},
+   {t:'서비스 Offer · 구독 연결', st:'FG: Running',
+    n:{a:'app (우리 코드)', d:'자체 등록 규약으로 서비스를 공개하고, 다른 앱이 이를 찾아 연결한다. 탐색·연결 방식은 자체 설계다.',
+       c:'// 예시\nRegisterService("perception");\n// 상대 앱: LookupService 후 연결', io:'Running → 서비스 공개/연결', f:'등록은 됐는데 연결이 안 되면 이름·버전 규약 불일치를 먼저 본다.'},
+    a:{a:'app + ara::com (SDK lib)', d:'ara::com으로 서비스를 Offer하고, 상대 앱이 FindService로 찾아 구독한다. 생성된 proxy/skeleton 코드와 SDK lib가 통신을 맡는다.',
+       c:'// 예시\nskeleton.OfferService();\n// 상대 앱: FindService → Subscribe', io:'kRunning → Offer/구독 성립', f:'Offer는 됐는데 구독이 안 되면 인터페이스 버전·인스턴스 식별자를 본다.'}},
+   {t:'정상 동작 · 헬스 모니터링', st:'FG: Running',
+    n:{a:'런처 + app', d:'앱은 주기 작업을 돌리고, 런처는 프로세스 생존과 ready 상태, 자체 하트비트를 감시한다.',
+       c:'// 예시\nwhile (running) {\n  DoWork();\n  SendHeartbeat();\n}', io:'주기 작업 → 하트비트', f:'하트비트 누락이면 런처 정책대로 재시작하거나 장애로 기록한다.'},
+    a:{a:'EM / PHM + app', d:'앱은 주기 작업을 돌리고, PHM이 alive supervision 등으로 건강 상태를 감독한다. EM은 프로세스 상태를 계속 추적한다.',
+       c:'// 예시: DeterministicClient 주기 실행\n// 또는 자체 루프 + PHM 체크포인트 보고', io:'주기 작업 → 감독 체크포인트', f:'감독 위반이면 PHM이 SM/EM에 알려 FG 전이나 재시작으로 이어질 수 있다.'}},
+   {t:'종료 · 재시작 경로', st:'FG: Running → Stopping → Off',
+    n:{a:'런처 → app', d:'종료 요청이 오면 런처가 역순으로 SIGTERM을 보내고, 유예 시간 안에 안 끝나면 SIGKILL 한다. 크래시 시 재시작도 같은 경로를 탄다.',
+       c:'// 예시\nkill(pid, SIGTERM);\nWaitExit(timeout);\n// 초과 시 SIGKILL, 정책대로 재기동', io:'종료 요청 → 역순 종료', f:'종료가 늘어지면 다음 기동이 늦어진다. 앱의 종료 처리 시간을 재야 한다.'},
+    a:{a:'SM → EM → app', d:'SM이 FG Off를 요청하면 EM이 역순으로 프로세스를 종료한다. 앱은 종료 신호를 받아 정리 후 kTerminating을 보고하는 것이 규약이다.',
+       c:'// 예시\n// SIGTERM 수신 → 정리 작업\nclient.ReportExecutionState(\n    ara::exec::ExecutionState::kTerminating);', io:'FG Off 요청 → 역순 종료', f:'종료 타임아웃이면 EM이 강제 종료한다. 재시작 정책과 SafeStop 경로는 그림 15를 본다.'}}
+  ];
+  var emCur = 0, emTimer = null, emVisible = true;
+  var emRoot = document.getElementById('emWalk');
+  function emMode() {
+    var m = document.body.getAttribute('data-backend-view');
+    return m === 'autosar' ? 'a' : 'n';
+  }
+  function paintEm() {
+    if (!emRoot) return;
+    var step = EM_STEPS[emCur], d = step[emMode()];
+    emRoot.querySelectorAll('[data-em-step]').forEach(function (b, i) {
+      b.parentNode.classList.toggle('active', i === emCur);
+      b.parentNode.classList.toggle('done', i < emCur);
+    });
+    setText('[data-em-count]', (emCur + 1) + ' / ' + EM_STEPS.length);
+    var bar = emRoot.querySelector('[data-em-bar]');
+    if (bar) bar.style.width = ((emCur + 1) / EM_STEPS.length * 100) + '%';
+    setText('[data-em-actor]', d.a);
+    setText('[data-em-state]', step.st);
+    setText('[data-em-title]', (emCur + 1) + '. ' + step.t);
+    setText('[data-em-desc]', d.d);
+    setText('[data-em-code]', d.c);
+    setText('[data-em-io]', d.io);
+    setText('[data-em-fail]', d.f);
+    document.querySelectorAll('[data-seq]').forEach(function (g, i) {
+      g.classList.toggle('on', i === emCur);
+    });
+    var stateMap = [['m-off','f-off'],['m-startup','f-off'],['m-startup','f-off'],
+      ['m-running','f-off'],['m-running','f-starting'],['m-running','f-starting'],
+      ['m-running','f-starting'],['m-running','f-starting'],['m-running','f-running'],
+      ['m-running','f-running'],['m-running','f-running'],['m-shutdown','f-stopping']];
+    var on = stateMap[emCur] || [];
+    document.querySelectorAll('[data-state]').forEach(function (g) {
+      g.classList.toggle('on', on.indexOf(g.getAttribute('data-state')) >= 0);
+    });
+    document.querySelectorAll('[data-actor],[data-native].seq-label').forEach(function (el) {
+      var v = el.getAttribute(emMode() === 'a' ? 'data-autosar' : 'data-native');
+      if (v) el.textContent = v;
+    });
+    setText('[data-dag-note]', emMode() === 'a'
+      ? '의존성 선언 위치: Execution Manifest. EM이 읽어 기동 순서를 정한다.'
+      : '의존성 선언 위치: native manifest 또는 런처 코드. 런처가 읽어 기동 순서를 정한다.');
+    setText('[data-call-head]', emMode() === 'a' ? 'SDK lib (autosar)' : '네이티브 소스 구현');
+    setText('[data-call-1]', emMode() === 'a' ? 'ara::exec ExecutionClient' : '네이티브 소스 구현');
+    setText('[data-call-2]', emMode() === 'a' ? 'ReportExecutionState(kRunning)' : '자체 ready 통지');
+    setText('[data-call-3]', emMode() === 'a' ? 'ara::com OfferService' : '자체 서비스 등록');
+  }
+  function stopEm() { if (emTimer) { clearInterval(emTimer); emTimer = null; } }
+  function playEm() {
+    if (reduced) { emCur = EM_STEPS.length - 1; paintEm(); return; }
+    stopEm();
+    if (emCur >= EM_STEPS.length - 1) emCur = 0;
+    paintEm();
+    emTimer = setInterval(function () {
+      if (!emVisible || document.hidden) return;
+      emCur += 1;
+      paintEm();
+      if (emCur >= EM_STEPS.length - 1) stopEm();
+    }, 1600);
+  }
+  if (emRoot) {
+    emRoot.querySelectorAll('[data-em-step]').forEach(function (b, i) {
+      b.addEventListener('click', function () { stopEm(); emCur = i; paintEm(); });
+    });
+    emRoot.querySelector('[data-em-act="play"]').addEventListener('click', playEm);
+    emRoot.querySelector('[data-em-act="pause"]').addEventListener('click', stopEm);
+    emRoot.querySelector('[data-em-act="prev"]').addEventListener('click', function () {
+      stopEm(); emCur = Math.max(0, emCur - 1); paintEm();
+    });
+    emRoot.querySelector('[data-em-act="next"]').addEventListener('click', function () {
+      stopEm(); emCur = Math.min(EM_STEPS.length - 1, emCur + 1); paintEm();
+    });
+    emRoot.querySelector('[data-em-act="reset"]').addEventListener('click', function () {
+      stopEm(); emCur = 0; paintEm();
+    });
+    var emGrid = emRoot.querySelector('.em-grid');
+    if (emGrid) emGrid.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') { stopEm(); emCur = Math.min(EM_STEPS.length - 1, emCur + 1); paintEm(); e.preventDefault(); }
+      if (e.key === 'ArrowLeft') { stopEm(); emCur = Math.max(0, emCur - 1); paintEm(); e.preventDefault(); }
+    });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        emVisible = entries[0].isIntersecting;
+        if (!emVisible) stopEm();
+      }, { threshold: 0.1 }).observe(emRoot);
+    }
+    new MutationObserver(paintEm).observe(document.body,
+      { attributes: true, attributeFilter: ['data-backend-view'] });
+    paintEm();
+  }
+
+  /* --- reading progress --- */
+  var rp = document.getElementById('readProgress');
+  function paintProgress() {
+    if (!rp) return;
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    rp.style.width = (max > 0 ? Math.min(100, h.scrollTop / max * 100) : 0) + '%';
+  }
+  document.addEventListener('scroll', paintProgress, { passive: true });
+  paintProgress();
+
+
+  var saved = null;
+  try { saved = localStorage.getItem('backend-artifacts-view'); } catch (e) {}
+  apply(saved === 'native' || saved === 'autosar' ? saved : 'both');
+})();
+</script>
+</body>
+</html>

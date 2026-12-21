@@ -4,1236 +4,358 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>backend 종류에 따른 산출물 차이</title>
-<link rel="stylesheet" href="styles.css?v=backend-em20261221">
+<title>backend 선택 = 어떤 코드를 타는가</title>
+<link rel="stylesheet" href="styles.css?v=backend-deck20261221">
 </head>
-<body>
-<header class="topbar">
+<body class="deck-body">
+<header class="deck-bar">
   <a class="home" href="../home/">← 대문</a>
-  <span class="topbar-title">backend 종류에 따른 산출물 차이</span>
-  <span class="topbar-meta">build.sh · CMake · aggregator</span>
+  <span class="deck-bar-title">backend 선택 = 어떤 코드를 타는가</span>
+  <div class="toggle deck-toggle" role="group" aria-label="backend 선택">
+    <button type="button" data-backend="native" aria-pressed="false">native</button>
+    <button type="button" data-backend="autosar" aria-pressed="false">autosar</button>
+    <button type="button" data-backend="both" aria-pressed="true">둘 다</button>
+  </div>
+  <button type="button" class="deck-btn" id="overviewBtn">전체 보기</button>
 </header>
+<div class="deck-progress" aria-hidden="true"><span id="deckProgress"></span></div>
 
-<div class="layout">
-<nav class="toc" aria-label="목차">
-  <p class="toc-head">목차</p>
-  <ol>
-    <li><a href="#overview">1. 개요 — 3축이 정하는 것</a></li>
-    <li><a href="#flow">2. 빌드 흐름</a></li>
-    <li><a href="#compare">3. backend별 산출물 비교</a></li>
-    <li><a href="#manifest">4. Manifest 변환</a></li>
-    <li><a href="#linking">5. 라이브러리 선택과 링킹</a></li>
-    <li><a href="#aggregator">6. Aggregator와 project() 하나</a></li>
-    <li><a href="#tree">7. 산출물 디렉터리 예시</a></li>
-    <li><a href="#code">8. 코드 관점 구조 차이</a></li>
-    <li><a href="#em">9. EM 실행 경로 — 코드 레벨</a></li>
-    <li><a href="#faq">10. 자주 헷갈리는 점 · 체크리스트</a></li>
-  </ol>
-  <div class="read-progress" aria-hidden="true"><span id="readProgress"></span></div>
-  <div class="toggle-box">
-    <p class="toggle-label">backend 강조</p>
-    <div class="toggle" role="group" aria-label="backend 선택">
-      <button type="button" data-backend="native" aria-pressed="false">native</button>
-      <button type="button" data-backend="autosar" aria-pressed="false">autosar</button>
-      <button type="button" data-backend="both" aria-pressed="true">둘 다</button>
+<main class="deck" id="deck">
+
+<section class="slide" data-title="제목">
+  <p class="slide-kicker">build.sh · CMake · aggregator</p>
+  <h1 class="slide-title">backend 선택 =<br>어떤 코드를 타는가</h1>
+  <div class="axis-row" role="img" aria-label="build.sh의 세 축 soc, backend, os">
+    <code class="axis-cmd">build.sh</code>
+    <div class="axis"><b>--soc</b><span>어느 칩인가</span></div>
+    <div class="axis axis-hot"><b>--backend</b><span>native | autosar ← 오늘 이야기</span></div>
+    <div class="axis"><b>--os</b><span>어느 OS인가</span></div>
+  </div>
+  <ul class="slide-bullets">
+    <li>세 축 중 <b>backend</b>가 컴파일·링킹·실행 코드 경로를 가른다</li>
+  </ul>
+  <a class="detail-link" href="detail-build.html#overview">상세 보기 →</a>
+</section>
+
+<section class="slide" data-title="핵심 분기">
+  <h2 class="slide-title">같은 앱 코드, 갈리는 건 그 아래</h2>
+  <div class="branch-viz" data-anim="branch">
+    <div class="bv-box bv-app">앱 코드<span>우리 소스 · 양쪽 공통</span></div>
+    <div class="bv-arrow">↓ backend</div>
+    <div class="bv-cols">
+      <div class="bv-col" data-col="native">
+        <div class="bv-box bv-native">네이티브 소스 컴파일<span>platform/native/*.cpp <i class="ex">예시</i></span></div>
+        <div class="bv-arrow">↓</div>
+        <div class="bv-box">자체 빌드 lib<span>libplatform.a <i class="ex">예시</i></span></div>
+      </div>
+      <div class="bv-col" data-col="autosar">
+        <div class="bv-box bv-autosar">네이티브 소스 제외<span>컴파일 대상에서 빠짐</span></div>
+        <div class="bv-arrow">↓</div>
+        <div class="bv-box">autosar-sdk lib 링킹<span>libautosar_sdk.a <i class="ex">예시</i></span></div>
+      </div>
     </div>
-    <p class="toggle-note">표·트리·Sankey·차트·의존 그래프에서 선택한 backend 쪽을 강조합니다.</p>
+    <span class="packet" aria-hidden="true"></span>
   </div>
-</nav>
-
-<main>
-<h1>backend 종류에 따른 산출물 차이</h1>
-<p class="lede">같은 소스 트리를 빌드해도 <code>--backend</code> 값에 따라 산출물이 달라진다.
-어떤 소스가 컴파일되는지, 어떤 라이브러리가 링크되는지, manifest가 어떤 형식으로
-나오는지가 backend에서 갈린다. 이 문서는 그 차이를 한곳에 정리한다.</p>
-<p class="note">파일 이름·경로·명령 중 <span class="ex">예시</span> 표시가 붙은 것은 설명을 위한
-가상의 예시다. 실제 프로젝트의 이름과 다를 수 있다.</p>
-
-<nav class="doc-map" aria-label="문서 지도">
-<a href="#overview"><b>1</b>개요</a><a href="#flow"><b>2</b>빌드 흐름</a><a href="#compare"><b>3</b>산출물 비교</a><a href="#manifest"><b>4</b>Manifest</a><a href="#linking"><b>5</b>링킹</a><a href="#aggregator"><b>6</b>Aggregator</a><a href="#tree"><b>7</b>디렉터리</a><a href="#code"><b>8</b>코드 구조</a><a href="#em"><b>9</b>EM 실행 경로</a><a href="#faq"><b>10</b>체크리스트</a>
-</nav>
-<section id="overview">
-<h2>1. 개요 — 3축이 정하는 것</h2>
-<p>빌드 진입점은 <code>build.sh</code> 하나이고, 옵션은 세 축이다.</p>
-<pre><code>./build.sh --soc &lt;soc&gt; --backend &lt;native|autosar&gt; --os &lt;os&gt;   <span class="cm"># 예시</span></code></pre>
-<table>
-<thead><tr><th>축</th><th>정하는 것</th><th>산출물에 미치는 영향</th></tr></thead>
-<tbody>
-<tr><td><code>--soc</code></td><td>대상 SoC. 툴체인, 컴파일 옵션, 하드웨어 종속 코드 선택</td><td>바이너리가 어느 칩에서 도는지가 정해진다</td></tr>
-<tr><td><code>--backend</code></td><td>플랫폼 백엔드. <code>native</code> 또는 <code>autosar</code> 중 하나</td><td>컴파일할 소스, 링크할 라이브러리, manifest 형식이 갈린다</td></tr>
-<tr><td><code>--os</code></td><td>대상 OS. 시스템 라이브러리, OS 종속 코드 선택</td><td>링크되는 시스템 쪽 구성과 실행 환경이 정해진다</td></tr>
-</tbody>
-</table>
-<p>세 축 중 산출물의 <em>구성</em>을 가장 크게 가르는 것은 backend다.
-soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
-"무엇을 컴파일하고 무엇과 링크해서, 어떤 형식의 manifest와 함께 내보내는가"를 정한다.</p>
-
-<div class="cols">
-<div class="col col-native" data-col="native">
-<h3>backend = native</h3>
-<ul>
-<li>네이티브 소스를 골라 직접 컴파일한다</li>
-<li>라이브러리도 자체 소스로 빌드한다</li>
-<li>manifest는 native 형식으로 변환해 낸다</li>
-</ul>
-</div>
-<div class="col col-autosar" data-col="autosar">
-<h3>backend = autosar</h3>
-<ul>
-<li>네이티브 소스는 선택하지 않는다</li>
-<li>autosar-sdk가 제공하는 lib를 링크한다</li>
-<li>manifest는 autosar 형식으로 변환해 낸다</li>
-</ul>
-</div>
-</div>
-
-<h3>backend 선택 의사결정 흐름도</h3>
-<figure class="viz" id="decisionFig">
-<figcaption class="viz-title">그림 1. 어느 backend를 고를 것인가 <span class="ex">예시</span></figcaption>
-<div class="viz-scroll">
-<svg viewBox="0 0 720 360" role="img" aria-label="backend 선택 의사결정 흐름도">
-<defs><marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6470"/></marker></defs>
-<g font-size="13">
-<rect x="260" y="8" width="200" height="38" rx="6" class="fb"/><text x="360" y="32" text-anchor="middle" class="ft">빌드 목적 확인</text>
-<line x1="360" y1="46" x2="360" y2="66" class="fl" marker-end="url(#arr2)"/>
-<polygon points="360,68 520,108 360,148 200,108" class="fb fb-decide" data-dec-node="sdk"/>
-<text x="360" y="103" text-anchor="middle" class="ft">autosar-sdk가 이 soc/os</text>
-<text x="360" y="121" text-anchor="middle" class="ft">조합으로 제공되는가?</text>
-<path d="M200 108 L110 108 L110 150" class="fl" data-dec-edge="sdk-no" marker-end="url(#arr2)"/>
-<text x="150" y="100" text-anchor="middle" class="fs">아니오</text>
-<line x1="360" y1="148" x2="360" y2="170" class="fl" data-dec-edge="sdk-yes" marker-end="url(#arr2)"/>
-<text x="378" y="163" class="fs">예</text>
-<polygon points="360,172 520,212 360,252 200,212" class="fb fb-decide" data-dec-node="src"/>
-<text x="360" y="207" text-anchor="middle" class="ft">네이티브 플랫폼 소스를</text>
-<text x="360" y="225" text-anchor="middle" class="ft">직접 고쳐야 하는가?</text>
-<path d="M200 212 L110 212 L110 254" class="fl" data-dec-edge="src-yes" marker-end="url(#arr2)"/>
-<text x="150" y="204" text-anchor="middle" class="fs">예</text>
-<line x1="360" y1="252" x2="360" y2="274" class="fl" data-dec-edge="src-no" marker-end="url(#arr2)"/>
-<text x="378" y="267" class="fs">아니오</text>
-<polygon points="360,276 520,306 360,336 200,306" class="fb fb-decide" data-dec-node="env"/>
-<text x="360" y="311" text-anchor="middle" class="ft">배포 환경이 AUTOSAR 플랫폼인가?</text>
-<g data-dec-result="native-a">
-<rect x="20" y="152" width="180" height="44" rx="6" class="fb fb-native"/>
-<text x="110" y="171" text-anchor="middle" class="ft">native</text>
-<text x="110" y="188" text-anchor="middle" class="fs">자체 소스 빌드</text>
-</g>
-<g data-dec-result="native-b">
-<rect x="20" y="256" width="180" height="44" rx="6" class="fb fb-native"/>
-<text x="110" y="275" text-anchor="middle" class="ft">native</text>
-<text x="110" y="292" text-anchor="middle" class="fs">소스 수정·디버깅 우선</text>
-</g>
-<g data-dec-result="autosar">
-<rect x="540" y="286" width="180" height="44" rx="6" class="fb fb-autosar"/>
-<text x="630" y="305" text-anchor="middle" class="ft">autosar</text>
-<text x="630" y="322" text-anchor="middle" class="fs">SDK lib 링킹</text>
-</g>
-<path d="M520 306 L538 306" class="fl" data-dec-edge="env-yes" marker-end="url(#arr2)"/>
-<text x="540" y="298" text-anchor="middle" class="fs">예</text>
-<path d="M330 336 L150 336 L150 302" class="fl" data-dec-edge="env-no" marker-end="url(#arr2)"/>
-<text x="240" y="352" text-anchor="middle" class="fs">아니오 → native로 검증 후 전환 검토</text>
-</g>
-</svg>
-</div>
-<div class="dec-ctl" role="group" aria-label="의사결정 조건 선택">
-<button type="button" data-dec="sdk" aria-pressed="false">SDK 제공됨</button>
-<button type="button" data-dec="src" aria-pressed="false">네이티브 소스 수정 필요</button>
-<button type="button" data-dec="env" aria-pressed="false">AUTOSAR 환경 배포</button>
-</div>
-<p class="viz-read" data-dec-out>이 그림에서 볼 것: 조건 버튼을 눌러 보면 결론이 어느 backend로 떨어지는지 경로가 강조된다.</p>
-</figure>
+  <ul class="slide-bullets">
+    <li><b>native</b>: 우리 소스가 그 자리를 채운다</li>
+    <li><b>autosar</b>: SDK lib가 그 자리를 채운다</li>
+  </ul>
+  <a class="detail-link" href="detail-build.html#flow">상세 보기 →</a>
 </section>
 
-<section id="flow">
-<h2>2. 빌드 흐름</h2>
-<p>backend 값은 <code>build.sh</code>에서 CMake configure 옵션으로 흘러 들어가고,
-이후 단계마다 분기 조건으로 쓰인다.</p>
-
-<figure class="flow" aria-label="빌드 흐름도">
-<svg viewBox="0 0 720 430" role="img" aria-labelledby="flowTitle">
-<title id="flowTitle">build.sh에서 산출물까지의 빌드 흐름</title>
-<defs>
-<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-<path d="M0 0L10 5L0 10z" fill="#5b6470"></path>
-</marker>
-</defs>
-<g font-family="inherit" font-size="13">
-<rect x="210" y="8" width="300" height="44" rx="6" class="fb"></rect>
-<text x="360" y="27" text-anchor="middle" class="ft">build.sh</text>
-<text x="360" y="44" text-anchor="middle" class="fs">--soc · --backend · --os</text>
-<line x1="360" y1="52" x2="360" y2="78" class="fl" marker-end="url(#arr)"></line>
-
-<rect x="160" y="80" width="400" height="52" rx="6" class="fb"></rect>
-<text x="360" y="101" text-anchor="middle" class="ft">CMake configure (aggregator)</text>
-<text x="360" y="119" text-anchor="middle" class="fs">project()는 최상위에 단 하나 · 3축이 옵션으로 전달</text>
-<line x1="360" y1="132" x2="360" y2="158" class="fl" marker-end="url(#arr)"></line>
-
-<rect x="210" y="160" width="300" height="44" rx="6" class="fb fb-decide"></rect>
-<text x="360" y="179" text-anchor="middle" class="ft">backend 분기</text>
-<text x="360" y="196" text-anchor="middle" class="fs">소스 선택 · manifest 형식 · 링크 대상</text>
-
-<path d="M280 204 L180 232" class="fl" marker-end="url(#arr)"></path>
-<path d="M440 204 L540 232" class="fl" marker-end="url(#arr)"></path>
-<text x="196" y="216" text-anchor="middle" class="fs">native</text>
-<text x="524" y="216" text-anchor="middle" class="fs">autosar</text>
-
-<g data-col="native">
-<rect x="30" y="234" width="300" height="86" rx="6" class="fb fb-native"></rect>
-<text x="180" y="255" text-anchor="middle" class="ft">네이티브 소스 선택·컴파일</text>
-<text x="180" y="274" text-anchor="middle" class="fs">lib를 자체 소스로 빌드</text>
-<text x="180" y="292" text-anchor="middle" class="fs">manifest → native 형식 변환</text>
-<text x="180" y="310" text-anchor="middle" class="fs">자체 lib와 링크</text>
-</g>
-<g data-col="autosar">
-<rect x="390" y="234" width="300" height="86" rx="6" class="fb fb-autosar"></rect>
-<text x="540" y="255" text-anchor="middle" class="ft">네이티브 소스 선택 안 함</text>
-<text x="540" y="274" text-anchor="middle" class="fs">autosar-sdk lib를 링크</text>
-<text x="540" y="292" text-anchor="middle" class="fs">manifest → autosar 형식 변환</text>
-<text x="540" y="310" text-anchor="middle" class="fs">SDK lib와 링크</text>
-</g>
-
-<path d="M180 320 L300 352" class="fl" marker-end="url(#arr)"></path>
-<path d="M540 320 L420 352" class="fl" marker-end="url(#arr)"></path>
-
-<rect x="210" y="354" width="300" height="52" rx="6" class="fb"></rect>
-<text x="360" y="375" text-anchor="middle" class="ft">산출물</text>
-<text x="360" y="393" text-anchor="middle" class="fs">실행 파일 · 라이브러리 · 변환된 manifest</text>
-</g>
-</svg>
-<figcaption>backend 분기는 configure 단계에서 정해지고, 소스 선택·manifest 변환·링킹에 일관되게 적용된다.</figcaption>
-</figure>
-
-
-<div class="anim" id="flowAnim">
-  <div class="anim-head"><strong>빌드 단계 재생</strong>
-    <span class="anim-ctl">
-      <button type="button" data-act="play">재생</button>
-      <button type="button" data-act="pause">일시정지</button>
-      <button type="button" data-act="reset">처음으로</button>
-    </span>
-  </div>
-  <ol class="flow-steps">
-    <li data-step="0"><span class="fs-name">build.sh</span><span class="fs-desc">3축 옵션 해석</span></li>
-    <li data-step="1"><span class="fs-name">configure</span><span class="fs-desc">aggregator · project() 하나</span></li>
-    <li data-step="2"><span class="fs-name">소스 선택</span><span class="fs-desc" data-branch-desc>backend가 컴파일 대상을 가른다</span></li>
-    <li data-step="3"><span class="fs-name">manifest 변환</span><span class="fs-desc" data-manifest-desc>원본 → backend 형식</span></li>
-    <li data-step="4"><span class="fs-name">컴파일</span><span class="fs-desc">선택된 소스만 오브젝트로</span></li>
-    <li data-step="5"><span class="fs-name">링킹</span><span class="fs-desc" data-link-desc>자체 lib 또는 SDK lib와 합침</span></li>
-    <li data-step="6"><span class="fs-name">산출물</span><span class="fs-desc">실행 파일 · lib · manifest</span></li>
-  </ol>
-  <p class="anim-note">왼쪽 목차의 backend 강조를 바꾸면 소스 선택·manifest·링킹 단계 설명이 그쪽 경로로 바뀐다.</p>
-</div>
-
-<figure class="viz" id="sankeyFig">
-<figcaption class="viz-title">그림 2. 입력에서 산출물까지의 흐름 (Sankey) <span class="ex">예시</span></figcaption>
-<div class="viz-scroll">
-<svg viewBox="0 0 720 300" role="group" aria-label="소스 입력에서 산출물까지의 흐름 다이어그램">
-<g font-size="12.5">
-<!-- inputs -->
-<rect x="20" y="30" width="150" height="34" rx="4" class="fb"/><text x="95" y="51" text-anchor="middle" class="ft">앱 소스</text>
-<rect x="20" y="84" width="150" height="34" rx="4" class="fb"/><text x="95" y="105" text-anchor="middle" class="ft">manifest 원본</text>
-<g data-col="native"><rect x="20" y="138" width="150" height="34" rx="4" class="fb fb-native"/><text x="95" y="159" text-anchor="middle" class="ft">네이티브 소스</text></g>
-<g data-col="autosar"><rect x="20" y="192" width="150" height="34" rx="4" class="fb fb-autosar"/><text x="95" y="213" text-anchor="middle" class="ft">autosar-sdk lib</text></g>
-<rect x="20" y="246" width="150" height="34" rx="4" class="fb"/><text x="95" y="267" text-anchor="middle" class="ft">soc/os 시스템 lib</text>
-<!-- middle -->
-<rect x="300" y="84" width="130" height="40" rx="4" class="fb fb-decide"/><text x="365" y="101" text-anchor="middle" class="ft">컴파일</text><text x="365" y="117" text-anchor="middle" class="fs">선택된 소스만</text>
-<rect x="300" y="168" width="130" height="40" rx="4" class="fb fb-decide"/><text x="365" y="185" text-anchor="middle" class="ft">manifest 변환</text><text x="365" y="201" text-anchor="middle" class="fs">backend 형식으로</text>
-<!-- outputs -->
-<rect x="550" y="70" width="150" height="44" rx="4" class="fb"/><text x="625" y="89" text-anchor="middle" class="ft">실행 파일</text><text x="625" y="106" text-anchor="middle" class="fs">링킹 결과</text>
-<rect x="550" y="168" width="150" height="44" rx="4" class="fb"/><text x="625" y="187" text-anchor="middle" class="ft">변환된 manifest</text><text x="625" y="204" text-anchor="middle" class="fs">native / autosar 형식</text>
-<!-- flows: stroke-width = 상대 비중 예시 -->
-<path d="M170 47 C 240 47, 240 96, 300 96" class="sk sk-app tip" tabindex="0" data-tip="앱 소스 → 컴파일: backend와 무관하게 항상 포함 (예시 비중 25)"/>
-<path d="M170 155 C 240 155, 240 108, 300 108" class="sk sk-native tip" tabindex="0" data-tip="네이티브 소스 → 컴파일: native에서만 흐름이 있다 (예시 비중 45)"/>
-<path d="M170 209 C 320 209, 420 130, 550 100" class="sk sk-sdk tip" tabindex="0" data-tip="autosar-sdk lib → 실행 파일: autosar에서만 링킹으로 유입 (예시 비중 40)"/>
-<path d="M170 263 C 340 263, 430 150, 550 112" class="sk sk-sys tip" tabindex="0" data-tip="soc/os 시스템 lib → 실행 파일: 두 backend 공통 (예시 비중 12)"/>
-<path d="M170 101 C 240 101, 240 188, 300 188" class="sk sk-mf tip" tabindex="0" data-tip="manifest 원본 → 변환: 원본은 하나 (예시 비중 3)"/>
-<path d="M430 104 C 490 104, 490 92, 550 92" class="sk sk-out tip" tabindex="0" data-tip="오브젝트+lib → 실행 파일 링킹"/>
-<path d="M430 188 L 550 188" class="sk sk-mf tip" tabindex="0" data-tip="변환 결과 manifest 산출"/>
-</g>
-</svg>
-</div>
-<p class="viz-read">이 그림에서 볼 것: 왼쪽 목차에서 backend를 바꾸면 네이티브 소스 흐름과 SDK lib 흐름 중 하나가 끊긴다. 선 굵기는 상대 비중 예시이며, manifest 흐름은 보이도록 최소 굵기로 그렸다.</p>
-</figure>
-<ol class="steps">
-<li><strong>옵션 해석</strong> — <code>build.sh</code>가 세 축을 받아 조합이 지원 범위인지 확인하고, CMake configure 인자로 넘긴다.</li>
-<li><strong>Configure</strong> — aggregator 최상위에서 <code>project()</code>가 한 번 실행되고, 하위 디렉터리가 <code>add_subdirectory</code>로 붙는다. backend 값은 캐시 변수로 고정된다.</li>
-<li><strong>소스 선택</strong> — backend에 따라 컴파일 대상 소스 목록이 정해진다. autosar면 네이티브 소스는 목록에서 빠진다.</li>
-<li><strong>Manifest 변환</strong> — 원본 manifest를 backend 형식으로 변환해 산출물 쪽에 생성한다.</li>
-<li><strong>컴파일·링킹</strong> — native면 자체 빌드한 lib와, autosar면 autosar-sdk lib와 링크한다.</li>
-</ol>
-</section>
-
-<section id="compare">
-<h2>3. backend별 산출물 비교</h2>
-<table class="compare">
-<thead>
-<tr><th>항목</th><th data-col="native">native</th><th data-col="autosar">autosar</th></tr>
-</thead>
-<tbody>
-<tr><th>실행 파일</th>
-<td data-col="native">자체 소스를 컴파일·링크해 생성</td>
-<td data-col="autosar">앱 소스는 컴파일하되, 플랫폼 기능은 SDK lib를 통해 링크</td></tr>
-<tr><th>라이브러리</th>
-<td data-col="native">네이티브 소스를 골라 <strong>자체 빌드</strong></td>
-<td data-col="autosar">자체 빌드하지 않고 <strong>autosar-sdk의 lib를 링킹</strong></td></tr>
-<tr><th>포함되는 소스</th>
-<td data-col="native">앱 소스 + 네이티브 플랫폼 소스</td>
-<td data-col="autosar">앱 소스만. 네이티브 플랫폼 소스는 선택되지 않음</td></tr>
-<tr><th>링크 대상</th>
-<td data-col="native">자체 빌드 lib (+ soc/os 쪽 시스템 lib)</td>
-<td data-col="autosar">autosar-sdk lib (+ soc/os 쪽 시스템 lib)</td></tr>
-<tr><th>Manifest</th>
-<td data-col="native">원본을 <strong>native 형식</strong>으로 변환해 산출</td>
-<td data-col="autosar">원본을 <strong>autosar 형식</strong>으로 변환해 산출</td></tr>
-<tr><th>산출물 위치 <span class="ex">예시</span></th>
-<td data-col="native"><code>out/&lt;soc&gt;-native-&lt;os&gt;/</code></td>
-<td data-col="autosar"><code>out/&lt;soc&gt;-autosar-&lt;os&gt;/</code></td></tr>
-<tr><th>배포 단위</th>
-<td data-col="native">실행 파일 + 자체 lib + native manifest를 한 묶음으로</td>
-<td data-col="autosar">실행 파일 + autosar manifest. SDK lib는 SDK 배포본 쪽에서 함께 맞춰야 함</td></tr>
-<tr><th>버전 결합</th>
-<td data-col="native">소스 트리 안 코드와 항상 같은 리비전</td>
-<td data-col="autosar">autosar-sdk 버전과 결합됨. SDK가 바뀌면 재링크·재검증 필요</td></tr>
-</tbody>
-</table>
-
-<figure class="viz" id="stackFig">
-<figcaption class="viz-title">그림 3. 산출물 구성 비율 <span class="ex">예시</span></figcaption>
-<div class="viz-scroll">
-<svg viewBox="0 0 720 210" role="group" aria-label="backend별 산출물 구성 비율 스택 막대">
-<g font-size="12">
-<text x="90" y="42" text-anchor="end" class="ft" data-col="native">native</text>
-<text x="90" y="102" text-anchor="end" class="ft" data-col="autosar">autosar</text>
-<!-- native: 앱25 공통10 네이티브45 생성5 manifest2 soc/os13 ; x0=100 w=520 -->
-<g class="seg-row" data-col="native">
-<rect x="100" y="20" width="130" height="34" class="seg seg-app tip" tabindex="0" data-tip="native · 앱 코드 25% (예시)"/><text x="165" y="41" text-anchor="middle" class="seg-t seg-t-dark">앱 25%</text>
-<rect x="230" y="20" width="52" height="34" class="seg seg-common tip" tabindex="0" data-tip="native · 공통 인터페이스 10% (예시)"/><text x="256" y="41" text-anchor="middle" class="seg-t seg-t-dark">공통 10</text>
-<rect x="282" y="20" width="234" height="34" class="seg seg-native tip" tabindex="0" data-tip="native · 네이티브 소스 자체 빌드 45% (예시)"/><text x="399" y="41" text-anchor="middle" class="seg-t">네이티브 소스 45%</text>
-<rect x="516" y="20" width="26" height="34" class="seg seg-gen tip" tabindex="0" data-tip="native · 생성 코드 5% (예시)"/><text x="529" y="41" text-anchor="middle" class="seg-t seg-t-dark">5</text>
-<rect x="542" y="20" width="10" height="34" class="seg seg-mf tip" tabindex="0" data-tip="native · manifest 2% (예시)"/>
-<rect x="552" y="20" width="68" height="34" class="seg seg-sys tip" tabindex="0" data-tip="native · soc/os 시스템 13% (예시)"/><text x="586" y="41" text-anchor="middle" class="seg-t seg-t-dark">soc/os 13</text>
-</g>
-<!-- autosar: 앱25 공통10 SDK40 생성12 manifest3 soc/os10 -->
-<g class="seg-row" data-col="autosar">
-<rect x="100" y="80" width="130" height="34" class="seg seg-app tip" tabindex="0" data-tip="autosar · 앱 코드 25% (예시)"/><text x="165" y="101" text-anchor="middle" class="seg-t seg-t-dark">앱 25%</text>
-<rect x="230" y="80" width="52" height="34" class="seg seg-common tip" tabindex="0" data-tip="autosar · 공통 인터페이스 10% (예시)"/><text x="256" y="101" text-anchor="middle" class="seg-t seg-t-dark">공통 10</text>
-<rect x="282" y="80" width="208" height="34" class="seg seg-sdk tip" tabindex="0" data-tip="autosar · autosar-sdk lib 40% (예시)"/><text x="386" y="101" text-anchor="middle" class="seg-t">SDK lib 40%</text>
-<rect x="490" y="80" width="62" height="34" class="seg seg-gen tip" tabindex="0" data-tip="autosar · 생성 코드 12% (예시)"/><text x="521" y="101" text-anchor="middle" class="seg-t seg-t-dark">생성 12</text>
-<rect x="552" y="80" width="16" height="34" class="seg seg-mf tip" tabindex="0" data-tip="autosar · manifest 3% (예시)"/>
-<rect x="568" y="80" width="52" height="34" class="seg seg-sys tip" tabindex="0" data-tip="autosar · soc/os 시스템 10% (예시)"/><text x="594" y="101" text-anchor="middle" class="seg-t seg-t-dark">soc/os 10</text>
-</g>
-<line x1="100" y1="130" x2="620" y2="130" class="axis"/>
-<g class="fs"><text x="100" y="146" text-anchor="middle">0%</text><text x="230" y="146" text-anchor="middle">25</text><text x="360" y="146" text-anchor="middle">50</text><text x="490" y="146" text-anchor="middle">75</text><text x="620" y="146" text-anchor="middle">100%</text></g>
-<g class="legend">
-<rect x="100" y="162" width="12" height="12" class="seg seg-app"/><text x="117" y="172">앱</text>
-<rect x="155" y="162" width="12" height="12" class="seg seg-common"/><text x="172" y="172">공통</text>
-<rect x="210" y="162" width="12" height="12" class="seg seg-native"/><text x="227" y="172">네이티브 소스</text>
-<rect x="320" y="162" width="12" height="12" class="seg seg-sdk"/><text x="337" y="172">SDK lib</text>
-<rect x="400" y="162" width="12" height="12" class="seg seg-gen"/><text x="417" y="172">생성 코드</text>
-<rect x="485" y="162" width="12" height="12" class="seg seg-mf"/><text x="502" y="172">manifest</text>
-<rect x="575" y="162" width="12" height="12" class="seg seg-sys"/><text x="592" y="172">soc/os</text>
-</g>
-</g>
-</svg>
-</div>
-<p class="viz-read">이 그림에서 볼 것: 가운데 큰 덩어리가 자체 빌드(네이티브 소스)에서 SDK lib로 바뀌고, 생성 코드 비중이 autosar 쪽에서 커진다. 구간에 마우스를 올리거나 포커스하면 정확한 값이 보인다.</p>
-</figure>
-<p>핵심 차이는 두 가지다. 첫째, 라이브러리를 <em>만드느냐 가져다 쓰느냐</em>.
-둘째, manifest가 <em>어느 형식으로 나가느냐</em>. 나머지는 이 두 가지에서 따라 나온다.</p>
-</section>
-
-<section id="manifest">
-<h2>4. Manifest 변환</h2>
-<p>manifest 원본은 하나다. 빌드할 때 backend에 맞는 형식으로 변환해서 산출물에 넣는다.
-원본을 backend마다 따로 관리하지 않기 위한 구조다.</p>
-
-<div class="cols">
-<div class="col" data-col="native">
-<h3>native 형식으로 변환</h3>
-<p>네이티브 실행 환경이 읽는 형식으로 바꾼다. 네이티브 쪽 런처·로더가
-기대하는 필드 구성과 표기를 따른다. <span class="ex">예시</span></p>
-</div>
-<div class="col" data-col="autosar">
-<h3>autosar 형식으로 변환</h3>
-<p>AUTOSAR 플랫폼이 읽는 형식으로 바꾼다. 실행 관리·서비스 등록 등
-플랫폼 쪽이 기대하는 필드 구성과 표기를 따른다. <span class="ex">예시</span></p>
-</div>
-</div>
-
-<h3>왜 변환이 필요한가</h3>
-<ul>
-<li>같은 앱이라도 실행 환경이 다르면 manifest에서 읽는 항목과 형식이 다르다.</li>
-<li>원본을 둘로 나누면 한쪽만 고치는 실수가 생긴다. 원본 하나 + 변환이면 수정 지점이 하나다.</li>
-<li>변환 규칙이 빌드에 들어 있어, backend를 바꿔 빌드하면 형식도 자동으로 따라 바뀐다.</li>
-</ul>
-
-<h3>변환 시점과 주의점</h3>
-<ul>
-<li>변환은 빌드 과정(configure 또는 generate 단계)에서 일어난다. 산출물 디렉터리의 manifest는 <strong>생성물</strong>이다.</li>
-<li><strong>생성된 manifest를 직접 고치지 않는다.</strong> 다음 빌드에서 덮어써지고, 원본과 어긋난 상태가 조용히 남는다.</li>
-<li>내용을 바꾸려면 원본 manifest나 변환 규칙을 고치고 다시 빌드한다.</li>
-<li>backend를 바꿨는데 manifest 형식이 그대로면, 변환이 다시 돌지 않은 것이다. 9절의 캐시 항목을 본다.</li>
-</ul>
-<pre><code><span class="cm"># 개념 예시 — 원본 하나, 산출 형식은 backend가 결정</span>
-manifest/&lt;app&gt;.manifest            <span class="cm"># 원본 (수정 지점)</span>
-        │  빌드 시 변환
-        ├─ backend=native  →  out/.../&lt;app&gt;.manifest  (native 형식)
-        └─ backend=autosar →  out/.../&lt;app&gt;.manifest  (autosar 형식)</code></pre>
-<div class="anim" id="manifestAnim">
-  <div class="anim-head"><strong>manifest 변환 재생</strong>
-    <span class="anim-ctl"><button type="button" data-act="play">재생</button></span>
-  </div>
-  <div class="mf-row">
-    <div class="mf-box"><span class="mf-tag">원본</span><code>app.manifest</code><span class="mf-fields">앱 이름 · 실행 조건 · 서비스 목록</span></div>
-    <div class="mf-arrow" aria-hidden="true"><span class="mf-packet"></span>변환기 →</div>
-    <div class="mf-box mf-out"><span class="mf-tag" data-mf-tag>변환 결과</span><code data-mf-name>app.manifest</code><span class="mf-fields" data-mf-fields>backend를 고르면 형식이 정해진다</span></div>
-  </div>
-  <p class="anim-note">원본은 하나, 나가는 형식만 backend가 정한다. 생성된 쪽을 고치면 다음 빌드에서 덮어써진다.</p>
-</div>
-
-
-<figure class="viz" id="seqFig">
-<figcaption class="viz-title">그림 4. manifest 변환 시퀀스 <span class="ex">예시</span></figcaption>
-<div class="viz-scroll">
-<svg viewBox="0 0 720 340" role="img" aria-label="manifest 변환 시퀀스 다이어그램">
-<defs><marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6470"/></marker></defs>
-<g font-size="12.5">
-<g text-anchor="middle">
-<rect x="20" y="8" width="110" height="32" rx="4" class="fb"/><text x="75" y="28" class="ft">개발자</text>
-<rect x="175" y="8" width="110" height="32" rx="4" class="fb"/><text x="230" y="28" class="ft">build.sh</text>
-<rect x="330" y="8" width="130" height="32" rx="4" class="fb"/><text x="395" y="28" class="ft">CMake configure</text>
-<rect x="505" y="8" width="100" height="32" rx="4" class="fb fb-decide"/><text x="555" y="28" class="ft">변환기</text>
-<rect x="630" y="8" width="80" height="32" rx="4" class="fb"/><text x="670" y="28" class="ft">산출물</text>
-</g>
-<g class="life"><line x1="75" y1="40" x2="75" y2="320"/><line x1="230" y1="40" x2="230" y2="320"/><line x1="395" y1="40" x2="395" y2="320"/><line x1="555" y1="40" x2="555" y2="320"/><line x1="670" y1="40" x2="670" y2="320"/></g>
-<line x1="75" y1="70" x2="228" y2="70" class="fl" marker-end="url(#arr3)"/><text x="152" y="62" text-anchor="middle" class="fs">--backend 지정해 빌드</text>
-<line x1="230" y1="105" x2="393" y2="105" class="fl" marker-end="url(#arr3)"/><text x="312" y="97" text-anchor="middle" class="fs">3축을 옵션으로 전달</text>
-<path d="M395 140 q40 14 0 30" class="fl" marker-end="url(#arr3)"/><text x="445" y="152" class="fs">backend 캐시 변수 고정</text>
-<line x1="395" y1="195" x2="553" y2="195" class="fl" marker-end="url(#arr3)"/><text x="474" y="187" text-anchor="middle" class="fs">원본 manifest + backend 형식 지시</text>
-<path d="M555 228 q40 14 0 30" class="fl" marker-end="url(#arr3)"/><text x="600" y="240" class="fs">형식 변환</text>
-<line x1="555" y1="282" x2="668" y2="282" class="fl" marker-end="url(#arr3)"/><text x="612" y="274" text-anchor="middle" class="fs">생성물 기록</text>
-<line x1="670" y1="312" x2="77" y2="312" class="fl dash" marker-end="url(#arr3)"/><text x="374" y="304" text-anchor="middle" class="fs">변환된 manifest가 산출물에 놓임 (생성물 직접 수정 금지)</text>
-</g>
-</svg>
-</div>
-<p class="viz-read">이 그림에서 볼 것: 원본을 고치는 지점은 맨 왼쪽 한 곳뿐이고, 형식 결정은 configure에서 고정된 backend 값을 변환기가 받아서 한다.</p>
-</figure>
-</section>
-
-<section id="linking">
-<h2>5. 라이브러리 선택과 링킹</h2>
-<p>라이브러리를 만들 때 backend가 소스 선택을 가른다.</p>
-<ul>
-<li><strong>native</strong> — 네이티브 소스를 골라 라이브러리를 직접 빌드하고, 실행 파일이 그 lib와 링크한다.</li>
-<li><strong>autosar</strong> — 네이티브 소스를 선택하지 않는다. 같은 역할의 lib를 autosar-sdk가 제공하므로, SDK lib를 링크한다.</li>
-</ul>
-<p>즉 autosar 빌드에서는 그 라이브러리의 소스 컴파일 자체가 일어나지 않는다.
-빌드 로그에 해당 소스의 컴파일 줄이 없는 것이 정상이고, 대신 링크 줄에 SDK lib 경로가 나타난다.</p>
-
-<pre><code><span class="cm"># CMake 관점 예시 — 실제 타깃/변수 이름은 프로젝트마다 다름</span>
-if(BACKEND STREQUAL "autosar")
-  <span class="cm"># 네이티브 소스는 선택하지 않고 SDK lib를 링크</span>
-  target_link_libraries(app PRIVATE autosar_sdk::platform)  <span class="cm"># 예시</span>
-else()
-  <span class="cm"># 네이티브 소스를 골라 lib를 직접 빌드</span>
-  add_library(platform STATIC ${NATIVE_SOURCES})            <span class="cm"># 예시</span>
-  target_link_libraries(app PRIVATE platform)
-endif()</code></pre>
-<div class="anim" id="linkAnim">
-  <div class="anim-head"><strong>소스 선택과 링킹 재생</strong>
-    <span class="anim-ctl"><button type="button" data-act="play">재생</button></span>
-  </div>
-  <div class="lk-grid">
-    <ul class="src-list">
-      <li data-src="app"><span class="src-mark">선택</span><code>apps/app_main.cpp</code> <span class="ex">예시</span></li>
-      <li data-src="gen"><span class="src-mark">선택</span><code>generated/proxy.cpp</code> <span class="ex">예시 · 생성 코드</span></li>
-      <li data-src="native"><span class="src-mark">선택</span><code>platform/native/*.cpp</code> <span class="ex">예시</span></li>
-      <li data-src="sdk"><span class="src-mark">제외</span><code>autosar-sdk/lib/*.a</code> <span class="ex">예시 · SDK lib</span></li>
+<section class="slide" data-title="컴파일 대상">
+  <h2 class="slide-title">어떤 파일이 컴파일되는가</h2>
+  <div class="tree-viz" data-anim="tree">
+    <p class="tree-root">src/ <span class="ex">예시</span></p>
+    <ul class="file-tree">
+      <li data-kind="common"><code>app/main.cpp</code><em>선택</em></li>
+      <li data-kind="common"><code>app/perception.cpp</code><em>선택</em></li>
+      <li data-kind="common"><code>interface/platform_if.h</code><em>선택</em></li>
+      <li data-kind="native"><code>platform/native/exec.cpp</code><em>선택</em></li>
+      <li data-kind="native"><code>platform/native/com.cpp</code><em>선택</em></li>
+      <li data-kind="native"><code>platform/native/log.cpp</code><em>선택</em></li>
+      <li data-kind="generated"><code>generated/proxy.cpp</code><em>선택</em></li>
+      <li data-kind="sdk"><code>autosar-sdk/lib/libautosar_sdk.a</code><em>링크</em></li>
     </ul>
-    <div class="lk-stage" aria-hidden="true">
-      <span class="lk-obj" data-obj="app">app.o</span>
-      <span class="lk-obj" data-obj="gen">proxy.o</span>
-      <span class="lk-obj" data-obj="lib">libplatform.a</span>
-      <span class="lk-arrow">링킹 →</span>
-      <span class="lk-exe">app (실행 파일)</span>
+    <p class="tree-note" data-tree-note>backend를 고르면 선택/제외가 갈립니다.</p>
+  </div>
+  <ul class="slide-bullets">
+    <li>토글을 눌러보세요 — 파일 선택이 색으로 갈립니다</li>
+  </ul>
+  <a class="detail-link" href="detail-code.html#code">상세 보기 →</a>
+</section>
+
+<section class="slide" data-title="Manifest">
+  <h2 class="slide-title">Manifest: 원본 하나, 형식 둘</h2>
+  <div class="mf-viz" data-anim="manifest">
+    <div class="bv-box">manifest 원본<span>우리가 고치는 파일</span></div>
+    <div class="mf-arrow">→ 변환기 →</div>
+    <div class="mf-outs">
+      <div class="bv-box" data-col="native">native 형식<span>네이티브 실행 환경이 읽음</span></div>
+      <div class="bv-box" data-col="autosar">autosar 형식<span>AUTOSAR 플랫폼이 읽음</span></div>
+    </div>
+    <span class="packet" aria-hidden="true"></span>
+  </div>
+  <ul class="slide-bullets">
+    <li>빌드할 때 backend 형식으로 변환된다</li>
+    <li>생성물은 고치지 않는다 — 원본을 고친다</li>
+  </ul>
+  <a class="detail-link" href="detail-manifest.html#manifest">상세 보기 →</a>
+</section>
+
+<section class="slide" data-title="링킹">
+  <h2 class="slide-title">링킹: lib 출처가 다르다</h2>
+  <div class="link-viz" data-anim="link">
+    <div class="link-objs">
+      <div class="bv-box">app.o</div>
+      <div class="bv-box">generated/proxy.o</div>
+      <div class="bv-box link-lib" data-col="native">libplatform.a<span>자체 빌드</span></div>
+      <div class="bv-box link-lib" data-col="autosar">libautosar_sdk.a<span>SDK 제공</span></div>
+    </div>
+    <div class="mf-arrow">→ 링크 →</div>
+    <div class="bv-box bv-exe">실행 파일<span>app <i class="ex">예시</i></span></div>
+  </div>
+  <ul class="slide-bullets">
+    <li>심볼 출처: 자체 오브젝트 vs SDK lib</li>
+    <li>autosar는 SDK 버전과 한 몸으로 움직인다</li>
+  </ul>
+  <a class="detail-link" href="detail-code.html#linking">상세 보기 →</a>
+</section>
+
+<section class="slide" data-title="실행 코드 경로">
+  <h2 class="slide-title">실행할 때, 어떤 코드를 타는가</h2>
+  <div class="trace-viz" data-anim="trace">
+    <div class="trace-col" data-col="native">
+      <p class="trace-head">native 경로</p>
+      <ol class="trace-lines">
+        <li><code>app/main.cpp</code> main()</li>
+        <li><code>interface/</code> 공통 인터페이스 호출</li>
+        <li><code>platform/native/exec.cpp</code> 우리 함수 실행</li>
+        <li><code>platform/native/com.cpp</code> 자체 서비스 등록</li>
+        <li>ready 통지 → 정상 동작</li>
+      </ol>
+    </div>
+    <div class="trace-col" data-col="autosar">
+      <p class="trace-head">autosar 경로</p>
+      <ol class="trace-lines">
+        <li><code>app/main.cpp</code> main()</li>
+        <li><code>interface/</code> 공통 인터페이스 호출</li>
+        <li><code>generated/proxy.cpp</code> 생성 코드 경유</li>
+        <li><code>SDK lib</code> ara::exec / ara::com 실행</li>
+        <li>kRunning 보고 → OfferService</li>
+      </ol>
     </div>
   </div>
-  <p class="anim-note" data-lk-note>native: 네이티브 소스를 컴파일해 만든 lib가 실행 파일에 합쳐진다.</p>
-</div>
-
-
-
-<figure class="viz" id="barFig">
-<figcaption class="viz-title">그림 5. backend별 빌드 시간 비교 <span class="ex">예시</span></figcaption>
-<div class="viz-scroll">
-<svg viewBox="0 0 720 230" role="group" aria-label="backend별 빌드 시간 막대 차트">
-<g font-size="12.5"><line x1="210" y1="18" x2="210" y2="190" class="grid"/><text x="210" y="206" text-anchor="middle" class="fs">0</text><line x1="303" y1="18" x2="303" y2="190" class="grid"/><text x="303" y="206" text-anchor="middle" class="fs">100</text><line x1="397" y1="18" x2="397" y2="190" class="grid"/><text x="397" y="206" text-anchor="middle" class="fs">200</text><line x1="490" y1="18" x2="490" y2="190" class="grid"/><text x="490" y="206" text-anchor="middle" class="fs">300</text><line x1="583" y1="18" x2="583" y2="190" class="grid"/><text x="583" y="206" text-anchor="middle" class="fs">400</text><text x="200" y="43" text-anchor="end" class="ft">전체 빌드</text><g data-col="native"><rect x="210" y="30" width="392" height="16" class="bar bar-native tip" tabindex="0" data-tip="native · 전체 빌드 420초 (예시)"/><text x="608" y="43" class="fs">native 420초</text></g><g data-col="autosar"><rect x="210" y="50" width="140" height="16" class="bar bar-autosar tip" tabindex="0" data-tip="autosar · 전체 빌드 150초 (예시)"/><text x="356" y="63" class="fs">autosar 150초</text></g><text x="200" y="101" text-anchor="end" class="ft">증분 빌드 (앱 소스 1개)</text><g data-col="native"><rect x="210" y="88" width="33" height="16" class="bar bar-native tip" tabindex="0" data-tip="native · 증분 빌드 (앱 소스 1개) 35초 (예시)"/><text x="249" y="101" class="fs">native 35초</text></g><g data-col="autosar"><rect x="210" y="108" width="28" height="16" class="bar bar-autosar tip" tabindex="0" data-tip="autosar · 증분 빌드 (앱 소스 1개) 30초 (예시)"/><text x="244" y="121" class="fs">autosar 30초</text></g><text x="200" y="159" text-anchor="end" class="ft">manifest 원본 수정 후</text><g data-col="native"><rect x="210" y="146" width="19" height="16" class="bar bar-native tip" tabindex="0" data-tip="native · manifest 원본 수정 후 20초 (예시)"/><text x="235" y="159" class="fs">native 20초</text></g><g data-col="autosar"><rect x="210" y="166" width="89" height="16" class="bar bar-autosar tip" tabindex="0" data-tip="autosar · manifest 원본 수정 후 95초 (예시)"/><text x="305" y="179" class="fs">autosar 95초</text></g>
-<text x="420" y="222" text-anchor="middle" class="fs">빌드 시간 (초, 예시)</text></g>
-</svg>
-</div>
-<p class="viz-read">이 그림에서 볼 것: 전체 빌드는 lib 컴파일이 빠지는 autosar가 짧지만, manifest 원본을 고치면 생성물 재생성 범위가 넓어 autosar 쪽이 길어질 수 있다. 아래 표의 "빌드 시간" 행과 같은 내용이다.</p>
-</figure>
-<h3>이 구조에서 생기는 차이</h3>
-<table>
-<thead><tr><th>관점</th><th data-col="native">native</th><th data-col="autosar">autosar</th></tr></thead>
-<tbody>
-<tr><th>lib 소스 수정 반영</th><td data-col="native">소스 고치고 재빌드하면 바로 반영</td><td data-col="autosar">SDK 배포본이 바뀌어야 반영. 로컬 소스 수정은 산출물에 안 들어감</td></tr>
-<tr><th>디버깅</th><td data-col="native">lib 내부까지 소스 레벨 추적 가능</td><td data-col="autosar">SDK lib는 바이너리라 내부 추적이 제한됨</td></tr>
-<tr><th>빌드 시간</th><td data-col="native">lib 소스 컴파일 시간 포함</td><td data-col="autosar">lib 컴파일이 빠져 짧아지는 대신, SDK 준비·경로 설정이 필요</td></tr>
-<tr><th>버전 관리</th><td data-col="native">소스 트리 리비전 하나로 설명됨</td><td data-col="autosar">소스 리비전 + SDK 버전 두 개를 함께 기록해야 재현 가능</td></tr>
-</tbody>
-</table>
+  <ul class="slide-bullets">
+    <li>앱 코드는 같고, 그 아래 호출 경로가 갈린다</li>
+    <li>누가 앱을 띄우는가(런처/EM)는 상세 페이지에</li>
+  </ul>
+  <div class="anim-ctrl"><button type="button" class="deck-btn" data-trace-act="play">재생</button><button type="button" class="deck-btn" data-trace-act="pause">일시정지</button></div>
+  <a class="detail-link" href="detail-runtime.html#em">상세 보기 →</a>
 </section>
 
-<section id="aggregator">
-<h2>6. Aggregator와 project() 하나</h2>
-<p>빌드는 aggregator 구조다. 최상위 CMakeLists가 하위 디렉터리들을
-<code>add_subdirectory</code>로 끌어모으고, <code>project()</code>는 최상위에 <strong>단 하나</strong>만 있다.</p>
-
-<h3>왜 project()가 하나인가</h3>
-<ul>
-<li><code>project()</code>는 툴체인 확정, 언어 활성화, 전역 변수 초기화가 일어나는 지점이다. 여러 번 부르면 설정이 서로 덮어써져 어떤 값이 최종인지 추적하기 어렵다.</li>
-<li>세 축(soc/backend/os)은 빌드 전체에 걸리는 결정이라, 최상위에서 한 번 정하고 하위로 내려보내는 편이 일관된다.</li>
-<li>하위 디렉터리는 자기 타깃만 정의한다. backend 분기도 전역 변수 하나를 보고 판단하므로, 디렉터리마다 다른 backend를 보는 사고가 없다.</li>
-</ul>
-
-<pre><code><span class="cm"># 구조 예시</span>
-CMakeLists.txt            <span class="cm"># aggregator: project()는 여기 단 하나</span>
-├─ cmake/                 <span class="cm"># 3축 옵션 처리, 툴체인 선택 (예시)</span>
-├─ platform/              <span class="cm"># backend 분기: 소스 선택 또는 SDK 링킹</span>
-├─ apps/                  <span class="cm"># 앱 타깃들</span>
-└─ manifest/              <span class="cm"># 원본 manifest + 변환 규칙</span></code></pre>
-
-
-<figure class="viz" id="depFig">
-<figcaption class="viz-title">그림 6. aggregator 타깃 의존 그래프 <span class="ex">예시</span></figcaption>
-<div class="viz-scroll">
-<svg viewBox="0 0 720 280" role="img" aria-label="CMake 타깃 의존 그래프">
-<defs><marker id="arr4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6470"/></marker></defs>
-<g font-size="12.5">
-<rect x="290" y="10" width="140" height="36" rx="4" class="fb"/><text x="360" y="32" text-anchor="middle" class="ft">app (실행 파일)</text>
-<line x1="330" y1="46" x2="240" y2="82" class="fl" marker-end="url(#arr4)"/>
-<line x1="390" y1="46" x2="480" y2="82" class="fl" marker-end="url(#arr4)"/>
-<rect x="150" y="84" width="180" height="40" rx="4" class="fb"/><text x="240" y="101" text-anchor="middle" class="ft">interface</text><text x="240" y="117" text-anchor="middle" class="fs">공통 헤더 타깃</text>
-<rect x="410" y="84" width="180" height="40" rx="4" class="fb"/><text x="500" y="101" text-anchor="middle" class="ft">generated</text><text x="500" y="117" text-anchor="middle" class="fs">생성 코드 타깃</text>
-<line x1="240" y1="124" x2="240" y2="158" class="fl" marker-end="url(#arr4)"/>
-<line x1="500" y1="124" x2="330" y2="158" class="fl" marker-end="url(#arr4)"/>
-<rect x="130" y="160" width="220" height="48" rx="4" class="fb fb-decide" data-dep-box="platform"/>
-<text x="240" y="180" text-anchor="middle" class="ft" data-dep-platform>platform</text>
-<text x="240" y="197" text-anchor="middle" class="fs" data-dep-platform-sub>backend가 채우는 자리</text>
-<rect x="420" y="160" width="180" height="48" rx="4" class="fb"/>
-<text x="510" y="180" text-anchor="middle" class="ft">soc / os lib</text>
-<text x="510" y="197" text-anchor="middle" class="fs">시스템 라이브러리</text>
-<line x1="352" y1="184" x2="418" y2="184" class="fl" marker-end="url(#arr4)"/>
-<line x1="300" y1="208" x2="470" y2="238" class="fl" marker-end="url(#arr4)"/>
-<line x1="200" y1="208" x2="200" y2="238" class="fl" marker-end="url(#arr4)"/>
-<rect x="110" y="240" width="180" height="34" rx="4" class="fb"/><text x="200" y="261" text-anchor="middle" class="ft">툴체인 · 컴파일 옵션</text>
-<rect x="420" y="240" width="180" height="34" rx="4" class="fb"/><text x="510" y="261" text-anchor="middle" class="ft">manifest 변환 규칙</text>
-<text x="360" y="140" text-anchor="middle" class="fs">화살표 = 의존 (target_link_libraries)</text>
-</g>
-</svg>
-</div>
-<p class="viz-read">이 그림에서 볼 것: 그래프 모양은 같고 platform 노드 하나만 backend에 따라 자체 빌드 타깃에서 SDK import 타깃으로 교체된다. 왼쪽 목차 토글로 바꿔 볼 수 있다.</p>
-</figure>
-<h3>3축이 흘러가는 방식</h3>
-<ol class="steps">
-<li><code>build.sh</code>가 <code>--soc / --backend / --os</code>를 받아 CMake 옵션(<code>-D...</code>)으로 변환한다. <span class="ex">예시</span></li>
-<li>aggregator가 옵션을 검증하고 캐시 변수로 고정한다. 이후 하위 디렉터리는 이 값을 읽기만 한다.</li>
-<li>backend 값은 소스 선택, manifest 변환, 링크 대상 세 곳에서 같은 변수로 참조된다.</li>
-</ol>
-
-<h3>조합 폭발 막기</h3>
-<p>축이 셋이면 조합은 곱으로 늘어난다. 전부 지원한다고 두면 검증 범위가 감당이 안 되므로,
-지원 조합을 표로 정해 두고 그 밖의 조합은 <code>build.sh</code> 단계에서 바로 거절하는 편이 낫다.</p>
-<table>
-<thead><tr><th>soc <span class="ex">예시</span></th><th>backend</th><th>os <span class="ex">예시</span></th><th>지원</th></tr></thead>
-<tbody>
-<tr><td>soc-a</td><td>native</td><td>linux</td><td>지원</td></tr>
-<tr><td>soc-a</td><td>autosar</td><td>linux</td><td>지원</td></tr>
-<tr><td>soc-b</td><td>native</td><td>linux</td><td>지원</td></tr>
-<tr><td>soc-b</td><td>autosar</td><td>qnx</td><td>미지원 — 빌드 시작 전에 거절</td></tr>
-</tbody>
-</table>
-<p class="note">위 표는 형식을 보여주는 예시다. 실제 지원 조합은 프로젝트 기준으로 채운다.</p>
-<figure class="viz" id="heatFig">
-<figcaption class="viz-title">그림 7. 지원 조합 매트릭스 (soc × os × backend) <span class="ex">예시</span></figcaption>
-<div class="heat" role="table" aria-label="지원 조합 매트릭스 예시">
-<div class="heat-row heat-head" role="row"><span role="columnheader">조합</span><span role="columnheader" data-col="native">native</span><span role="columnheader" data-col="autosar">autosar</span></div>
-<div class="heat-row" role="row"><span role="rowheader">soc-a · linux</span><span class="hm hm-ok tip" role="cell" data-col="native" tabindex="0" data-tip="soc-a · linux · native: 지원 (예시)">지원</span><span class="hm hm-ok tip" role="cell" data-col="autosar" tabindex="0" data-tip="soc-a · linux · autosar: 지원 (예시)">지원</span></div>
-<div class="heat-row" role="row"><span role="rowheader">soc-a · qnx</span><span class="hm hm-mid tip" role="cell" data-col="native" tabindex="0" data-tip="soc-a · qnx · native: 검토 중 (예시)">검토 중</span><span class="hm hm-ok tip" role="cell" data-col="autosar" tabindex="0" data-tip="soc-a · qnx · autosar: 지원 (예시)">지원</span></div>
-<div class="heat-row" role="row"><span role="rowheader">soc-b · linux</span><span class="hm hm-ok tip" role="cell" data-col="native" tabindex="0" data-tip="soc-b · linux · native: 지원 (예시)">지원</span><span class="hm hm-mid tip" role="cell" data-col="autosar" tabindex="0" data-tip="soc-b · linux · autosar: 검토 중 (예시)">검토 중</span></div>
-<div class="heat-row" role="row"><span role="rowheader">soc-b · qnx</span><span class="hm hm-mid tip" role="cell" data-col="native" tabindex="0" data-tip="soc-b · qnx · native: 검토 중 (예시)">검토 중</span><span class="hm hm-no tip" role="cell" data-col="autosar" tabindex="0" data-tip="soc-b · qnx · autosar: 미지원, 빌드 시작 전에 거절 (예시)">미지원</span></div>
-<div class="heat-row" role="row"><span role="rowheader">soc-c · linux</span><span class="hm hm-ok tip" role="cell" data-col="native" tabindex="0" data-tip="soc-c · linux · native: 지원 (예시)">지원</span><span class="hm hm-no tip" role="cell" data-col="autosar" tabindex="0" data-tip="soc-c · linux · autosar: 미지원, SDK 미제공 (예시)">미지원</span></div>
-<div class="heat-row" role="row"><span role="rowheader">soc-c · qnx</span><span class="hm hm-no tip" role="cell" data-col="native" tabindex="0" data-tip="soc-c · qnx · native: 미지원 (예시)">미지원</span><span class="hm hm-no tip" role="cell" data-col="autosar" tabindex="0" data-tip="soc-c · qnx · autosar: 미지원 (예시)">미지원</span></div>
-</div>
-<p class="viz-read">이 그림에서 볼 것: 축이 셋이면 조합은 12개가 된다. 지원 칸만 검증하고 나머지는 build.sh 단계에서 거절하는 것이 조합 폭발을 막는 방법이다. 위 표의 네 조합을 포함해 12개 조합으로 넓힌 예시이며, 검토 중 칸은 표에 없던 상태다.</p>
-</figure>
-
+<section class="slide" data-title="산출물 비교">
+  <h2 class="slide-title">산출물 한 장 비교</h2>
+  <div class="stack-viz">
+    <div class="stack-row" data-col="native"><span class="stack-label">native</span>
+      <div class="stack-bar">
+        <i style="width:25%" class="seg-app" title="앱 25%">앱 25</i><i style="width:10%" class="seg-common" title="공통 10%">10</i><i style="width:45%" class="seg-native" title="네이티브 소스 45%">네이티브 45</i><i style="width:5%" class="seg-gen" title="생성 5%">5</i><i style="width:2%" class="seg-mf" title="manifest 2%"></i><i style="width:13%" class="seg-soc" title="soc/os 13%">13</i>
+      </div>
+    </div>
+    <div class="stack-row" data-col="autosar"><span class="stack-label">autosar</span>
+      <div class="stack-bar">
+        <i style="width:25%" class="seg-app" title="앱 25%">앱 25</i><i style="width:10%" class="seg-common" title="공통 10%">10</i><i style="width:40%" class="seg-sdk" title="SDK lib 40%">SDK lib 40</i><i style="width:12%" class="seg-gen" title="생성 12%">생성 12</i><i style="width:3%" class="seg-mf" title="manifest 3%">3</i><i style="width:10%" class="seg-soc" title="soc/os 10%">10</i>
+      </div>
+    </div>
+    <p class="stack-note">산출물 구성 비율 % <span class="ex">예시</span> · 자세한 표는 상세에</p>
+  </div>
+  <ul class="slide-bullets">
+    <li>차이는 가운데 덩어리: 네이티브 소스 ↔ SDK lib</li>
+  </ul>
+  <a class="detail-link" href="detail-build.html#compare">상세 보기 →</a>
 </section>
 
-<section id="tree">
-<h2>7. 산출물 디렉터리 예시</h2>
-<p>같은 soc·os에서 backend만 바꿔 빌드한 산출물을 나란히 놓으면 다음과 같다. <span class="ex">예시</span></p>
-<div class="cols">
-<div class="col" data-col="native">
-<h3>native 빌드</h3>
-<pre><code>out/soc-a-native-linux/
-├─ bin/
-│  └─ app                  <span class="cm"># 실행 파일</span>
-├─ lib/
-│  └─ libplatform.a        <span class="cm"># 자체 빌드한 lib</span>
-└─ manifest/
-   └─ app.manifest         <span class="cm"># native 형식으로 변환됨</span></code></pre>
-</div>
-<div class="col" data-col="autosar">
-<h3>autosar 빌드</h3>
-<pre><code>out/soc-a-autosar-linux/
-├─ bin/
-│  └─ app                  <span class="cm"># 실행 파일 (SDK lib 링크됨)</span>
-├─ lib/
-│  └─ (자체 lib 없음)       <span class="cm"># SDK lib는 SDK 쪽에 위치</span>
-└─ manifest/
-   └─ app.manifest         <span class="cm"># autosar 형식으로 변환됨</span></code></pre>
-</div>
-</div>
-<ul>
-<li>native 쪽은 lib 산출물이 디렉터리 안에 있고, autosar 쪽은 없다. 대신 실행 파일이 SDK lib에 묶여 있다.</li>
-<li>manifest 파일 이름이 같아도 내용은 형식이 다르다. 이름만 보고 같은 파일로 취급하면 안 된다.</li>
-<li>backend별로 산출물 디렉터리를 나누면, 한쪽 빌드가 다른 쪽 산출물을 덮지 않는다.</li>
-</ul>
+<section class="slide" data-title="수정 반영">
+  <h2 class="slide-title">소스를 고치면, 어디까지 반영되나</h2>
+  <div class="edit-viz">
+    <div class="bv-box">platform 코드 수정<span>예: exec 동작 변경</span></div>
+    <div class="bv-cols">
+      <div class="bv-col" data-col="native">
+        <div class="bv-arrow">↓ native</div>
+        <div class="bv-box bv-native">재컴파일 → 바로 반영<span>디버거로 우리 소스 추적 가능</span></div>
+      </div>
+      <div class="bv-col" data-col="autosar">
+        <div class="bv-arrow">↓ autosar</div>
+        <div class="bv-box bv-autosar">네이티브 소스 수정은 무반영<span>SDK lib 교체·버전 업이 필요</span></div>
+      </div>
+    </div>
+  </div>
+  <ul class="slide-bullets">
+    <li>autosar에서 안 바뀌면 버그가 아니라 구조다</li>
+  </ul>
+  <a class="detail-link" href="detail-checklist.html#faq">상세 보기 →</a>
 </section>
 
-
-<section id="code">
-<h2>8. 코드 관점 구조 차이</h2>
-<p>산출물 차이를 코드 쪽에서 보면, "어떤 소스가 컴파일 단위(translation unit)가 되고,
-어떤 심볼이 어디서 오는가"의 차이다.</p>
-
-<h3>레이어 구조</h3>
-<div class="layers" id="layerDiagram">
-  <div class="layer"><span class="layer-name">앱 코드</span><span class="layer-desc">backend와 무관하게 항상 컴파일된다</span></div>
-  <div class="layer"><span class="layer-name">공통 인터페이스</span><span class="layer-desc">앱이 보는 헤더. backend가 바뀌어도 이 면은 유지되는 것이 목표다</span></div>
-  <div class="layer layer-backend"><span class="layer-name" data-layer-name>backend 구현</span><span class="layer-desc" data-layer-desc>native 소스 또는 autosar-sdk가 이 자리를 채운다</span></div>
-  <div class="layer"><span class="layer-name">soc · os</span><span class="layer-desc">툴체인, 시스템 라이브러리, 하드웨어 종속 부분</span></div>
-</div>
-<p class="note">왼쪽 목차에서 backend를 고르면 가운데 층이 무엇으로 채워지는지 바뀐다.</p>
-
-<h3>소스 트리 vs 빌드 트리</h3>
-<table>
-<thead><tr><th>관점</th><th data-col="native">native</th><th data-col="autosar">autosar</th></tr></thead>
-<tbody>
-<tr><th>컴파일 단위</th>
-<td data-col="native">앱 소스 + 네이티브 플랫폼 소스가 전부 TU가 된다</td>
-<td data-col="autosar">앱 소스 + 생성 코드만 TU가 된다. 네이티브 소스는 빌드 그래프에 아예 안 들어간다</td></tr>
-<tr><th>생성 코드 비중</th>
-<td data-col="native">manifest 변환물 정도. 코드 생성은 상대적으로 적다</td>
-<td data-col="autosar">manifest 변환물에 더해 인터페이스 프록시·스켈레톤 같은 생성 코드가 빌드 트리에 생기는 경우가 많다 <span class="ex">예시</span></td></tr>
-<tr><th>헤더 / 인클루드 경로</th>
-<td data-col="native">소스 트리 안 플랫폼 헤더를 직접 포함</td>
-<td data-col="autosar">autosar-sdk가 제공하는 헤더 경로를 포함. 헤더 버전이 SDK 버전에 묶인다</td></tr>
-<tr><th>링크 심볼 출처</th>
-<td data-col="native">자체 오브젝트와 자체 빌드 lib에서 온다</td>
-<td data-col="autosar">플랫폼 심볼은 SDK <code>.a</code>/<code>.so</code>에서 온다. 링크 오류 시 심볼이 어느 쪽 것인지부터 가른다</td></tr>
-<tr><th>라이브러리 구성</th>
-<td data-col="native">자체 lib를 정적/동적으로 만들어 배포에 동봉</td>
-<td data-col="autosar">SDK lib는 배포본 쪽 구성. 정적이면 실행 파일에 포함되고, 동적이면 실행 환경에 있어야 한다</td></tr>
-</tbody>
-</table>
-
-<h3>생성 코드의 자리</h3>
-<ul>
-<li>생성 코드는 빌드 트리 쪽에 생긴다. 소스 트리의 원본(manifest, 인터페이스 정의 <span class="ex">예시</span>)이 입력이고, 생성물은 출력이다.</li>
-<li><strong>생성 코드를 직접 고치지 않는다.</strong> 원본이나 생성 규칙을 고치고 다시 빌드한다. manifest 생성물과 같은 원칙이다.</li>
-<li>재생성 시점은 configure/generate 단계 또는 빌드 규칙에 걸린 시점이다. 원본이 바뀌면 생성물과 그걸 쓰는 TU가 함께 다시 빌드된다.</li>
-<li>autosar 쪽이 생성 코드 비중이 큰 만큼, 빌드 트리에서 "내가 쓴 코드"와 "생성된 코드"를 구분해서 보는 습관이 중요하다.</li>
-</ul>
-
-
-<figure class="viz" id="lineFig">
-<figcaption class="viz-title">그림 8. 앱 파일 변경 범위에 따른 재빌드 규모 <span class="ex">예시</span></figcaption>
-<div class="viz-scroll">
-<svg viewBox="0 0 720 250" role="group" aria-label="변경 파일 수에 따른 재빌드 번역 단위 수 꺾은선 차트">
-<g font-size="12.5"><line x1="70" y1="190" x2="660" y2="190" class="grid"/><text x="62" y="194" text-anchor="end" class="fs">0</text><line x1="70" y1="133" x2="660" y2="133" class="grid"/><text x="62" y="137" text-anchor="end" class="fs">20</text><line x1="70" y1="77" x2="660" y2="77" class="grid"/><text x="62" y="81" text-anchor="end" class="fs">40</text><line x1="70" y1="20" x2="660" y2="20" class="grid"/><text x="62" y="24" text-anchor="end" class="fs">60</text>
-<line x1="70" y1="20" x2="70" y2="190" class="axis"/><line x1="70" y1="190" x2="660" y2="190" class="axis"/>
-<g data-col="native"><polyline points="90,184 220,167 350,148 490,108 640,26" class="ln ln-native"/>
-</g><g data-col="autosar"><polyline points="90,184 220,170 350,153 490,122 640,62" class="ln ln-autosar"/></g>
-<g data-col="native"><circle cx="90" cy="184" r="4" class="dot dot-native tip" tabindex="0" data-tip="native · 변경 1개 → 재빌드 2 TU (예시)"/><circle cx="220" cy="167" r="4" class="dot dot-native tip" tabindex="0" data-tip="native · 변경 5개 → 재빌드 8 TU (예시)"/><circle cx="350" cy="148" r="4" class="dot dot-native tip" tabindex="0" data-tip="native · 변경 10개 → 재빌드 15 TU (예시)"/><circle cx="490" cy="108" r="4" class="dot dot-native tip" tabindex="0" data-tip="native · 변경 20개 → 재빌드 29 TU (예시)"/><circle cx="640" cy="26" r="4" class="dot dot-native tip" tabindex="0" data-tip="native · 변경 40개 → 재빌드 58 TU (예시)"/></g><g data-col="autosar"><circle cx="90" cy="184" r="4" class="dot dot-autosar tip" tabindex="0" data-tip="autosar · 변경 1개 → 재빌드 2 TU (예시)"/><circle cx="220" cy="170" r="4" class="dot dot-autosar tip" tabindex="0" data-tip="autosar · 변경 5개 → 재빌드 7 TU (예시)"/><circle cx="350" cy="153" r="4" class="dot dot-autosar tip" tabindex="0" data-tip="autosar · 변경 10개 → 재빌드 13 TU (예시)"/><circle cx="490" cy="122" r="4" class="dot dot-autosar tip" tabindex="0" data-tip="autosar · 변경 20개 → 재빌드 24 TU (예시)"/><circle cx="640" cy="62" r="4" class="dot dot-autosar tip" tabindex="0" data-tip="autosar · 변경 40개 → 재빌드 45 TU (예시)"/></g>
-<text x="90" y="208" text-anchor="middle" class="fs">1</text><text x="220" y="208" text-anchor="middle" class="fs">5</text><text x="350" y="208" text-anchor="middle" class="fs">10</text><text x="490" y="208" text-anchor="middle" class="fs">20</text><text x="640" y="208" text-anchor="middle" class="fs">40</text>
-<text x="365" y="230" text-anchor="middle" class="fs">변경한 파일 수 (개, 예시)</text>
-<text x="20" y="105" text-anchor="middle" class="fs" transform="rotate(-90 20 105)">재빌드 TU 수 (개)</text>
-<g data-col="native"><line x1="480" y1="34" x2="512" y2="34" class="ln ln-native"/><text x="518" y="38" class="fs">native (앱 파일 변경)</text></g>
-<g data-col="autosar"><line x1="480" y1="54" x2="512" y2="54" class="ln ln-autosar"/><text x="518" y="58" class="fs">autosar (앱 파일 변경)</text></g>
-</g>
-</svg>
-</div>
-<p class="viz-read">이 그림에서 볼 것: 앱 파일 변경이 적을 때는 두 backend의 재빌드 범위가 비슷하고, 많아지면 네이티브 소스까지 다시 도는 native 쪽이 더 커진다. 플랫폼 소스나 manifest 원본을 고칠 때의 차이는 그림 5를 본다. 가로 간격은 파일 수에 비례하지 않고 구간을 같은 폭으로 편 것이다.</p>
-</figure>
-<h3>디버그 · 추적 관점</h3>
-<table>
-<thead><tr><th>관점</th><th data-col="native">native</th><th data-col="autosar">autosar</th></tr></thead>
-<tbody>
-<tr><th>스택 트레이스</th>
-<td data-col="native">앱부터 플랫폼 lib 내부까지 소스 위치가 보인다</td>
-<td data-col="autosar">SDK lib 내부 프레임은 심볼만 보이거나 소스 위치가 없다</td></tr>
-<tr><th>소스 수정 반영</th>
-<td data-col="native">플랫폼 소스 수정이 재빌드로 바로 반영</td>
-<td data-col="autosar">네이티브 소스 수정은 무반영. SDK 배포본 교체가 필요하다</td></tr>
-<tr><th>빌드 시간</th>
-<td data-col="native">플랫폼 소스 전체 컴파일 포함. 첫 빌드가 길다</td>
-<td data-col="autosar">플랫폼 컴파일이 빠져 짧지만, 생성 코드 재생성 범위가 넓으면 그만큼 다시 돈다</td></tr>
-<tr><th>증분 빌드 범위</th>
-<td data-col="native">고친 소스와 그걸 포함하는 TU만 다시 컴파일</td>
-<td data-col="autosar">원본 manifest·인터페이스가 바뀌면 생성물과 의존 TU가 한꺼번에 다시 빌드될 수 있다</td></tr>
-<tr><th>문제 재현 기록</th>
-<td data-col="native">소스 리비전 하나로 대체로 재현된다</td>
-<td data-col="autosar">소스 리비전 + SDK 버전 + 생성 규칙 버전을 함께 기록해야 한다</td></tr>
-</tbody>
-</table>
+<section class="slide" data-title="요약">
+  <h2 class="slide-title">요약: backend = 코드 경로 선택</h2>
+  <div class="summary-viz">
+    <div class="sum-q">네이티브 소스를 직접 고쳐야 하나?</div>
+    <div class="bv-cols">
+      <div class="bv-col" data-col="native"><div class="bv-arrow">예 ↓</div><div class="bv-box bv-native"><b>native</b><span>우리 소스 컴파일·추적·수정</span></div></div>
+      <div class="bv-col" data-col="autosar"><div class="bv-arrow">아니오, AUTOSAR 환경 ↓</div><div class="bv-box bv-autosar"><b>autosar</b><span>SDK lib 링킹·생성 코드·변환 manifest</span></div></div>
+    </div>
+  </div>
+  <ul class="slide-bullets">
+    <li>앱 코드는 하나, 아래층을 누가 채우는가의 선택</li>
+  </ul>
+  <a class="detail-link" href="detail-build.html#overview">상세 보기 →</a>
 </section>
 
-
-<section id="em">
-<h2>9. EM 실행 경로 — 코드 레벨</h2>
-<p>빌드 산출물이 실제로 어떻게 실행되는지를 순서대로 본다. EM(Execution Management)은
-어떤 프로세스를 어떤 순서로 켜고 끌지를 정하는 실행 관리자다. autosar에서는 플랫폼의 EM이
-Execution Manifest를 기준으로 동작하고, native에서는 자체 런처가 같은 역할을 한다.
-아래 단계·코드·이름·시간은 <span class="ex">예시</span>이며, 왼쪽 목차의 backend 토글을 바꾸면
-전체의 동작 경로가 함께 바뀐다.</p>
-
-<figure class="viz" id="emWalk">
-<figcaption class="viz-title">그림 9. EM 실행 단계 재생 — 전원 인가부터 app 동작까지 <span class="ex">예시</span></figcaption>
-<div class="anim-ctl em-ctl">
-<button type="button" data-em-act="play">재생</button>
-<button type="button" data-em-act="pause">일시정지</button>
-<button type="button" data-em-act="prev">이전 단계</button>
-<button type="button" data-em-act="next">다음 단계</button>
-<button type="button" data-em-act="reset">처음으로</button>
-<span class="em-count" data-em-count>1 / 12</span>
-</div>
-<div class="em-progress"><span data-em-bar></span></div>
-<div class="em-grid" tabindex="0" aria-label="EM 실행 단계. 좌우 방향키로 단계를 이동합니다">
-<ol class="em-rail"><li><button type="button" data-em-step="0"><b>1</b><span>전원 · OS 부팅</span></button></li><li><button type="button" data-em-step="1"><b>2</b><span>EM / 런처 기동</span></button></li><li><button type="button" data-em-step="2"><b>3</b><span>Manifest 로드 · 파싱</span></button></li><li><button type="button" data-em-step="3"><b>4</b><span>Machine State 전이 결정</span></button></li><li><button type="button" data-em-step="4"><b>5</b><span>Function Group 상태 · 기동 순서 결정</span></button></li><li><button type="button" data-em-step="5"><b>6</b><span>프로세스 기동 (의존성 순서)</span></button></li><li><button type="button" data-em-step="6"><b>7</b><span>app main() 진입</span></button></li><li><button type="button" data-em-step="7"><b>8</b><span>app 초기화</span></button></li><li><button type="button" data-em-step="8"><b>9</b><span>Running 보고</span></button></li><li><button type="button" data-em-step="9"><b>10</b><span>서비스 Offer · 구독 연결</span></button></li><li><button type="button" data-em-step="10"><b>11</b><span>정상 동작 · 헬스 모니터링</span></button></li><li><button type="button" data-em-step="11"><b>12</b><span>종료 · 재시작 경로</span></button></li></ol>
-<div class="em-panel">
-<p class="em-actor">실행 주체: <b data-em-actor></b> · 상태: <b data-em-state></b></p>
-<h3 data-em-title></h3>
-<p data-em-desc></p>
-<pre><code data-em-code></code></pre>
-<table class="em-io"><tbody>
-<tr><th>입력 → 출력</th><td data-em-io></td></tr>
-<tr><th>실패하면</th><td data-em-fail></td></tr>
-</tbody></table>
-</div>
-</div>
-<p class="viz-read">이 그림에서 볼 것: 같은 12단계라도 실행 주체와 코드가 backend마다 다르다. autosar에서는 EM과 SDK lib 안의 코드가, native에서는 자체 런처 코드가 그 자리를 채운다. 방향키(←/→)로도 단계를 넘길 수 있다.</p>
-</figure>
-
-<figure class="viz" id="emSeq">
-<figcaption class="viz-title">그림 10. EM 실행 시퀀스 — 누가 누구에게 무엇을 보내는가 <span class="ex">예시</span></figcaption>
-<div class="viz-scroll"><svg viewBox="0 0 760 478" role="img" aria-label="EM 실행 시퀀스 다이어그램"><defs><marker id="arr5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6470"/></marker></defs><g class="life"><line x1="90" y1="34" x2="90" y2="470"/></g><rect class="fb" x="32" y="6" width="116" height="26" rx="4"/><text class="ft" x="90" y="23" text-anchor="middle" font-size="12" data-actor="0" data-native="SM / 요청자" data-autosar="요청자">SM / 요청자</text><g class="life"><line x1="250" y1="34" x2="250" y2="470"/></g><rect class="fb" x="192" y="6" width="116" height="26" rx="4"/><text class="ft" x="250" y="23" text-anchor="middle" font-size="12" data-actor="1" data-native="EM / 런처" data-autosar="런처">EM / 런처</text><g class="life"><line x1="410" y1="34" x2="410" y2="470"/></g><rect class="fb" x="352" y="6" width="116" height="26" rx="4"/><text class="ft" x="410" y="23" text-anchor="middle" font-size="12" data-actor="2" data-native="app A" data-autosar="app A">app A</text><g class="life"><line x1="560" y1="34" x2="560" y2="470"/></g><rect class="fb" x="502" y="6" width="116" height="26" rx="4"/><text class="ft" x="560" y="23" text-anchor="middle" font-size="12" data-actor="3" data-native="app B" data-autosar="app B">app B</text><g class="life"><line x1="690" y1="34" x2="690" y2="470"/></g><rect class="fb" x="632" y="6" width="116" height="26" rx="4"/><text class="ft" x="690" y="23" text-anchor="middle" font-size="12" data-actor="4" data-native="통신 계층" data-autosar="통신">통신 계층</text><g class="seq-msg" data-seq="0"><circle class="seq-num" cx="26" cy="50" r="10"/><text class="seq-num-t" x="26" y="54" text-anchor="middle">1</text><line class="fl seq-line" x1="90" y1="50" x2="250" y2="50" marker-end="url(#arr5)"/><text class="fs seq-label" x="170" y="44" text-anchor="middle" data-native="부팅 완료 통지" data-autosar="Machine State: Startup 진입">부팅 완료 통지</text></g><g class="seq-msg" data-seq="1"><circle class="seq-num" cx="26" cy="84" r="10"/><text class="seq-num-t" x="26" y="88" text-anchor="middle">2</text><path class="fl seq-line" d="M250 84 h34 v12 h-34" marker-end="url(#arr5)"/><text class="fs seq-label" x="292" y="91" data-native="런처 main() 시작" data-autosar="EM 프로세스 기동">런처 main() 시작</text></g><g class="seq-msg" data-seq="2"><circle class="seq-num" cx="26" cy="118" r="10"/><text class="seq-num-t" x="26" y="122" text-anchor="middle">3</text><path class="fl seq-line" d="M250 118 h34 v12 h-34" marker-end="url(#arr5)"/><text class="fs seq-label" x="292" y="125" data-native="native manifest 파싱" data-autosar="Machine/Execution Manifest 로드">native manifest 파싱</text></g><g class="seq-msg" data-seq="3"><circle class="seq-num" cx="26" cy="152" r="10"/><text class="seq-num-t" x="26" y="156" text-anchor="middle">4</text><line class="fl seq-line" x1="90" y1="152" x2="250" y2="152" marker-end="url(#arr5)"/><text class="fs seq-label" x="170" y="146" text-anchor="middle" data-native="실행 모드 요청" data-autosar="SM: Machine State Running 요청">실행 모드 요청</text></g><g class="seq-msg" data-seq="4"><circle class="seq-num" cx="26" cy="186" r="10"/><text class="seq-num-t" x="26" y="190" text-anchor="middle">5</text><path class="fl seq-line" d="M250 186 h34 v12 h-34" marker-end="url(#arr5)"/><text class="fs seq-label" x="292" y="193" data-native="기동 목록 · 순서 계산" data-autosar="FG 상태 결정 · 의존성 정렬">기동 목록 · 순서 계산</text></g><g class="seq-msg" data-seq="5"><circle class="seq-num" cx="26" cy="220" r="10"/><text class="seq-num-t" x="26" y="224" text-anchor="middle">6</text><line class="fl seq-line" x1="250" y1="220" x2="410" y2="220" marker-end="url(#arr5)"/><text class="fs seq-label" x="330" y="214" text-anchor="middle" data-native="fork/exec app A" data-autosar="EM: Process 기동 (app A)">fork/exec app A</text></g><g class="seq-msg" data-seq="6"><circle class="seq-num" cx="26" cy="254" r="10"/><text class="seq-num-t" x="26" y="258" text-anchor="middle">7</text><path class="fl seq-line" d="M410 254 h34 v12 h-34" marker-end="url(#arr5)"/><text class="fs seq-label" x="452" y="261" data-native="main() 진입" data-autosar="main() 진입">main() 진입</text></g><g class="seq-msg" data-seq="7"><circle class="seq-num" cx="26" cy="288" r="10"/><text class="seq-num-t" x="26" y="292" text-anchor="middle">8</text><path class="fl seq-line" d="M410 288 h34 v12 h-34" marker-end="url(#arr5)"/><text class="fs seq-label" x="452" y="295" data-native="자체 초기화" data-autosar="ExecutionClient 생성 · 초기화">자체 초기화</text></g><g class="seq-msg" data-seq="8"><circle class="seq-num" cx="26" cy="322" r="10"/><text class="seq-num-t" x="26" y="326" text-anchor="middle">9</text><line class="fl seq-line" x1="410" y1="322" x2="250" y2="322" marker-end="url(#arr5)"/><text class="fs seq-label" x="330" y="316" text-anchor="middle" data-native="ready 파일/소켓 통지" data-autosar="ReportExecutionState(kRunning)">ready 파일/소켓 통지</text></g><g class="seq-msg" data-seq="9"><circle class="seq-num" cx="26" cy="356" r="10"/><text class="seq-num-t" x="26" y="360" text-anchor="middle">10</text><line class="fl seq-line" x1="410" y1="356" x2="690" y2="356" marker-end="url(#arr5)"/><text class="fs seq-label" x="550" y="350" text-anchor="middle" data-native="서비스 등록" data-autosar="ara::com OfferService">서비스 등록</text></g><g class="seq-msg" data-seq="10"><circle class="seq-num" cx="26" cy="390" r="10"/><text class="seq-num-t" x="26" y="394" text-anchor="middle">11</text><line class="fl seq-line" x1="560" y1="390" x2="690" y2="390" marker-end="url(#arr5)"/><text class="fs seq-label" x="625" y="384" text-anchor="middle" data-native="구독 · 데이터 수신" data-autosar="FindService · Subscribe">구독 · 데이터 수신</text></g><g class="seq-msg" data-seq="11"><circle class="seq-num" cx="26" cy="424" r="10"/><text class="seq-num-t" x="26" y="428" text-anchor="middle">12</text><line class="fl seq-line" x1="90" y1="424" x2="250" y2="424" marker-end="url(#arr5)"/><text class="fs seq-label" x="170" y="418" text-anchor="middle" data-native="종료 요청 → SIGTERM" data-autosar="SM: FG Off 요청 → EM 종료/재시작">종료 요청 → SIGTERM</text></g></svg></div>
-<p class="viz-read">이 그림에서 볼 것: 번호는 그림 9의 단계 번호와 같다. backend를 바꾸면 라이프라인 이름과 메시지 문구가 함께 바뀐다.</p>
-</figure>
-
-<figure class="viz" id="emState">
-<figcaption class="viz-title">그림 11. Machine State · Function Group 상태 머신</figcaption>
-<div class="viz-scroll"><svg viewBox="0 0 760 250" role="img" aria-label="Machine State와 Function Group 상태 머신"><defs><marker id="arr6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6470"/></marker></defs><text class="ft" x="16" y="24" font-size="13">Machine State</text><g class="state-node" data-state="m-off"><rect class="fb" x="16" y="36" width="138" height="44" rx="6"/><text class="ft" x="85" y="55" text-anchor="middle" font-size="12.5">Off</text><text class="fs" x="85" y="71" text-anchor="middle">전원 꺼짐</text></g><g class="state-node" data-state="m-startup"><rect class="fb" x="206" y="36" width="138" height="44" rx="6"/><text class="ft" x="275" y="55" text-anchor="middle" font-size="12.5">Startup</text><text class="fs" x="275" y="71" text-anchor="middle">EM 기동 · manifest 로드</text></g><g class="state-node" data-state="m-running"><rect class="fb" x="416" y="36" width="138" height="44" rx="6"/><text class="ft" x="485" y="55" text-anchor="middle" font-size="12.5">Running</text><text class="fs" x="485" y="71" text-anchor="middle">FG 기동 허용</text></g><g class="state-node" data-state="m-shutdown"><rect class="fb" x="606" y="36" width="138" height="44" rx="6"/><text class="ft" x="675" y="55" text-anchor="middle" font-size="12.5">Shutdown</text><text class="fs" x="675" y="71" text-anchor="middle">종료 처리</text></g><line class="fl" x1="154" y1="58" x2="206" y2="58" marker-end="url(#arr6)"/><text class="fs" x="180" y="48" text-anchor="middle">전원 인가</text><line class="fl" x1="344" y1="58" x2="416" y2="58" marker-end="url(#arr6)"/><text class="fs" x="380" y="48" text-anchor="middle">SM 요청</text><line class="fl" x1="554" y1="58" x2="606" y2="58" marker-end="url(#arr6)"/><text class="fs" x="580" y="48" text-anchor="middle">SM 요청</text><path class="fl dash" d="M675 80 v22 H85 V80" marker-end="url(#arr6)"/><text class="fs" x="380" y="116" text-anchor="middle">종료 완료</text><text class="ft" x="16" y="150" font-size="13">Function Group (예시: FG_Main)</text><g class="state-node" data-state="f-off"><rect class="fb" x="16" y="162" width="138" height="44" rx="6"/><text class="ft" x="85" y="181" text-anchor="middle" font-size="12.5">Off</text><text class="fs" x="85" y="197" text-anchor="middle">프로세스 없음</text></g><g class="state-node" data-state="f-starting"><rect class="fb" x="206" y="162" width="138" height="44" rx="6"/><text class="ft" x="275" y="181" text-anchor="middle" font-size="12.5">Starting</text><text class="fs" x="275" y="197" text-anchor="middle">의존성 순서로 기동 중</text></g><g class="state-node" data-state="f-running"><rect class="fb" x="416" y="162" width="138" height="44" rx="6"/><text class="ft" x="485" y="181" text-anchor="middle" font-size="12.5">Running</text><text class="fs" x="485" y="197" text-anchor="middle">전원 Running 보고</text></g><g class="state-node" data-state="f-stopping"><rect class="fb" x="606" y="162" width="138" height="44" rx="6"/><text class="ft" x="675" y="181" text-anchor="middle" font-size="12.5">Stopping</text><text class="fs" x="675" y="197" text-anchor="middle">종료 · 재시작 판정</text></g><line class="fl" x1="154" y1="184" x2="206" y2="184" marker-end="url(#arr6)"/><text class="fs" x="180" y="174" text-anchor="middle">EM 전이</text><line class="fl" x1="344" y1="184" x2="416" y2="184" marker-end="url(#arr6)"/><text class="fs" x="380" y="174" text-anchor="middle">전원 kRunning</text><line class="fl" x1="554" y1="184" x2="606" y2="184" marker-end="url(#arr6)"/><text class="fs" x="580" y="174" text-anchor="middle">SM 요청 / 장애</text><path class="fl dash" d="M675 206 v22 H85 V206" marker-end="url(#arr6)"/><text class="fs" x="380" y="242" text-anchor="middle">전원 종료 확인 후 Off (재시작 정책이면 Starting으로)</text></svg></div>
-<p class="viz-read">이 그림에서 볼 것: Machine State가 Running이어야 Function Group이 기동할 수 있고, FG가 Running이 되려면 소속 프로세스 전원이 Running을 보고해야 한다. 그림 9의 단계를 넘기면 현재 상태가 함께 강조된다. native에서는 같은 상태 개념을 런처 내부 상태로 들고 있는 경우가 많다 <span class="ex">예시</span>.</p>
-</figure>
-
-<figure class="viz" id="emTimeline">
-<figcaption class="viz-title">그림 12. 부팅 타임라인 — 단계별 소요 구간 <span class="ex">예시</span></figcaption>
-<p class="tl-legend"><span class="tl-key tl-native"></span> native <span class="tl-key tl-autosar"></span> autosar</p>
-<div class="tl-row"><span class="tl-name">부트로더 · OS</span>
-        <span class="tl-track"><i class="tl-bar tl-native tip" tabindex="0" data-tip="native 부트로더 · OS: 0–900 ms (예시)" style="left:0.0%;width:37.5%"></i>
-        <i class="tl-bar tl-autosar tip" tabindex="0" data-tip="autosar 부트로더 · OS: 0–900 ms (예시)" style="left:0.0%;width:37.5%"></i></span></div><div class="tl-row"><span class="tl-name">EM / 런처 기동</span>
-        <span class="tl-track"><i class="tl-bar tl-native tip" tabindex="0" data-tip="native EM / 런처 기동: 900–1050 ms (예시)" style="left:37.5%;width:6.25%"></i>
-        <i class="tl-bar tl-autosar tip" tabindex="0" data-tip="autosar EM / 런처 기동: 900–1250 ms (예시)" style="left:37.5%;width:14.583333333333334%"></i></span></div><div class="tl-row"><span class="tl-name">Manifest 로드</span>
-        <span class="tl-track"><i class="tl-bar tl-native tip" tabindex="0" data-tip="native Manifest 로드: 1050–1120 ms (예시)" style="left:43.75%;width:2.9166666666666665%"></i>
-        <i class="tl-bar tl-autosar tip" tabindex="0" data-tip="autosar Manifest 로드: 1250–1450 ms (예시)" style="left:52.083333333333336%;width:8.333333333333334%"></i></span></div><div class="tl-row"><span class="tl-name">앱 기동 (병렬)</span>
-        <span class="tl-track"><i class="tl-bar tl-native tip" tabindex="0" data-tip="native 앱 기동 (병렬): 1120–1500 ms (예시)" style="left:46.666666666666664%;width:15.833333333333334%"></i>
-        <i class="tl-bar tl-autosar tip" tabindex="0" data-tip="autosar 앱 기동 (병렬): 1450–1950 ms (예시)" style="left:60.416666666666664%;width:20.833333333333332%"></i></span></div><div class="tl-row"><span class="tl-name">Running 보고</span>
-        <span class="tl-track"><i class="tl-bar tl-native tip" tabindex="0" data-tip="native Running 보고: 1500–1560 ms (예시)" style="left:62.5%;width:2.5%"></i>
-        <i class="tl-bar tl-autosar tip" tabindex="0" data-tip="autosar Running 보고: 1950–2050 ms (예시)" style="left:81.25%;width:4.166666666666667%"></i></span></div><div class="tl-row"><span class="tl-name">서비스 Offer · 연결</span>
-        <span class="tl-track"><i class="tl-bar tl-native tip" tabindex="0" data-tip="native 서비스 Offer · 연결: 1560–1750 ms (예시)" style="left:65.0%;width:7.916666666666667%"></i>
-        <i class="tl-bar tl-autosar tip" tabindex="0" data-tip="autosar 서비스 Offer · 연결: 2050–2300 ms (예시)" style="left:85.41666666666667%;width:10.416666666666666%"></i></span></div><div class="tl-axis"><span style="left:0.0%">0ms</span><span style="left:25.0%">600ms</span><span style="left:50.0%">1200ms</span><span style="left:75.0%">1800ms</span><span style="left:100.0%">2400ms</span></div>
-<p class="viz-read">이 그림에서 볼 것: autosar 쪽이 manifest 로드와 앱 기동 구간이 길게 잡힌 것은 EM의 상태 전이와 보고 확인 절차 때문이다. 실제 시간은 SoC·OS·앱 수에 따라 달라지므로 구간 모양만 본다.</p>
-</figure>
-
-<figure class="viz" id="emDag">
-<figcaption class="viz-title">그림 13. 프로세스 기동 의존성 그래프 <span class="ex">예시</span></figcaption>
-<div class="viz-scroll"><svg viewBox="0 0 760 240" role="img" aria-label="프로세스 기동 의존성 그래프">
-<defs><marker id="arr7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6470"/></marker></defs><rect class="fb" x="30" y="90" width="110" height="44" rx="6"/><text class="ft" x="85" y="109" text-anchor="middle" font-size="11.5">platform_svc</text><text class="fs" x="85" y="125" text-anchor="middle">순서 1 · 기반 서비스</text><rect class="fb" x="250" y="30" width="110" height="44" rx="6"/><text class="ft" x="305" y="49" text-anchor="middle" font-size="11.5">sensor_svc</text><text class="fs" x="305" y="65" text-anchor="middle">순서 2 · 병렬 가능</text><rect class="fb" x="250" y="150" width="110" height="44" rx="6"/><text class="ft" x="305" y="169" text-anchor="middle" font-size="11.5">com_svc</text><text class="fs" x="305" y="185" text-anchor="middle">순서 2 · 병렬 가능</text><rect class="fb" x="470" y="90" width="110" height="44" rx="6"/><text class="ft" x="525" y="109" text-anchor="middle" font-size="11.5">perception_app</text><text class="fs" x="525" y="125" text-anchor="middle">순서 3</text><rect class="fb" x="640" y="90" width="110" height="44" rx="6"/><text class="ft" x="695" y="109" text-anchor="middle" font-size="11.5">control_app</text><text class="fs" x="695" y="125" text-anchor="middle">순서 4</text><line class="fl" x1="140" y1="105" x2="250" y2="55" marker-end="url(#arr7)"/><line class="fl" x1="140" y1="120" x2="250" y2="165" marker-end="url(#arr7)"/><line class="fl" x1="360" y1="52" x2="470" y2="100" marker-end="url(#arr7)"/><line class="fl" x1="360" y1="165" x2="470" y2="120" marker-end="url(#arr7)"/><line class="fl" x1="580" y1="112" x2="640" y2="112" marker-end="url(#arr7)"/><text class="fs" x="30" y="228" data-dag-note>의존성 선언 위치: backend를 고르면 표시됩니다.</text></svg></div>
-<p class="viz-read">이 그림에서 볼 것: 화살표 방향이 기동 선행 조건이다. 순서 2의 두 서비스는 병렬 기동이 가능하고, perception_app은 둘 다 Running을 보고한 뒤에 뜬다.</p>
-</figure>
-
-<figure class="viz" id="emCall">
-<figcaption class="viz-title">그림 14. 코드 경로 지도 — 어느 코드가 실행되는가 <span class="ex">예시</span></figcaption>
-<div class="call-grid">
-<div class="call-col"><h4>우리 코드</h4><div class="call-node">main()</div><div class="call-arrow">↓</div>
-<div class="call-node">Init()</div><div class="call-arrow">↓</div><div class="call-node">RunLoop()</div></div>
-<div class="call-col"><h4>생성 코드 <span class="ex">예시</span></h4><div class="call-node gen">proxy / skeleton</div>
-<div class="call-arrow">↓</div><div class="call-node gen">manifest 바인딩</div></div>
-<div class="call-col"><h4 data-call-head>backend 구현</h4><div class="call-node be" data-call-1>네이티브 소스 구현</div>
-<div class="call-arrow">↓</div><div class="call-node be" data-call-2>자체 ready 통지</div>
-<div class="call-arrow">↓</div><div class="call-node be" data-call-3>자체 서비스 등록</div></div>
-<div class="call-col"><h4>OS / 시스템</h4><div class="call-node sys">fork · exec · signal</div>
-<div class="call-arrow">↓</div><div class="call-node sys">소켓 · IPC</div></div></div>
-<p class="viz-read">이 그림에서 볼 것: app의 main()과 초기화는 두 backend 모두 우리 코드다. 갈리는 것은 그 아래층으로, native는 네이티브 소스로 빌드한 구현이, autosar는 SDK lib 안의 코드와 생성 코드가 실행된다.</p>
-</figure>
-
-<figure class="viz" id="emFail">
-<figcaption class="viz-title">그림 15. 장애 시 재시작 · SafeStop 경로</figcaption>
-<div class="viz-scroll"><svg viewBox="0 0 760 300" role="img" aria-label="장애 시 재시작 경로 흐름도">
-<defs><marker id="arr8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6470"/></marker></defs><rect class="fb" x="20" y="20" width="170" height="46" rx="6"/><text class="ft" x="105" y="40" text-anchor="middle" font-size="12">장애 발생</text><text class="fs" x="105" y="57" text-anchor="middle">크래시 · 보고 누락 · 타임아웃</text><rect class="fb" x="300" y="20" width="170" height="46" rx="6"/><text class="ft" x="385" y="40" text-anchor="middle" font-size="12">EM / 런처 감지</text><text class="fs" x="385" y="57" text-anchor="middle">종료 코드 · 감독 타이머</text><rect class="fb" x="560" y="20" width="180" height="46" rx="6"/><text class="ft" x="650" y="40" text-anchor="middle" font-size="12">재시작 정책 판정</text><text class="fs" x="650" y="57" text-anchor="middle">횟수 · 간격 · FG 영향</text><path class="fl" d="M190 43 H300" marker-end="url(#arr8)"/><path class="fl" d="M470 43 H560" marker-end="url(#arr8)"/><rect class="fb fb-native" x="560" y="120" width="180" height="46" rx="6"/><text class="ft" x="650" y="140" text-anchor="middle" font-size="12">프로세스 재기동</text><text class="fs" x="650" y="157" text-anchor="middle">같은 순서로 다시 기동</text><rect class="fb" x="300" y="120" width="170" height="46" rx="6"/><text class="ft" x="385" y="140" text-anchor="middle" font-size="12">FG 상태 유지/전이</text><text class="fs" x="385" y="157" text-anchor="middle">Running 또는 Degraded</text><rect class="fb" x="20" y="120" width="170" height="46" rx="6"/><text class="ft" x="105" y="140" text-anchor="middle" font-size="12">정상 복귀</text><text class="fs" x="105" y="157" text-anchor="middle">Running 보고 재확인</text><path class="fl" d="M650 66 V120" marker-end="url(#arr8)"/><text class="fs" x="658" y="98">정책 내</text><path class="fl" d="M560 143 H470" marker-end="url(#arr8)"/><path class="fl" d="M300 143 H190" marker-end="url(#arr8)"/><rect class="fb fb-autosar" x="560" y="220" width="180" height="46" rx="6"/><text class="ft" x="650" y="240" text-anchor="middle" font-size="12">SafeStop / FG Off</text><text class="fs" x="650" y="257" text-anchor="middle">재시작 한도 초과 시</text><path class="fl dash" d="M620 66 V220" marker-end="url(#arr8)"/><text class="fs" x="628" y="200">한도 초과</text><rect class="fb" x="300" y="220" width="170" height="46" rx="6"/><text class="ft" x="385" y="240" text-anchor="middle" font-size="12">SM에 상태 통보</text><text class="fs" x="385" y="257" text-anchor="middle">차량 기능 제한 결정</text><path class="fl" d="M560 243 H470" marker-end="url(#arr8)"/></svg></div>
-<p class="viz-read">이 그림에서 볼 것: 재시작은 무한 반복이 아니라 정책(횟수·간격) 안에서만 돈다. 한도를 넘기면 FG를 내리거나 SafeStop으로 가고, 그 결정은 SM에 통보된다. native에서는 같은 정책을 런처 코드로 직접 구현해야 한다.</p>
-</figure>
-
-<h3>backend별 실행 경로 요약</h3>
-<table>
-<thead><tr><th>항목</th><th data-col="native">native</th><th data-col="autosar">autosar</th></tr></thead>
-<tbody>
-<tr><th>실행 관리자</th><td data-col="native">자체 런처 / init 스크립트</td><td data-col="autosar">플랫폼 EM (ara::exec)</td></tr>
-<tr><th>기동 기준 데이터</th><td data-col="native">native 형식 manifest를 자체 코드로 파싱</td><td data-col="autosar">Machine / Execution Manifest</td></tr>
-<tr><th>상태 개념</th><td data-col="native">런처 내부 상태 (자체 정의)</td><td data-col="autosar">Machine State · Function Group</td></tr>
-<tr><th>Running 보고</th><td data-col="native">ready 파일 · 소켓 등 자체 규약</td><td data-col="autosar"><code>ReportExecutionState(kRunning)</code></td></tr>
-<tr><th>서비스 공개</th><td data-col="native">자체 등록/탐색 규약</td><td data-col="autosar"><code>ara::com</code> OfferService</td></tr>
-<tr><th>재시작 정책</th><td data-col="native">런처 코드로 직접 구현</td><td data-col="autosar">manifest 정책 + EM 집행, PHM 감독 연계</td></tr>
-</tbody>
-</table>
-</section>
-
-<section id="faq">
-<h2>10. 자주 헷갈리는 점 · 체크리스트</h2>
-
-<h3>backend를 바꿨는데 산출물이 그대로다</h3>
-<p>CMake 캐시에 이전 backend 값이 남아 있는 경우가 많다. 같은 빌드 디렉터리에서
-옵션만 바꿔 다시 configure하면, 캐시 변수와 생성물이 이전 값을 붙들 수 있다.</p>
-<ul>
-<li>backend별로 빌드 디렉터리를 나누거나, 바꿀 때는 빌드 디렉터리를 지우고 새로 configure한다.</li>
-<li>configure 로그에서 backend 값이 실제로 무엇으로 잡혔는지 먼저 확인한다.</li>
-</ul>
-
-<h3>manifest를 고쳤는데 반영이 안 된다</h3>
-<ul>
-<li>산출물 쪽 생성물을 고친 것은 아닌지 확인한다. 수정 지점은 원본 manifest다.</li>
-<li>변환 규칙을 고쳤다면, 변환이 다시 도는 단계까지 빌드가 진행됐는지 확인한다.</li>
-</ul>
-
-<h3>autosar 빌드에서 네이티브 소스 수정이 반영 안 된다</h3>
-<p>정상이다. autosar에서는 네이티브 소스를 선택하지 않고 SDK lib를 링크하므로,
-로컬 소스를 고쳐도 산출물이 바뀌지 않는다. 반영하려면 SDK 배포본이 바뀌어야 한다.</p>
-
-<h3>SDK lib 버전 불일치</h3>
-<ul>
-<li>링크 오류나 실행 시 심볼 오류가 나면, 소스 리비전과 SDK 버전 조합부터 확인한다.</li>
-<li>산출물을 기록할 때 소스 리비전만 적지 말고 SDK 버전도 함께 적는다.</li>
-</ul>
-
-<h3>축 혼동</h3>
-<ul>
-<li>soc를 바꿨다고 manifest 형식이 바뀌지 않는다. 형식을 정하는 것은 backend다.</li>
-<li>os를 바꿨다고 라이브러리 출처(자체 빌드 vs SDK)가 바뀌지 않는다. 그것도 backend다.</li>
-<li>문제가 생기면 "어느 축이 정하는 항목인가"부터 나눠서 본다.</li>
-</ul>
-
-<h3>빌드 전 체크리스트</h3>
-<div class="check-flow" aria-hidden="true"><span>조합 확인</span><i>→</i><span>빌드 디렉터리</span><i>→</i><span>SDK 버전</span><i>→</i><span>manifest 원본</span><i>→</i><span>산출물 기록</span></div>
-<ul class="check">
-<li>세 축 조합이 지원 표 안에 있는가</li>
-<li>빌드 디렉터리가 이 backend 전용인가 (이전 backend 캐시가 남아 있지 않은가)</li>
-<li>autosar라면 SDK 경로와 버전이 맞는가</li>
-<li>manifest 원본을 고쳤는가 (생성물을 고치지 않았는가)</li>
-<li>산출물 기록에 소스 리비전과 (autosar면) SDK 버전을 함께 남겼는가</li>
-</ul>
-</section>
-
-<footer>
-<p>backend 종류에 따른 산출물 차이 · <a href="../home/">대문으로</a></p>
-</footer>
 </main>
-<div class="chart-tip" id="chartTip" role="status" hidden></div>
+
+<nav class="deck-nav" aria-label="슬라이드 이동">
+  <button type="button" class="deck-btn deck-nav-btn" id="prevBtn">← 이전</button>
+  <span class="deck-count" id="deckCount">1 / 9</span>
+  <div class="deck-dots" id="deckDots" role="tablist" aria-label="슬라이드 목록"></div>
+  <button type="button" class="deck-btn deck-nav-btn" id="nextBtn">다음 →</button>
+</nav>
+
+<div class="deck-overview" id="deckOverview" hidden>
+  <p class="overview-head">전체 슬라이드 <button type="button" class="deck-btn" id="overviewClose">닫기</button></p>
+  <div class="overview-grid" id="overviewGrid"></div>
+  <p class="overview-head">상세 페이지</p>
+  <ul class="overview-details">
+    <li><a href="detail-build.html">빌드 구조</a></li>
+    <li><a href="detail-manifest.html">Manifest 변환</a></li>
+    <li><a href="detail-code.html">코드 구조와 링킹</a></li>
+    <li><a href="detail-runtime.html">실행 경로 상세</a></li>
+    <li><a href="detail-checklist.html">체크리스트</a></li>
+  </ul>
 </div>
 
 <script>
 (function () {
-  var buttons = document.querySelectorAll('.toggle button[data-backend]');
+  'use strict';
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var mode = 'both';
-
-  var branchText = {
-    native:  { branch: '네이티브 소스 선택', manifest: '원본 → native 형식', link: '자체 빌드 lib와 합침',
-               mfTag: 'native 형식', mfFields: '네이티브 실행 환경이 읽는 필드 구성',
-               layerName: 'backend 구현 — native', layerDesc: '네이티브 소스를 직접 컴파일해 이 층을 채운다',
-               lkNote: 'native: 네이티브 소스를 컴파일해 만든 lib가 실행 파일에 합쳐진다.', libObj: 'libplatform.a' },
-    autosar: { branch: '네이티브 소스 제외, SDK 참조', manifest: '원본 → autosar 형식', link: 'autosar-sdk lib와 합침',
-               mfTag: 'autosar 형식', mfFields: 'AUTOSAR 플랫폼이 읽는 필드 구성',
-               layerName: 'backend 구현 — autosar', layerDesc: '네이티브 소스는 선택하지 않고 autosar-sdk lib가 이 층을 채운다',
-               lkNote: 'autosar: 네이티브 소스는 제외되고, SDK lib가 실행 파일에 링크된다.', libObj: 'libautosar_sdk.a' },
-    both:    { branch: 'backend가 컴파일 대상을 가른다', manifest: '원본 → backend 형식', link: '자체 lib 또는 SDK lib와 합침',
-               mfTag: '변환 결과', mfFields: 'backend를 고르면 형식이 정해진다',
-               layerName: 'backend 구현', layerDesc: 'native 소스 또는 autosar-sdk가 이 자리를 채운다',
-               lkNote: '왼쪽 목차에서 backend를 고르면 소스 선택이 바뀐다.', libObj: 'libplatform.a' }
-  };
-
-  function setText(sel, text) {
-    var el = document.querySelector(sel);
-    if (el) el.textContent = text;
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var cur = 0, mode = 'both';
+  try { mode = localStorage.getItem('backend-artifacts-view') || 'both'; } catch (e) {}
+  if (['native','autosar','both'].indexOf(mode) < 0) mode = 'both';
+  var dotsBox = document.getElementById('deckDots');
+  slides.forEach(function (s, i) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'deck-dot';
+    b.setAttribute('aria-label', (i+1) + '번 슬라이드: ' + s.getAttribute('data-title'));
+    b.addEventListener('click', function () { show(i); });
+    dotsBox.appendChild(b);
+  });
+  var grid = document.getElementById('overviewGrid');
+  slides.forEach(function (s, i) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'overview-card';
+    b.innerHTML = '<b>' + (i+1) + '</b><span></span>';
+    b.querySelector('span').textContent = s.getAttribute('data-title');
+    b.addEventListener('click', function () { hideOverview(); show(i); });
+    grid.appendChild(b);
+  });
+  function show(n) {
+    cur = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function (s, i) { s.classList.toggle('active', i === cur); });
+    Array.prototype.forEach.call(dotsBox.children, function (d, i) { d.classList.toggle('on', i === cur); });
+    document.getElementById('deckCount').textContent = (cur + 1) + ' / ' + slides.length;
+    document.getElementById('deckProgress').style.width = ((cur + 1) / slides.length * 100) + '%';
+    document.getElementById('prevBtn').disabled = cur === 0;
+    document.getElementById('nextBtn').disabled = cur === slides.length - 1;
+    try { history.replaceState(null, '', '#slide-' + (cur + 1)); } catch (e) {}
+    restartAnims();
   }
-
-  function syncBackend() {
-    var t = branchText[mode];
-    setText('[data-branch-desc]', t.branch);
-    setText('[data-manifest-desc]', t.manifest);
-    setText('[data-link-desc]', t.link);
-    setText('[data-mf-tag]', t.mfTag);
-    setText('[data-mf-fields]', t.mfFields);
-    setText('[data-layer-name]', t.layerName);
-    setText('[data-layer-desc]', t.layerDesc);
-    setText('[data-lk-note]', t.lkNote);
-    setText('[data-obj="lib"]', t.libObj);
-    // source selection: native sources in for native, SDK lib in for autosar
-    document.querySelectorAll('.src-list li').forEach(function (li) {
-      var kind = li.getAttribute('data-src');
-      var excluded = (mode === 'autosar' && kind === 'native') ||
-                     (mode === 'native' && kind === 'sdk') ||
-                     (mode === 'both' && kind === 'sdk');
-      li.classList.toggle('excluded', excluded);
-      var mark = li.querySelector('.src-mark');
-      if (mark) mark.textContent = excluded ? '제외' : '선택';
-    });
-  }
-
-  function apply(next) {
-    mode = next;
-    document.body.setAttribute('data-backend-view', mode);
-    buttons.forEach(function (b) {
+  document.getElementById('prevBtn').addEventListener('click', function () { show(cur - 1); });
+  document.getElementById('nextBtn').addEventListener('click', function () { show(cur + 1); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); show(cur + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(cur - 1); }
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(slides.length - 1);
+    if (e.key === 'Escape') hideOverview();
+  });
+  var touchX = null;
+  document.addEventListener('touchstart', function (e) { touchX = e.changedTouches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (touchX === null) return;
+    var dx = e.changedTouches[0].clientX - touchX; touchX = null;
+    if (Math.abs(dx) > 60) show(cur + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+  var ov = document.getElementById('deckOverview');
+  function hideOverview() { ov.hidden = true; }
+  document.getElementById('overviewBtn').addEventListener('click', function () { ov.hidden = !ov.hidden; });
+  document.getElementById('overviewClose').addEventListener('click', hideOverview);
+  function applyMode() {
+    document.body.setAttribute('data-mode', mode);
+    document.querySelectorAll('.deck-toggle button').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-backend') === mode));
     });
-    try { localStorage.setItem('backend-artifacts-view', mode); } catch (e) {}
-    syncBackend();
-    var stage = document.querySelector('.lk-stage');
-    if (stage) stage.classList.remove('merged');
-  }
-  buttons.forEach(function (b) {
-    b.addEventListener('click', function () { apply(b.getAttribute('data-backend')); });
-  });
-
-  /* --- build flow stepper --- */
-  var flow = document.getElementById('flowAnim');
-  var steps = flow ? flow.querySelectorAll('.flow-steps li') : [];
-  var cur = -1, timer = null, visible = true;
-  function paintFlow() {
-    steps.forEach(function (li, i) {
-      li.classList.toggle('active', i === cur);
-      li.classList.toggle('done', i < cur);
+    document.querySelectorAll('.file-tree li').forEach(function (li) {
+      var kind = li.getAttribute('data-kind');
+      var excluded = (mode === 'autosar' && kind === 'native') ||
+                     (mode === 'native' && (kind === 'sdk' || kind === 'generated'));
+      li.classList.toggle('excluded', excluded);
+      li.classList.toggle('picked', !excluded && mode !== 'both');
+      var em = li.querySelector('em');
+      if (em) em.textContent = excluded ? '제외' : (kind === 'sdk' ? '링크' : '선택');
     });
+    var note = document.querySelector('[data-tree-note]');
+    if (note) note.textContent = mode === 'autosar'
+      ? 'autosar: 네이티브 소스 제외, 생성 코드 + SDK lib 사용'
+      : mode === 'native' ? 'native: 네이티브 소스 컴파일, SDK lib 없음'
+      : 'backend를 고르면 선택/제외가 갈립니다.';
+    restartAnims();
   }
-  function stopFlow() { if (timer) { clearInterval(timer); timer = null; } }
-  function playFlow() {
-    if (reduced) { cur = steps.length - 1; steps.forEach(function (li) { li.classList.add('done'); }); paintFlow(); return; }
-    stopFlow();
-    if (cur >= steps.length - 1) cur = -1;
-    timer = setInterval(function () {
-      if (!visible) return;
-      cur += 1;
-      paintFlow();
-      if (cur >= steps.length - 1) stopFlow();
-    }, 850);
-  }
-  if (flow) {
-    flow.querySelector('[data-act="play"]').addEventListener('click', playFlow);
-    flow.querySelector('[data-act="pause"]').addEventListener('click', stopFlow);
-    flow.querySelector('[data-act="reset"]').addEventListener('click', function () { stopFlow(); cur = -1; paintFlow(); });
-    if (reduced) { cur = steps.length - 1; paintFlow(); }
-  }
-
-  /* --- manifest packet --- */
-  var mf = document.getElementById('manifestAnim');
-  var mfTimers = [];
-  if (mf) {
-    mf.querySelector('[data-act="play"]').addEventListener('click', function () {
-      mfTimers.forEach(clearTimeout); mfTimers = [];
-      var row = mf.querySelector('.mf-row');
-      var out = mf.querySelector('.mf-out');
-      if (reduced) { syncBackend(); return; }
-      row.classList.remove('playing');
-      out.classList.add('swap');
-      void row.offsetWidth;
-      row.classList.add('playing');
-      mfTimers.push(setTimeout(function () { syncBackend(); out.classList.remove('swap'); }, 720));
-      mfTimers.push(setTimeout(function () { row.classList.remove('playing'); }, 1000));
-    });
-  }
-
-  /* --- linking merge --- */
-  var lk = document.getElementById('linkAnim');
-  var lkTimer = null;
-  if (lk) {
-    lk.querySelector('[data-act="play"]').addEventListener('click', function () {
-      if (lkTimer) clearTimeout(lkTimer);
-      var stage = lk.querySelector('.lk-stage');
-      if (reduced) { stage.classList.add('merged'); return; }
-      stage.classList.remove('merged');
-      void stage.offsetWidth;
-      lkTimer = setTimeout(function () { stage.classList.add('merged'); }, 60);
-    });
-  }
-
-  /* pause flow timer work when off-screen */
-  if ('IntersectionObserver' in window && flow) {
-    new IntersectionObserver(function (entries) {
-      visible = entries[0].isIntersecting;
-      if (!visible) stopFlow();
-    }, { threshold: 0.15 }).observe(flow);
-  }
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden) stopFlow();
-  });
-
-
-  /* --- charts: tooltip --- */
-  var tip = document.getElementById('chartTip');
-  function showTip(el) {
-    if (!tip) return;
-    tip.textContent = el.getAttribute('data-tip');
-    tip.hidden = false;
-    var r = el.getBoundingClientRect();
-    tip.style.left = Math.max(8, Math.min(window.innerWidth - 260, r.left)) + 'px';
-    var top = r.bottom + 6;
-    if (top + tip.offsetHeight > window.innerHeight - 8) top = Math.max(8, r.top - tip.offsetHeight - 6);
-    tip.style.top = top + 'px';
-  }
-  function hideTip() { if (tip) tip.hidden = true; }
-  document.querySelectorAll('.tip[data-tip]').forEach(function (el) {
-    el.addEventListener('mouseenter', function () { showTip(el); });
-    el.addEventListener('mouseleave', hideTip);
-    el.addEventListener('focus', function () { showTip(el); });
-    el.addEventListener('blur', hideTip);
-    el.addEventListener('click', function () { showTip(el); });
-  });
-
-  document.addEventListener('scroll', hideTip, true);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideTip(); });
-  document.addEventListener('click', function (e) {
-    if (!e.target.closest || !e.target.closest('.tip[data-tip]')) hideTip();
-  });
-
-  /* --- decision flowchart --- */
-  var dec = { sdk: false, src: false, env: false };
-  var decTouched = false;
-  function paintDecision() {
-    var result, edges, verdict;
-    if (!dec.sdk) { result = 'native-a'; edges = ['sdk-no'];
-      verdict = '결론: native — autosar-sdk가 이 조합으로 제공되지 않으면 네이티브 소스를 골라 자체 빌드한다.' +
-        ((dec.src || dec.env) ? ' SDK가 없으면 아래 조건과 무관하다.' : ''); }
-    else if (dec.src) { result = 'native-b'; edges = ['sdk-yes', 'src-yes'];
-      verdict = '결론: native — 네이티브 소스를 직접 고쳐야 하면 자체 빌드 쪽이 소스 수정·디버깅에 유리하다.'; }
-    else if (dec.env) { result = 'autosar'; edges = ['sdk-yes', 'src-no', 'env-yes'];
-      verdict = '결론: autosar — 네이티브 소스는 선택하지 않고 autosar-sdk lib를 링크한다.'; }
-    else { result = 'native-b'; edges = ['sdk-yes', 'src-no', 'env-no'];
-      verdict = '결론: native로 검증 후 전환 검토 — 배포 환경이 AUTOSAR 플랫폼이 아니면 autosar로 갈 이유가 약하다.'; }
-    document.querySelectorAll('[data-dec-edge]').forEach(function (e) {
-      e.classList.toggle('dec-on', edges.indexOf(e.getAttribute('data-dec-edge')) >= 0);
-    });
-    document.querySelectorAll('[data-dec-result]').forEach(function (g) {
-      g.classList.toggle('dec-on', g.getAttribute('data-dec-result') === result);
-    });
-    var out = document.querySelector('[data-dec-out]');
-    if (out && decTouched) out.textContent = verdict + ' 조건 버튼을 바꿔 보면 경로가 다시 그려진다.';
-  }
-  document.querySelectorAll('[data-dec]').forEach(function (b) {
+  document.querySelectorAll('.deck-toggle button').forEach(function (b) {
     b.addEventListener('click', function () {
-      var k = b.getAttribute('data-dec');
-      dec[k] = !dec[k];
-      decTouched = true;
-      var fig = document.getElementById('decisionFig');
-      if (fig) fig.classList.add('dec-active');
-      b.setAttribute('aria-pressed', String(dec[k]));
-      paintDecision();
+      mode = b.getAttribute('data-backend');
+      try { localStorage.setItem('backend-artifacts-view', mode); } catch (e) {}
+      applyMode();
     });
   });
-
-  /* --- dependency graph platform node follows backend toggle --- */
-  var depName = document.querySelector('[data-dep-platform]');
-  var depSub = document.querySelector('[data-dep-platform-sub]');
-  var depBox = document.querySelector('[data-dep-box]');
-  function paintDep() {
-    if (!depName) return;
-    var m = document.body.getAttribute('data-backend-view');
-    if (m === 'native') { depName.textContent = 'platform (자체 빌드)'; depSub.textContent = '네이티브 소스로 add_library'; }
-    else if (m === 'autosar') { depName.textContent = 'autosar_sdk::platform'; depSub.textContent = 'SDK import 타깃, 소스 없음'; }
-    else { depName.textContent = 'platform'; depSub.textContent = 'backend가 채우는 자리'; }
-    if (depBox) depBox.setAttribute('class', 'fb ' + (m === 'autosar' ? 'fb-autosar' : m === 'native' ? 'fb-native' : 'fb-decide'));
+  var traceTimer = null, traceStep = 0;
+  function paintTrace() {
+    document.querySelectorAll('.trace-col').forEach(function (col) {
+      var active = mode === 'both' || mode === col.getAttribute('data-col');
+      col.classList.toggle('trace-dim', !active);
+      col.querySelectorAll('.trace-lines li').forEach(function (li, i) {
+        li.classList.toggle('trace-on', active && i === traceStep);
+        li.classList.toggle('trace-done', active && i < traceStep);
+      });
+    });
   }
-  new MutationObserver(paintDep).observe(document.body, { attributes: true, attributeFilter: ['data-backend-view'] });
-  paintDep();
-
-  /* --- EM execution walkthrough --- */
-  var EM_STEPS = [
-   {t:'전원 · OS 부팅', st:'Machine: Off → Startup',
-    n:{a:'부트로더 / OS', d:'전원이 인가되면 부트로더와 OS가 올라오고, 파일시스템과 디바이스가 준비된다. 아직 앱은 하나도 뜨지 않은 상태다.',
-       c:'// 예시: 커널 부팅 후 init 시작\n// rootfs 마운트, 드라이버 로드\n// → 런처를 서비스로 기동', io:'전원 인가 → OS 준비 완료', f:'부팅 실패 시 EM 이전 단계라 앱 로그가 없다. 커널/부트로더 로그부터 본다.'},
-    a:{a:'부트로더 / OS', d:'전원이 인가되면 부트로더와 OS가 올라온다. EM은 아직 시작 전이며 Machine State는 Startup으로 들어갈 준비를 한다.',
-       c:'// 예시: 커널 부팅 후 init 시작\n// rootfs 마운트, 드라이버 로드\n// → EM 프로세스 기동', io:'전원 인가 → OS 준비 완료', f:'부팅 실패 시 EM 이전 단계라 앱 로그가 없다. 커널/부트로더 로그부터 본다.'}},
-   {t:'EM / 런처 기동', st:'Machine: Startup',
-    n:{a:'자체 런처', d:'자체 런처가 첫 프로세스로 뜬다. 이후 모든 앱 기동·감시·종료는 이 런처가 맡는다.',
-       c:'// 예시 launcher/main.cpp\nint main() {\n  Launcher launcher;\n  return launcher.Run();\n}', io:'OS 기동 완료 → 런처 프로세스', f:'런처가 죽으면 전체 앱이 관리 불능이 된다. init의 재기동 설정이 안전망이다.'},
-    a:{a:'EM (ara::exec)', d:'플랫폼 EM 프로세스가 뜬다. EM 자체는 SDK/플랫폼이 제공하는 실행 파일이며, 우리 코드는 아직 실행되지 않는다.',
-       c:'// 예시: 플랫폼이 EM을 기동\n// exec-manager --machine-manifest ...\n// EM 내부 초기화, 감독 타이머 준비', io:'OS 기동 완료 → EM 프로세스', f:'EM 기동 실패는 플랫폼 문제로 본다. Machine Manifest 경로·권한부터 확인한다.'}},
-   {t:'Manifest 로드 · 파싱', st:'Machine: Startup',
-    n:{a:'자체 런처', d:'런처가 native 형식 manifest를 읽어 앱 목록, 실행 파일 경로, 기동 순서, 재시작 정책을 내부 표로 만든다.',
-       c:'// 예시\nauto apps = ParseNativeManifest(\n    "manifest/native/apps.json");\n// 이름, 경로, 의존성, 재시작 정책 적재', io:'native manifest → 앱 표', f:'파싱 오류면 해당 앱만 제외하거나 전체 기동을 멈춘다. 정책은 런처 코드가 정한다.'},
-    a:{a:'EM', d:'EM이 Machine Manifest와 각 앱의 Execution Manifest를 읽는다. 프로세스, Function Group 소속, 의존성, 재시작 정책이 여기서 정해진다.',
-       c:'// 예시: EM이 읽는 입력\n// MachineManifest: Machine State, FG 목록\n// ExecutionManifest: 프로세스별 설정\n// → 내부 프로세스 표 구성', io:'Machine/Execution Manifest → 프로세스 표', f:'manifest 오류면 EM이 해당 FG 전이를 거부한다. 변환 생성물이 최신인지부터 본다.'}},
-   {t:'Machine State 전이 결정', st:'Machine: Startup → Running',
-    n:{a:'런처 / 모드 결정 코드', d:'자체 규약으로 실행 모드를 정한다. 예컨대 정상 모드면 전체 앱을, 진단 모드면 일부만 켜는 식이다.',
-       c:'// 예시\nMode mode = DecideMode();  // Normal/Diag\nif (mode == Mode::Normal) StartAll();', io:'모드 입력 → 기동 대상 집합', f:'모드 판정이 틀리면 엉뚱한 앱 집합이 뜬다. 판정 입력 로그를 남겨야 추적이 된다.'},
-    a:{a:'SM → EM', d:'SM(State Management)이 Machine State를 Running으로 요청하면 EM이 전이를 수행한다. Running이 되어야 Function Group 기동이 허용된다.',
-       c:'// 예시: SM 쪽 요청 (개념)\n// RequestMachineState(Running)\n// EM: Startup → Running 전이 수행', io:'SM 요청 → Machine State Running', f:'전이가 거부되면 FG가 뜨지 않는다. SM 요청 시점과 EM 로그를 대조한다.'}},
-   {t:'Function Group 상태 · 기동 순서 결정', st:'FG: Off → Starting',
-    n:{a:'자체 런처', d:'런처가 의존성 그래프를 정렬해 기동 순서를 정한다. 병렬로 띄울 수 있는 앱과 기다려야 하는 앱을 가른다.',
-       c:'// 예시\nauto order = TopoSort(apps);\n// platform_svc → (sensor, com) → perception', io:'앱 표 + 의존성 → 기동 순서', f:'순환 의존성이면 정렬이 실패한다. manifest 의존성 선언을 고쳐야 한다.'},
-    a:{a:'EM', d:'EM이 Function Group을 Starting으로 전이하고, Execution Manifest의 의존성대로 프로세스 기동 순서를 정한다.',
-       c:'// 예시: EM 내부 처리\n// FG_Main: Off → Starting\n// 의존성 정렬 → 기동 웨이브 결정', io:'FG 전이 요청 → 기동 순서', f:'의존 프로세스가 Running을 보고하지 않으면 다음 웨이브가 막힌다. 타임아웃 정책이 판정한다.'}},
-   {t:'프로세스 기동 (의존성 순서)', st:'FG: Starting',
-    n:{a:'자체 런처', d:'런처가 순서대로 fork/exec 한다. 선행 앱의 ready 통지를 확인한 뒤 다음 앱을 띄운다.',
-       c:'// 예시\nfor (auto& app : order) {\n  pid_t pid = fork();\n  if (pid == 0) execv(app.path, app.argv);\n  WaitReady(app);  // 자체 규약\n}', io:'기동 순서 → 프로세스 생성', f:'exec 실패(경로·권한)면 재시작 정책으로 넘긴다. 종료 코드를 기록한다.'},
-    a:{a:'EM', d:'EM이 의존성 순서대로 프로세스를 기동한다. 각 프로세스의 환경, 작업 디렉터리, 리소스 제한은 Execution Manifest를 따른다.',
-       c:'// 예시: EM 내부 처리\n// Process 기동 (manifest 설정 적용)\n// Running 보고 대기 → 다음 웨이브', io:'기동 순서 → 프로세스 생성', f:'기동 실패나 보고 타임아웃이면 재시작 정책 또는 FG 전이 실패로 처리된다.'}},
-   {t:'app main() 진입', st:'FG: Starting',
-    n:{a:'app (우리 코드)', d:'앱 실행 파일의 main()에 진입한다. 여기서부터는 우리 코드다. 런처는 밖에서 감시만 한다.',
-       c:'// 예시 app/main.cpp\nint main(int argc, char** argv) {\n  App app;\n  return app.Run();\n}', io:'exec → main() 진입', f:'main 진입 전 크래시는 정적 초기화·링크 문제인 경우가 많다. 종료 코드를 본다.'},
-    a:{a:'app (우리 코드)', d:'앱 실행 파일의 main()에 진입한다. EM이 띄웠을 뿐, 여기서부터는 우리 코드다. 단, 링크된 SDK lib 코드는 초기화 과정에서 함께 실행될 수 있다.',
-       c:'// 예시 app/main.cpp\nint main(int argc, char** argv) {\n  App app;\n  return app.Run();\n}', io:'EM 기동 → main() 진입', f:'main 진입 전 크래시는 정적 초기화·SDK lib 버전 문제인 경우가 많다.'}},
-   {t:'app 초기화', st:'FG: Starting',
-    n:{a:'app (우리 코드)', d:'설정 로드, 디바이스 열기, 스레드 시작 등 자체 초기화를 한다. 준비가 끝나면 런처에 알릴 차례다.',
-       c:'// 예시\nbool App::Init() {\n  LoadConfig();\n  OpenDevices();\n  StartThreads();\n  return true;\n}', io:'main 진입 → 초기화 완료', f:'초기화 실패면 앱이 스스로 종료하거나 ready를 보내지 않는다. 런처 타임아웃이 감지한다.'},
-    a:{a:'app + SDK lib', d:'ExecutionClient를 만들고 초기화한다. DeterministicClient를 쓰는 앱은 주기 실행 틀 안에서 초기화한다. 이 구간의 일부 코드는 SDK lib 안에서 실행된다.',
-       c:'// 예시\nara::exec::ExecutionClient client;\n// 설정 로드, 디바이스 열기\n// (일부 처리는 SDK lib 내부)', io:'main 진입 → 초기화 완료', f:'초기화 실패면 kRunning을 보고하지 않는다. EM 보고 타임아웃이 감지한다.'}},
-   {t:'Running 보고', st:'FG: Starting → Running',
-    n:{a:'app → 런처', d:'앱이 준비 완료를 자체 규약으로 알린다. 런처는 이 신호를 받아 다음 앱 기동이나 정상 판정을 한다.',
-       c:'// 예시\nNotifyReady();  // ready 파일 생성\n// 또는 소켓으로 "READY" 전송', io:'초기화 완료 → ready 통지', f:'통지가 없으면 런처가 타임아웃으로 재시작하거나 장애로 판정한다.'},
-    a:{a:'app → EM', d:'앱이 EM에 kRunning을 보고한다. FG 소속 전원이 보고해야 FG가 Running이 된다.',
-       c:'// 예시\nclient.ReportExecutionState(\n    ara::exec::ExecutionState::kRunning);', io:'초기화 완료 → kRunning 보고', f:'보고가 없으면 EM이 타임아웃으로 재시작 정책이나 FG 전이 실패를 판정한다.'}},
-   {t:'서비스 Offer · 구독 연결', st:'FG: Running',
-    n:{a:'app (우리 코드)', d:'자체 등록 규약으로 서비스를 공개하고, 다른 앱이 이를 찾아 연결한다. 탐색·연결 방식은 자체 설계다.',
-       c:'// 예시\nRegisterService("perception");\n// 상대 앱: LookupService 후 연결', io:'Running → 서비스 공개/연결', f:'등록은 됐는데 연결이 안 되면 이름·버전 규약 불일치를 먼저 본다.'},
-    a:{a:'app + ara::com (SDK lib)', d:'ara::com으로 서비스를 Offer하고, 상대 앱이 FindService로 찾아 구독한다. 생성된 proxy/skeleton 코드와 SDK lib가 통신을 맡는다.',
-       c:'// 예시\nskeleton.OfferService();\n// 상대 앱: FindService → Subscribe', io:'kRunning → Offer/구독 성립', f:'Offer는 됐는데 구독이 안 되면 인터페이스 버전·인스턴스 식별자를 본다.'}},
-   {t:'정상 동작 · 헬스 모니터링', st:'FG: Running',
-    n:{a:'런처 + app', d:'앱은 주기 작업을 돌리고, 런처는 프로세스 생존과 ready 상태, 자체 하트비트를 감시한다.',
-       c:'// 예시\nwhile (running) {\n  DoWork();\n  SendHeartbeat();\n}', io:'주기 작업 → 하트비트', f:'하트비트 누락이면 런처 정책대로 재시작하거나 장애로 기록한다.'},
-    a:{a:'EM / PHM + app', d:'앱은 주기 작업을 돌리고, PHM이 alive supervision 등으로 건강 상태를 감독한다. EM은 프로세스 상태를 계속 추적한다.',
-       c:'// 예시: DeterministicClient 주기 실행\n// 또는 자체 루프 + PHM 체크포인트 보고', io:'주기 작업 → 감독 체크포인트', f:'감독 위반이면 PHM이 SM/EM에 알려 FG 전이나 재시작으로 이어질 수 있다.'}},
-   {t:'종료 · 재시작 경로', st:'FG: Running → Stopping → Off',
-    n:{a:'런처 → app', d:'종료 요청이 오면 런처가 역순으로 SIGTERM을 보내고, 유예 시간 안에 안 끝나면 SIGKILL 한다. 크래시 시 재시작도 같은 경로를 탄다.',
-       c:'// 예시\nkill(pid, SIGTERM);\nWaitExit(timeout);\n// 초과 시 SIGKILL, 정책대로 재기동', io:'종료 요청 → 역순 종료', f:'종료가 늘어지면 다음 기동이 늦어진다. 앱의 종료 처리 시간을 재야 한다.'},
-    a:{a:'SM → EM → app', d:'SM이 FG Off를 요청하면 EM이 역순으로 프로세스를 종료한다. 앱은 종료 신호를 받아 정리 후 kTerminating을 보고하는 것이 규약이다.',
-       c:'// 예시\n// SIGTERM 수신 → 정리 작업\nclient.ReportExecutionState(\n    ara::exec::ExecutionState::kTerminating);', io:'FG Off 요청 → 역순 종료', f:'종료 타임아웃이면 EM이 강제 종료한다. 재시작 정책과 SafeStop 경로는 그림 15를 본다.'}}
-  ];
-  var emCur = 0, emTimer = null, emVisible = true;
-  var emRoot = document.getElementById('emWalk');
-  function emMode() {
-    var m = document.body.getAttribute('data-backend-view');
-    return m === 'autosar' ? 'a' : 'n';
+  function stopTrace() { if (traceTimer) { clearInterval(traceTimer); traceTimer = null; } }
+  function playTrace() {
+    stopTrace();
+    if (reduced) { traceStep = 4; paintTrace(); return; }
+    traceTimer = setInterval(function () {
+      if (document.hidden || !slides[cur].querySelector('.trace-viz')) return;
+      traceStep = (traceStep + 1) % 5;
+      paintTrace();
+    }, 900);
   }
-  function paintEm() {
-    if (!emRoot) return;
-    var step = EM_STEPS[emCur], d = step[emMode()];
-    emRoot.querySelectorAll('[data-em-step]').forEach(function (b, i) {
-      b.parentNode.classList.toggle('active', i === emCur);
-      b.parentNode.classList.toggle('done', i < emCur);
+  document.querySelectorAll('[data-trace-act]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (b.getAttribute('data-trace-act') === 'play') { traceStep = 0; paintTrace(); playTrace(); }
+      else stopTrace();
     });
-    setText('[data-em-count]', (emCur + 1) + ' / ' + EM_STEPS.length);
-    var bar = emRoot.querySelector('[data-em-bar]');
-    if (bar) bar.style.width = ((emCur + 1) / EM_STEPS.length * 100) + '%';
-    setText('[data-em-actor]', d.a);
-    setText('[data-em-state]', step.st);
-    setText('[data-em-title]', (emCur + 1) + '. ' + step.t);
-    setText('[data-em-desc]', d.d);
-    setText('[data-em-code]', d.c);
-    setText('[data-em-io]', d.io);
-    setText('[data-em-fail]', d.f);
-    document.querySelectorAll('[data-seq]').forEach(function (g, i) {
-      g.classList.toggle('on', i === emCur);
-    });
-    var stateMap = [['m-off','f-off'],['m-startup','f-off'],['m-startup','f-off'],
-      ['m-running','f-off'],['m-running','f-starting'],['m-running','f-starting'],
-      ['m-running','f-starting'],['m-running','f-starting'],['m-running','f-running'],
-      ['m-running','f-running'],['m-running','f-running'],['m-shutdown','f-stopping']];
-    var on = stateMap[emCur] || [];
-    document.querySelectorAll('[data-state]').forEach(function (g) {
-      g.classList.toggle('on', on.indexOf(g.getAttribute('data-state')) >= 0);
-    });
-    document.querySelectorAll('[data-actor],[data-native].seq-label').forEach(function (el) {
-      var v = el.getAttribute(emMode() === 'a' ? 'data-autosar' : 'data-native');
-      if (v) el.textContent = v;
-    });
-    setText('[data-dag-note]', emMode() === 'a'
-      ? '의존성 선언 위치: Execution Manifest. EM이 읽어 기동 순서를 정한다.'
-      : '의존성 선언 위치: native manifest 또는 런처 코드. 런처가 읽어 기동 순서를 정한다.');
-    setText('[data-call-head]', emMode() === 'a' ? 'SDK lib (autosar)' : '네이티브 소스 구현');
-    setText('[data-call-1]', emMode() === 'a' ? 'ara::exec ExecutionClient' : '네이티브 소스 구현');
-    setText('[data-call-2]', emMode() === 'a' ? 'ReportExecutionState(kRunning)' : '자체 ready 통지');
-    setText('[data-call-3]', emMode() === 'a' ? 'ara::com OfferService' : '자체 서비스 등록');
-  }
-  function stopEm() { if (emTimer) { clearInterval(emTimer); emTimer = null; } }
-  function playEm() {
-    if (reduced) { emCur = EM_STEPS.length - 1; paintEm(); return; }
-    stopEm();
-    if (emCur >= EM_STEPS.length - 1) emCur = 0;
-    paintEm();
-    emTimer = setInterval(function () {
-      if (!emVisible || document.hidden) return;
-      emCur += 1;
-      paintEm();
-      if (emCur >= EM_STEPS.length - 1) stopEm();
-    }, 1600);
-  }
-  if (emRoot) {
-    emRoot.querySelectorAll('[data-em-step]').forEach(function (b, i) {
-      b.addEventListener('click', function () { stopEm(); emCur = i; paintEm(); });
-    });
-    emRoot.querySelector('[data-em-act="play"]').addEventListener('click', playEm);
-    emRoot.querySelector('[data-em-act="pause"]').addEventListener('click', stopEm);
-    emRoot.querySelector('[data-em-act="prev"]').addEventListener('click', function () {
-      stopEm(); emCur = Math.max(0, emCur - 1); paintEm();
-    });
-    emRoot.querySelector('[data-em-act="next"]').addEventListener('click', function () {
-      stopEm(); emCur = Math.min(EM_STEPS.length - 1, emCur + 1); paintEm();
-    });
-    emRoot.querySelector('[data-em-act="reset"]').addEventListener('click', function () {
-      stopEm(); emCur = 0; paintEm();
-    });
-    var emGrid = emRoot.querySelector('.em-grid');
-    if (emGrid) emGrid.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowRight') { stopEm(); emCur = Math.min(EM_STEPS.length - 1, emCur + 1); paintEm(); e.preventDefault(); }
-      if (e.key === 'ArrowLeft') { stopEm(); emCur = Math.max(0, emCur - 1); paintEm(); e.preventDefault(); }
-    });
-    if ('IntersectionObserver' in window) {
-      new IntersectionObserver(function (entries) {
-        emVisible = entries[0].isIntersecting;
-        if (!emVisible) stopEm();
-      }, { threshold: 0.1 }).observe(emRoot);
+  });
+  function restartAnims() {
+    var active = slides[cur];
+    document.querySelectorAll('.packet').forEach(function (p) { p.classList.remove('run'); });
+    if (!reduced && active) {
+      active.querySelectorAll('.packet').forEach(function (p) { void p.offsetWidth; p.classList.add('run'); });
     }
-    new MutationObserver(paintEm).observe(document.body,
-      { attributes: true, attributeFilter: ['data-backend-view'] });
-    paintEm();
+    if (active && active.querySelector('.trace-viz')) { traceStep = 0; paintTrace(); playTrace(); }
+    else stopTrace();
   }
-
-  /* --- reading progress --- */
-  var rp = document.getElementById('readProgress');
-  function paintProgress() {
-    if (!rp) return;
-    var h = document.documentElement;
-    var max = h.scrollHeight - h.clientHeight;
-    rp.style.width = (max > 0 ? Math.min(100, h.scrollTop / max * 100) : 0) + '%';
-  }
-  document.addEventListener('scroll', paintProgress, { passive: true });
-  paintProgress();
-
-
-  var saved = null;
-  try { saved = localStorage.getItem('backend-artifacts-view'); } catch (e) {}
-  apply(saved === 'native' || saved === 'autosar' ? saved : 'both');
+  var m = location.hash.match(/#slide-(\d+)/);
+  applyMode();
+  show(m ? parseInt(m[1], 10) - 1 : 0);
 })();
 </script>
 </body>
