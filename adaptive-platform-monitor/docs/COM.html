@@ -289,11 +289,15 @@ d.innerHTML='<button type="button" id="skin-theme">라이트</button><label>강�
 document.body.appendChild(d);
 var btn=d.querySelector('#skin-theme'),pick=d.querySelector('#skin-accent'),root=document.documentElement;
 var sync=function(){btn.textContent=root.dataset.theme==='light'?'다크':'라이트';};
+// 배경/글자색 크로스페이드는 테마·강조색을 바꿀 때만 켠다. 평소에 켜 두면
+// 실시간 상태 변화(알람 배경·테두리)까지 0.35초 늦게 번져 보인다.
+var xfadeT=null,xfade=function(){root.classList.add('theme-xfade');clearTimeout(xfadeT);
+xfadeT=setTimeout(function(){root.classList.remove('theme-xfade');},450);};
 try{var saved=localStorage.getItem('apm-accent');if(saved)pick.value=saved;}catch(e){}
 sync();
-btn.onclick=function(){var next=root.dataset.theme==='light'?'dark':'light';root.dataset.theme=next;
+btn.onclick=function(){xfade();var next=root.dataset.theme==='light'?'dark':'light';root.dataset.theme=next;
 try{localStorage.setItem('apm-theme',next);}catch(e){}sync();};
-pick.oninput=function(){root.style.setProperty('--hero',pick.value);
+pick.oninput=function(){xfade();root.style.setProperty('--hero',pick.value);
 root.style.setProperty('--link','color-mix(in srgb, '+pick.value+' 78%, var(--text))');
 try{localStorage.setItem('apm-accent',pick.value);}catch(e){}};
 })();
@@ -315,25 +319,45 @@ function init(root){
   root.querySelectorAll('main > *').forEach(function(el){add(el,70);});
   root.querySelectorAll('main section[style*="grid"] > div').forEach(function(el){add(el,60);});
   root.querySelectorAll('.card').forEach(function(el){add(el,70);});
-  var order=0;
-  function reveal(el,step){
-    el.style.setProperty('--d',Math.min(order++*step,480)+'ms');
-    el.classList.add('anim-in');
+  // 자손 후보가 있는 컨테이너(main > * 래퍼, KPI 그리드 섹션 등)는 rise를 겹치지
+  // 않고 fade만 한다. 안쪽 카드의 이동·투명도와 이중으로 곱해지는 것을 막는다.
+  cands.forEach(function(c){
+    c.fade=cands.some(function(o){return o.el!==c.el&&c.el.contains(o.el);});
+  });
+  // delay는 전역 카운터가 아니라 한 번에 화면에 들어온 묶음(batch) 안 순서 기준.
+  // 전역 카운터면 첫 화면에서 상한 480ms에 닿아, 스크롤해 나타나는 아래쪽 카드도
+  // 매번 480ms 동안 투명한 채 기다린다.
+  function revealBatch(list){
+    list.forEach(function(c,i){
+      c.el.style.setProperty('--d',Math.min(i*c.step,480)+'ms');
+      c.el.classList.add(c.fade?'anim-fade':'anim-in');
+      c.el.addEventListener('animationend',function h(e){
+        if(e.target!==c.el)return; // 자손 펄스 등의 animationend가 버블링된 경우 무시
+        c.el.removeEventListener('animationend',h);
+        c.el.classList.remove('anim-in','anim-fade');
+        c.el.style.removeProperty('--d');
+      });
+    });
   }
   if('IntersectionObserver' in window){
     var io=new IntersectionObserver(function(es){
-      es.forEach(function(e){if(e.isIntersecting){io.unobserve(e.target);
-        reveal(e.target,e.target.__step||60);}});
+      var batch=[];
+      es.forEach(function(e){if(e.isIntersecting){io.unobserve(e.target);batch.push(e.target.__cand);}});
+      revealBatch(batch);
     },{threshold:.06,rootMargin:'0px 0px -4% 0px'});
-    cands.forEach(function(c){c.el.__step=c.step;io.observe(c.el);});
-  }else{cands.forEach(function(c){reveal(c.el,c.step);});}
+    cands.forEach(function(c){c.el.__cand=c;io.observe(c.el);});
+  }else revealBatch(cands);
   countUp(root);bars(root);
 }
 function countUp(root){
-  root.querySelectorAll('[style*="font-size: 2"]').forEach(function(el){
+  // 'font-size: 2' 접두사 선택자는 30px 이상 큰 숫자를 놓친다. font-size가 있는
+  // 요소만 좁혀서 크기를 파싱한다(getComputedStyle 없이 인라인 스타일만 읽음).
+  root.querySelectorAll('[style*="font-size:"]').forEach(function(el){
+    if(el.children.length)return; // 자식 있는 혼합 콘텐츠는 건드리지 않는다
     var fs=parseFloat((el.getAttribute('style').match(/font-size:\s*([0-9.]+)px/)||[])[1]||0);
-    if(fs<20||el.children.length)return;
-    var m=el.textContent.trim().match(/^([0-9][0-9,]*(?:\.[0-9]+)?)(\s*[%a-zA-Z\u00b0]*)$/);
+    if(fs<20)return;
+    var orig=el.textContent.trim();
+    var m=orig.match(/^([0-9][0-9,]*(?:\.[0-9]+)?)(\s*[%a-zA-Z\u00b0]*)$/);
     if(!m)return;
     var target=parseFloat(m[1].replace(/,/g,'')),suffix=m[2]||'';
     if(!isFinite(target)||target<=0||target>100000)return;
@@ -349,11 +373,17 @@ function countUp(root){
       if(p<1)requestAnimationFrame(frame);
       else{last=fmt(target);el.textContent=last;}
     }
+    // 화면 밖에 있는 동안 실시간 값이 바뀌었으면 옛 목표값으로 세지 않는다.
+    // 그대로 세면 현재 값을 덮어쓰고, 다음 갱신 전까지 틀린 숫자가 남는다.
+    function startCount(){
+      if(el.textContent.trim()!==orig)return;
+      requestAnimationFrame(frame);
+    }
     if('IntersectionObserver' in window){
       var io=new IntersectionObserver(function(es){es.forEach(function(e){
-        if(e.isIntersecting){io.disconnect();requestAnimationFrame(frame);}});},{threshold:.4});
+        if(e.isIntersecting){io.disconnect();startCount();}});},{threshold:.4});
       io.observe(el);
-    }else requestAnimationFrame(frame);
+    }else startCount();
   });
 }
 function bars(root){
@@ -365,11 +395,15 @@ function bars(root){
     if(h<3||h>14)return;
     el.classList.add('anim-bar');
     if(el.animate){
-      var io=new IntersectionObserver(function(es){es.forEach(function(e){
-        if(e.isIntersecting){io.disconnect();
-          el.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],
-            {duration:750,easing:'cubic-bezier(.22,1,.36,1)'});}});},{threshold:.3});
-      io.observe(el);
+      var fill=function(){
+        el.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],
+          {duration:750,easing:'cubic-bezier(.22,1,.36,1)'});
+      };
+      if('IntersectionObserver' in window){
+        var io=new IntersectionObserver(function(es){es.forEach(function(e){
+          if(e.isIntersecting){io.disconnect();fill();}});},{threshold:.3});
+        io.observe(el);
+      }else fill(); // IO가 없는 브라우저에서는 바로 채운다
     }
   });
 }

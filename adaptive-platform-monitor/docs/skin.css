@@ -11,6 +11,7 @@
   --bad:#FB4D6D; --bad-soft:#FDA4AF; --bad-deep:#4C1D24;
   --teal:#2DD4BF; --purple:#C4A1FF;
   --shadow:0 1px 2px rgba(0,0,0,.35),0 8px 24px rgba(0,0,0,.22);
+  --shadow-lift:0 2px 4px rgba(0,0,0,.3),0 14px 32px rgba(0,0,0,.28);
   color-scheme:dark;
 }
 :root[data-theme="light"]{
@@ -23,6 +24,7 @@
   --bad:#DC2645; --bad-soft:#E11D48; --bad-deep:#FBE3E8;
   --teal:#0F766E; --purple:#7C3AED;
   --shadow:0 1px 2px rgba(24,24,27,.06),0 8px 24px rgba(24,24,27,.07);
+  --shadow-lift:0 2px 4px rgba(24,24,27,.08),0 14px 32px rgba(24,24,27,.12);
   color-scheme:light;
 }
 body{font-variant-numeric:tabular-nums;background:var(--bg);color:var(--text)}
@@ -37,10 +39,16 @@ button:hover,[role="button"]:hover{filter:brightness(1.1)}
 /* cards get one subtle shadow level; separation stays border-first */
 [style*="var(--card)"],[style*="var(--panel)"]{box-shadow:var(--shadow)}
 /* floating theme / accent control (injected by build.mjs) */
-#skin-controls{position:fixed;right:16px;bottom:16px;z-index:9999;display:flex;align-items:center;gap:8px;
+#skin-controls{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));
+  bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;display:flex;align-items:center;gap:8px;
+  max-width:calc(100vw - 32px);box-sizing:border-box;
   padding:8px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--border);
   box-shadow:var(--shadow);opacity:.55;transition:opacity .2s ease;font-size:12px;color:var(--sub)}
 #skin-controls:hover,#skin-controls:focus-within{opacity:1}
+/* 라이트 모드는 흰 패널 위 흰 컨트롤이라 .55면 경계가 거의 안 보인다 */
+:root[data-theme="light"] #skin-controls{opacity:.85}
+:root[data-theme="light"] #skin-controls:hover,
+:root[data-theme="light"] #skin-controls:focus-within{opacity:1}
 #skin-controls button{background:var(--card);color:var(--text);border:1px solid var(--border);
   border-radius:999px;padding:5px 12px;font:inherit;cursor:pointer}
 #skin-controls input[type="color"]{width:26px;height:26px;padding:0;border:1px solid var(--border);
@@ -49,7 +57,11 @@ button:hover,[role="button"]:hover{filter:brightness(1.1)}
 /* ===== animation layer (Loadstar feel, monitoring-safe) =====
    Entrance classes are added by the build-injected script only after the
    component mounts, so no-JS / JS-failure never leaves content hidden. */
-body{overflow-x:hidden}
+/* clip은 스크롤 컨테이너를 만들지 않아 hover 이동이 가로 스크롤을 만들지 않는다 */
+body{overflow-x:hidden;overflow-x:clip;
+  /* 우하단 컨트롤(높이 약 44px + 아래 여백 16px)이 스크롤 끝에서 본문 마지막
+     부분을 가리지 않게, 페이지 자체 하단 여백 40px에 40px를 더 확보한다 */
+  padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
 @keyframes apm-rise{from{opacity:0;transform:translateY(14px) scale(.995)}to{opacity:1;transform:none}}
 @keyframes apm-fade{from{opacity:0}to{opacity:1}}
 @keyframes apm-pulse-bad{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--bad) 55%,transparent)}50%{box-shadow:0 0 0 5px transparent}}
@@ -57,14 +69,23 @@ body{overflow-x:hidden}
 @keyframes apm-glow-bad{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 14px 0 color-mix(in srgb,var(--bad) 38%,transparent)}}
 .anim-in{animation:apm-rise .55s cubic-bezier(.22,1,.36,1) backwards;animation-delay:var(--d,0ms)}
 .anim-fade{animation:apm-fade .5s ease backwards;animation-delay:var(--d,0ms)}
-/* theme / accent changes crossfade instead of snapping */
+/* 평소에는 lift용 transform/그림자/테두리만 부드럽게. 배경·글자색 크로스페이드는
+   테마·강조색을 바꿀 때(build.mjs가 .theme-xfade를 잠깐 붙임)만 켜서, 실시간
+   알람 색 변화가 0.35초 늦게 번지지 않게 한다 */
 body,header,nav,.card,[style*="var(--panel)"],[style*="var(--card)"],[style*="var(--bg)"]{
+  transition:border-color .25s ease,box-shadow .25s ease,transform .25s cubic-bezier(.22,1,.36,1)}
+:root.theme-xfade body,:root.theme-xfade header,:root.theme-xfade nav,:root.theme-xfade .card,
+:root.theme-xfade [style*="var(--panel)"],:root.theme-xfade [style*="var(--card)"],
+:root.theme-xfade [style*="var(--bg)"]{
   transition:background-color .35s ease,border-color .35s ease,color .35s ease,box-shadow .25s ease,transform .25s cubic-bezier(.22,1,.36,1)}
-/* hover lift on cards (pointer devices only; nothing hover-dependent) */
+/* hover lift는 작은 카드에만: .card와 Main KPI 그리드 카드(.card 클래스가 없는
+   그리드 div). 표가 든 큰 패널 섹션까지 들어올리면 화면이 출렁인다 */
 @media (hover:hover){
-  .card:hover,main section[style*="var(--panel)"]:hover{
+  .card:hover,main section[style*="grid"] > div:hover{
     transform:translateY(-2px);border-color:var(--border-strong);
-    box-shadow:0 2px 4px rgba(0,0,0,.3),0 14px 32px rgba(0,0,0,.28)}
+    box-shadow:var(--shadow-lift)}
+  /* KPI 카드는 테두리가 인라인 스타일이라 hover 테두리색이 그냥은 안 먹는다 */
+  main section[style*="grid"] > div:hover{border-color:var(--border-strong)!important}
   nav a:hover{transform:translateX(2px)}
   tbody tr{transition:background-color .18s ease}
   tbody tr:hover{background:color-mix(in srgb,var(--text) 4%,transparent)}
