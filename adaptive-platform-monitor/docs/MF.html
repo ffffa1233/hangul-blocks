@@ -4,35 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MF Manifest 구성</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#0E1116}
-a{color:#8AB8FF}a:hover{color:#B7D3FF}
-.card{background:#161B22;border:1px solid #2A313C;border-radius:10px;padding:16px;box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg)}
+a{color:var(--link)}a:hover{color:var(--link-hover)}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:16px;box-sizing:border-box;min-width:0}
 .h2{margin:0 0 10px;font-size:15px;font-weight:700}
-.sub{font-weight:400;color:#9AA4B2;font-size:12px}
-.tag{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;color:#8AB8FF;border:1px solid #2A4A75;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+.sub{font-weight:400;color:var(--sub);font-size:12px}
+.tag{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;color:var(--link);border:1px solid var(--hero-deep);border-radius:8px;padding:1px 5px;margin-left:6px;vertical-align:middle}
 .mono{font-family:'JetBrains Mono',monospace}
-.muted{color:#9AA4B2}
-.btn{min-height:40px;padding:0 14px;border-radius:6px;border:1px solid #2A313C;background:#0E1116;color:#E6EAF0;font:inherit;font-size:13px;cursor:pointer}
+.muted{color:var(--sub)}
+.btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;font-size:13px;cursor:pointer}
 .tbl{width:100%;border-collapse:collapse;font-size:13px}
-.tbl th{text-align:left;color:#9AA4B2;font-size:12px;font-weight:500;padding:8px;border-bottom:1px solid #2A313C}
-.tbl td{padding:8px;border-bottom:1px solid #1E252F}
-.chip{display:inline-block;font-size:12px;font-weight:500;border-radius:4px;padding:2px 8px;white-space:nowrap}
+.tbl th{text-align:left;color:var(--sub);font-size:12px;font-weight:500;padding:8px;border-bottom:1px solid var(--border)}
+.tbl td{padding:8px;border-bottom:1px solid var(--card)}
+.chip{display:inline-block;font-size:12px;font-weight:500;border-radius:8px;padding:2px 8px;white-space:nowrap}
 </style>
+<link rel="stylesheet" href="./skin.css">
+<script>try{var t=localStorage.getItem('apm-theme');if(t)document.documentElement.dataset.theme=t;
+var a=localStorage.getItem('apm-accent');if(a){var r=document.documentElement.style;r.setProperty('--hero',a);
+r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){}</script>
 <script src="./runtime.js"></script>
 </head>
 <body>
 <script type="text/x-dc-template" id="dc-template">
-<div style="min-height: 100vh; background: #0E1116; color: #E6EAF0; font-family: 'Noto Sans KR', system-ui, sans-serif; font-size: 14px; line-height: 1.5">
-<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 24px; background: #161B22; border-bottom: 1px solid #2A313C">
+<div style="min-height: 100vh; background: var(--bg); color: var(--text); font-family: 'Pretendard', 'Noto Sans KR', system-ui, sans-serif; font-size: 14px; line-height: 1.5">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 24px; background: var(--panel); border-bottom: 1px solid var(--border)">
 <a href="Main.html" style="font-size: 13px; text-decoration: none">← 대시보드</a>
 <div style="flex: 1 1 260px">
-<div style="display: flex; align-items: center; gap: 8px"><span class="mono" style="font-size: 11px; background: #1E252F; color: #C9D1D9; border-radius: 4px; padding: 2px 6px">MF</span><h1 style="margin: 0; font-size: 18px">Manifest · 구성</h1></div>
+<div style="display: flex; align-items: center; gap: 8px"><span class="mono" style="font-size: 11px; background: var(--card); color: var(--text2); border-radius: 8px; padding: 2px 6px">MF</span><h1 style="margin: 0; font-size: 18px">Manifest · 구성</h1></div>
 <div class="muted" style="font-size: 12px">배포 Manifest 조회 · 저장소 diff · 스키마 검증 · OS/칩 프로파일 · 실행 일치 검사</div>
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
-<span class="mono" style="font-size: 12px; color: #9AA4B2">시뮬레이션 T+{{t}}s</span>
+<span class="mono" style="font-size: 12px; color: var(--sub)">시뮬레이션 T+{{t}}s</span>
 <button type="button" class="btn" onClick="{{toggle}}">{{runLabel}}</button>
 <sc-for list="{{scenarios}}" as="s" hint-placeholder-count="2"><button type="button" class="btn" onClick="{{s.run}}" style="background: {{s.bg}}; color: {{s.fg}}">{{s.label}}</button></sc-for>
 <button type="button" class="btn" onClick="{{reset}}">초기화</button>
@@ -46,15 +51,15 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <sc-if value="{{hasSc}}" hint-placeholder-val="{{false}}">
 <div style="font-size: 13px; font-weight: 500; margin-bottom: 6px">{{scTitle}}</div>
 <sc-for list="{{steps}}" as="s" hint-placeholder-count="5">
-<div style="display: flex; gap: 10px; padding: 6px 0"><span style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: {{s.dot}}; margin-top: 5px"></span><div><div style="font-size: 13px; color: {{s.fg}}">{{s.text}}</div><div class="mono" style="font-size: 11px; color: #8B95A3">{{s.at}} · {{s.tag}}</div></div></div>
+<div style="display: flex; gap: 10px; padding: 6px 0"><span style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: {{s.dot}}; margin-top: 5px"></span><div><div style="font-size: 13px; color: {{s.fg}}">{{s.text}}</div><div class="mono" style="font-size: 11px; color: var(--sub2)">{{s.at}} · {{s.tag}}</div></div></div>
 </sc-for>
 </sc-if>
 </section>
 <section class="card" aria-labelledby="spec-t">
 <h2 id="spec-t" class="h2">기능 명세 <span class="sub">{{specCount}}개</span></h2>
 <sc-for list="{{spec}}" as="f" hint-placeholder-count="6">
-<div style="padding: 9px 0; border-bottom: 1px solid #1E252F">
-<div style="display: flex; align-items: center; gap: 8px"><span class="mono" style="font-size: 11px; color: #8AB8FF">{{f.id}}</span><span style="font-size: 13px; font-weight: 500; flex: 1">{{f.name}}</span><span style="font-size: 10px; color: {{f.pc}}; border: 1px solid {{f.pc}}; border-radius: 10px; padding: 0 6px; white-space: nowrap">{{f.ph}}</span></div>
+<div style="padding: 9px 0; border-bottom: 1px solid var(--card)">
+<div style="display: flex; align-items: center; gap: 8px"><span class="mono" style="font-size: 11px; color: var(--link)">{{f.id}}</span><span style="font-size: 13px; font-weight: 500; flex: 1">{{f.name}}</span><span style="font-size: 10px; color: {{f.pc}}; border: 1px solid {{f.pc}}; border-radius: 16px; padding: 0 6px; white-space: nowrap">{{f.ph}}</span></div>
 <div class="muted" style="font-size: 12px; margin-top: 2px">{{f.desc}}</div>
 </div>
 </sc-for>
@@ -66,7 +71,7 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <h2 id="pl-t" class="h2">배포 파이프라인 <span class="tag">MF-05</span></h2>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
 <sc-for list="{{pipe}}" as="p" hint-placeholder-count="5">
-<div style="display: flex; align-items: center; gap: 8px"><div style="min-width: 110px; padding: 8px 12px; border-radius: 6px; border: 1px solid {{p.b}}; background: {{p.bg}}; text-align: center"><div style="font-size: 12px; font-weight: 500">{{p.name}}</div><div class="mono" style="font-size: 10px; color: {{p.fg}}">{{p.st}}</div></div><sc-if value="{{p.arrow}}" hint-placeholder-val="{{true}}"><span aria-hidden="true" style="color: #5A6472">→</span></sc-if></div>
+<div style="display: flex; align-items: center; gap: 8px"><div style="min-width: 110px; padding: 8px 12px; border-radius: 10px; border: 1px solid {{p.b}}; background: {{p.bg}}; text-align: center"><div style="font-size: 12px; font-weight: 500">{{p.name}}</div><div class="mono" style="font-size: 10px; color: {{p.fg}}">{{p.st}}</div></div><sc-if value="{{p.arrow}}" hint-placeholder-val="{{true}}"><span aria-hidden="true" style="color: var(--faint)">→</span></sc-if></div>
 </sc-for>
 </div>
 </section>
@@ -78,7 +83,7 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <thead><tr><th>파일</th><th>종류</th><th>배포 해시</th><th>저장소 해시</th><th>상태</th></tr></thead>
 <tbody>
 <sc-for list="{{files}}" as="f" hint-placeholder-count="6">
-<tr><td class="mono" style="font-size: 12px">{{f.name}}</td><td style="font-size: 12px; color: #C9D1D9">{{f.kind}}</td><td class="mono" style="font-size: 12px; color: #9AA4B2">{{f.dep}}</td><td class="mono" style="font-size: 12px; color: #9AA4B2">{{f.repo}}</td><td><span class="chip" style="color: {{f.fg}}; background: {{f.bg}}">{{f.st}}</span></td></tr>
+<tr><td class="mono" style="font-size: 12px">{{f.name}}</td><td style="font-size: 12px; color: var(--text2)">{{f.kind}}</td><td class="mono" style="font-size: 12px; color: var(--sub)">{{f.dep}}</td><td class="mono" style="font-size: 12px; color: var(--sub)">{{f.repo}}</td><td><span class="chip" style="color: {{f.fg}}; background: {{f.bg}}">{{f.st}}</span></td></tr>
 </sc-for>
 </tbody>
 </table>
@@ -88,9 +93,9 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <div style="display: flex; flex-wrap: wrap; gap: 20px">
 <section class="card" aria-labelledby="df-t" style="flex: 3 1 420px">
 <h2 id="df-t" class="h2">저장소 대비 diff <span class="sub">ai_infer_svc.exec.json</span><span class="tag">MF-02</span></h2>
-<sc-if value="{{noDiff}}" hint-placeholder-val="{{false}}"><div class="muted" style="font-size: 13px; padding: 12px; background: #0B0E12; border-radius: 8px">변경 없음 — 배포본과 저장소가 일치합니다.</div></sc-if>
+<sc-if value="{{noDiff}}" hint-placeholder-val="{{false}}"><div class="muted" style="font-size: 13px; padding: 12px; background: var(--inset); border-radius: 12px">변경 없음 — 배포본과 저장소가 일치합니다.</div></sc-if>
 <sc-if value="{{hasDiff}}" hint-placeholder-val="{{true}}">
-<div class="mono" style="background: #0B0E12; border: 1px solid #1E252F; border-radius: 8px; font-size: 12px; overflow-x: auto">
+<div class="mono" style="background: var(--inset); border: 1px solid var(--card); border-radius: 12px; font-size: 12px; overflow-x: auto">
 <sc-for list="{{diff}}" as="d" hint-placeholder-count="8">
 <div style="display: flex; gap: 10px; padding: 3px 12px; background: {{d.bg}}; white-space: pre"><span style="width: 12px; color: {{d.mc}}">{{d.m}}</span><span style="color: {{d.fg}}">{{d.text}}</span></div>
 </sc-for>
@@ -100,7 +105,7 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <section class="card" aria-labelledby="va-t" style="flex: 2 1 280px">
 <h2 id="va-t" class="h2">스키마 검증 <span class="tag">MF-03</span></h2>
 <sc-for list="{{valid}}" as="v" hint-placeholder-count="4">
-<div style="display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid #1E252F"><span style="flex: none; font-size: 10px; font-weight: 700; color: {{v.fg}}; background: {{v.bg}}; border-radius: 4px; padding: 2px 6px; align-self: flex-start; margin-top: 2px">{{v.k}}</span><div style="font-size: 13px">{{v.msg}}</div></div>
+<div style="display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--card)"><span style="flex: none; font-size: 10px; font-weight: 700; color: {{v.fg}}; background: {{v.bg}}; border-radius: 8px; padding: 2px 6px; align-self: flex-start; margin-top: 2px">{{v.k}}</span><div style="font-size: 13px">{{v.msg}}</div></div>
 </sc-for>
 </section>
 </div>
@@ -112,7 +117,7 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <thead><tr><th>설정</th><th>Linux · Qualcomm</th><th>QNX · NXP</th><th>Linux · TI</th></tr></thead>
 <tbody>
 <sc-for list="{{prof}}" as="p" hint-placeholder-count="5">
-<tr><td style="font-size: 12px; color: #C9D1D9">{{p.k}}</td><td class="mono" style="font-size: 12px">{{p.a}}</td><td class="mono" style="font-size: 12px; color: {{p.bc}}">{{p.b}}</td><td class="mono" style="font-size: 12px; color: {{p.cc}}">{{p.c}}</td></tr>
+<tr><td style="font-size: 12px; color: var(--text2)">{{p.k}}</td><td class="mono" style="font-size: 12px">{{p.a}}</td><td class="mono" style="font-size: 12px; color: {{p.bc}}">{{p.b}}</td><td class="mono" style="font-size: 12px; color: {{p.cc}}">{{p.c}}</td></tr>
 </sc-for>
 </tbody>
 </table>
@@ -127,7 +132,7 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <thead><tr><th>프로세스</th><th>항목</th><th>Manifest</th><th>실제</th><th>결과</th></tr></thead>
 <tbody>
 <sc-for list="{{rt}}" as="r" hint-placeholder-count="5">
-<tr><td class="mono" style="font-size: 12px">{{r.p}}</td><td style="font-size: 12px; color: #C9D1D9">{{r.k}}</td><td class="mono" style="font-size: 12px">{{r.m}}</td><td class="mono" style="font-size: 12px">{{r.a}}</td><td><span class="chip" style="color: {{r.fg}}; background: {{r.bg}}">{{r.res}}</span></td></tr>
+<tr><td class="mono" style="font-size: 12px">{{r.p}}</td><td style="font-size: 12px; color: var(--text2)">{{r.k}}</td><td class="mono" style="font-size: 12px">{{r.m}}</td><td class="mono" style="font-size: 12px">{{r.a}}</td><td><span class="chip" style="color: {{r.fg}}; background: {{r.bg}}">{{r.res}}</span></td></tr>
 </sc-for>
 </tbody>
 </table>
@@ -152,10 +157,10 @@ class Component extends DCLogic {
   renderVals() {
     const { t, running, sc, s0 } = this.state;
     const el = sc ? t - s0 : -1;
-    const T = { ok: ['#3FB950', 'rgba(63,185,80,0.14)'], warn: ['#E3A008', 'rgba(227,160,8,0.14)'], crit: ['#F85149', 'rgba(248,81,73,0.14)'], info: ['#4C9AFF', 'rgba(76,154,255,0.14)'], off: ['#9AA4B2', 'rgba(154,164,178,0.10)'] };
+    const T = { ok: ['var(--ok)', 'color-mix(in srgb, var(--ok) 14%, transparent)'], warn: ['var(--warn)', 'color-mix(in srgb, var(--warn) 14%, transparent)'], crit: ['var(--bad)', 'color-mix(in srgb, var(--bad) 14%, transparent)'], info: ['var(--hero)', 'color-mix(in srgb, var(--hero) 14%, transparent)'], off: ['var(--sub)', 'color-mix(in srgb, var(--sub) 10%, transparent)'] };
     const tn = (k) => T[k] || T.off;
-    const PH = { MVP: '#4C9AFF', '2단계': '#3FB9A8', '3단계': '#9AA4B2' };
-    const mkSteps = (L) => L.map((s, i) => { const n = L[i + 1]; const st = el < s.at ? 'p' : (n && el >= n.at ? 'd' : 'a'); const c = { d: ['#3FB950', '#C9D1D9', '완료'], a: ['#4C9AFF', '#E6EAF0', '진행 중'], p: ['#3A424E', '#8B95A3', '대기'] }[st]; return { at: '+' + s.at + 's', text: s.text, dot: c[0], fg: c[1], tag: c[2] }; });
+    const PH = { MVP: 'var(--hero)', '2단계': 'var(--teal)', '3단계': 'var(--sub)' };
+    const mkSteps = (L) => L.map((s, i) => { const n = L[i + 1]; const st = el < s.at ? 'p' : (n && el >= n.at ? 'd' : 'a'); const c = { d: ['var(--ok)', 'var(--text2)', '완료'], a: ['var(--hero)', 'var(--text)', '진행 중'], p: ['var(--border-strong)', 'var(--sub2)', '대기'] }[st]; return { at: '+' + s.at + 's', text: s.text, dot: c[0], fg: c[1], tag: c[2] }; });
     const SC = {
       deploy: { label: 'Manifest 배포 (성공)', steps: [
         { at: 0, text: '스키마 검증 통과 (변경 파일 1개)' },
@@ -180,7 +185,7 @@ class Component extends DCLogic {
       return 'idle';
     };
     const SS = { done: ['완료', 'ok'], run: ['진행 중', 'info'], wait: ['대기', 'off'], fail: ['실패', 'crit'], skip: ['차단됨', 'off'], idle: ['—', 'off'] };
-    const pipe = ['스키마 검증', '서명·패키징', 'ECU 전송', 'EM 재로딩', '일치 검사'].map((n, i, a) => { const s = SS[stage(i)]; const on = s[1] !== 'off'; return { name: n, st: s[0], fg: tn(s[1])[0], b: on ? tn(s[1])[0] : '#2A313C', bg: on ? tn(s[1])[1] : '#0E1116', arrow: i < a.length - 1 }; });
+    const pipe = ['스키마 검증', '서명·패키징', 'ECU 전송', 'EM 재로딩', '일치 검사'].map((n, i, a) => { const s = SS[stage(i)]; const on = s[1] !== 'off'; return { name: n, st: s[0], fg: tn(s[1])[0], b: on ? tn(s[1])[0] : 'var(--border)', bg: on ? tn(s[1])[1] : 'var(--bg)', arrow: i < a.length - 1 }; });
 
     const files = [
       { name: 'machine.json', kind: 'Machine', dep: 'a41c…09e', repo: 'a41c…09e', k: 'same' },
@@ -205,9 +210,9 @@ class Component extends DCLogic {
     ];
     const diff = D.map(d => ({
       m: d[0] === ' ' ? '' : d[0], text: d[1] + (d[2] ? '   ← 오류: 정의되지 않은 cgroup' : ''),
-      mc: d[0] === '+' ? '#3FB950' : (d[0] === '-' ? '#F85149' : '#5A6472'),
-      fg: d[2] ? '#F85149' : '#E6EAF0',
-      bg: d[2] ? 'rgba(248,81,73,0.18)' : (d[0] === '+' ? 'rgba(63,185,80,0.10)' : (d[0] === '-' ? 'rgba(248,81,73,0.08)' : 'transparent'))
+      mc: d[0] === '+' ? 'var(--ok)' : (d[0] === '-' ? 'var(--bad)' : 'var(--faint)'),
+      fg: d[2] ? 'var(--bad)' : 'var(--text)',
+      bg: d[2] ? 'color-mix(in srgb, var(--bad) 18%, transparent)' : (d[0] === '+' ? 'color-mix(in srgb, var(--ok) 10%, transparent)' : (d[0] === '-' ? 'color-mix(in srgb, var(--bad) 8%, transparent)' : 'transparent'))
     }));
 
     let valid = [
@@ -227,7 +232,7 @@ class Component extends DCLogic {
       ['영속성 경로', '/var/persist', '/persist', '/var/persist'],
       ['Watchdog 드라이버', 'msm_watchdog', 'wdtkick', 'rti_wdt']
     ];
-    const prof = P.map(p => ({ k: p[0], a: p[1], b: p[2], c: p[3], bc: p[2] !== p[1] ? '#8AB8FF' : '#E6EAF0', cc: p[3] !== p[1] ? '#8AB8FF' : '#E6EAF0' }));
+    const prof = P.map(p => ({ k: p[0], a: p[1], b: p[2], c: p[3], bc: p[2] !== p[1] ? 'var(--link)' : 'var(--text)', cc: p[3] !== p[1] ? 'var(--link)' : 'var(--text)' }));
 
     const reload = dep && el >= 3 && el < 5;
     const rt = [
@@ -246,7 +251,7 @@ class Component extends DCLogic {
       ['MF-05', '배포 파이프라인', '검증 → 서명 → 전송 → 재로딩 → 일치 검사, 롤백', '3단계'],
       ['MF-06', '실행 일치 검사', 'Manifest 값과 실제 프로세스 속성 비교', '2단계']
     ].map(s => ({ id: s[0], name: s[1], desc: s[2], ph: s[3], pc: PH[s[3]] }));
-    const scenarios = Object.keys(SC).map(k => ({ label: SC[k].label, run: () => this.setState({ sc: k, s0: this.state.t, running: true }), bg: sc === k ? '#4C9AFF' : '#0E1116', fg: sc === k ? '#0E1116' : '#E6EAF0' }));
+    const scenarios = Object.keys(SC).map(k => ({ label: SC[k].label, run: () => this.setState({ sc: k, s0: this.state.t, running: true }), bg: sc === k ? 'var(--hero)' : 'var(--bg)', fg: sc === k ? 'var(--on-hero)' : 'var(--text)' }));
     return {
       t, runLabel: running ? '일시정지' : '재생', toggle: () => this.setState({ running: !this.state.running }),
       reset: () => this.setState({ t: 0, sc: null, s0: 0, running: true }),
@@ -256,6 +261,21 @@ class Component extends DCLogic {
   }
 }
 window.__DC_Component = Component;
+</script>
+<script>
+(function(){var d=document.createElement('div');d.id='skin-controls';
+d.innerHTML='<button type="button" id="skin-theme">라이트</button><label>강조색 <input type="color" id="skin-accent" value="#ff7a59"></label>';
+document.body.appendChild(d);
+var btn=d.querySelector('#skin-theme'),pick=d.querySelector('#skin-accent'),root=document.documentElement;
+var sync=function(){btn.textContent=root.dataset.theme==='light'?'다크':'라이트';};
+try{var saved=localStorage.getItem('apm-accent');if(saved)pick.value=saved;}catch(e){}
+sync();
+btn.onclick=function(){var next=root.dataset.theme==='light'?'dark':'light';root.dataset.theme=next;
+try{localStorage.setItem('apm-theme',next);}catch(e){}sync();};
+pick.oninput=function(){root.style.setProperty('--hero',pick.value);
+root.style.setProperty('--link','color-mix(in srgb, '+pick.value+' 78%, var(--text))');
+try{localStorage.setItem('apm-accent',pick.value);}catch(e){}};
+})();
 </script>
 </body>
 </html>

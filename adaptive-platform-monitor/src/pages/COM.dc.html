@@ -8,33 +8,34 @@
 <body>
 <x-dc>
 <helmet>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#0E1116}
-a{color:#8AB8FF}a:hover{color:#B7D3FF}
-.card{background:#161B22;border:1px solid #2A313C;border-radius:10px;padding:16px;box-sizing:border-box;min-width:0}
+body{margin:0;background:#0F0F10}
+a{color:#FF9E85}a:hover{color:#FFC4B2}
+.card{background:#17171A;border:1px solid #2C2C30;border-radius:16px;padding:16px;box-sizing:border-box;min-width:0}
 .h2{margin:0 0 10px;font-size:15px;font-weight:700}
-.sub{font-weight:400;color:#9AA4B2;font-size:12px}
-.tag{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;color:#8AB8FF;border:1px solid #2A4A75;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+.sub{font-weight:400;color:#A1A1AA;font-size:12px}
+.tag{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;color:#FF9E85;border:1px solid #5C3226;border-radius:8px;padding:1px 5px;margin-left:6px;vertical-align:middle}
 .mono{font-family:'JetBrains Mono',monospace}
-.muted{color:#9AA4B2}
-.btn{min-height:40px;padding:0 14px;border-radius:6px;border:1px solid #2A313C;background:#0E1116;color:#E6EAF0;font:inherit;font-size:13px;cursor:pointer}
+.muted{color:#A1A1AA}
+.btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #2C2C30;background:#0F0F10;color:#F5F5F4;font:inherit;font-size:13px;cursor:pointer}
 .tbl{width:100%;border-collapse:collapse;font-size:13px}
-.tbl th{text-align:left;color:#9AA4B2;font-size:12px;font-weight:500;padding:8px;border-bottom:1px solid #2A313C}
-.tbl td{padding:8px;border-bottom:1px solid #1E252F}
-.chip{display:inline-block;font-size:12px;font-weight:500;border-radius:4px;padding:2px 8px;white-space:nowrap}
-.node{padding:8px 10px;border-radius:6px;background:#0E1116;border:1px solid #2A313C;font-family:'JetBrains Mono',monospace;font-size:12px;white-space:nowrap}
+.tbl th{text-align:left;color:#A1A1AA;font-size:12px;font-weight:500;padding:8px;border-bottom:1px solid #2C2C30}
+.tbl td{padding:8px;border-bottom:1px solid #1C1C1F}
+.chip{display:inline-block;font-size:12px;font-weight:500;border-radius:8px;padding:2px 8px;white-space:nowrap}
+.node{padding:8px 10px;border-radius:10px;background:#0F0F10;border:1px solid #2C2C30;font-family:'JetBrains Mono',monospace;font-size:12px;white-space:nowrap}
 </style>
 </helmet>
-<div style="min-height: 100vh; background: #0E1116; color: #E6EAF0; font-family: 'Noto Sans KR', system-ui, sans-serif; font-size: 14px; line-height: 1.5">
-<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 24px; background: #161B22; border-bottom: 1px solid #2A313C">
+<div style="min-height: 100vh; background: #0F0F10; color: #F5F5F4; font-family: 'Pretendard', 'Noto Sans KR', system-ui, sans-serif; font-size: 14px; line-height: 1.5">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 24px; background: #17171A; border-bottom: 1px solid #2C2C30">
 <a href="Main.dc.html" style="font-size: 13px; text-decoration: none">← 대시보드</a>
 <div style="flex: 1 1 260px">
-<div style="display: flex; align-items: center; gap: 8px"><span class="mono" style="font-size: 11px; background: #1E252F; color: #C9D1D9; border-radius: 4px; padding: 2px 6px">COM</span><h1 style="margin: 0; font-size: 18px">통신 · 서비스 토폴로지</h1></div>
+<div style="display: flex; align-items: center; gap: 8px"><span class="mono" style="font-size: 11px; background: #1C1C1F; color: #D4D4D8; border-radius: 8px; padding: 2px 6px">COM</span><h1 style="margin: 0; font-size: 18px">통신 · 서비스 토폴로지</h1></div>
 <div class="muted" style="font-size: 12px">ara::com 서비스 연결 · SOME/IP-SD · 이벤트 통계 · E2E</div>
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
-<span class="mono" style="font-size: 12px; color: #9AA4B2">시뮬레이션 T+{{t}}s</span>
+<span class="mono" style="font-size: 12px; color: #A1A1AA">시뮬레이션 T+{{t}}s</span>
 <button type="button" class="btn" onClick="{{toggle}}">{{runLabel}}</button>
 <sc-for list="{{scenarios}}" as="s" hint-placeholder-count="2"><button type="button" class="btn" onClick="{{s.run}}" style="background: {{s.bg}}; color: {{s.fg}}">{{s.label}}</button></sc-for>
 <button type="button" class="btn" onClick="{{reset}}">초기화</button>
@@ -48,15 +49,15 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <sc-if value="{{hasSc}}" hint-placeholder-val="{{false}}">
 <div style="font-size: 13px; font-weight: 500; margin-bottom: 6px">{{scTitle}}</div>
 <sc-for list="{{steps}}" as="s" hint-placeholder-count="5">
-<div style="display: flex; gap: 10px; padding: 6px 0"><span style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: {{s.dot}}; margin-top: 5px"></span><div><div style="font-size: 13px; color: {{s.fg}}">{{s.text}}</div><div class="mono" style="font-size: 11px; color: #8B95A3">{{s.at}} · {{s.tag}}</div></div></div>
+<div style="display: flex; gap: 10px; padding: 6px 0"><span style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: {{s.dot}}; margin-top: 5px"></span><div><div style="font-size: 13px; color: {{s.fg}}">{{s.text}}</div><div class="mono" style="font-size: 11px; color: #8E8E96">{{s.at}} · {{s.tag}}</div></div></div>
 </sc-for>
 </sc-if>
 </section>
 <section class="card" aria-labelledby="spec-t">
 <h2 id="spec-t" class="h2">기능 명세 <span class="sub">{{specCount}}개</span></h2>
 <sc-for list="{{spec}}" as="f" hint-placeholder-count="8">
-<div style="padding: 9px 0; border-bottom: 1px solid #1E252F">
-<div style="display: flex; align-items: center; gap: 8px"><span class="mono" style="font-size: 11px; color: #8AB8FF">{{f.id}}</span><span style="font-size: 13px; font-weight: 500; flex: 1">{{f.name}}</span><span style="font-size: 10px; color: {{f.pc}}; border: 1px solid {{f.pc}}; border-radius: 10px; padding: 0 6px; white-space: nowrap">{{f.ph}}</span></div>
+<div style="padding: 9px 0; border-bottom: 1px solid #1C1C1F">
+<div style="display: flex; align-items: center; gap: 8px"><span class="mono" style="font-size: 11px; color: #FF9E85">{{f.id}}</span><span style="font-size: 13px; font-weight: 500; flex: 1">{{f.name}}</span><span style="font-size: 10px; color: {{f.pc}}; border: 1px solid {{f.pc}}; border-radius: 16px; padding: 0 6px; white-space: nowrap">{{f.ph}}</span></div>
 <div class="muted" style="font-size: 12px; margin-top: 2px">{{f.desc}}</div>
 </div>
 </sc-for>
@@ -74,7 +75,7 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <div style="flex: 1; height: 2px; background: {{r.line}}; min-width: 30px"></div>
 <div style="padding: 6px 12px; border-radius: 16px; border: 1px solid {{r.line}}; background: {{r.bg}}; text-align: center; min-width: 160px">
 <div style="font-size: 13px; font-weight: 500">{{r.name}}</div>
-<div class="mono" style="font-size: 10px; color: #9AA4B2">{{r.binding}} · {{r.rate}}</div>
+<div class="mono" style="font-size: 10px; color: #A1A1AA">{{r.binding}} · {{r.rate}}</div>
 </div>
 <div style="flex: 1; height: 2px; background: {{r.line}}; min-width: 30px"></div>
 <div style="display: flex; flex-direction: column; gap: 4px; width: 150px">
@@ -84,10 +85,10 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 </sc-for>
 </div>
 </div>
-<div style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; font-size: 12px; color: #9AA4B2">
-<span><span style="display: inline-block; width: 18px; height: 2px; background: #3FB950; vertical-align: middle"></span> 정상</span>
-<span><span style="display: inline-block; width: 18px; height: 2px; background: #E3A008; vertical-align: middle"></span> 지연·누락</span>
-<span><span style="display: inline-block; width: 18px; height: 2px; background: #F85149; vertical-align: middle"></span> 연결 끊김</span>
+<div style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; font-size: 12px; color: #A1A1AA">
+<span><span style="display: inline-block; width: 18px; height: 2px; background: #4ADE80; vertical-align: middle"></span> 정상</span>
+<span><span style="display: inline-block; width: 18px; height: 2px; background: #FFCF31; vertical-align: middle"></span> 지연·누락</span>
+<span><span style="display: inline-block; width: 18px; height: 2px; background: #FB4D6D; vertical-align: middle"></span> 연결 끊김</span>
 </div>
 </section>
 
@@ -98,7 +99,7 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <thead><tr><th>서비스 · ID</th><th>바인딩</th><th>상태</th><th style="text-align: right">주기</th><th style="text-align: right">p50</th><th style="text-align: right">p99</th><th style="text-align: right">누락률</th><th style="text-align: right">E2E 오류</th></tr></thead>
 <tbody>
 <sc-for list="{{stats}}" as="s" hint-placeholder-count="5">
-<tr><td><div style="font-weight: 500">{{s.name}}</div><div class="mono" style="font-size: 11px; color: #9AA4B2">{{s.id}}</div></td><td style="font-size: 12px; color: #C9D1D9">{{s.binding}}</td><td><span class="chip" style="color: {{s.sfg}}; background: {{s.sbg}}">{{s.state}}</span></td><td class="mono" style="font-size: 12px; text-align: right">{{s.rate}}</td><td class="mono" style="font-size: 12px; text-align: right">{{s.p50}}</td><td class="mono" style="font-size: 12px; text-align: right; color: {{s.p99c}}">{{s.p99}}</td><td class="mono" style="font-size: 12px; text-align: right; color: {{s.dropc}}">{{s.drop}}</td><td class="mono" style="font-size: 12px; text-align: right; color: {{s.e2ec}}">{{s.e2e}}</td></tr>
+<tr><td><div style="font-weight: 500">{{s.name}}</div><div class="mono" style="font-size: 11px; color: #A1A1AA">{{s.id}}</div></td><td style="font-size: 12px; color: #D4D4D8">{{s.binding}}</td><td><span class="chip" style="color: {{s.sfg}}; background: {{s.sbg}}">{{s.state}}</span></td><td class="mono" style="font-size: 12px; text-align: right">{{s.rate}}</td><td class="mono" style="font-size: 12px; text-align: right">{{s.p50}}</td><td class="mono" style="font-size: 12px; text-align: right; color: {{s.p99c}}">{{s.p99}}</td><td class="mono" style="font-size: 12px; text-align: right; color: {{s.dropc}}">{{s.drop}}</td><td class="mono" style="font-size: 12px; text-align: right; color: {{s.e2ec}}">{{s.e2e}}</td></tr>
 </sc-for>
 </tbody>
 </table>
@@ -108,13 +109,13 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <div style="display: flex; flex-wrap: wrap; gap: 20px">
 <section class="card" aria-labelledby="sd-t" style="flex: 3 1 420px">
 <h2 id="sd-t" class="h2">SOME/IP-SD 메시지 흐름 <span class="tag">COM-03</span></h2>
-<div style="background: #0B0E12; border: 1px solid #1E252F; border-radius: 8px; overflow-x: auto">
+<div style="background: #0A0A0B; border: 1px solid #1C1C1F; border-radius: 12px; overflow-x: auto">
 <div style="min-width: 520px">
 <sc-for list="{{sd}}" as="m" hint-placeholder-count="8">
-<div class="mono" style="display: flex; gap: 12px; padding: 6px 12px; border-bottom: 1px solid #161B22; font-size: 12px">
-<span style="color: #8B95A3; width: 64px; flex: none">{{m.time}}</span>
+<div class="mono" style="display: flex; gap: 12px; padding: 6px 12px; border-bottom: 1px solid #17171A; font-size: 12px">
+<span style="color: #8E8E96; width: 64px; flex: none">{{m.time}}</span>
 <span style="color: {{m.fg}}; width: 132px; flex: none">{{m.type}}</span>
-<span style="color: #E6EAF0; flex: 1">{{m.text}}</span>
+<span style="color: #F5F5F4; flex: 1">{{m.text}}</span>
 </div>
 </sc-for>
 </div>
@@ -124,8 +125,8 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <h2 id="bw-t" class="h2">인터페이스 대역폭 <span class="tag">COM-09</span></h2>
 <sc-for list="{{bw}}" as="b" hint-placeholder-count="3">
 <div style="margin-bottom: 12px">
-<div style="display: flex; justify-content: space-between; font-size: 12px"><span class="mono" style="color: #C9D1D9">{{b.name}}</span><span class="mono" style="color: {{b.color}}">{{b.text}}</span></div>
-<div style="height: 6px; border-radius: 3px; background: #1E252F; overflow: hidden; margin-top: 4px"><div style="height: 6px; width: {{b.w}}; background: {{b.color}}"></div></div>
+<div style="display: flex; justify-content: space-between; font-size: 12px"><span class="mono" style="color: #D4D4D8">{{b.name}}</span><span class="mono" style="color: {{b.color}}">{{b.text}}</span></div>
+<div style="height: 6px; border-radius: 6px; background: #1C1C1F; overflow: hidden; margin-top: 4px"><div style="height: 6px; width: {{b.w}}; background: {{b.color}}"></div></div>
 </div>
 </sc-for>
 </section>
@@ -135,7 +136,7 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <h2 id="pk-t" class="h2">패킷 디코딩 <span class="sub">마지막 캡처 · ObjectList Notification</span><span class="tag">COM-06</span></h2>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px">
 <sc-for list="{{pkt}}" as="p" hint-placeholder-count="8">
-<div style="background: #0E1116; border: 1px solid #1E252F; border-radius: 6px; padding: 8px 10px"><div class="muted" style="font-size: 11px">{{p.k}}</div><div class="mono" style="font-size: 13px">{{p.v}}</div></div>
+<div style="background: #0F0F10; border: 1px solid #1C1C1F; border-radius: 10px; padding: 8px 10px"><div class="muted" style="font-size: 11px">{{p.k}}</div><div class="mono" style="font-size: 13px">{{p.v}}</div></div>
 </sc-for>
 </div>
 </section>
@@ -157,10 +158,10 @@ class Component extends DCLogic {
   renderVals() {
     const { t, running, sc, s0 } = this.state;
     const el = sc ? t - s0 : -1;
-    const T = { ok: ['#3FB950', 'rgba(63,185,80,0.14)'], warn: ['#E3A008', 'rgba(227,160,8,0.14)'], crit: ['#F85149', 'rgba(248,81,73,0.14)'], info: ['#4C9AFF', 'rgba(76,154,255,0.14)'], off: ['#9AA4B2', 'rgba(154,164,178,0.10)'] };
+    const T = { ok: ['#4ADE80', 'rgba(74,222,128,0.14)'], warn: ['#FFCF31', 'rgba(255,207,49,0.14)'], crit: ['#FB4D6D', 'rgba(251,77,109,0.14)'], info: ['#FF7A59', 'rgba(255,122,89,0.14)'], off: ['#A1A1AA', 'rgba(161,161,170,0.10)'] };
     const tn = (k) => T[k] || T.off;
-    const PH = { MVP: '#4C9AFF', '2단계': '#3FB9A8', '3단계': '#9AA4B2' };
-    const mkSteps = (L) => L.map((s, i) => { const n = L[i + 1]; const st = el < s.at ? 'p' : (n && el >= n.at ? 'd' : 'a'); const c = { d: ['#3FB950', '#C9D1D9', '완료'], a: ['#4C9AFF', '#E6EAF0', '진행 중'], p: ['#3A424E', '#8B95A3', '대기'] }[st]; return { at: '+' + s.at + 's', text: s.text, dot: c[0], fg: c[1], tag: c[2] }; });
+    const PH = { MVP: '#FF7A59', '2단계': '#2DD4BF', '3단계': '#A1A1AA' };
+    const mkSteps = (L) => L.map((s, i) => { const n = L[i + 1]; const st = el < s.at ? 'p' : (n && el >= n.at ? 'd' : 'a'); const c = { d: ['#4ADE80', '#D4D4D8', '완료'], a: ['#FF7A59', '#F5F5F4', '진행 중'], p: ['#3A3A40', '#8E8E96', '대기'] }[st]; return { at: '+' + s.at + 's', text: s.text, dot: c[0], fg: c[1], tag: c[2] }; });
     const clock = (sec) => { const b = 17 * 3600 + 30 * 60 + sec; return [Math.floor(b / 3600), Math.floor(b / 60) % 60, b % 60].map(x => String(x).padStart(2, '0')).join(':'); };
     const wv = (i, base, amp) => Math.max(0, base + amp * Math.sin(t * 0.9 + i * 1.7));
     const inR = (a, b) => el >= a && el < b;
@@ -216,14 +217,14 @@ class Component extends DCLogic {
     });
     const topo = rows.map(r => ({
       provider: r.provider, name: r.name, binding: r.binding, rate: r.rate ? r.rate.toFixed(0) + ' Hz' : '0 Hz', consumers: r.consumers,
-      line: r.k === 'ok' ? '#3FB950' : tn(r.k)[0], bg: r.k === 'ok' ? '#0E1116' : tn(r.k)[1],
-      pBorder: r.k === 'crit' ? '#F85149' : '#2A313C', pFg: r.k === 'crit' ? '#F85149' : '#E6EAF0'
+      line: r.k === 'ok' ? '#4ADE80' : tn(r.k)[0], bg: r.k === 'ok' ? '#0F0F10' : tn(r.k)[1],
+      pBorder: r.k === 'crit' ? '#FB4D6D' : '#2C2C30', pFg: r.k === 'crit' ? '#FB4D6D' : '#F5F5F4'
     }));
     const stats = rows.map(r => ({
       name: r.name, id: r.id, binding: r.binding, state: r.state, sfg: tn(r.k)[0], sbg: tn(r.k)[1],
       rate: r.rate ? r.rate.toFixed(1) + ' Hz' : '—', p50: r.rate ? r.p50.toFixed(1) + ' ms' : '—', p99: r.rate ? r.p99.toFixed(1) + ' ms' : '—',
-      p99c: r.p99 > 10 ? '#E3A008' : '#E6EAF0', drop: r.drop.toFixed(1) + '%', dropc: r.drop > 0.5 ? '#E3A008' : '#9AA4B2',
-      e2e: String(r.e2e), e2ec: r.e2e > 0 ? '#F85149' : '#9AA4B2'
+      p99c: r.p99 > 10 ? '#FFCF31' : '#F5F5F4', drop: r.drop.toFixed(1) + '%', dropc: r.drop > 0.5 ? '#FFCF31' : '#A1A1AA',
+      e2e: String(r.e2e), e2ec: r.e2e > 0 ? '#FB4D6D' : '#A1A1AA'
     }));
 
     const cyc = ['ObjectList', 'VehicleState', 'DiagEvent', 'InferenceResult'];
@@ -238,14 +239,14 @@ class Component extends DCLogic {
       }
     }
     if (sc) SC[sc].sd.forEach(m => { if (el >= m.at) list.push({ tick: s0 + m.at, type: m.type, text: m.text, k: m.k }); });
-    const sd = list.sort((a, b) => b.tick - a.tick).slice(0, 9).map(m => ({ time: clock(m.tick), type: m.type, text: m.text, fg: m.k === 'off' ? '#9AA4B2' : tn(m.k)[0] }));
+    const sd = list.sort((a, b) => b.tick - a.tick).slice(0, 9).map(m => ({ time: clock(m.tick), type: m.type, text: m.text, fg: m.k === 'off' ? '#A1A1AA' : tn(m.k)[0] }));
 
     const eth0 = cg === 'bad' || (sc === 'congest' && inR(0, 2)) ? wv(1, 118, 4) : (cg === 'mid' ? wv(1, 60, 3) : wv(1, 38, 3));
     const bw = [
       { name: 'eth0 (차량 이더넷)', v: eth0, max: 100 },
       { name: 'eth1.20 (VLAN 진단)', v: wv(2, 2.4, 0.5), max: 100 },
       { name: 'lo / shm (IPC)', v: wv(3, 210, 12), max: 1000 }
-    ].map(b => { const pct = Math.min(100, b.v / b.max * 100); return { name: b.name, text: b.v.toFixed(1) + ' Mbps', w: pct + '%', color: pct >= 90 ? '#F85149' : (pct >= 70 ? '#E3A008' : '#4C9AFF') }; });
+    ].map(b => { const pct = Math.min(100, b.v / b.max * 100); return { name: b.name, text: b.v.toFixed(1) + ' Mbps', w: pct + '%', color: pct >= 90 ? '#FB4D6D' : (pct >= 70 ? '#FFCF31' : '#FF7A59') }; });
 
     const objCount = 8 + Math.round(4 + 3 * Math.sin(t * 0.5));
     const pkt = [
@@ -267,7 +268,7 @@ class Component extends DCLogic {
       ['COM-09', '인터페이스 대역폭', 'NIC·VLAN별 트래픽, 포화 경고', '2단계']
     ].map(s => ({ id: s[0], name: s[1], desc: s[2], ph: s[3], pc: PH[s[3]] }));
 
-    const scenarios = Object.keys(SC).map(k => ({ label: SC[k].label, run: () => this.setState({ sc: k, s0: this.state.t, running: true }), bg: sc === k ? '#4C9AFF' : '#0E1116', fg: sc === k ? '#0E1116' : '#E6EAF0' }));
+    const scenarios = Object.keys(SC).map(k => ({ label: SC[k].label, run: () => this.setState({ sc: k, s0: this.state.t, running: true }), bg: sc === k ? '#FF7A59' : '#0F0F10', fg: sc === k ? '#1A1400' : '#F5F5F4' }));
     return {
       t, runLabel: running ? '일시정지' : '재생', toggle: () => this.setState({ running: !this.state.running }),
       reset: () => this.setState({ t: 0, sc: null, s0: 0, running: true }),

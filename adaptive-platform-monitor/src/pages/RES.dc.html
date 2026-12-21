@@ -8,31 +8,32 @@
 <body>
 <x-dc>
 <helmet>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#0E1116}
-a{color:#8AB8FF}a:hover{color:#B7D3FF}
-.card{background:#161B22;border:1px solid #2A313C;border-radius:10px;padding:16px;box-sizing:border-box;min-width:0}
+body{margin:0;background:#0F0F10}
+a{color:#FF9E85}a:hover{color:#FFC4B2}
+.card{background:#17171A;border:1px solid #2C2C30;border-radius:16px;padding:16px;box-sizing:border-box;min-width:0}
 .h2{margin:0 0 10px;font-size:15px;font-weight:700}
-.sub{font-weight:400;color:#9AA4B2;font-size:12px}
-.tag{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;color:#8AB8FF;border:1px solid #2A4A75;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+.sub{font-weight:400;color:#A1A1AA;font-size:12px}
+.tag{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;color:#FF9E85;border:1px solid #5C3226;border-radius:8px;padding:1px 5px;margin-left:6px;vertical-align:middle}
 .mono{font-family:'JetBrains Mono',monospace}
-.muted{color:#9AA4B2}
-.btn{min-height:40px;padding:0 14px;border-radius:6px;border:1px solid #2A313C;background:#0E1116;color:#E6EAF0;font:inherit;font-size:13px;cursor:pointer}
+.muted{color:#A1A1AA}
+.btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #2C2C30;background:#0F0F10;color:#F5F5F4;font:inherit;font-size:13px;cursor:pointer}
 .tbl{width:100%;border-collapse:collapse;font-size:13px}
-.tbl th{text-align:left;color:#9AA4B2;font-size:12px;font-weight:500;padding:8px;border-bottom:1px solid #2A313C}
-.tbl td{padding:8px;border-bottom:1px solid #1E252F}
+.tbl th{text-align:left;color:#A1A1AA;font-size:12px;font-weight:500;padding:8px;border-bottom:1px solid #2C2C30}
+.tbl td{padding:8px;border-bottom:1px solid #1C1C1F}
 </style>
 </helmet>
-<div style="min-height: 100vh; background: #0E1116; color: #E6EAF0; font-family: 'Noto Sans KR', system-ui, sans-serif; font-size: 14px; line-height: 1.5">
-<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 24px; background: #161B22; border-bottom: 1px solid #2A313C">
+<div style="min-height: 100vh; background: #0F0F10; color: #F5F5F4; font-family: 'Pretendard', 'Noto Sans KR', system-ui, sans-serif; font-size: 14px; line-height: 1.5">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 24px; background: #17171A; border-bottom: 1px solid #2C2C30">
 <a href="Main.dc.html" style="font-size: 13px; text-decoration: none">← 대시보드</a>
 <div style="flex: 1 1 260px">
-<div style="display: flex; align-items: center; gap: 8px"><span class="mono" style="font-size: 11px; background: #1E252F; color: #C9D1D9; border-radius: 4px; padding: 2px 6px">RES</span><h1 style="margin: 0; font-size: 18px">리소스</h1></div>
+<div style="display: flex; align-items: center; gap: 8px"><span class="mono" style="font-size: 11px; background: #1C1C1F; color: #D4D4D8; border-radius: 8px; padding: 2px 6px">RES</span><h1 style="margin: 0; font-size: 18px">리소스</h1></div>
 <div class="muted" style="font-size: 12px">CPU · 메모리 · 디스크 · 네트워크 · 온도 · 이상 탐지</div>
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
-<span class="mono" style="font-size: 12px; color: #9AA4B2">시뮬레이션 T+{{t}}s</span>
+<span class="mono" style="font-size: 12px; color: #A1A1AA">시뮬레이션 T+{{t}}s</span>
 <button type="button" class="btn" onClick="{{toggle}}">{{runLabel}}</button>
 <sc-for list="{{scenarios}}" as="s" hint-placeholder-count="2"><button type="button" class="btn" onClick="{{s.run}}" style="background: {{s.bg}}; color: {{s.fg}}">{{s.label}}</button></sc-for>
 <button type="button" class="btn" onClick="{{reset}}">초기화</button>
@@ -46,15 +47,15 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <sc-if value="{{hasSc}}" hint-placeholder-val="{{false}}">
 <div style="font-size: 13px; font-weight: 500; margin-bottom: 6px">{{scTitle}}</div>
 <sc-for list="{{steps}}" as="s" hint-placeholder-count="5">
-<div style="display: flex; gap: 10px; padding: 6px 0"><span style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: {{s.dot}}; margin-top: 5px"></span><div><div style="font-size: 13px; color: {{s.fg}}">{{s.text}}</div><div class="mono" style="font-size: 11px; color: #8B95A3">{{s.at}} · {{s.tag}}</div></div></div>
+<div style="display: flex; gap: 10px; padding: 6px 0"><span style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: {{s.dot}}; margin-top: 5px"></span><div><div style="font-size: 13px; color: {{s.fg}}">{{s.text}}</div><div class="mono" style="font-size: 11px; color: #8E8E96">{{s.at}} · {{s.tag}}</div></div></div>
 </sc-for>
 </sc-if>
 </section>
 <section class="card" aria-labelledby="spec-t">
 <h2 id="spec-t" class="h2">기능 명세 <span class="sub">{{specCount}}개</span></h2>
 <sc-for list="{{spec}}" as="f" hint-placeholder-count="8">
-<div style="padding: 9px 0; border-bottom: 1px solid #1E252F">
-<div style="display: flex; align-items: center; gap: 8px"><span class="mono" style="font-size: 11px; color: #8AB8FF">{{f.id}}</span><span style="font-size: 13px; font-weight: 500; flex: 1">{{f.name}}</span><span style="font-size: 10px; color: {{f.pc}}; border: 1px solid {{f.pc}}; border-radius: 10px; padding: 0 6px; white-space: nowrap">{{f.ph}}</span></div>
+<div style="padding: 9px 0; border-bottom: 1px solid #1C1C1F">
+<div style="display: flex; align-items: center; gap: 8px"><span class="mono" style="font-size: 11px; color: #FF9E85">{{f.id}}</span><span style="font-size: 13px; font-weight: 500; flex: 1">{{f.name}}</span><span style="font-size: 10px; color: {{f.pc}}; border: 1px solid {{f.pc}}; border-radius: 16px; padding: 0 6px; white-space: nowrap">{{f.ph}}</span></div>
 <div class="muted" style="font-size: 12px; margin-top: 2px">{{f.desc}}</div>
 </div>
 </sc-for>
@@ -65,19 +66,19 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <div style="display: flex; flex-wrap: wrap; gap: 20px">
 <section class="card" aria-labelledby="cp-t" style="flex: 1 1 340px">
 <h2 id="cp-t" class="h2">코어별 CPU <span class="sub">load avg {{load}}</span><span class="tag">RES-01</span></h2>
-<div style="display: flex; align-items: flex-end; gap: 6px; height: 130px; border-bottom: 1px solid #2A313C">
+<div style="display: flex; align-items: flex-end; gap: 6px; height: 130px; border-bottom: 1px solid #2C2C30">
 <sc-for list="{{cores}}" as="c" hint-placeholder-count="8">
-<div style="flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px"><span class="mono" style="font-size: 10px; color: #9AA4B2">{{c.v}}</span><div style="width: 100%; height: {{c.h}}; background: {{c.color}}; border-radius: 3px 3px 0 0"></div></div>
+<div style="flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px"><span class="mono" style="font-size: 10px; color: #A1A1AA">{{c.v}}</span><div style="width: 100%; height: {{c.h}}; background: {{c.color}}; border-radius: 6px 6px 0 0"></div></div>
 </sc-for>
 </div>
-<div style="display: flex; gap: 6px; margin-top: 4px"><sc-for list="{{cores}}" as="c" hint-placeholder-count="8"><span class="mono" style="flex: 1; text-align: center; font-size: 10px; color: #8B95A3">{{c.name}}</span></sc-for></div>
+<div style="display: flex; gap: 6px; margin-top: 4px"><sc-for list="{{cores}}" as="c" hint-placeholder-count="8"><span class="mono" style="flex: 1; text-align: center; font-size: 10px; color: #8E8E96">{{c.name}}</span></sc-for></div>
 <div class="muted" style="font-size: 11px; margin-top: 4px">C0-3 Gold 클러스터 · C4-7 Prime/Silver (예시 배치)</div>
 </section>
 <section class="card" aria-labelledby="mm-t" style="flex: 1 1 340px">
 <h2 id="mm-t" class="h2">메모리 추이 <span class="sub">최근 30초 · 16GB</span><span class="tag">RES-02</span></h2>
-<div style="position: relative; height: 130px; border-bottom: 1px solid #2A313C">
-<div style="position: absolute; left: 0; right: 0; bottom: 80%; border-top: 1px dashed #E3A008"></div>
-<span class="mono" style="position: absolute; right: 0; bottom: 81%; font-size: 10px; color: #E3A008">80%</span>
+<div style="position: relative; height: 130px; border-bottom: 1px solid #2C2C30">
+<div style="position: absolute; left: 0; right: 0; bottom: 80%; border-top: 1px dashed #FFCF31"></div>
+<span class="mono" style="position: absolute; right: 0; bottom: 81%; font-size: 10px; color: #FFCF31">80%</span>
 <div style="position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 3px">
 <sc-for list="{{mem}}" as="m" hint-placeholder-count="30"><div style="flex: 1; height: {{m.h}}; background: {{m.c}}"></div></sc-for>
 </div>
@@ -105,19 +106,19 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px">
 <section class="card" aria-labelledby="dk-t">
 <h2 id="dk-t" class="h2">디스크 I/O <span class="tag">RES-03</span></h2>
-<sc-for list="{{disk}}" as="d" hint-placeholder-count="3"><div style="display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #1E252F; font-size: 13px"><span style="color: #C9D1D9">{{d.k}}</span><span class="mono" style="color: {{d.c}}">{{d.v}}</span></div></sc-for>
+<sc-for list="{{disk}}" as="d" hint-placeholder-count="3"><div style="display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #1C1C1F; font-size: 13px"><span style="color: #D4D4D8">{{d.k}}</span><span class="mono" style="color: {{d.c}}">{{d.v}}</span></div></sc-for>
 </section>
 <section class="card" aria-labelledby="nt-t">
 <h2 id="nt-t" class="h2">네트워크 <span class="tag">RES-04</span></h2>
-<sc-for list="{{net}}" as="d" hint-placeholder-count="3"><div style="display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #1E252F; font-size: 13px"><span class="mono" style="color: #C9D1D9">{{d.k}}</span><span class="mono">{{d.v}}</span></div></sc-for>
+<sc-for list="{{net}}" as="d" hint-placeholder-count="3"><div style="display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #1C1C1F; font-size: 13px"><span class="mono" style="color: #D4D4D8">{{d.k}}</span><span class="mono">{{d.v}}</span></div></sc-for>
 </section>
 <section class="card" aria-labelledby="th-t">
 <h2 id="th-t" class="h2">온도 · 클럭 <span class="tag">RES-05</span></h2>
-<sc-for list="{{therm}}" as="d" hint-placeholder-count="4"><div style="display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #1E252F; font-size: 13px"><span style="color: #C9D1D9">{{d.k}}</span><span class="mono" style="color: {{d.c}}">{{d.v}}</span></div></sc-for>
+<sc-for list="{{therm}}" as="d" hint-placeholder-count="4"><div style="display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #1C1C1F; font-size: 13px"><span style="color: #D4D4D8">{{d.k}}</span><span class="mono" style="color: {{d.c}}">{{d.v}}</span></div></sc-for>
 </section>
 <section class="card" aria-labelledby="ir-t">
 <h2 id="ir-t" class="h2">IRQ · 컨텍스트 스위치 <span class="tag">RES-08</span></h2>
-<sc-for list="{{irq}}" as="d" hint-placeholder-count="3"><div style="display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #1E252F; font-size: 13px"><span style="color: #C9D1D9">{{d.k}}</span><span class="mono" style="color: {{d.c}}">{{d.v}}</span></div></sc-for>
+<sc-for list="{{irq}}" as="d" hint-placeholder-count="3"><div style="display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #1C1C1F; font-size: 13px"><span style="color: #D4D4D8">{{d.k}}</span><span class="mono" style="color: {{d.c}}">{{d.v}}</span></div></sc-for>
 </section>
 </div>
 
@@ -125,7 +126,7 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <h2 id="an-t" class="h2">이상 탐지 <span class="sub">7일 기준선 대비</span><span class="tag">RES-06</span></h2>
 <sc-if value="{{noAnom}}" hint-placeholder-val="{{true}}"><div class="muted" style="font-size: 13px">기준선을 벗어난 지표가 없습니다.</div></sc-if>
 <sc-for list="{{anoms}}" as="a" hint-placeholder-count="2">
-<div style="display: flex; gap: 10px; padding: 8px 10px; margin-bottom: 8px; border-radius: 8px; background: {{a.bg}}; border: 1px solid #2A313C"><span style="font-size: 10px; font-weight: 700; color: {{a.fg}}; align-self: flex-start; margin-top: 3px">{{a.sev}}</span><div><div style="font-size: 13px">{{a.msg}}</div><div class="muted" style="font-size: 12px">{{a.detail}}</div></div></div>
+<div style="display: flex; gap: 10px; padding: 8px 10px; margin-bottom: 8px; border-radius: 12px; background: {{a.bg}}; border: 1px solid #2C2C30"><span style="font-size: 10px; font-weight: 700; color: {{a.fg}}; align-self: flex-start; margin-top: 3px">{{a.sev}}</span><div><div style="font-size: 13px">{{a.msg}}</div><div class="muted" style="font-size: 12px">{{a.detail}}</div></div></div>
 </sc-for>
 </section>
 
@@ -146,8 +147,8 @@ class Component extends DCLogic {
   renderVals() {
     const { t, running, sc, s0 } = this.state;
     const el = sc ? t - s0 : -1;
-    const PH = { MVP: '#4C9AFF', '2단계': '#3FB9A8', '3단계': '#9AA4B2' };
-    const mkSteps = (L) => L.map((s, i) => { const n = L[i + 1]; const st = el < s.at ? 'p' : (n && el >= n.at ? 'd' : 'a'); const c = { d: ['#3FB950', '#C9D1D9', '완료'], a: ['#4C9AFF', '#E6EAF0', '진행 중'], p: ['#3A424E', '#8B95A3', '대기'] }[st]; return { at: '+' + s.at + 's', text: s.text, dot: c[0], fg: c[1], tag: c[2] }; });
+    const PH = { MVP: '#FF7A59', '2단계': '#2DD4BF', '3단계': '#A1A1AA' };
+    const mkSteps = (L) => L.map((s, i) => { const n = L[i + 1]; const st = el < s.at ? 'p' : (n && el >= n.at ? 'd' : 'a'); const c = { d: ['#4ADE80', '#D4D4D8', '완료'], a: ['#FF7A59', '#F5F5F4', '진행 중'], p: ['#3A3A40', '#8E8E96', '대기'] }[st]; return { at: '+' + s.at + 's', text: s.text, dot: c[0], fg: c[1], tag: c[2] }; });
     const wv = (i, base, amp) => Math.max(0, base + amp * Math.sin(t * 0.9 + i * 1.7));
     const SC = {
       leak: { label: '메모리 누수', steps: [
@@ -173,7 +174,7 @@ class Component extends DCLogic {
       if (cpuHot(el) && i >= 4 && i <= 6) v = 95 + 3 * Math.sin(t + i);
       if (cpuHot(el) && el >= 2 && i < 4) v = Math.min(99, v + 25);
       v = Math.min(100, v);
-      return { name: 'C' + i, v: Math.round(v) + '%', h: Math.max(3, v) + '%', color: v >= 90 ? '#F85149' : (v >= 75 ? '#E3A008' : '#4C9AFF') };
+      return { name: 'C' + i, v: Math.round(v) + '%', h: Math.max(3, v) + '%', color: v >= 90 ? '#FB4D6D' : (v >= 75 ? '#FFCF31' : '#FF7A59') };
     });
     const load = cpuHot(el) && el >= 2 ? (7.8 + 0.2 * Math.sin(t)).toFixed(2) : (3.4 + 0.3 * Math.sin(t * 0.5)).toFixed(2);
 
@@ -181,13 +182,13 @@ class Component extends DCLogic {
     for (let k = t - 29; k <= t; k++) {
       const used = 5400 + 80 * Math.sin(k * 0.6) + leakMB(sc ? k - s0 : -1) * 4.5;
       const pct = used / 16384 * 100;
-      mem.push({ h: Math.min(100, pct) + '%', c: pct >= 80 ? '#E3A008' : '#3FB9A8' });
+      mem.push({ h: Math.min(100, pct) + '%', c: pct >= 80 ? '#FFCF31' : '#2DD4BF' });
     }
     const usedNow = 5400 + leakMB(el) * 4.5;
     const memParts = [
-      { k: '사용', v: (usedNow / 1024).toFixed(1) + ' GB', c: usedNow / 16384 >= 0.8 ? '#E3A008' : '#E6EAF0' },
-      { k: '캐시', v: '3.2 GB', c: '#E6EAF0' },
-      { k: '여유', v: ((16384 - usedNow - 3277) / 1024).toFixed(1) + ' GB', c: '#E6EAF0' }
+      { k: '사용', v: (usedNow / 1024).toFixed(1) + ' GB', c: usedNow / 16384 >= 0.8 ? '#FFCF31' : '#F5F5F4' },
+      { k: '캐시', v: '3.2 GB', c: '#F5F5F4' },
+      { k: '여유', v: ((16384 - usedNow - 3277) / 1024).toFixed(1) + ' GB', c: '#F5F5F4' }
     ];
 
     const leakNow = leakMB(el);
@@ -202,17 +203,17 @@ class Component extends DCLogic {
       const anomLeak = p.leak && el >= 3;
       const anomCpu = p.name === 'perception_app' && cpuHot(el);
       return {
-        name: p.name, cpu: p.cpu.toFixed(1) + '%', cc: p.cpu >= 100 ? '#F85149' : '#E6EAF0', rss: Math.round(p.rss) + ' MB',
-        grow: p.leak ? '+40 MB/s' : '0', gc: p.leak ? '#F85149' : '#9AA4B2', io: p.io,
-        anom: anomLeak ? '이상: 메모리 증가 추세' : (anomCpu ? '이상: CPU 기준선 3배' : '정상 범위'), ac: anomLeak || anomCpu ? '#F85149' : '#9AA4B2',
-        rowBg: anomLeak || anomCpu ? 'rgba(248,81,73,0.06)' : 'transparent'
+        name: p.name, cpu: p.cpu.toFixed(1) + '%', cc: p.cpu >= 100 ? '#FB4D6D' : '#F5F5F4', rss: Math.round(p.rss) + ' MB',
+        grow: p.leak ? '+40 MB/s' : '0', gc: p.leak ? '#FB4D6D' : '#A1A1AA', io: p.io,
+        anom: anomLeak ? '이상: 메모리 증가 추세' : (anomCpu ? '이상: CPU 기준선 3배' : '정상 범위'), ac: anomLeak || anomCpu ? '#FB4D6D' : '#A1A1AA',
+        rowBg: anomLeak || anomCpu ? 'rgba(251,77,109,0.06)' : 'transparent'
       };
     });
 
     const disk = [
-      { k: '읽기', v: wv(1, 3.2, 0.6).toFixed(1) + ' MB/s', c: '#E6EAF0' },
-      { k: '쓰기', v: wv(2, 1.8, 0.4).toFixed(1) + ' MB/s', c: '#E6EAF0' },
-      { k: 'iowait', v: wv(3, 1.2, 0.3).toFixed(1) + '%', c: '#E6EAF0' }
+      { k: '읽기', v: wv(1, 3.2, 0.6).toFixed(1) + ' MB/s', c: '#F5F5F4' },
+      { k: '쓰기', v: wv(2, 1.8, 0.4).toFixed(1) + ' MB/s', c: '#F5F5F4' },
+      { k: 'iowait', v: wv(3, 1.2, 0.3).toFixed(1) + '%', c: '#F5F5F4' }
     ];
     const net = [
       { k: 'eth0 rx/tx', v: wv(1, 31, 2).toFixed(0) + ' / ' + wv(2, 7, 1).toFixed(0) + ' Mbps' },
@@ -221,22 +222,22 @@ class Component extends DCLogic {
     ];
     const hot = cpuHot(el) && el >= 5;
     const therm = [
-      { k: 'SoC', v: (hot ? 84 : 71) + Math.round(Math.sin(t)) + '°C', c: hot ? '#E3A008' : '#E6EAF0' },
-      { k: 'CPU 클럭 (Gold)', v: hot ? '1.8 GHz ↓' : '2.4 GHz', c: hot ? '#E3A008' : '#E6EAF0' },
-      { k: 'NPU', v: '68°C', c: '#E6EAF0' },
-      { k: '보드', v: '52°C', c: '#E6EAF0' }
+      { k: 'SoC', v: (hot ? 84 : 71) + Math.round(Math.sin(t)) + '°C', c: hot ? '#FFCF31' : '#F5F5F4' },
+      { k: 'CPU 클럭 (Gold)', v: hot ? '1.8 GHz ↓' : '2.4 GHz', c: hot ? '#FFCF31' : '#F5F5F4' },
+      { k: 'NPU', v: '68°C', c: '#F5F5F4' },
+      { k: '보드', v: '52°C', c: '#F5F5F4' }
     ];
     const cs = cpuHot(el) && el >= 3;
     const irq = [
-      { k: '컨텍스트 스위치', v: (cs ? wv(1, 182, 8) : wv(1, 48, 3)).toFixed(0) + 'k/s', c: cs ? '#F85149' : '#E6EAF0' },
-      { k: 'IRQ (eth0)', v: wv(2, 12, 1).toFixed(1) + 'k/s', c: '#E6EAF0' },
-      { k: 'IRQ (camera)', v: '1.8k/s', c: '#E6EAF0' }
+      { k: '컨텍스트 스위치', v: (cs ? wv(1, 182, 8) : wv(1, 48, 3)).toFixed(0) + 'k/s', c: cs ? '#FB4D6D' : '#F5F5F4' },
+      { k: 'IRQ (eth0)', v: wv(2, 12, 1).toFixed(1) + 'k/s', c: '#F5F5F4' },
+      { k: 'IRQ (camera)', v: '1.8k/s', c: '#F5F5F4' }
     ];
     const anoms = [];
     if (sc === 'leak' && el >= 3) anoms.push({ sev: el >= 9 ? 'CRIT' : 'WARN', msg: 'perception_app 메모리 지속 증가', detail: '기울기 +40MB/s, 기준선 ±5MB · 현재 ' + (820 + leakNow) + 'MB', crit: el >= 9 });
     if (sc === 'leak' && el >= 6) anoms.push({ sev: 'WARN', msg: 'perception.slice 메모리 한도 80% 초과', detail: '한도 1.5GB', crit: false });
     if (cpuHot(el) && el >= 2) anoms.push({ sev: 'WARN', msg: 'load avg 기준선 대비 2.3배', detail: '기준선 3.4 · 현재 ' + load, crit: false });
-    const anomOut = anoms.map(a => ({ ...a, fg: a.crit ? '#F85149' : '#E3A008', bg: a.crit ? 'rgba(248,81,73,0.10)' : 'rgba(227,160,8,0.08)' }));
+    const anomOut = anoms.map(a => ({ ...a, fg: a.crit ? '#FB4D6D' : '#FFCF31', bg: a.crit ? 'rgba(251,77,109,0.10)' : 'rgba(255,207,49,0.08)' }));
 
     const spec = [
       ['RES-01', '코어별 CPU', '코어·클러스터별 사용률, load average', 'MVP'],
@@ -248,7 +249,7 @@ class Component extends DCLogic {
       ['RES-07', 'Top 프로세스', 'CPU·RSS·I/O 순 정렬, 증가율', '2단계'],
       ['RES-08', 'IRQ·컨텍스트 스위치', '인터럽트, 스케줄링 부하 지표', '2단계']
     ].map(s => ({ id: s[0], name: s[1], desc: s[2], ph: s[3], pc: PH[s[3]] }));
-    const scenarios = Object.keys(SC).map(k => ({ label: SC[k].label, run: () => this.setState({ sc: k, s0: this.state.t, running: true }), bg: sc === k ? '#4C9AFF' : '#0E1116', fg: sc === k ? '#0E1116' : '#E6EAF0' }));
+    const scenarios = Object.keys(SC).map(k => ({ label: SC[k].label, run: () => this.setState({ sc: k, s0: this.state.t, running: true }), bg: sc === k ? '#FF7A59' : '#0F0F10', fg: sc === k ? '#1A1400' : '#F5F5F4' }));
     return {
       t, runLabel: running ? '일시정지' : '재생', toggle: () => this.setState({ running: !this.state.running }),
       reset: () => this.setState({ t: 0, sc: null, s0: 0, running: true }),

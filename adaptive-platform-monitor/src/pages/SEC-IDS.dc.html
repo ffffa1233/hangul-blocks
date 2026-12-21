@@ -8,26 +8,27 @@
 <body>
 <x-dc>
 <helmet>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#0E1116}
-a{color:#8AB8FF}a:hover{color:#B7D3FF}
-.card{background:#161B22;border:1px solid #2A313C;border-radius:10px;padding:16px;box-sizing:border-box;min-width:0}
+body{margin:0;background:#0F0F10}
+a{color:#FF9E85}a:hover{color:#FFC4B2}
+.card{background:#17171A;border:1px solid #2C2C30;border-radius:16px;padding:16px;box-sizing:border-box;min-width:0}
 .h2{margin:0 0 10px;font-size:15px;font-weight:700}
-.sub{font-weight:400;color:#9AA4B2;font-size:12px}
+.sub{font-weight:400;color:#A1A1AA;font-size:12px}
 .mono{font-family:'JetBrains Mono',monospace}
-.muted{color:#9AA4B2}
-.btn{min-height:40px;padding:0 14px;border-radius:6px;border:1px solid #2A313C;background:#0E1116;color:#E6EAF0;font:inherit;font-size:13px;cursor:pointer}
-.sel{background:#0E1116;color:#E6EAF0;border:1px solid #2A313C;border-radius:6px;padding:8px 10px;font:inherit;font-size:13px;min-height:40px}
+.muted{color:#A1A1AA}
+.btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #2C2C30;background:#0F0F10;color:#F5F5F4;font:inherit;font-size:13px;cursor:pointer}
+.sel{background:#0F0F10;color:#F5F5F4;border:1px solid #2C2C30;border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;min-height:40px}
 .tbl{width:100%;border-collapse:collapse;font-size:13px}
-.tbl th{text-align:left;color:#9AA4B2;font-size:12px;font-weight:500;padding:8px;border-bottom:1px solid #2A313C;white-space:nowrap}
-.tbl td{padding:8px;border-bottom:1px solid #1E252F}
-.chip{display:inline-block;font-size:12px;font-weight:500;border-radius:4px;padding:2px 8px;white-space:nowrap}
-.inc{width:100%;text-align:left;padding:12px;border-radius:8px;border:1px solid #2A313C;background:#0E1116;color:#E6EAF0;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px}
+.tbl th{text-align:left;color:#A1A1AA;font-size:12px;font-weight:500;padding:8px;border-bottom:1px solid #2C2C30;white-space:nowrap}
+.tbl td{padding:8px;border-bottom:1px solid #1C1C1F}
+.chip{display:inline-block;font-size:12px;font-weight:500;border-radius:8px;padding:2px 8px;white-space:nowrap}
+.inc{width:100%;text-align:left;padding:12px;border-radius:12px;border:1px solid #2C2C30;background:#0F0F10;color:#F5F5F4;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px}
 </style>
 </helmet>
-<div style="min-height: 100vh; background: #0E1116; color: #E6EAF0; font-family: 'Noto Sans KR', system-ui, sans-serif; font-size: 14px; line-height: 1.5">
-<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 24px; background: #161B22">
+<div style="min-height: 100vh; background: #0F0F10; color: #F5F5F4; font-family: 'Pretendard', 'Noto Sans KR', system-ui, sans-serif; font-size: 14px; line-height: 1.5">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 24px; background: #17171A">
 <a href="Main.dc.html" style="font-size: 13px; text-decoration: none">← 대시보드</a>
 <div style="flex: 1 1 260px">
 <div class="muted" style="font-size: 12px">Security / SEC-06</div>
@@ -35,7 +36,7 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 </div>
 <span class="muted" style="font-size: 12px">개별 이벤트를 규칙으로 묶어 사건 단위로 대응합니다</span>
 </header>
-<nav aria-label="Security 메뉴" style="display: flex; gap: 2px; padding: 0 24px; background: #161B22; border-bottom: 1px solid #2A313C; overflow-x: auto">
+<nav aria-label="Security 메뉴" style="display: flex; gap: 2px; padding: 0 24px; background: #17171A; border-bottom: 1px solid #2C2C30; overflow-x: auto">
 <sc-for list="{{tabs}}" as="b" hint-placeholder-count="8"><a href="{{b.href}}" style="padding: 12px 14px; white-space: nowrap; text-decoration: none; font-size: 13px; color: {{b.fg}}; border-bottom: 2px solid {{b.line}}">{{b.label}}</a></sc-for>
 </nav>
 
@@ -66,23 +67,23 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <div class="mono muted" style="font-size: 12px">{{c.id}} · 규칙 {{c.rule}}</div>
 <h2 id="dt-t" class="h2" style="margin: 2px 0 0; font-size: 17px">{{c.title}}</h2>
 </div>
-<div style="display: flex; gap: 8px; align-items: center"><span class="chip" style="color: {{c.sevFg}}; background: {{c.sevBg}}">{{c.sev}}</span><span class="chip" style="color: {{c.stC}}; background: rgba(154,164,178,0.10)">{{c.status}}</span></div>
+<div style="display: flex; gap: 8px; align-items: center"><span class="chip" style="color: {{c.sevFg}}; background: {{c.sevBg}}">{{c.sev}}</span><span class="chip" style="color: {{c.stC}}; background: rgba(161,161,170,0.10)">{{c.status}}</span></div>
 </div>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0">
 <div><div class="muted" style="font-size: 12px">처음 탐지</div><div class="mono" style="font-size: 13px">{{c.first}}</div></div>
 <div><div class="muted" style="font-size: 12px">마지막</div><div class="mono" style="font-size: 13px">{{c.last}}</div></div>
 <div><div class="muted" style="font-size: 12px">묶인 이벤트</div><div class="mono" style="font-size: 13px">{{c.events}}건</div></div>
-<label style="display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #9AA4B2">담당자<select class="sel" style="min-height: 34px; padding: 4px 8px"><option>{{c.owner}}</option><option>kim (보안)</option><option>lee (플랫폼)</option><option>미지정</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #A1A1AA">담당자<select class="sel" style="min-height: 34px; padding: 4px 8px"><option>{{c.owner}}</option><option>kim (보안)</option><option>lee (플랫폼)</option><option>미지정</option></select></label>
 </div>
 
 <div class="muted" style="font-size: 12px; margin-bottom: 4px">영향 자산</div>
-<div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px"><sc-for list="{{c.assets}}" as="a" hint-placeholder-count="3"><span class="chip mono" style="color: #C9D1D9; background: #1E252F">{{a}}</span></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px"><sc-for list="{{c.assets}}" as="a" hint-placeholder-count="3"><span class="chip mono" style="color: #D4D4D8; background: #1C1C1F">{{a}}</span></sc-for></div>
 
 <div class="muted" style="font-size: 12px; margin-bottom: 6px">연관 이벤트 타임라인</div>
-<div style="border-left: 2px solid #2A313C; margin-left: 6px; padding-left: 14px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px">
+<div style="border-left: 2px solid #2C2C30; margin-left: 6px; padding-left: 14px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px">
 <sc-for list="{{c.tl}}" as="e" hint-placeholder-count="5">
 <div style="position: relative"><span style="position: absolute; left: -21px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: {{e.c}}"></span>
-<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><span class="mono muted" style="font-size: 12px">{{e.time}}</span><span class="chip" style="color: {{e.c}}; background: #1E252F">{{e.src}}</span><a href="{{e.href}}" style="font-size: 12px">원본</a></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><span class="mono muted" style="font-size: 12px">{{e.time}}</span><span class="chip" style="color: {{e.c}}; background: #1C1C1F">{{e.src}}</span><a href="{{e.href}}" style="font-size: 12px">원본</a></div>
 <div style="font-size: 13px">{{e.text}}</div></div>
 </sc-for>
 </div>
@@ -96,12 +97,12 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 
 <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px">
 <button type="button" class="btn" onClick="{{toInvest}}">조사 시작</button>
-<button type="button" class="btn" onClick="{{toDone}}" style="border-color: #2B5D36; color: #3FB950">대응 완료로 종결</button>
+<button type="button" class="btn" onClick="{{toDone}}" style="border-color: #1E4630; color: #4ADE80">대응 완료로 종결</button>
 <button type="button" class="btn" onClick="{{toFalse}}">오탐으로 종결</button>
 </div>
 
 <div style="margin-top: 16px"><div class="muted" style="font-size: 12px; margin-bottom: 6px">메모</div>
-<sc-for list="{{notes}}" as="n" hint-placeholder-count="1"><div style="padding: 8px 10px; border-radius: 6px; background: #0E1116; border: 1px solid #1E252F; margin-bottom: 6px; font-size: 13px"><span class="mono muted" style="font-size: 11px">{{n.meta}}</span><div>{{n.t}}</div></div></sc-for>
+<sc-for list="{{notes}}" as="n" hint-placeholder-count="1"><div style="padding: 8px 10px; border-radius: 10px; background: #0F0F10; border: 1px solid #1C1C1F; margin-bottom: 6px; font-size: 13px"><span class="mono muted" style="font-size: 11px">{{n.meta}}</span><div>{{n.t}}</div></div></sc-for>
 <div style="display: flex; gap: 8px; flex-wrap: wrap"><label style="flex: 1 1 240px"><span style="position: absolute; left: -9999px">메모 입력</span><input type="text" class="sel" style="width: 100%; box-sizing: border-box" placeholder="조사 내용을 남기세요" value="{{draft}}" onInput="{{typeDraft}}"></label><button type="button" class="btn" onClick="{{addNote}}">메모 추가</button></div>
 </div>
 </main>
@@ -114,7 +115,7 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <thead><tr><th>규칙</th><th>조건</th><th>처리 위치</th><th style="text-align: right">24시간 탐지</th><th style="text-align: right">오탐률 (30일)</th><th>사용</th></tr></thead>
 <tbody>
 <sc-for list="{{rules}}" as="r" hint-placeholder-count="5">
-<tr><td><div class="mono" style="font-size: 12px">{{r.id}}</div><div style="font-size: 13px">{{r.name}}</div></td><td class="mono" style="font-size: 12px; color: #C9D1D9">{{r.cond}}</td><td style="font-size: 12px">{{r.where}}</td><td class="mono" style="font-size: 12px; text-align: right">{{r.hits}}</td><td class="mono" style="font-size: 12px; text-align: right; color: {{r.fpC}}">{{r.fp}}</td><td><label style="display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer"><input type="checkbox" checked="{{r.on}}" onChange="{{r.toggle}}" style="width: 16px; height: 16px">{{r.onLabel}}</label></td></tr>
+<tr><td><div class="mono" style="font-size: 12px">{{r.id}}</div><div style="font-size: 13px">{{r.name}}</div></td><td class="mono" style="font-size: 12px; color: #D4D4D8">{{r.cond}}</td><td style="font-size: 12px">{{r.where}}</td><td class="mono" style="font-size: 12px; text-align: right">{{r.hits}}</td><td class="mono" style="font-size: 12px; text-align: right; color: {{r.fpC}}">{{r.fp}}</td><td><label style="display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer"><input type="checkbox" checked="{{r.on}}" onChange="{{r.toggle}}" style="width: 16px; height: 16px">{{r.onLabel}}</label></td></tr>
 </sc-for>
 </tbody>
 </table>
@@ -135,10 +136,10 @@ class Component extends DCLogic {
     const { sel, filt, st, todo, notes, draft, rulesOff } = this.state;
     const ME = 'SEC-IDS';
     const TABS = [['SEC', '개요'], ['SEC-IAM', '접근 거부'], ['SEC-PERM', '권한 매트릭스'], ['SEC-SECOC', 'SecOC'], ['SEC-BOOT', 'Secure Boot'], ['SEC-CERT', '인증서·키'], ['SEC-IDS', 'IDS 사건'], ['SEC-AUDIT', '감사 로그']];
-    const tabs = TABS.map(([f, l]) => ({ href: f === ME ? '#' : f + '.dc.html', label: l, fg: f === ME ? '#E6EAF0' : '#9AA4B2', line: f === ME ? '#4C9AFF' : 'transparent' }));
-    const SEV = { CRIT: ['#F85149', 'rgba(248,81,73,0.14)'], WARN: ['#E3A008', 'rgba(227,160,8,0.14)'], INFO: ['#4C9AFF', 'rgba(76,154,255,0.14)'] };
-    const STC = { '신규': '#F85149', '조사 중': '#E3A008', '종결 · 대응 완료': '#3FB950', '종결 · 오탐': '#9AA4B2' };
-    const SRCC = { SecOC: '#F85149', IAM: '#4C9AFF', 'SOME/IP-SD': '#B48CFF', 방화벽: '#3FB9A8', seccomp: '#E3A008', IDS: '#E6EAF0' };
+    const tabs = TABS.map(([f, l]) => ({ href: f === ME ? '#' : f + '.dc.html', label: l, fg: f === ME ? '#F5F5F4' : '#A1A1AA', line: f === ME ? '#FF7A59' : 'transparent' }));
+    const SEV = { CRIT: ['#FB4D6D', 'rgba(251,77,109,0.14)'], WARN: ['#FFCF31', 'rgba(255,207,49,0.14)'], INFO: ['#FF7A59', 'rgba(255,122,89,0.14)'] };
+    const STC = { '신규': '#FB4D6D', '조사 중': '#FFCF31', '종결 · 대응 완료': '#4ADE80', '종결 · 오탐': '#A1A1AA' };
+    const SRCC = { SecOC: '#FB4D6D', IAM: '#FF7A59', 'SOME/IP-SD': '#C4A1FF', 방화벽: '#2DD4BF', seccomp: '#FFCF31', IDS: '#F5F5F4' };
     const I = [
       { id: 'INC-031', sev: 'CRIT', title: 'VehicleState 위조·재전송 시도', status: '신규', rule: 'R-02 + R-04', first: '17:30:02', last: '17:30:07', events: 17, owner: '미지정',
         assets: ['VehicleState 0x2001', 'eth0', '192.168.10.77'],
@@ -162,13 +163,13 @@ class Component extends DCLogic {
     const statusOf = (i) => st[i.id] || i.status;
     const open = (s) => s.indexOf('종결') !== 0;
     const list = I.filter(i => filt === 'all' || (filt === 'open' ? open(statusOf(i)) : statusOf(i).indexOf('종결') === 0));
-    const incs = list.map(i => ({ ...i, status: statusOf(i), stC: STC[statusOf(i)], sevFg: SEV[i.sev][0], sevBg: SEV[i.sev][1], bd: i.id === sel ? '#4C9AFF' : '#2A313C', bg: i.id === sel ? 'rgba(76,154,255,0.10)' : '#0E1116', pick: () => this.setState({ sel: i.id, draft: '' }) }));
+    const incs = list.map(i => ({ ...i, status: statusOf(i), stC: STC[statusOf(i)], sevFg: SEV[i.sev][0], sevBg: SEV[i.sev][1], bd: i.id === sel ? '#FF7A59' : '#2C2C30', bg: i.id === sel ? 'rgba(255,122,89,0.10)' : '#0F0F10', pick: () => this.setState({ sel: i.id, draft: '' }) }));
     const raw = I.find(i => i.id === sel);
     const s = statusOf(raw);
     const c = {
       ...raw, status: s, stC: STC[s], sevFg: SEV[raw.sev][0], sevBg: SEV[raw.sev][1],
-      tl: raw.tl.map(e => ({ time: e[0], src: e[1], text: e[2], href: e[3], c: SRCC[e[1]] || '#9AA4B2' })),
-      todo: raw.todo.map((t, k) => { const key = raw.id + k; const on = !!todo[key] || (s.indexOf('종결') === 0); return { t, on, c: on ? '#8B95A3' : '#E6EAF0', toggle: () => this.setState({ todo: { ...this.state.todo, [key]: !this.state.todo[key] } }) }; })
+      tl: raw.tl.map(e => ({ time: e[0], src: e[1], text: e[2], href: e[3], c: SRCC[e[1]] || '#A1A1AA' })),
+      todo: raw.todo.map((t, k) => { const key = raw.id + k; const on = !!todo[key] || (s.indexOf('종결') === 0); return { t, on, c: on ? '#8E8E96' : '#F5F5F4', toggle: () => this.setState({ todo: { ...this.state.todo, [key]: !this.state.todo[key] } }) }; })
     };
     const baseNotes = { 'INC-030': [{ meta: 'kim · 17:02', t: '1.2.4 배포 후 시작됨. 앱 팀에 문의함.' }], 'INC-029': [{ meta: 'lee · 11-09 11:05', t: '벤치 시험 도구가 남긴 Offer. 규칙 예외에 벤치 MAC 추가.' }] };
     const nl = (baseNotes[sel] || []).concat(notes[sel] || []);
@@ -181,16 +182,16 @@ class Component extends DCLogic {
       ['R-06', '포트 스캔', '서로 다른 포트 ≥ 50개 / 60초', 'Agent', 0, '3%'],
       ['R-10', '사건 묶기', '위 규칙 2개 이상이 10초 안에 같은 출처', '서버', 1, '—']
     ];
-    const rules = R.map(r => ({ id: r[0], name: r[1], cond: r[2], where: r[3], hits: String(r[4]), fp: r[5], fpC: r[5] === '50%' ? '#E3A008' : '#9AA4B2', on: !rulesOff[r[0]], onLabel: rulesOff[r[0]] ? '꺼짐' : '켜짐', toggle: () => this.setState({ rulesOff: { ...this.state.rulesOff, [r[0]]: !this.state.rulesOff[r[0]] } }) }));
+    const rules = R.map(r => ({ id: r[0], name: r[1], cond: r[2], where: r[3], hits: String(r[4]), fp: r[5], fpC: r[5] === '50%' ? '#FFCF31' : '#A1A1AA', on: !rulesOff[r[0]], onLabel: rulesOff[r[0]] ? '꺼짐' : '켜짐', toggle: () => this.setState({ rulesOff: { ...this.state.rulesOff, [r[0]]: !this.state.rulesOff[r[0]] } }) }));
     const openCount = I.filter(i => open(statusOf(i))).length;
     const kpis = [
-      { label: '열린 사건', v: String(openCount), sub: 'Critical 1 포함', c: openCount ? '#F85149' : '#3FB950' },
-      { label: '오늘 신규', v: '2', sub: 'INC-030, INC-031', c: '#E6EAF0' },
-      { label: '평균 첫 대응', v: '18분', sub: '최근 30일', c: '#E6EAF0' },
-      { label: '켜진 규칙', v: String(R.length - Object.values(rulesOff).filter(Boolean).length) + ' / ' + R.length, sub: 'Agent 4 · 서버 2', c: '#E6EAF0' }
+      { label: '열린 사건', v: String(openCount), sub: 'Critical 1 포함', c: openCount ? '#FB4D6D' : '#4ADE80' },
+      { label: '오늘 신규', v: '2', sub: 'INC-030, INC-031', c: '#F5F5F4' },
+      { label: '평균 첫 대응', v: '18분', sub: '최근 30일', c: '#F5F5F4' },
+      { label: '켜진 규칙', v: String(R.length - Object.values(rulesOff).filter(Boolean).length) + ' / ' + R.length, sub: 'Agent 4 · 서버 2', c: '#F5F5F4' }
     ];
     const F = [['open', '열림'], ['closed', '종결'], ['all', '전체']];
-    const filters = F.map(([k, l]) => ({ label: l, pressed: k === filt ? 'true' : 'false', pick: () => this.setState({ filt: k }), bg: k === filt ? '#4C9AFF' : '#0E1116', fg: k === filt ? '#0E1116' : '#C9D1D9' }));
+    const filters = F.map(([k, l]) => ({ label: l, pressed: k === filt ? 'true' : 'false', pick: () => this.setState({ filt: k }), bg: k === filt ? '#FF7A59' : '#0F0F10', fg: k === filt ? '#1A1400' : '#D4D4D8' }));
     return {
       tabs, kpis, filters, incs, c, notes: nl, draft, rules,
       typeDraft: (e) => this.setState({ draft: e.target.value }),

@@ -4,41 +4,46 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Security 접근 거부 탐색</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#0E1116}
-a{color:#8AB8FF}a:hover{color:#B7D3FF}
-.card{background:#161B22;border:1px solid #2A313C;border-radius:10px;padding:16px;box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg)}
+a{color:var(--link)}a:hover{color:var(--link-hover)}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:16px;box-sizing:border-box;min-width:0}
 .h2{margin:0 0 10px;font-size:15px;font-weight:700}
-.sub{font-weight:400;color:#9AA4B2;font-size:12px}
-.tag{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;color:#8AB8FF;border:1px solid #2A4A75;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+.sub{font-weight:400;color:var(--sub);font-size:12px}
+.tag{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;color:var(--link);border:1px solid var(--hero-deep);border-radius:8px;padding:1px 5px;margin-left:6px;vertical-align:middle}
 .mono{font-family:'JetBrains Mono',monospace}
-.muted{color:#9AA4B2}
-.btn{min-height:40px;padding:0 14px;border-radius:6px;border:1px solid #2A313C;background:#0E1116;color:#E6EAF0;font:inherit;font-size:13px;cursor:pointer}
-.sel{background:#0E1116;color:#E6EAF0;border:1px solid #2A313C;border-radius:6px;padding:8px 10px;font:inherit;font-size:13px;min-height:40px}
+.muted{color:var(--sub)}
+.btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;font-size:13px;cursor:pointer}
+.sel{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;min-height:40px}
 .tbl{width:100%;border-collapse:collapse;font-size:13px}
-.tbl th{text-align:left;color:#9AA4B2;font-size:12px;font-weight:500;padding:8px;border-bottom:1px solid #2A313C;white-space:nowrap}
-.tbl td{padding:8px;border-bottom:1px solid #1E252F;vertical-align:top}
-.chip{display:inline-block;font-size:12px;font-weight:500;border-radius:4px;padding:2px 8px;white-space:nowrap}
-.kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #1E252F;font-size:13px}
-.rowbtn{background:none;border:0;padding:0;color:#8AB8FF;font:inherit;font-size:12px;cursor:pointer;text-align:left;min-height:32px}
+.tbl th{text-align:left;color:var(--sub);font-size:12px;font-weight:500;padding:8px;border-bottom:1px solid var(--border);white-space:nowrap}
+.tbl td{padding:8px;border-bottom:1px solid var(--card);vertical-align:top}
+.chip{display:inline-block;font-size:12px;font-weight:500;border-radius:8px;padding:2px 8px;white-space:nowrap}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--card);font-size:13px}
+.rowbtn{background:none;border:0;padding:0;color:var(--link);font:inherit;font-size:12px;cursor:pointer;text-align:left;min-height:32px}
 </style>
+<link rel="stylesheet" href="./skin.css">
+<script>try{var t=localStorage.getItem('apm-theme');if(t)document.documentElement.dataset.theme=t;
+var a=localStorage.getItem('apm-accent');if(a){var r=document.documentElement.style;r.setProperty('--hero',a);
+r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){}</script>
 <script src="./runtime.js"></script>
 </head>
 <body>
 <script type="text/x-dc-template" id="dc-template">
-<div style="min-height: 100vh; background: #0E1116; color: #E6EAF0; font-family: 'Noto Sans KR', system-ui, sans-serif; font-size: 14px; line-height: 1.5">
-<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 24px; background: #161B22">
+<div style="min-height: 100vh; background: var(--bg); color: var(--text); font-family: 'Pretendard', 'Noto Sans KR', system-ui, sans-serif; font-size: 14px; line-height: 1.5">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 24px; background: var(--panel)">
 <a href="Main.html" style="font-size: 13px; text-decoration: none">← 대시보드</a>
 <div style="flex: 1 1 260px">
 <div class="muted" style="font-size: 12px">Security / SEC-01</div>
 <h1 style="margin: 0; font-size: 18px">접근 거부 탐색</h1>
 </div>
-<label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #9AA4B2">ECU<select class="sel"><option>ADCU-01 · Linux · Qualcomm</option><option>ADCU-02 · QNX · NXP</option></select></label>
-<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #C9D1D9"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{liveDot}}"></span>{{liveText}}</span>
+<label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sub)">ECU<select class="sel"><option>ADCU-01 · Linux · Qualcomm</option><option>ADCU-02 · QNX · NXP</option></select></label>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2)"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{liveDot}}"></span>{{liveText}}</span>
 <button type="button" class="btn" onClick="{{toggleLive}}">{{liveBtn}}</button>
 </header>
-<nav aria-label="Security 메뉴" style="display: flex; gap: 2px; padding: 0 24px; background: #161B22; border-bottom: 1px solid #2A313C; overflow-x: auto">
+<nav aria-label="Security 메뉴" style="display: flex; gap: 2px; padding: 0 24px; background: var(--panel); border-bottom: 1px solid var(--border); overflow-x: auto">
 <sc-for list="{{tabs}}" as="b" hint-placeholder-count="8"><a href="{{b.href}}" style="padding: 12px 14px; white-space: nowrap; text-decoration: none; font-size: 13px; color: {{b.fg}}; border-bottom: 2px solid {{b.line}}">{{b.label}}</a></sc-for>
 </nav>
 
@@ -53,26 +58,26 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <section class="card" aria-labelledby="hist-t">
 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 8px">
 <h2 id="hist-t" class="h2" style="margin: 0">시간대별 거부 건수 <span class="sub">최근 24시간</span></h2>
-<div style="display: flex; gap: 14px; font-size: 12px; color: #9AA4B2"><span><span style="display: inline-block; width: 10px; height: 10px; background: #4C9AFF; vertical-align: middle"></span> IAM</span><span><span style="display: inline-block; width: 10px; height: 10px; background: #3FB9A8; vertical-align: middle"></span> SELinux</span><span><span style="display: inline-block; width: 10px; height: 10px; background: #E3A008; vertical-align: middle"></span> seccomp</span></div>
+<div style="display: flex; gap: 14px; font-size: 12px; color: var(--sub)"><span><span style="display: inline-block; width: 10px; height: 10px; background: var(--hero); vertical-align: middle"></span> IAM</span><span><span style="display: inline-block; width: 10px; height: 10px; background: var(--teal); vertical-align: middle"></span> SELinux</span><span><span style="display: inline-block; width: 10px; height: 10px; background: var(--warn); vertical-align: middle"></span> seccomp</span></div>
 </div>
-<div style="display: flex; align-items: flex-end; gap: 4px; height: 110px; border-bottom: 1px solid #2A313C">
+<div style="display: flex; align-items: flex-end; gap: 4px; height: 110px; border-bottom: 1px solid var(--border)">
 <sc-for list="{{hist}}" as="h" hint-placeholder-count="24">
 <div style="flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end">
-<div style="height: {{h.sc}}; background: #E3A008"></div>
-<div style="height: {{h.se}}; background: #3FB9A8"></div>
-<div style="height: {{h.ia}}; background: #4C9AFF; border-radius: 2px 2px 0 0"></div>
+<div style="height: {{h.sc}}; background: var(--warn)"></div>
+<div style="height: {{h.se}}; background: var(--teal)"></div>
+<div style="height: {{h.ia}}; background: var(--hero); border-radius: 2px 2px 0 0"></div>
 </div>
 </sc-for>
 </div>
-<div style="display: flex; justify-content: space-between; font-size: 11px; color: #8B95A3; margin-top: 4px" class="mono"><span>18:00 (어제)</span><span>00:00</span><span>06:00</span><span>12:00</span><span>지금</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--sub2); margin-top: 4px" class="mono"><span>18:00 (어제)</span><span>00:00</span><span>06:00</span><span>12:00</span><span>지금</span></div>
 </section>
 
 <section class="card" aria-label="필터" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end">
 <div style="display: flex; flex-direction: column; gap: 4px"><span class="muted" style="font-size: 12px">출처</span><div style="display: flex; gap: 4px; flex-wrap: wrap"><sc-for list="{{srcBtns}}" as="s" hint-placeholder-count="4"><button type="button" class="btn" aria-pressed="{{s.pressed}}" onClick="{{s.pick}}" style="min-height: 36px; font-size: 12px; padding: 0 12px; background: {{s.bg}}; color: {{s.fg}}">{{s.label}}</button></sc-for></div></div>
 <div style="display: flex; flex-direction: column; gap: 4px"><span class="muted" style="font-size: 12px">판정</span><div style="display: flex; gap: 4px; flex-wrap: wrap"><sc-for list="{{verBtns}}" as="s" hint-placeholder-count="4"><button type="button" class="btn" aria-pressed="{{s.pressed}}" onClick="{{s.pick}}" style="min-height: 36px; font-size: 12px; padding: 0 12px; background: {{s.bg}}; color: {{s.fg}}">{{s.label}}</button></sc-for></div></div>
-<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #9AA4B2">주체 (앱·프로세스)<select class="sel"><option>전체</option><option>hmi_bridge</option><option>planning_app</option><option>cloud_gw</option><option>ai_infer_svc</option></select></label>
-<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #9AA4B2">기간<select class="sel"><option>최근 24시간</option><option>최근 1시간</option><option>최근 7일</option></select></label>
-<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #9AA4B2; flex: 1 1 200px">검색<input type="text" class="sel" placeholder="서비스 ID, 경로, 정책 ID"></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub)">주체 (앱·프로세스)<select class="sel"><option>전체</option><option>hmi_bridge</option><option>planning_app</option><option>cloud_gw</option><option>ai_infer_svc</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub)">기간<select class="sel"><option>최근 24시간</option><option>최근 1시간</option><option>최근 7일</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sub); flex: 1 1 200px">검색<input type="text" class="sel" placeholder="서비스 ID, 경로, 정책 ID"></label>
 <button type="button" class="btn">CSV 내보내기</button>
 </section>
 
@@ -85,10 +90,10 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <tbody>
 <sc-for list="{{events}}" as="e" hint-placeholder-count="8">
 <tr style="background: {{e.rowBg}}">
-<td class="mono" style="font-size: 12px; color: #9AA4B2; white-space: nowrap">{{e.time}}</td>
+<td class="mono" style="font-size: 12px; color: var(--sub); white-space: nowrap">{{e.time}}</td>
 <td><span class="chip" style="color: {{e.srcFg}}; background: {{e.srcBg}}">{{e.src}}</span></td>
 <td class="mono" style="font-size: 12px">{{e.subj}}</td>
-<td class="mono" style="font-size: 12px; color: #C9D1D9">{{e.obj}}</td>
+<td class="mono" style="font-size: 12px; color: var(--text2)">{{e.obj}}</td>
 <td style="font-size: 12px">{{e.act}}</td>
 <td class="mono" style="font-size: 12px; text-align: right; color: {{e.cntC}}">{{e.count}}</td>
 <td><span class="chip" style="color: {{e.vFg}}; background: {{e.vBg}}">{{e.verdict}}</span></td>
@@ -111,18 +116,18 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <div class="kv"><span class="muted">적용 정책</span><span class="mono">{{d.policy}}</span></div>
 <div class="kv"><span class="muted">누적 횟수</span><span class="mono">{{d.count}}</span></div>
 <div style="margin-top: 12px"><div class="muted" style="font-size: 12px; margin-bottom: 4px">정책 근거</div>
-<div class="mono" style="background: #0B0E12; border: 1px solid #1E252F; border-radius: 6px; padding: 10px; font-size: 12px; white-space: pre-wrap; color: #C9D1D9">{{d.why}}</div></div>
+<div class="mono" style="background: var(--inset); border: 1px solid var(--card); border-radius: 10px; padding: 10px; font-size: 12px; white-space: pre-wrap; color: var(--text2)">{{d.why}}</div></div>
 <div style="margin-top: 12px"><div class="muted" style="font-size: 12px; margin-bottom: 4px">같은 주체의 최근 시도</div>
 <div style="display: flex; align-items: flex-end; gap: 3px; height: 40px"><sc-for list="{{d.spark}}" as="s" hint-placeholder-count="12"><div style="flex: 1; height: {{s.h}}; background: {{s.c}}; border-radius: 2px 2px 0 0"></div></sc-for></div>
 <div class="muted mono" style="font-size: 11px; display: flex; justify-content: space-between"><span>-60분</span><span>지금</span></div></div>
 <div style="margin-top: 12px"><div class="muted" style="font-size: 12px; margin-bottom: 4px">관련 로그 (±5초)</div>
-<div class="mono" style="background: #0B0E12; border: 1px solid #1E252F; border-radius: 6px; font-size: 11px">
-<sc-for list="{{d.logs}}" as="l" hint-placeholder-count="3"><div style="padding: 5px 10px; border-bottom: 1px solid #161B22; color: #C9D1D9">{{l}}</div></sc-for>
+<div class="mono" style="background: var(--inset); border: 1px solid var(--card); border-radius: 10px; font-size: 11px">
+<sc-for list="{{d.logs}}" as="l" hint-placeholder-count="3"><div style="padding: 5px 10px; border-bottom: 1px solid var(--panel); color: var(--text2)">{{l}}</div></sc-for>
 </div></div>
 <div style="margin-top: 12px"><div class="muted" style="font-size: 12px; margin-bottom: 4px">권장 조치</div><div style="font-size: 13px">{{d.advice}}</div></div>
 <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px">
 <button type="button" class="btn" onClick="{{markPolicy}}">정책 오류로 표시</button>
-<button type="button" class="btn" onClick="{{markAttack}}" style="border-color: #6B2A27; color: #F85149">IDS 사건으로 승격</button>
+<button type="button" class="btn" onClick="{{markAttack}}" style="border-color: var(--bad-deep); color: var(--bad)">IDS 사건으로 승격</button>
 <button type="button" class="btn" onClick="{{markNormal}}">정상 차단으로 표시</button>
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; font-size: 13px"><a href="LOG.html">전체 로그 보기</a><a href="SEC-PERM.html">권한 매트릭스에서 보기</a><a href="SEC-IDS.html">IDS 사건 목록</a></div>
@@ -148,10 +153,10 @@ class Component extends DCLogic {
     const { t, live, src, ver, sel, cls } = this.state;
     const ME = 'SEC-IAM';
     const TABS = [['SEC', '개요'], ['SEC-IAM', '접근 거부'], ['SEC-PERM', '권한 매트릭스'], ['SEC-SECOC', 'SecOC'], ['SEC-BOOT', 'Secure Boot'], ['SEC-CERT', '인증서·키'], ['SEC-IDS', 'IDS 사건'], ['SEC-AUDIT', '감사 로그']];
-    const tabs = TABS.map(([f, l]) => ({ href: f === ME ? '#' : f + '.html', label: l, fg: f === ME ? '#E6EAF0' : '#9AA4B2', line: f === ME ? '#4C9AFF' : 'transparent' }));
+    const tabs = TABS.map(([f, l]) => ({ href: f === ME ? '#' : f + '.html', label: l, fg: f === ME ? 'var(--text)' : 'var(--sub)', line: f === ME ? 'var(--hero)' : 'transparent' }));
     const clock = (sec) => { const b = 17 * 3600 + 29 * 60 + 30 + sec; return [Math.floor(b / 3600) % 24, Math.floor(b / 60) % 60, b % 60].map(x => String(x).padStart(2, '0')).join(':'); };
-    const SRC = { IAM: ['#4C9AFF', 'rgba(76,154,255,0.14)', '자체 IAM (정책 판단 지점)'], SELinux: ['#3FB9A8', 'rgba(63,185,168,0.14)', 'SELinux AVC (auditd)'], seccomp: ['#E3A008', 'rgba(227,160,8,0.14)', 'seccomp (auditd SECCOMP)'] };
-    const VER = { '공격 의심': ['#F85149', 'rgba(248,81,73,0.14)'], '정책 오류 의심': ['#E3A008', 'rgba(227,160,8,0.14)'], '정상 차단': ['#9AA4B2', 'rgba(154,164,178,0.12)'], 'IDS 사건': ['#F85149', 'rgba(248,81,73,0.22)'] };
+    const SRC = { IAM: ['var(--hero)', 'color-mix(in srgb, var(--hero) 14%, transparent)', '자체 IAM (정책 판단 지점)'], SELinux: ['var(--teal)', 'color-mix(in srgb, var(--teal) 14%, transparent)', 'SELinux AVC (auditd)'], seccomp: ['var(--warn)', 'color-mix(in srgb, var(--warn) 14%, transparent)', 'seccomp (auditd SECCOMP)'] };
+    const VER = { '공격 의심': ['var(--bad)', 'color-mix(in srgb, var(--bad) 14%, transparent)'], '정책 오류 의심': ['var(--warn)', 'color-mix(in srgb, var(--warn) 14%, transparent)'], '정상 차단': ['var(--sub)', 'color-mix(in srgb, var(--sub) 12%, transparent)'], 'IDS 사건': ['var(--bad)', 'color-mix(in srgb, var(--bad) 22%, transparent)'] };
     const repeat = 5 + Math.floor(t / 4);
     const base = [
       { id: 'e1', time: clock(Math.floor(t / 4) * 4 - 18), src: 'IAM', subj: 'hmi_bridge', pid: '1544', obj: 'Trajectory 0x1101:1', act: 'Subscribe', policy: 'pol-com-017', count: repeat, verdict: '공격 의심',
@@ -186,15 +191,15 @@ class Component extends DCLogic {
     const all = gen.reverse().concat(base).map(e => ({ ...e, verdict: cls[e.id] || e.verdict }));
     const filtered = all.filter(e => (src === 'ALL' || e.src === src) && (ver === 'ALL' || e.verdict === ver || (ver === '공격 의심' && e.verdict === 'IDS 사건')));
     const events = filtered.map(e => ({
-      ...e, count: String(e.count), cntC: e.count >= 5 ? '#F85149' : '#E6EAF0', srcFg: SRC[e.src][0], srcBg: SRC[e.src][1], vFg: VER[e.verdict][0], vBg: VER[e.verdict][1],
-      rowBg: e.id === sel ? 'rgba(76,154,255,0.10)' : 'transparent', pickLabel: e.id === sel ? '선택됨' : '상세', pick: () => this.setState({ sel: e.id })
+      ...e, count: String(e.count), cntC: e.count >= 5 ? 'var(--bad)' : 'var(--text)', srcFg: SRC[e.src][0], srcBg: SRC[e.src][1], vFg: VER[e.verdict][0], vBg: VER[e.verdict][1],
+      rowBg: e.id === sel ? 'color-mix(in srgb, var(--hero) 10%, transparent)' : 'transparent', pickLabel: e.id === sel ? '선택됨' : '상세', pick: () => this.setState({ sel: e.id })
     }));
     const cur = all.find(e => e.id === sel) || all[0];
     const mx = Math.max(1, ...cur.spark);
     const d = {
       ...cur, full: '2026-11-10 ' + cur.time, srcLong: SRC[cur.src][2], subjLong: cur.subj + ' (pid ' + cur.pid + ')', count: String(cur.count) + '회',
       vFg: VER[cur.verdict][0], vBg: VER[cur.verdict][1],
-      spark: cur.spark.map(v => ({ h: (v / mx * 100) + '%', c: v ? '#F85149' : '#2A313C' }))
+      spark: cur.spark.map(v => ({ h: (v / mx * 100) + '%', c: v ? 'var(--bad)' : 'var(--border)' }))
     };
     const setCls = (v) => () => this.setState({ cls: { ...this.state.cls, [this.state.sel]: v } });
 
@@ -207,14 +212,14 @@ class Component extends DCLogic {
     }
     const totalDeny = 248 + Math.floor(t / 4) + gen.length;
     const kpis = [
-      { label: '24시간 거부', v: String(totalDeny), sub: '어제 같은 시간 대비 +38%', c: '#E6EAF0' },
-      { label: '고유 주체', v: '7', sub: '앱·프로세스 기준', c: '#E6EAF0' },
-      { label: '반복 시도 (5회+)', v: '2', sub: 'hmi_bridge, planning_app', c: '#F85149' },
-      { label: '정책 오류 의심', v: String(all.filter(e => e.verdict === '정책 오류 의심').length), sub: '정상 앱이 막힌 경우', c: '#E3A008' }
+      { label: '24시간 거부', v: String(totalDeny), sub: '어제 같은 시간 대비 +38%', c: 'var(--text)' },
+      { label: '고유 주체', v: '7', sub: '앱·프로세스 기준', c: 'var(--text)' },
+      { label: '반복 시도 (5회+)', v: '2', sub: 'hmi_bridge, planning_app', c: 'var(--bad)' },
+      { label: '정책 오류 의심', v: String(all.filter(e => e.verdict === '정책 오류 의심').length), sub: '정상 앱이 막힌 경우', c: 'var(--warn)' }
     ];
-    const mk = (cur, key, set, labels) => labels.map(([k, l]) => ({ label: l, pressed: k === cur ? 'true' : 'false', pick: () => this.setState({ [key]: k }), bg: k === cur ? '#4C9AFF' : '#0E1116', fg: k === cur ? '#0E1116' : '#C9D1D9' }));
+    const mk = (cur, key, set, labels) => labels.map(([k, l]) => ({ label: l, pressed: k === cur ? 'true' : 'false', pick: () => this.setState({ [key]: k }), bg: k === cur ? 'var(--hero)' : 'var(--bg)', fg: k === cur ? 'var(--on-hero)' : 'var(--text2)' }));
     return {
-      tabs, liveDot: live ? '#3FB950' : '#9AA4B2', liveText: live ? '실시간 수신 중' : '일시정지', liveBtn: live ? '일시정지' : '재개',
+      tabs, liveDot: live ? 'var(--ok)' : 'var(--sub)', liveText: live ? '실시간 수신 중' : '일시정지', liveBtn: live ? '일시정지' : '재개',
       toggleLive: () => this.setState({ live: !this.state.live }),
       kpis, hist, events, evCount: String(events.length), noEvents: events.length === 0, d,
       srcBtns: mk(src, 'src', null, [['ALL', '전체'], ['IAM', 'IAM'], ['SELinux', 'SELinux'], ['seccomp', 'seccomp']]),
@@ -224,6 +229,21 @@ class Component extends DCLogic {
   }
 }
 window.__DC_Component = Component;
+</script>
+<script>
+(function(){var d=document.createElement('div');d.id='skin-controls';
+d.innerHTML='<button type="button" id="skin-theme">라이트</button><label>강조색 <input type="color" id="skin-accent" value="#ff7a59"></label>';
+document.body.appendChild(d);
+var btn=d.querySelector('#skin-theme'),pick=d.querySelector('#skin-accent'),root=document.documentElement;
+var sync=function(){btn.textContent=root.dataset.theme==='light'?'다크':'라이트';};
+try{var saved=localStorage.getItem('apm-accent');if(saved)pick.value=saved;}catch(e){}
+sync();
+btn.onclick=function(){var next=root.dataset.theme==='light'?'dark':'light';root.dataset.theme=next;
+try{localStorage.setItem('apm-theme',next);}catch(e){}sync();};
+pick.oninput=function(){root.style.setProperty('--hero',pick.value);
+root.style.setProperty('--link','color-mix(in srgb, '+pick.value+' 78%, var(--text))');
+try{localStorage.setItem('apm-accent',pick.value);}catch(e){}};
+})();
 </script>
 </body>
 </html>

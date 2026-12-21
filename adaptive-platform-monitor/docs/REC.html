@@ -4,36 +4,41 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>REC 녹화 재생</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#0E1116}
-a{color:#8AB8FF}a:hover{color:#B7D3FF}
-.card{background:#161B22;border:1px solid #2A313C;border-radius:10px;padding:16px;box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg)}
+a{color:var(--link)}a:hover{color:var(--link-hover)}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:16px;box-sizing:border-box;min-width:0}
 .h2{margin:0 0 10px;font-size:15px;font-weight:700}
-.sub{font-weight:400;color:#9AA4B2;font-size:12px}
-.tag{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;color:#8AB8FF;border:1px solid #2A4A75;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+.sub{font-weight:400;color:var(--sub);font-size:12px}
+.tag{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;color:var(--link);border:1px solid var(--hero-deep);border-radius:8px;padding:1px 5px;margin-left:6px;vertical-align:middle}
 .mono{font-family:'JetBrains Mono',monospace}
-.muted{color:#9AA4B2}
-.btn{min-height:40px;padding:0 14px;border-radius:6px;border:1px solid #2A313C;background:#0E1116;color:#E6EAF0;font:inherit;font-size:13px;cursor:pointer}
+.muted{color:var(--sub)}
+.btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;font-size:13px;cursor:pointer}
 .tbl{width:100%;border-collapse:collapse;font-size:13px}
-.tbl th{text-align:left;color:#9AA4B2;font-size:12px;font-weight:500;padding:8px;border-bottom:1px solid #2A313C}
-.tbl td{padding:8px;border-bottom:1px solid #1E252F}
-.chip{display:inline-block;font-size:12px;font-weight:500;border-radius:4px;padding:2px 8px;white-space:nowrap}
+.tbl th{text-align:left;color:var(--sub);font-size:12px;font-weight:500;padding:8px;border-bottom:1px solid var(--border)}
+.tbl td{padding:8px;border-bottom:1px solid var(--card)}
+.chip{display:inline-block;font-size:12px;font-weight:500;border-radius:8px;padding:2px 8px;white-space:nowrap}
 .seek{flex:1;min-width:0;height:100%;padding:0;border:0;background:transparent;cursor:pointer;display:flex;align-items:flex-end}
 </style>
+<link rel="stylesheet" href="./skin.css">
+<script>try{var t=localStorage.getItem('apm-theme');if(t)document.documentElement.dataset.theme=t;
+var a=localStorage.getItem('apm-accent');if(a){var r=document.documentElement.style;r.setProperty('--hero',a);
+r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){}</script>
 <script src="./runtime.js"></script>
 </head>
 <body>
 <script type="text/x-dc-template" id="dc-template">
-<div style="min-height: 100vh; background: #0E1116; color: #E6EAF0; font-family: 'Noto Sans KR', system-ui, sans-serif; font-size: 14px; line-height: 1.5">
-<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 24px; background: #161B22; border-bottom: 1px solid #2A313C">
+<div style="min-height: 100vh; background: var(--bg); color: var(--text); font-family: 'Pretendard', 'Noto Sans KR', system-ui, sans-serif; font-size: 14px; line-height: 1.5">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 24px; background: var(--panel); border-bottom: 1px solid var(--border)">
 <a href="Main.html" style="font-size: 13px; text-decoration: none">← 대시보드</a>
 <div style="flex: 1 1 260px">
-<div style="display: flex; align-items: center; gap: 8px"><span class="mono" style="font-size: 11px; background: #1E252F; color: #C9D1D9; border-radius: 4px; padding: 2px 6px">REC</span><h1 style="margin: 0; font-size: 18px">녹화 · 재생</h1></div>
+<div style="display: flex; align-items: center; gap: 8px"><span class="mono" style="font-size: 11px; background: var(--card); color: var(--text2); border-radius: 8px; padding: 2px 6px">REC</span><h1 style="margin: 0; font-size: 18px">녹화 · 재생</h1></div>
 <div class="muted" style="font-size: 12px">이벤트 트리거 녹화 · 모든 지표를 같은 시점으로 맞춘 재생 · 세션 관리</div>
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
-<span class="mono" style="font-size: 12px; color: #9AA4B2">시뮬레이션 T+{{t}}s</span>
+<span class="mono" style="font-size: 12px; color: var(--sub)">시뮬레이션 T+{{t}}s</span>
 <button type="button" class="btn" onClick="{{toggle}}">{{runLabel}}</button>
 <sc-for list="{{scenarios}}" as="s" hint-placeholder-count="1"><button type="button" class="btn" onClick="{{s.run}}" style="background: {{s.bg}}; color: {{s.fg}}">{{s.label}}</button></sc-for>
 <button type="button" class="btn" onClick="{{reset}}">초기화</button>
@@ -47,15 +52,15 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <sc-if value="{{hasSc}}" hint-placeholder-val="{{false}}">
 <div style="font-size: 13px; font-weight: 500; margin-bottom: 6px">{{scTitle}}</div>
 <sc-for list="{{steps}}" as="s" hint-placeholder-count="4">
-<div style="display: flex; gap: 10px; padding: 6px 0"><span style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: {{s.dot}}; margin-top: 5px"></span><div><div style="font-size: 13px; color: {{s.fg}}">{{s.text}}</div><div class="mono" style="font-size: 11px; color: #8B95A3">{{s.at}} · {{s.tag}}</div></div></div>
+<div style="display: flex; gap: 10px; padding: 6px 0"><span style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: {{s.dot}}; margin-top: 5px"></span><div><div style="font-size: 13px; color: {{s.fg}}">{{s.text}}</div><div class="mono" style="font-size: 11px; color: var(--sub2)">{{s.at}} · {{s.tag}}</div></div></div>
 </sc-for>
 </sc-if>
 </section>
 <section class="card" aria-labelledby="spec-t">
 <h2 id="spec-t" class="h2">기능 명세 <span class="sub">{{specCount}}개</span></h2>
 <sc-for list="{{spec}}" as="f" hint-placeholder-count="6">
-<div style="padding: 9px 0; border-bottom: 1px solid #1E252F">
-<div style="display: flex; align-items: center; gap: 8px"><span class="mono" style="font-size: 11px; color: #8AB8FF">{{f.id}}</span><span style="font-size: 13px; font-weight: 500; flex: 1">{{f.name}}</span><span style="font-size: 10px; color: {{f.pc}}; border: 1px solid {{f.pc}}; border-radius: 10px; padding: 0 6px; white-space: nowrap">{{f.ph}}</span></div>
+<div style="padding: 9px 0; border-bottom: 1px solid var(--card)">
+<div style="display: flex; align-items: center; gap: 8px"><span class="mono" style="font-size: 11px; color: var(--link)">{{f.id}}</span><span style="font-size: 13px; font-weight: 500; flex: 1">{{f.name}}</span><span style="font-size: 10px; color: {{f.pc}}; border: 1px solid {{f.pc}}; border-radius: 16px; padding: 0 6px; white-space: nowrap">{{f.ph}}</span></div>
 <div class="muted" style="font-size: 12px; margin-top: 2px">{{f.desc}}</div>
 </div>
 </sc-for>
@@ -73,16 +78,16 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 </div>
 </div>
 <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px"><span class="muted">재생 위치</span><span class="mono" style="font-size: 14px; font-weight: 500">{{phClock}} <span class="muted" style="font-size: 12px">(+{{ph}}s)</span></span></div>
-<div style="display: flex; gap: 2px; height: 80px; align-items: stretch; border-bottom: 1px solid #2A313C">
+<div style="display: flex; gap: 2px; height: 80px; align-items: stretch; border-bottom: 1px solid var(--border)">
 <sc-for list="{{bars}}" as="b" hint-placeholder-count="60"><button type="button" class="seek" onClick="{{b.go}}" aria-label="{{b.aria}}"><span style="display: block; width: 100%; height: {{b.h}}; background: {{b.c}}; outline: {{b.ring}}"></span></button></sc-for>
 </div>
 <div style="display: flex; gap: 2px; height: 14px; margin-top: 4px">
 <sc-for list="{{marks}}" as="m" hint-placeholder-count="60"><span style="flex: 1; min-width: 0; height: 14px; background: {{m.c}}; border-radius: 2px"></span></sc-for>
 </div>
-<div style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; font-size: 12px; color: #9AA4B2">
-<span><span style="display: inline-block; width: 10px; height: 10px; background: #4C9AFF; vertical-align: middle"></span> CPU (정상)</span>
-<span><span style="display: inline-block; width: 10px; height: 10px; background: #F85149; vertical-align: middle"></span> ai_infer_svc 종료</span>
-<span><span style="display: inline-block; width: 10px; height: 10px; background: #E3A008; vertical-align: middle"></span> 재기동 중</span>
+<div style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; font-size: 12px; color: var(--sub)">
+<span><span style="display: inline-block; width: 10px; height: 10px; background: var(--hero); vertical-align: middle"></span> CPU (정상)</span>
+<span><span style="display: inline-block; width: 10px; height: 10px; background: var(--bad); vertical-align: middle"></span> ai_infer_svc 종료</span>
+<span><span style="display: inline-block; width: 10px; height: 10px; background: var(--warn); vertical-align: middle"></span> 재기동 중</span>
 <span>아래 줄: 알람 표시</span>
 </div>
 </section>
@@ -90,13 +95,13 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <div style="display: flex; flex-wrap: wrap; gap: 20px">
 <section class="card" aria-labelledby="s1-t" style="flex: 1 1 260px">
 <h2 id="s1-t" class="h2">그 시점 상태</h2>
-<sc-for list="{{snap}}" as="s" hint-placeholder-count="5"><div style="display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid #1E252F; font-size: 13px"><span style="color: #C9D1D9">{{s.k}}</span><span class="mono" style="color: {{s.c}}">{{s.v}}</span></div></sc-for>
+<sc-for list="{{snap}}" as="s" hint-placeholder-count="5"><div style="display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--card); font-size: 13px"><span style="color: var(--text2)">{{s.k}}</span><span class="mono" style="color: {{s.c}}">{{s.v}}</span></div></sc-for>
 </section>
 <section class="card" aria-labelledby="s2-t" style="flex: 2 1 420px">
 <h2 id="s2-t" class="h2">그 시점까지의 로그</h2>
-<div class="mono" style="background: #0B0E12; border: 1px solid #1E252F; border-radius: 8px; font-size: 12px; overflow-x: auto">
+<div class="mono" style="background: var(--inset); border: 1px solid var(--card); border-radius: 12px; font-size: 12px; overflow-x: auto">
 <sc-for list="{{plogs}}" as="g" hint-placeholder-count="6">
-<div style="display: flex; gap: 12px; padding: 5px 12px; border-bottom: 1px solid #161B22; min-width: 460px"><span style="color: #8B95A3; width: 60px; flex: none">{{g.time}}</span><span style="color: {{g.fg}}; width: 44px; flex: none">{{g.lvl}}</span><span>{{g.msg}}</span></div>
+<div style="display: flex; gap: 12px; padding: 5px 12px; border-bottom: 1px solid var(--panel); min-width: 460px"><span style="color: var(--sub2); width: 60px; flex: none">{{g.time}}</span><span style="color: {{g.fg}}; width: 44px; flex: none">{{g.lvl}}</span><span>{{g.msg}}</span></div>
 </sc-for>
 </div>
 </section>
@@ -112,7 +117,7 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <thead><tr><th>세션</th><th>트리거</th><th>시작</th><th style="text-align: right">길이</th><th style="text-align: right">크기</th><th>상태</th><th>내보내기</th></tr></thead>
 <tbody>
 <sc-for list="{{sessions}}" as="s" hint-placeholder-count="4">
-<tr><td class="mono" style="font-size: 12px">{{s.id}}</td><td style="font-size: 12px; color: #C9D1D9">{{s.trig}}</td><td class="mono" style="font-size: 12px; color: #9AA4B2">{{s.start}}</td><td class="mono" style="font-size: 12px; text-align: right">{{s.len}}</td><td class="mono" style="font-size: 12px; text-align: right">{{s.size}}</td><td><span class="chip" style="color: {{s.fg}}; background: {{s.bg}}">{{s.st}}</span></td><td style="font-size: 12px"><a href="#">분석 패키지(.zip)</a></td></tr>
+<tr><td class="mono" style="font-size: 12px">{{s.id}}</td><td style="font-size: 12px; color: var(--text2)">{{s.trig}}</td><td class="mono" style="font-size: 12px; color: var(--sub)">{{s.start}}</td><td class="mono" style="font-size: 12px; text-align: right">{{s.len}}</td><td class="mono" style="font-size: 12px; text-align: right">{{s.size}}</td><td><span class="chip" style="color: {{s.fg}}; background: {{s.bg}}">{{s.st}}</span></td><td style="font-size: 12px"><a href="#">분석 패키지(.zip)</a></td></tr>
 </sc-for>
 </tbody>
 </table>
@@ -122,7 +127,7 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <section class="card" aria-labelledby="tg-t">
 <h2 id="tg-t" class="h2">자동 녹화 트리거 <span class="tag">REC-02</span></h2>
 <sc-for list="{{triggers}}" as="g" hint-placeholder-count="3">
-<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid #1E252F; font-size: 13px"><span>{{g.cond}}</span><span class="mono muted" style="font-size: 12px">{{g.win}}</span></div>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--card); font-size: 13px"><span>{{g.cond}}</span><span class="mono muted" style="font-size: 12px">{{g.win}}</span></div>
 </sc-for>
 <div class="muted" style="font-size: 12px; margin-top: 8px">Agent는 최근 30초를 링버퍼에 항상 보관하고, 트리거가 걸리면 그 구간부터 디스크에 저장합니다.</div>
 </section>
@@ -153,10 +158,10 @@ class Component extends DCLogic {
   renderVals() {
     const { t, running, sc, s0, ph, playing, speed } = this.state;
     const el = sc ? t - s0 : -1;
-    const T = { ok: ['#3FB950', 'rgba(63,185,80,0.14)'], warn: ['#E3A008', 'rgba(227,160,8,0.14)'], crit: ['#F85149', 'rgba(248,81,73,0.14)'], info: ['#4C9AFF', 'rgba(76,154,255,0.14)'], off: ['#9AA4B2', 'rgba(154,164,178,0.10)'] };
+    const T = { ok: ['var(--ok)', 'color-mix(in srgb, var(--ok) 14%, transparent)'], warn: ['var(--warn)', 'color-mix(in srgb, var(--warn) 14%, transparent)'], crit: ['var(--bad)', 'color-mix(in srgb, var(--bad) 14%, transparent)'], info: ['var(--hero)', 'color-mix(in srgb, var(--hero) 14%, transparent)'], off: ['var(--sub)', 'color-mix(in srgb, var(--sub) 10%, transparent)'] };
     const tn = (k) => T[k] || T.off;
-    const PH = { MVP: '#4C9AFF', '2단계': '#3FB9A8', '3단계': '#9AA4B2' };
-    const mkSteps = (L) => L.map((s, i) => { const n = L[i + 1]; const st = el < s.at ? 'p' : (n && el >= n.at ? 'd' : 'a'); const c = { d: ['#3FB950', '#C9D1D9', '완료'], a: ['#4C9AFF', '#E6EAF0', '진행 중'], p: ['#3A424E', '#8B95A3', '대기'] }[st]; return { at: '+' + s.at + 's', text: s.text, dot: c[0], fg: c[1], tag: c[2] }; });
+    const PH = { MVP: 'var(--hero)', '2단계': 'var(--teal)', '3단계': 'var(--sub)' };
+    const mkSteps = (L) => L.map((s, i) => { const n = L[i + 1]; const st = el < s.at ? 'p' : (n && el >= n.at ? 'd' : 'a'); const c = { d: ['var(--ok)', 'var(--text2)', '완료'], a: ['var(--hero)', 'var(--text)', '진행 중'], p: ['var(--border-strong)', 'var(--sub2)', '대기'] }[st]; return { at: '+' + s.at + 's', text: s.text, dot: c[0], fg: c[1], tag: c[2] }; });
     const clk = (base, sec) => { const b = base + sec; return [Math.floor(b / 3600), Math.floor(b / 60) % 60, b % 60].map(x => String(x).padStart(2, '0')).join(':'); };
     const S0 = 17 * 3600 + 29 * 60 + 10;
     const SC = {
@@ -175,20 +180,20 @@ class Component extends DCLogic {
       const st = aiAt(s);
       const v = cpuAt(s);
       const cur = s === ph;
-      bars.push({ h: (v / 70 * 100) + '%', c: cur ? '#E6EAF0' : (st === 'Terminated' ? '#F85149' : (st === 'Starting' ? '#E3A008' : '#4C9AFF')), ring: cur ? '2px solid #E6EAF0' : 'none', aria: '+' + s + '초로 이동', go: () => this.setState({ ph: s }) });
-      const alarm = s === 31 ? '#F85149' : (s === 33 || s === 34 ? '#E3A008' : (s === 18 ? '#E3A008' : '#1E252F'));
+      bars.push({ h: (v / 70 * 100) + '%', c: cur ? 'var(--text)' : (st === 'Terminated' ? 'var(--bad)' : (st === 'Starting' ? 'var(--warn)' : 'var(--hero)')), ring: cur ? '2px solid var(--text)' : 'none', aria: '+' + s + '초로 이동', go: () => this.setState({ ph: s }) });
+      const alarm = s === 31 ? 'var(--bad)' : (s === 33 || s === 34 ? 'var(--warn)' : (s === 18 ? 'var(--warn)' : 'var(--card)'));
       marks.push({ c: alarm });
     }
     const st = aiAt(ph);
     const fg = ph < 31 ? 'On' : (ph < 37 ? 'Restarting' : 'On');
     const svc = ph < 31 || ph >= 38 ? 'Subscribed' : '미제공';
     const snap = [
-      { k: 'Machine State', v: 'Running', c: '#3FB950' },
-      { k: 'FG AI_Inference', v: fg, c: fg === 'On' ? '#3FB950' : '#E3A008' },
-      { k: 'ai_infer_svc', v: st, c: st === 'Running' ? '#3FB950' : (st === 'Terminated' ? '#F85149' : '#E3A008') },
-      { k: 'InferenceResult', v: svc, c: svc === '미제공' ? '#F85149' : '#3FB950' },
-      { k: 'CPU 전체', v: cpuAt(ph).toFixed(0) + '%', c: '#E6EAF0' },
-      { k: 'planning p99', v: (ph >= 16 && ph < 20 ? 24 : 15) + ' ms', c: ph >= 16 && ph < 20 ? '#E3A008' : '#E6EAF0' }
+      { k: 'Machine State', v: 'Running', c: 'var(--ok)' },
+      { k: 'FG AI_Inference', v: fg, c: fg === 'On' ? 'var(--ok)' : 'var(--warn)' },
+      { k: 'ai_infer_svc', v: st, c: st === 'Running' ? 'var(--ok)' : (st === 'Terminated' ? 'var(--bad)' : 'var(--warn)') },
+      { k: 'InferenceResult', v: svc, c: svc === '미제공' ? 'var(--bad)' : 'var(--ok)' },
+      { k: 'CPU 전체', v: cpuAt(ph).toFixed(0) + '%', c: 'var(--text)' },
+      { k: 'planning p99', v: (ph >= 16 && ph < 20 ? 24 : 15) + ' ms', c: ph >= 16 && ph < 20 ? 'var(--warn)' : 'var(--text)' }
     ];
     const L = [
       [5, 'INFO', 'PLAN', 'trajectory published, horizon 4.0s'],
@@ -203,7 +208,7 @@ class Component extends DCLogic {
       [38, 'INFO', 'COM', 'SubscribeAck InferenceResult eventgroup 0x01'],
       [45, 'INFO', 'PERC', 'inference input restored, 15 FPS']
     ];
-    const lc = { ERROR: '#F85149', WARN: '#E3A008', INFO: '#4C9AFF' };
+    const lc = { ERROR: 'var(--bad)', WARN: 'var(--warn)', INFO: 'var(--hero)' };
     const plogs = L.filter(l => l[0] <= ph).slice(-6).reverse().map(l => ({ time: clk(S0, l[0]), lvl: l[1], fg: lc[l[1]], msg: l[2] + ' · ' + l[3] }));
 
     const jumps = [
@@ -235,7 +240,7 @@ class Component extends DCLogic {
       ['REC-05', '분석 패키지 내보내기', '지표·로그·Manifest 스냅샷을 묶어 오프라인 분석', '3단계'],
       ['REC-06', '구간 비교', '정상 세션과 장애 세션을 나란히 비교', '3단계']
     ].map(s => ({ id: s[0], name: s[1], desc: s[2], ph: s[3], pc: PH[s[3]] }));
-    const scenarios = Object.keys(SC).map(k => ({ label: SC[k].label, run: () => this.setState({ sc: k, s0: this.state.t, running: true }), bg: sc === k ? '#4C9AFF' : '#0E1116', fg: sc === k ? '#0E1116' : '#E6EAF0' }));
+    const scenarios = Object.keys(SC).map(k => ({ label: SC[k].label, run: () => this.setState({ sc: k, s0: this.state.t, running: true }), bg: sc === k ? 'var(--hero)' : 'var(--bg)', fg: sc === k ? 'var(--on-hero)' : 'var(--text)' }));
     return {
       t, runLabel: running ? '일시정지' : '재생', toggle: () => this.setState({ running: !this.state.running }),
       reset: () => this.setState({ t: 0, sc: null, s0: 0, running: true, ph: 25, playing: false, speed: 1 }),
@@ -248,6 +253,21 @@ class Component extends DCLogic {
   }
 }
 window.__DC_Component = Component;
+</script>
+<script>
+(function(){var d=document.createElement('div');d.id='skin-controls';
+d.innerHTML='<button type="button" id="skin-theme">라이트</button><label>강조색 <input type="color" id="skin-accent" value="#ff7a59"></label>';
+document.body.appendChild(d);
+var btn=d.querySelector('#skin-theme'),pick=d.querySelector('#skin-accent'),root=document.documentElement;
+var sync=function(){btn.textContent=root.dataset.theme==='light'?'다크':'라이트';};
+try{var saved=localStorage.getItem('apm-accent');if(saved)pick.value=saved;}catch(e){}
+sync();
+btn.onclick=function(){var next=root.dataset.theme==='light'?'dark':'light';root.dataset.theme=next;
+try{localStorage.setItem('apm-theme',next);}catch(e){}sync();};
+pick.oninput=function(){root.style.setProperty('--hero',pick.value);
+root.style.setProperty('--link','color-mix(in srgb, '+pick.value+' 78%, var(--text))');
+try{localStorage.setItem('apm-accent',pick.value);}catch(e){}};
+})();
 </script>
 </body>
 </html>

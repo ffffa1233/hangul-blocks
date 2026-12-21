@@ -8,35 +8,36 @@
 <body>
 <x-dc>
 <helmet>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#0E1116}
-a{color:#8AB8FF}a:hover{color:#B7D3FF}
-.card{background:#161B22;border:1px solid #2A313C;border-radius:10px;padding:16px;box-sizing:border-box;min-width:0}
+body{margin:0;background:#0F0F10}
+a{color:#FF9E85}a:hover{color:#FFC4B2}
+.card{background:#17171A;border:1px solid #2C2C30;border-radius:16px;padding:16px;box-sizing:border-box;min-width:0}
 .h2{margin:0 0 10px;font-size:15px;font-weight:700}
-.sub{font-weight:400;color:#9AA4B2;font-size:12px}
-.tag{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;color:#8AB8FF;border:1px solid #2A4A75;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+.sub{font-weight:400;color:#A1A1AA;font-size:12px}
+.tag{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;color:#FF9E85;border:1px solid #5C3226;border-radius:8px;padding:1px 5px;margin-left:6px;vertical-align:middle}
 .mono{font-family:'JetBrains Mono',monospace}
-.muted{color:#9AA4B2}
-.btn{min-height:40px;padding:0 14px;border-radius:6px;border:1px solid #2A313C;background:#0E1116;color:#E6EAF0;font:inherit;font-size:13px;cursor:pointer}
+.muted{color:#A1A1AA}
+.btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #2C2C30;background:#0F0F10;color:#F5F5F4;font:inherit;font-size:13px;cursor:pointer}
 .tbl{width:100%;border-collapse:collapse;font-size:13px}
-.tbl th{text-align:left;color:#9AA4B2;font-size:12px;font-weight:500;padding:8px;border-bottom:1px solid #2A313C;white-space:nowrap}
-.tbl td{padding:7px 8px;border-bottom:1px solid #1E252F}
-.chip{display:inline-block;font-size:12px;font-weight:500;border-radius:4px;padding:2px 8px;white-space:nowrap}
-.kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #1E252F;font-size:13px}
-.pin{position:absolute;transform:translate(-50%,-50%);min-width:44px;height:22px;padding:0 6px;border-radius:11px;font:inherit;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;cursor:pointer;box-sizing:border-box;white-space:nowrap}
-.rowbtn{background:none;border:0;padding:0;color:#8AB8FF;font:inherit;font-size:12px;cursor:pointer;min-height:30px}
+.tbl th{text-align:left;color:#A1A1AA;font-size:12px;font-weight:500;padding:8px;border-bottom:1px solid #2C2C30;white-space:nowrap}
+.tbl td{padding:7px 8px;border-bottom:1px solid #1C1C1F}
+.chip{display:inline-block;font-size:12px;font-weight:500;border-radius:8px;padding:2px 8px;white-space:nowrap}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #1C1C1F;font-size:13px}
+.pin{position:absolute;transform:translate(-50%,-50%);min-width:44px;height:22px;padding:0 6px;border-radius:16px;font:inherit;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;cursor:pointer;box-sizing:border-box;white-space:nowrap}
+.rowbtn{background:none;border:0;padding:0;color:#FF9E85;font:inherit;font-size:12px;cursor:pointer;min-height:30px}
 </style>
 </helmet>
-<div style="min-height: 100vh; background: #0E1116; color: #E6EAF0; font-family: 'Noto Sans KR', system-ui, sans-serif; font-size: 14px; line-height: 1.5">
-<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 24px; background: #161B22; border-bottom: 1px solid #2A313C">
+<div style="min-height: 100vh; background: #0F0F10; color: #F5F5F4; font-family: 'Pretendard', 'Noto Sans KR', system-ui, sans-serif; font-size: 14px; line-height: 1.5">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 24px; background: #17171A; border-bottom: 1px solid #2C2C30">
 <a href="Main.dc.html" style="font-size: 13px; text-decoration: none">← 대시보드</a>
 <div style="flex: 1 1 260px">
-<div style="display: flex; align-items: center; gap: 8px"><span class="mono" style="font-size: 11px; background: #1E252F; color: #C9D1D9; border-radius: 4px; padding: 2px 6px">SNS</span><h1 style="margin: 0; font-size: 18px">센서 상태</h1></div>
+<div style="display: flex; align-items: center; gap: 8px"><span class="mono" style="font-size: 11px; background: #1C1C1F; color: #D4D4D8; border-radius: 8px; padding: 2px 6px">SNS</span><h1 style="margin: 0; font-size: 18px">센서 상태</h1></div>
 <div class="muted" style="font-size: 12px">카메라 · 레이더 · LiDAR · 초음파 · GNSS/IMU · 휠속 — 수신 · 시간 동기 · 품질 · 기능 영향</div>
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
-<span class="mono" style="font-size: 12px; color: #9AA4B2">시뮬레이션 T+{{t}}s</span>
+<span class="mono" style="font-size: 12px; color: #A1A1AA">시뮬레이션 T+{{t}}s</span>
 <button type="button" class="btn" onClick="{{toggle}}">{{runLabel}}</button>
 <sc-for list="{{scenarios}}" as="s" hint-placeholder-count="3"><button type="button" class="btn" onClick="{{s.run}}" style="background: {{s.bg}}; color: {{s.fg}}">{{s.label}}</button></sc-for>
 <button type="button" class="btn" onClick="{{reset}}">초기화</button>
@@ -51,15 +52,15 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <sc-if value="{{hasSc}}" hint-placeholder-val="{{false}}">
 <div style="font-size: 13px; font-weight: 500; margin-bottom: 6px">{{scTitle}}</div>
 <sc-for list="{{steps}}" as="s" hint-placeholder-count="5">
-<div style="display: flex; gap: 10px; padding: 6px 0"><span style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: {{s.dot}}; margin-top: 5px"></span><div><div style="font-size: 13px; color: {{s.fg}}">{{s.text}}</div><div class="mono" style="font-size: 11px; color: #8B95A3">{{s.at}} · {{s.tag}}</div></div></div>
+<div style="display: flex; gap: 10px; padding: 6px 0"><span style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: {{s.dot}}; margin-top: 5px"></span><div><div style="font-size: 13px; color: {{s.fg}}">{{s.text}}</div><div class="mono" style="font-size: 11px; color: #8E8E96">{{s.at}} · {{s.tag}}</div></div></div>
 </sc-for>
 </sc-if>
 </section>
 <section class="card" aria-labelledby="spec-t">
 <h2 id="spec-t" class="h2">기능 명세 <span class="sub">{{specCount}}개</span></h2>
 <sc-for list="{{spec}}" as="f" hint-placeholder-count="9">
-<div style="padding: 8px 0; border-bottom: 1px solid #1E252F">
-<div style="display: flex; align-items: center; gap: 8px"><span class="mono" style="font-size: 11px; color: #8AB8FF">{{f.id}}</span><span style="font-size: 13px; font-weight: 500; flex: 1">{{f.name}}</span><span style="font-size: 10px; color: {{f.pc}}; border: 1px solid {{f.pc}}; border-radius: 10px; padding: 0 6px; white-space: nowrap">{{f.ph}}</span></div>
+<div style="padding: 8px 0; border-bottom: 1px solid #1C1C1F">
+<div style="display: flex; align-items: center; gap: 8px"><span class="mono" style="font-size: 11px; color: #FF9E85">{{f.id}}</span><span style="font-size: 13px; font-weight: 500; flex: 1">{{f.name}}</span><span style="font-size: 10px; color: {{f.pc}}; border: 1px solid {{f.pc}}; border-radius: 16px; padding: 0 6px; white-space: nowrap">{{f.ph}}</span></div>
 <div class="muted" style="font-size: 12px; margin-top: 2px">{{f.desc}}</div>
 </div>
 </sc-for>
@@ -69,7 +70,7 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <main style="flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
 
 <sc-if value="{{oddOn}}" hint-placeholder-val="{{false}}">
-<div style="padding: 12px 16px; border-radius: 10px; border: 1px solid {{odd.bd}}; background: {{odd.bg}}; font-size: 13px"><b style="color: {{odd.fg}}">{{odd.title}}</b> — {{odd.text}}</div>
+<div style="padding: 12px 16px; border-radius: 16px; border: 1px solid {{odd.bd}}; background: {{odd.bg}}; font-size: 13px"><b style="color: {{odd.fg}}">{{odd.title}}</b> — {{odd.text}}</div>
 </sc-if>
 
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px">
@@ -82,23 +83,23 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <section class="card" aria-labelledby="map-t" style="flex: 1 1 470px">
 <h2 id="map-t" class="h2">센서 배치 · 감지 범위 <span class="sub">위에서 본 차량, 위쪽이 전방</span><span class="tag">SNS-03</span></h2>
 <div style="overflow-x: auto">
-<div style="position: relative; width: 440px; height: 480px; margin: 0 auto; border-radius: 8px; background: #0B0E12; overflow: hidden">
+<div style="position: relative; width: 440px; height: 480px; margin: 0 auto; border-radius: 12px; background: #0A0A0B; overflow: hidden">
 <sc-for list="{{wedges}}" as="w" hint-placeholder-count="12">
 <div style="position: absolute; left: {{w.x}}; top: {{w.y}}; width: {{w.d}}; height: {{w.d}}; transform: translate(-50%, -50%); border-radius: 50%; background: {{w.bg}}; border: {{w.bd}}; box-sizing: border-box; pointer-events: none"></div>
 </sc-for>
-<div style="position: absolute; left: 170px; top: 150px; width: 100px; height: 240px; border-radius: 26px 26px 18px 18px; border: 2px solid #3A424E; background: #161B22; box-sizing: border-box"></div>
-<div style="position: absolute; left: 182px; top: 198px; width: 76px; height: 40px; border-radius: 10px 10px 4px 4px; border: 1px solid #2A313C"></div>
-<div style="position: absolute; left: 186px; top: 332px; width: 68px; height: 26px; border-radius: 4px 4px 8px 8px; border: 1px solid #2A313C"></div>
+<div style="position: absolute; left: 170px; top: 150px; width: 100px; height: 240px; border-radius: 26px 26px 18px 18px; border: 2px solid #3A3A40; background: #17171A; box-sizing: border-box"></div>
+<div style="position: absolute; left: 182px; top: 198px; width: 76px; height: 40px; border-radius: 16px 16px 8px 8px; border: 1px solid #2C2C30"></div>
+<div style="position: absolute; left: 186px; top: 332px; width: 68px; height: 26px; border-radius: 8px 8px 12px 12px; border: 1px solid #2C2C30"></div>
 <sc-for list="{{pins}}" as="p" hint-placeholder-count="15">
 <button type="button" class="pin" onClick="{{p.pick}}" aria-label="{{p.aria}}" style="left: {{p.x}}; top: {{p.y}}; background: {{p.bg}}; color: {{p.fg}}; border: {{p.bd}}">{{p.code}}</button>
 </sc-for>
 <span class="muted" style="position: absolute; left: 12px; top: 10px; font-size: 11px">▲ 전방</span>
 </div>
 </div>
-<div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 12px; color: #9AA4B2; justify-content: center">
-<span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #3FB950; vertical-align: middle"></span> 정상</span>
-<span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #E3A008; vertical-align: middle"></span> 품질 저하</span>
-<span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #F85149; vertical-align: middle"></span> 장애 · 데이터 없음</span>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 12px; color: #A1A1AA; justify-content: center">
+<span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #4ADE80; vertical-align: middle"></span> 정상</span>
+<span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #FFCF31; vertical-align: middle"></span> 품질 저하</span>
+<span><span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #FB4D6D; vertical-align: middle"></span> 장애 · 데이터 없음</span>
 <span>음영 = 감지 범위 (축척 아님)</span>
 </div>
 </section>
@@ -116,13 +117,13 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <div class="kv"><span class="muted">온도 · 전원</span><span class="mono">{{d.temp}} · {{d.power}}</span></div>
 <div class="kv"><span class="muted">사용하는 서비스</span><span style="font-size: 12px; text-align: right">{{d.consumers}}</span></div>
 <div style="margin-top: 10px"><div class="muted" style="font-size: 12px; margin-bottom: 4px">수신 주기 최근 30초</div>
-<div style="display: flex; align-items: flex-end; gap: 2px; height: 46px; border-bottom: 1px solid #2A313C"><sc-for list="{{d.spark}}" as="s" hint-placeholder-count="30"><div style="flex: 1; height: {{s.h}}; background: {{s.c}}; border-radius: 1px 1px 0 0"></div></sc-for></div></div>
+<div style="display: flex; align-items: flex-end; gap: 2px; height: 46px; border-bottom: 1px solid #2C2C30"><sc-for list="{{d.spark}}" as="s" hint-placeholder-count="30"><div style="flex: 1; height: {{s.h}}; background: {{s.c}}; border-radius: 1px 1px 0 0"></div></sc-for></div></div>
 <div class="muted" style="font-size: 12px; margin: 12px 0 4px">데이터 품질 <span class="tag">SNS-05</span></div>
 <sc-for list="{{d.quality}}" as="q" hint-placeholder-count="4"><div class="kv"><span>{{q.k}}</span><span class="mono" style="color: {{q.c}}">{{q.v}}</span></div></sc-for>
 <div class="muted" style="font-size: 12px; margin: 12px 0 4px">캘리브레이션 <span class="tag">SNS-06</span></div>
 <div style="font-size: 13px">{{d.calib}}</div>
 <div class="muted" style="font-size: 12px; margin: 12px 0 4px">진단 (DTC) <span class="tag">SNS-08</span></div>
-<sc-if value="{{d.noDtc}}" hint-placeholder-val="{{true}}"><div style="font-size: 13px; color: #3FB950">활성 DTC 없음</div></sc-if>
+<sc-if value="{{d.noDtc}}" hint-placeholder-val="{{true}}"><div style="font-size: 13px; color: #4ADE80">활성 DTC 없음</div></sc-if>
 <sc-for list="{{d.dtc}}" as="x" hint-placeholder-count="1"><div style="font-size: 13px; color: {{x.c}}"><span class="mono">{{x.code}}</span> {{x.text}}</div></sc-for>
 <div style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; font-size: 13px"><a href="LOG.dc.html">이 센서 로그</a><a href="REC.dc.html">녹화 세션</a><a href="TL.dc.html">타임라인</a></div>
 </section>
@@ -138,7 +139,7 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <tr style="background: {{r.rowBg}}">
 <td><div style="font-weight: 500">{{r.name}}</div><div class="mono muted" style="font-size: 11px">{{r.id}}</div></td>
 <td style="font-size: 12px">{{r.type}}</td>
-<td class="mono" style="font-size: 12px; color: #C9D1D9">{{r.iface}}</td>
+<td class="mono" style="font-size: 12px; color: #D4D4D8">{{r.iface}}</td>
 <td class="mono" style="font-size: 12px; text-align: right; color: {{r.rateC}}">{{r.rate}} / {{r.hz}}</td>
 <td class="mono" style="font-size: 12px; text-align: right">{{r.lat}}</td>
 <td class="mono" style="font-size: 12px; text-align: right; color: {{r.dropC}}">{{r.drop}}</td>
@@ -176,8 +177,8 @@ a{color:#8AB8FF}a:hover{color:#B7D3FF}
 <div class="muted" style="font-size: 12px; margin-bottom: 8px">Grandmaster: ADCU-01 PHC · 도메인 0 · 경고 기준 100 µs</div>
 <sc-for list="{{syncs}}" as="s" hint-placeholder-count="10">
 <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
-<span class="mono" style="width: 52px; flex: none; font-size: 11px; color: #C9D1D9">{{s.code}}</span>
-<div style="flex: 1; position: relative; height: 10px; background: #1E252F; border-radius: 3px; overflow: hidden"><div style="position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px dashed #F85149"></div><div style="height: 10px; width: {{s.w}}; background: {{s.c}}"></div></div>
+<span class="mono" style="width: 52px; flex: none; font-size: 11px; color: #D4D4D8">{{s.code}}</span>
+<div style="flex: 1; position: relative; height: 10px; background: #1C1C1F; border-radius: 6px; overflow: hidden"><div style="position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px dashed #FB4D6D"></div><div style="height: 10px; width: {{s.w}}; background: {{s.c}}"></div></div>
 <span class="mono" style="width: 70px; text-align: right; font-size: 11px; color: {{s.c}}">{{s.v}}</span>
 </div>
 </sc-for>
@@ -202,10 +203,10 @@ class Component extends DCLogic {
   renderVals() {
     const { t, running, sc, s0, sel } = this.state;
     const el = sc ? t - s0 : -1;
-    const TONE = { ok: ['#3FB950', 'rgba(63,185,80,0.14)', '정상'], warn: ['#E3A008', 'rgba(227,160,8,0.14)', '품질 저하'], crit: ['#F85149', 'rgba(248,81,73,0.14)', '장애'], info: ['#4C9AFF', 'rgba(76,154,255,0.14)', '복구 중'] };
-    const WEDGE = { ok: 'rgba(63,185,80,0.10)', warn: 'rgba(227,160,8,0.20)', crit: 'rgba(248,81,73,0.16)', info: 'rgba(76,154,255,0.14)' };
-    const PH = { MVP: '#4C9AFF', '2단계': '#3FB9A8', '3단계': '#9AA4B2' };
-    const mkSteps = (L) => L.map((s, i) => { const n = L[i + 1]; const st = el < s.at ? 'p' : (n && el >= n.at ? 'd' : 'a'); const c = { d: ['#3FB950', '#C9D1D9', '완료'], a: ['#4C9AFF', '#E6EAF0', '진행 중'], p: ['#3A424E', '#8B95A3', '대기'] }[st]; return { at: '+' + s.at + 's', text: s.text, dot: c[0], fg: c[1], tag: c[2] }; });
+    const TONE = { ok: ['#4ADE80', 'rgba(74,222,128,0.14)', '정상'], warn: ['#FFCF31', 'rgba(255,207,49,0.14)', '품질 저하'], crit: ['#FB4D6D', 'rgba(251,77,109,0.14)', '장애'], info: ['#FF7A59', 'rgba(255,122,89,0.14)', '복구 중'] };
+    const WEDGE = { ok: 'rgba(74,222,128,0.10)', warn: 'rgba(255,207,49,0.20)', crit: 'rgba(251,77,109,0.16)', info: 'rgba(255,122,89,0.14)' };
+    const PH = { MVP: '#FF7A59', '2단계': '#2DD4BF', '3단계': '#A1A1AA' };
+    const mkSteps = (L) => L.map((s, i) => { const n = L[i + 1]; const st = el < s.at ? 'p' : (n && el >= n.at ? 'd' : 'a'); const c = { d: ['#4ADE80', '#D4D4D8', '완료'], a: ['#FF7A59', '#F5F5F4', '진행 중'], p: ['#3A3A40', '#8E8E96', '대기'] }[st]; return { at: '+' + s.at + 's', text: s.text, dot: c[0], fg: c[1], tag: c[2] }; });
     const wv = (i, base, amp) => base + amp * Math.sin(t * 0.9 + i * 1.7);
     const inR = (a, b) => el >= a && el < b;
 
@@ -295,14 +296,14 @@ class Component extends DCLogic {
     const pins = items.map(o => {
       const tn = TONE[o.st]; const selected = o.s[0] === sel;
       return { x: o.s[7] + 'px', y: o.s[8] + 'px', code: o.s[12], aria: o.s[1] + ' 상세 보기',
-        bg: selected ? tn[0] : '#0E1116', fg: selected ? '#0E1116' : tn[0], bd: '2px solid ' + tn[0],
+        bg: selected ? tn[0] : '#0F0F10', fg: selected ? '#1A1400' : tn[0], bd: '2px solid ' + tn[0],
         pick: () => this.setState({ sel: o.s[0] }) };
     });
     const wedges = items.filter(o => o.s[10] > 0).map(o => {
       const s = o.s; const fov = s[10]; const start = s[9] - fov / 2;
-      const col = o.st === 'crit' ? 'rgba(248,81,73,0.06)' : WEDGE[o.st];
+      const col = o.st === 'crit' ? 'rgba(251,77,109,0.06)' : WEDGE[o.st];
       const ring = fov >= 360;
-      const bg = ring ? (o.st === 'crit' ? 'transparent' : 'rgba(63,185,80,0.03)') : 'conic-gradient(from ' + start + 'deg, ' + col + ' 0deg ' + fov + 'deg, transparent ' + fov + 'deg 360deg)';
+      const bg = ring ? (o.st === 'crit' ? 'transparent' : 'rgba(74,222,128,0.03)') : 'conic-gradient(from ' + start + 'deg, ' + col + ' 0deg ' + fov + 'deg, transparent ' + fov + 'deg 360deg)';
       const bd = ring ? '1.5px dashed ' + TONE[o.st][0] : 'none';
       return { x: s[7] + 'px', y: s[8] + 'px', d: (s[11] * 2) + 'px', bg, bd };
     });
@@ -310,10 +311,10 @@ class Component extends DCLogic {
     const rows = items.map(o => {
       const s = o.s, tn = TONE[o.st];
       return { id: s[0], name: s[1], type: s[2], iface: s[4], hz: String(s[5]), rate: o.rate === 0 ? '0' : o.rate.toFixed(s[5] >= 100 ? 0 : 1),
-        rateC: o.rate < s[5] * 0.9 ? '#F85149' : '#E6EAF0', lat: s[6] + ' ms', drop: String(o.drop), dropC: o.drop > 5 ? '#F85149' : '#9AA4B2',
-        sync: fmtSync(o.sync), syncC: o.sync === null || o.sync > 100 ? '#F85149' : '#E6EAF0', temp: o.temp.toFixed(0) + '°C',
+        rateC: o.rate < s[5] * 0.9 ? '#FB4D6D' : '#F5F5F4', lat: s[6] + ' ms', drop: String(o.drop), dropC: o.drop > 5 ? '#FB4D6D' : '#A1A1AA',
+        sync: fmtSync(o.sync), syncC: o.sync === null || o.sync > 100 ? '#FB4D6D' : '#F5F5F4', temp: o.temp.toFixed(0) + '°C',
         stText: o.st === 'crit' && s[0] === 'lid_top' ? '데이터 없음' : tn[2], fg: tn[0], cbg: tn[1],
-        rowBg: s[0] === sel ? 'rgba(76,154,255,0.10)' : (o.st === 'crit' ? 'rgba(248,81,73,0.05)' : 'transparent'),
+        rowBg: s[0] === sel ? 'rgba(255,122,89,0.10)' : (o.st === 'crit' ? 'rgba(251,77,109,0.05)' : 'transparent'),
         pickLabel: s[0] === sel ? '선택됨' : '상세', pick: () => this.setState({ sel: s[0] }) };
     });
 
@@ -321,17 +322,17 @@ class Component extends DCLogic {
     const cur = items.find(o => o.s[0] === sel);
     const cs = cur.s, ctn = TONE[cur.st];
     const spark = [];
-    for (let k = t - 29; k <= t; k++) { const r = rateOf(cs, k); spark.push({ h: Math.max(3, r / cs[5] * 90) + '%', c: r < cs[5] * 0.9 ? '#F85149' : '#3FB9A8' }); }
+    for (let k = t - 29; k <= t; k++) { const r = rateOf(cs, k); spark.push({ h: Math.max(3, r / cs[5] * 90) + '%', c: r < cs[5] * 0.9 ? '#FB4D6D' : '#2DD4BF' }); }
     const Q = {
       '카메라': sel === 'cam_fn'
-        ? [{ k: '렌즈 가림 (blockage)', v: blk + '%', c: blk >= 60 ? '#F85149' : (blk >= 30 ? '#E3A008' : '#E6EAF0') }, { k: '흐림 지수', v: (0.08 + blk / 120).toFixed(2), c: blk >= 30 ? '#E3A008' : '#E6EAF0' }, { k: '노출 시간', v: wv(1, 8.2, 0.4).toFixed(1) + ' ms', c: '#E6EAF0' }, { k: 'GMSL2 링크 · CRC 오류', v: 'Lock · 0', c: '#E6EAF0' }]
-        : [{ k: '렌즈 가림 (blockage)', v: '2%', c: '#E6EAF0' }, { k: '흐림 지수', v: '0.09', c: '#E6EAF0' }, { k: '노출 시간', v: wv(2, 7.9, 0.4).toFixed(1) + ' ms', c: '#E6EAF0' }, { k: 'GMSL2 링크 · CRC 오류', v: 'Lock · 0', c: '#E6EAF0' }],
-      'LiDAR': [{ k: '포인트 / 프레임', v: lidOff ? '0' : Math.round(wv(1, 241000, 3000)).toLocaleString(), c: lidOff ? '#F85149' : '#E6EAF0' }, { k: '반사 수신률', v: lidOff ? '—' : wv(2, 96.4, 0.5).toFixed(1) + '%', c: '#E6EAF0' }, { k: '이더넷 링크', v: lidOff ? 'DOWN' : '1 Gbps UP', c: lidOff ? '#F85149' : '#E6EAF0' }, { k: '윈도 오염', v: '1%', c: '#E6EAF0' }],
-      '레이더': [{ k: '검출 수 / 주기', v: String(Math.round(wv(cur.i, 46, 6))), c: '#E6EAF0' }, { k: '가림 플래그', v: '없음', c: '#E6EAF0' }, { k: '송신 출력', v: '정상', c: '#E6EAF0' }, { k: '정렬 오차 (자체 진단)', v: '0.3°', c: '#E6EAF0' }],
-      'GNSS': [{ k: 'Fix 종류', v: gn.fix, c: TONE[gn.k][0] }, { k: '위성 수', v: String(gn.sats), c: gn.sats < 6 ? '#F85149' : '#E6EAF0' }, { k: 'HDOP', v: gn.sats ? (12 / Math.max(gn.sats, 1)).toFixed(1) : '—', c: '#E6EAF0' }, { k: '추정 위치 오차', v: gn.err.toFixed(2) + ' m', c: gn.err > 0.5 ? '#F85149' : '#E6EAF0' }],
-      'IMU': [{ k: '자이로 바이어스', v: '0.002 °/s', c: '#E6EAF0' }, { k: '가속도 바이어스', v: '1.4 mg', c: '#E6EAF0' }, { k: '추측항법 사용', v: gn.k === 'crit' ? '사용 중' : '대기', c: gn.k === 'crit' ? '#4C9AFF' : '#E6EAF0' }],
-      '휠속': [{ k: '4륜 속도 일관성', v: '정상 (편차 0.2%)', c: '#E6EAF0' }, { k: '타이어 반경 보정', v: '적용됨', c: '#E6EAF0' }],
-      '초음파': [{ k: '응답 채널', v: '12 / 12', c: '#E6EAF0' }, { k: '근접 최소 거리', v: '—', c: '#E6EAF0' }]
+        ? [{ k: '렌즈 가림 (blockage)', v: blk + '%', c: blk >= 60 ? '#FB4D6D' : (blk >= 30 ? '#FFCF31' : '#F5F5F4') }, { k: '흐림 지수', v: (0.08 + blk / 120).toFixed(2), c: blk >= 30 ? '#FFCF31' : '#F5F5F4' }, { k: '노출 시간', v: wv(1, 8.2, 0.4).toFixed(1) + ' ms', c: '#F5F5F4' }, { k: 'GMSL2 링크 · CRC 오류', v: 'Lock · 0', c: '#F5F5F4' }]
+        : [{ k: '렌즈 가림 (blockage)', v: '2%', c: '#F5F5F4' }, { k: '흐림 지수', v: '0.09', c: '#F5F5F4' }, { k: '노출 시간', v: wv(2, 7.9, 0.4).toFixed(1) + ' ms', c: '#F5F5F4' }, { k: 'GMSL2 링크 · CRC 오류', v: 'Lock · 0', c: '#F5F5F4' }],
+      'LiDAR': [{ k: '포인트 / 프레임', v: lidOff ? '0' : Math.round(wv(1, 241000, 3000)).toLocaleString(), c: lidOff ? '#FB4D6D' : '#F5F5F4' }, { k: '반사 수신률', v: lidOff ? '—' : wv(2, 96.4, 0.5).toFixed(1) + '%', c: '#F5F5F4' }, { k: '이더넷 링크', v: lidOff ? 'DOWN' : '1 Gbps UP', c: lidOff ? '#FB4D6D' : '#F5F5F4' }, { k: '윈도 오염', v: '1%', c: '#F5F5F4' }],
+      '레이더': [{ k: '검출 수 / 주기', v: String(Math.round(wv(cur.i, 46, 6))), c: '#F5F5F4' }, { k: '가림 플래그', v: '없음', c: '#F5F5F4' }, { k: '송신 출력', v: '정상', c: '#F5F5F4' }, { k: '정렬 오차 (자체 진단)', v: '0.3°', c: '#F5F5F4' }],
+      'GNSS': [{ k: 'Fix 종류', v: gn.fix, c: TONE[gn.k][0] }, { k: '위성 수', v: String(gn.sats), c: gn.sats < 6 ? '#FB4D6D' : '#F5F5F4' }, { k: 'HDOP', v: gn.sats ? (12 / Math.max(gn.sats, 1)).toFixed(1) : '—', c: '#F5F5F4' }, { k: '추정 위치 오차', v: gn.err.toFixed(2) + ' m', c: gn.err > 0.5 ? '#FB4D6D' : '#F5F5F4' }],
+      'IMU': [{ k: '자이로 바이어스', v: '0.002 °/s', c: '#F5F5F4' }, { k: '가속도 바이어스', v: '1.4 mg', c: '#F5F5F4' }, { k: '추측항법 사용', v: gn.k === 'crit' ? '사용 중' : '대기', c: gn.k === 'crit' ? '#FF7A59' : '#F5F5F4' }],
+      '휠속': [{ k: '4륜 속도 일관성', v: '정상 (편차 0.2%)', c: '#F5F5F4' }, { k: '타이어 반경 보정', v: '적용됨', c: '#F5F5F4' }],
+      '초음파': [{ k: '응답 채널', v: '12 / 12', c: '#F5F5F4' }, { k: '근접 최소 거리', v: '—', c: '#F5F5F4' }]
     };
     const CAL = {
       lid_top: '외부 보정 검증 11-08 · 차량 대비 편차 0.04° · 정상',
@@ -339,14 +340,14 @@ class Component extends DCLogic {
       gnss: '안테나 위치 오프셋 적용 (차량 원점 기준 x 1.42 m, z 1.71 m)'
     };
     const dtcs = [];
-    if (sel === 'cam_fn' && blk >= 60) dtcs.push({ code: 'B1C05', text: '협각 카메라 시야 가림', c: '#F85149' });
-    if (sel === 'lid_top' && (lidOff || lidSync || (sc === 'lidar' && el >= 3))) dtcs.push({ code: 'U1A20', text: 'LiDAR 통신 두절' + (lidOff ? ' (활성)' : ' (이력)'), c: lidOff ? '#F85149' : '#9AA4B2' });
-    if (sel === 'gnss' && gn.k === 'crit') dtcs.push({ code: 'C1F11', text: 'GNSS 위치 결정 불가 (활성, 터널)', c: '#E3A008' });
+    if (sel === 'cam_fn' && blk >= 60) dtcs.push({ code: 'B1C05', text: '협각 카메라 시야 가림', c: '#FB4D6D' });
+    if (sel === 'lid_top' && (lidOff || lidSync || (sc === 'lidar' && el >= 3))) dtcs.push({ code: 'U1A20', text: 'LiDAR 통신 두절' + (lidOff ? ' (활성)' : ' (이력)'), c: lidOff ? '#FB4D6D' : '#A1A1AA' });
+    if (sel === 'gnss' && gn.k === 'crit') dtcs.push({ code: 'C1F11', text: 'GNSS 위치 결정 불가 (활성, 터널)', c: '#FFCF31' });
     const d = {
       id: cs[0], name: cs[1], type: cs[2], model: cs[3], iface: cs[4], hz: String(cs[5]),
-      rate: cur.rate === 0 ? '0' : cur.rate.toFixed(cs[5] >= 100 ? 0 : 1), rateC: cur.rate < cs[5] * 0.9 ? '#F85149' : '#E6EAF0',
-      lat: cs[6] + ' ms', drop: String(cur.drop) + ' 프레임', dropC: cur.drop > 5 ? '#F85149' : '#E6EAF0',
-      sync: fmtSync(cur.sync), syncC: cur.sync === null || cur.sync > 100 ? '#F85149' : '#E6EAF0',
+      rate: cur.rate === 0 ? '0' : cur.rate.toFixed(cs[5] >= 100 ? 0 : 1), rateC: cur.rate < cs[5] * 0.9 ? '#FB4D6D' : '#F5F5F4',
+      lat: cs[6] + ' ms', drop: String(cur.drop) + ' 프레임', dropC: cur.drop > 5 ? '#FB4D6D' : '#F5F5F4',
+      sync: fmtSync(cur.sync), syncC: cur.sync === null || cur.sync > 100 ? '#FB4D6D' : '#F5F5F4',
       temp: cur.temp.toFixed(0) + '°C', power: cs[2] === '카메라' ? '12.0 V · 0.31 A' : (cs[2] === 'LiDAR' ? '12.1 V · ' + (lidOff ? '0.82' : '1.64') + ' A' : '12.0 V'),
       consumers: cs[13], stText: rows.find(r => r.id === sel).stText, fg: ctn[0], cbg: ctn[1], spark,
       quality: Q[cs[2]] || [], calib: CAL[sel] || '외부 보정 검증 11-08 · 정상', dtc: dtcs, noDtc: dtcs.length === 0
@@ -379,7 +380,7 @@ class Component extends DCLogic {
 
     const syncs = items.filter(o => ['lid_top', 'cam_fn', 'cam_fw', 'cam_sl', 'cam_sr', 'cam_b', 'rad_f', 'rad_fl', 'rad_rr', 'imu'].indexOf(o.s[0]) >= 0).map(o => {
       const v = o.sync; const w = v === null ? 100 : Math.min(100, v / 200 * 100);
-      return { code: o.s[12], w: w + '%', v: fmtSync(v), c: v === null || v > 100 ? '#F85149' : (v > 60 ? '#E3A008' : '#3FB9A8') };
+      return { code: o.s[12], w: w + '%', v: fmtSync(v), c: v === null || v > 100 ? '#FB4D6D' : (v > 60 ? '#FFCF31' : '#2DD4BF') };
     });
 
     const okN = items.filter(o => o.st === 'ok').length;
@@ -387,11 +388,11 @@ class Component extends DCLogic {
     const critN = items.filter(o => o.st === 'crit').length;
     const maxSync = Math.max(...items.map(o => o.sync === null ? 0 : o.sync));
     const kpis = [
-      { label: '센서 정상', v: okN + ' / ' + S.length, sub: '15개 · 5종', c: okN === S.length ? '#3FB950' : '#E6EAF0' },
-      { label: '품질 저하 · 복구 중', v: String(warnN), sub: '가림, 동기 수렴, Float 등', c: warnN ? '#E3A008' : '#E6EAF0' },
-      { label: '장애 · 데이터 없음', v: String(critN), sub: '인지 기능 영향 확인', c: critN ? '#F85149' : '#E6EAF0' },
-      { label: 'gPTP 최대 오차', v: fmtSync(maxSync), sub: '기준 100 µs', c: maxSync > 100 ? '#F85149' : '#E6EAF0' },
-      { label: '주행 조건', v: odd ? '제한' : '정상', sub: odd ? odd.title : '모든 인지 기능 가용', c: odd ? '#E3A008' : '#3FB950' }
+      { label: '센서 정상', v: okN + ' / ' + S.length, sub: '15개 · 5종', c: okN === S.length ? '#4ADE80' : '#F5F5F4' },
+      { label: '품질 저하 · 복구 중', v: String(warnN), sub: '가림, 동기 수렴, Float 등', c: warnN ? '#FFCF31' : '#F5F5F4' },
+      { label: '장애 · 데이터 없음', v: String(critN), sub: '인지 기능 영향 확인', c: critN ? '#FB4D6D' : '#F5F5F4' },
+      { label: 'gPTP 최대 오차', v: fmtSync(maxSync), sub: '기준 100 µs', c: maxSync > 100 ? '#FB4D6D' : '#F5F5F4' },
+      { label: '주행 조건', v: odd ? '제한' : '정상', sub: odd ? odd.title : '모든 인지 기능 가용', c: odd ? '#FFCF31' : '#4ADE80' }
     ];
 
     const spec = [
@@ -405,7 +406,7 @@ class Component extends DCLogic {
       ['SNS-08', '진단·전원·온도', 'DTC, 공급 전압·전류, 센서 온도', '2단계'],
       ['SNS-09', '장애 시 자동 녹화', '센서 장애 전후 원본 데이터 REC 세션 저장', '3단계']
     ].map(s => ({ id: s[0], name: s[1], desc: s[2], ph: s[3], pc: PH[s[3]] }));
-    const scenarios = Object.keys(SC).map(k => ({ label: SC[k].label, run: () => this.setState({ sc: k, s0: this.state.t, running: true, sel: k === 'dirt' ? 'cam_fn' : (k === 'lidar' ? 'lid_top' : 'gnss') }), bg: sc === k ? '#4C9AFF' : '#0E1116', fg: sc === k ? '#0E1116' : '#E6EAF0' }));
+    const scenarios = Object.keys(SC).map(k => ({ label: SC[k].label, run: () => this.setState({ sc: k, s0: this.state.t, running: true, sel: k === 'dirt' ? 'cam_fn' : (k === 'lidar' ? 'lid_top' : 'gnss') }), bg: sc === k ? '#FF7A59' : '#0F0F10', fg: sc === k ? '#1A1400' : '#F5F5F4' }));
     return {
       t, runLabel: running ? '일시정지' : '재생', toggle: () => this.setState({ running: !this.state.running }),
       reset: () => this.setState({ t: 0, sc: null, s0: 0, running: true, sel: 'cam_fn' }),

@@ -65,7 +65,8 @@
 docs/            브라우저에서 바로 여는 결과물
 src/pages/       화면 원본 (*.dc.html — 템플릿 + 컴포넌트 로직)
 src/runtime.js   템플릿 런타임 (외부 라이브러리 없음, 약 200줄)
-build.mjs        src → docs 변환 스크립트
+src/skin.css     디자인 토큰(다크/라이트)과 공통 스킨 규칙
+build.mjs        src → docs 변환 스크립트 (팔레트 리터럴을 CSS 변수로 토큰화)
 SPEC.md          개발 명세서
 spec-images/     명세서 그림
 ```
@@ -77,3 +78,20 @@ spec-images/     명세서 그림
    - 로직: 파일 아래쪽 `class Component extends DCLogic { renderVals() { ... } }`, 상태 변경은 `this.setState()`
 2. `node build.mjs` (Node 18 이상, 설치할 패키지 없음)
 3. `docs/` 의 HTML을 브라우저로 확인합니다.
+
+## 디자인 스킨
+
+Loadstar 스타일 다크 대시보드 스킨이 22개 화면 전체에 적용돼 있습니다.
+배경 `#0F0F10`, 패널 `#17171A`, 카드 `#1C1C1F`, 강조색(hero) `#FF7A59`,
+상태색은 정상 초록 · 주의 노랑(`#FFCF31`) · 이상 로즈레드로 통일했고,
+카드 모서리는 16px, 숫자는 고정폭(tabular-nums)이라 실시간 갱신 때 레이아웃이 밀리지 않습니다.
+폰트는 Pretendard(없으면 Noto Sans KR), 모노는 JetBrains Mono입니다.
+
+- **강조색 바꾸기**: 화면 우하단 컨트롤의 컬러 피커로 바로 바꿀 수 있고,
+  선택은 브라우저에 저장돼 모든 화면에 적용됩니다.
+  기본값을 바꾸려면 `src/skin.css` 의 `--hero` 토큰을 고치면 됩니다.
+- **라이트 모드**: 우하단 컨트롤의 라이트/다크 버튼으로 전환합니다(저장됨).
+  라이트 토큰은 `src/skin.css` 의 `:root[data-theme="light"]` 에 있습니다.
+- 빌드(`build.mjs`)가 페이지 안의 팔레트 리터럴을 `var(--토큰)` 으로 바꿔 주므로,
+  토큰 하나만 고치면 22개 화면이 한꺼번에 따라 바뀝니다.
+  새 색을 쓸 때는 `src/skin.css` 에 토큰을 추가하고 `build.mjs` 의 `TOKENS` 에 등록하세요.

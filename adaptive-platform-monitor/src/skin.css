@@ -1,0 +1,47 @@
+/* Loadstar-style dashboard skin — design tokens only.
+   build.mjs rewrites the palette literals in each page to var(--token),
+   so changing a token here (or --hero via the accent picker) re-skins every page. */
+:root{
+  --bg:#0F0F10; --inset:#0A0A0B; --panel2:#131315; --panel:#17171A; --card:#1C1C1F;
+  --border:#2C2C30; --border-strong:#3A3A40;
+  --text:#F5F5F4; --text2:#D4D4D8; --sub:#A1A1AA; --sub2:#8E8E96; --faint:#6B6B72;
+  --hero:#FF7A59; --link:#FF9E85; --link-hover:#FFC4B2; --hero-deep:#5C3226; --on-hero:#1A1400;
+  --ok:#4ADE80; --ok-soft:#86EFAC; --ok-deep:#1E4630;
+  --warn:#FFCF31; --warn-soft:#FFE08A; --warn-strong:#D9A80F; --warn-deep:#4A3A10;
+  --bad:#FB4D6D; --bad-soft:#FDA4AF; --bad-deep:#4C1D24;
+  --teal:#2DD4BF; --purple:#C4A1FF;
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 8px 24px rgba(0,0,0,.22);
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#F6F6F4; --inset:#ECECE9; --panel2:#EFEFEC; --panel:#FFFFFF; --card:#FFFFFF;
+  --border:#E3E3DF; --border-strong:#C9C9C4;
+  --text:#18181B; --text2:#3F3F46; --sub:#5C5C64; --sub2:#6E6E76; --faint:#9A9AA2;
+  --hero:#C8502E; --link:#BE4B26; --link-hover:#A83A20; --hero-deep:#F6D9CF; --on-hero:#1A1400;
+  --ok:#15803D; --ok-soft:#16A34A; --ok-deep:#DCF2E3;
+  --warn:#B45309; --warn-soft:#D97706; --warn-strong:#92400E; --warn-deep:#FBEED3;
+  --bad:#DC2645; --bad-soft:#E11D48; --bad-deep:#FBE3E8;
+  --teal:#0F766E; --purple:#7C3AED;
+  --shadow:0 1px 2px rgba(24,24,27,.06),0 8px 24px rgba(24,24,27,.07);
+  color-scheme:light;
+}
+body{font-variant-numeric:tabular-nums;background:var(--bg);color:var(--text)}
+::selection{background:var(--hero);color:var(--on-hero)}
+*{scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:999px}
+*::-webkit-scrollbar-track{background:transparent}
+a,button,select,input,textarea,[role="button"]{transition:background-color .2s ease,border-color .2s ease,color .2s ease,filter .2s ease}
+button:hover,[role="button"]:hover{filter:brightness(1.1)}
+:focus-visible{outline:2px solid var(--hero);outline-offset:2px}
+/* cards get one subtle shadow level; separation stays border-first */
+[style*="var(--card)"],[style*="var(--panel)"]{box-shadow:var(--shadow)}
+/* floating theme / accent control (injected by build.mjs) */
+#skin-controls{position:fixed;right:16px;bottom:16px;z-index:9999;display:flex;align-items:center;gap:8px;
+  padding:8px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--border);
+  box-shadow:var(--shadow);opacity:.55;transition:opacity .2s ease;font-size:12px;color:var(--sub)}
+#skin-controls:hover,#skin-controls:focus-within{opacity:1}
+#skin-controls button{background:var(--card);color:var(--text);border:1px solid var(--border);
+  border-radius:999px;padding:5px 12px;font:inherit;cursor:pointer}
+#skin-controls input[type="color"]{width:26px;height:26px;padding:0;border:1px solid var(--border);
+  border-radius:999px;background:var(--card);cursor:pointer}
