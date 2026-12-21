@@ -2,8 +2,10 @@
    build.mjs rewrites the palette literals in each page to var(--token),
    so changing a token here (or --hero via the accent picker) re-skins every page.
    Direction: Grafana / vehicle-diagnostics density, not a SaaS template.
-   Hairline borders, small radii, no shadows/gradients/glass, motion only
-   where it carries information (value/bar/timeline movement). */
+   Hairline borders, small radii, no shadows/gradients, motion only
+   where it carries information (value/bar/timeline movement).
+   Exception (2026-12-21, user request): glass ONLY on navigation chrome
+   (page header, Main sidebar, Security sub-nav). Content stays flat. */
 :root{
   --bg:#191A1C; --inset:#131415; --panel2:#1C1D1F; --panel:#1F2022; --card:#242527;
   --border:#33353A; --border-strong:#45484E;
@@ -113,3 +115,60 @@ th{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--sub)
 .live-feed-lvl[data-lvl="WARN"]{border-color:var(--warn);color:var(--warn)}
 .live-feed-lvl[data-lvl="ERROR"]{border-color:var(--bad);color:var(--bad)}
 .live-feed-ts{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--sub);flex:none}
+
+/* ===== glass navigation chrome =====
+   Scope: the one <header> per page (22 pages), Main's sidebar
+   nav[aria-label="주 메뉴"], and the Security sub-nav (8 pages).
+   Nothing else gets backdrop-filter (perf + de-AI direction).
+   Inline styles set the old solid background, hence !important on
+   background/border only; layout properties are untouched. */
+:root{
+  --glass-bg:color-mix(in srgb,var(--panel) 84%,transparent);
+  --glass-border:color-mix(in srgb,var(--text) 16%,transparent);
+  --glass-highlight:inset 0 1px 0 color-mix(in srgb,var(--text) 10%,transparent);
+}
+:root[data-theme="light"]{
+  --glass-bg:color-mix(in srgb,var(--panel) 82%,transparent);
+  --glass-border:color-mix(in srgb,var(--text) 14%,transparent);
+  --glass-highlight:inset 0 1px 0 rgba(255,255,255,.65);
+}
+/* faint neutral/steel variation behind the chrome so the blur has
+   something to show; page root div carries the opaque --bg color,
+   this only adds an image layer on top of it. No purple, max 7%. */
+#dc-root>div{
+  background-image:
+    radial-gradient(900px 480px at 0% 0%,color-mix(in srgb,var(--hero) 7%,transparent),transparent 70%),
+    radial-gradient(700px 420px at 100% 0%,color-mix(in srgb,var(--text) 4%,transparent),transparent 70%)!important;
+}
+header,nav[aria-label]{
+  /* chrome-only label bump: --sub/--sub2 one step stronger so 11-12px
+     labels stay AA even over bright/dark content scrolling underneath */
+  --sub:#B9BDC2;--sub2:#A7ABB0;
+  background:var(--glass-bg)!important;
+  -webkit-backdrop-filter:blur(14px) saturate(140%);
+  backdrop-filter:blur(14px) saturate(140%);
+  box-shadow:var(--glass-highlight);
+}
+header{border-bottom:1px solid var(--glass-border)!important}
+:root[data-theme="light"] header,:root[data-theme="light"] nav[aria-label]{
+  --sub:#43474C;--sub2:#565A5F}
+nav[aria-label="주 메뉴"]{border-right:1px solid var(--glass-border)!important}
+nav[aria-label="Security 메뉴"]{border-bottom:1px solid var(--glass-border)!important}
+/* sticky chrome: content scrolls under the glass. Header height varies
+   (wraps), so the sidebar sticks to the viewport top below it in z-order
+   and scrolls internally if taller than the screen. */
+@media (min-width:721px){
+  header{position:sticky;top:0;z-index:50}
+  nav[aria-label="주 메뉴"]{position:sticky;top:0;z-index:40;
+    max-height:100vh;max-height:100dvh;overflow-y:auto}
+}
+/* fallback: no backdrop-filter support, or user prefers reduced
+   transparency -> solid panel, same borders, no blur cost */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  header,nav[aria-label]{background:var(--panel)!important;box-shadow:none}
+}
+@media (prefers-reduced-transparency:reduce){
+  header,nav[aria-label]{background:var(--panel)!important;box-shadow:none;
+    -webkit-backdrop-filter:none;backdrop-filter:none}
+  #dc-root>div{background-image:none!important}
+}
