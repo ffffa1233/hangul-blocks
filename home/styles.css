@@ -1,52 +1,110 @@
 *{box-sizing:border-box}
-:root{color-scheme:dark;--hex:168px}
+:root{
+  color-scheme:dark;
+  --bg:#191a1c; --surface:#222428; --surface-2:#2a2c30;
+  --text:#eceef1; --muted:#9aa1ab; --border:#34373d;
+  --accent:#7fb0cc; --header:rgba(25,26,28,.82);
+}
+html[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f4f4f2; --surface:#ffffff; --surface-2:#ececea;
+  --text:#1d1f22; --muted:#5c636d; --border:#d8d8d2;
+  --accent:#2f6d94; --header:rgba(244,244,242,.85);
+}
 html,body{margin:0;min-height:100%}
 body{
-  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#eef4ff;
-  background:
-    radial-gradient(900px 500px at 50% -10%,rgba(56,189,248,.22),transparent 60%),
-    radial-gradient(700px 500px at 90% 110%,rgba(245,197,66,.10),transparent 60%),
-    linear-gradient(180deg,#071426,#0a1c38 55%,#071426);
-  min-height:100svh;display:flex;flex-direction:column;align-items:center;
-  padding:28px 16px 20px;
+  font-family:Pretendard,system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:var(--bg); color:var(--text);
+  min-height:100svh; display:flex; flex-direction:column; align-items:center;
+  padding:0 16px 20px; font-variant-numeric:tabular-nums;
 }
-header{text-align:center;margin-bottom:26px}
-h1{margin:0;font-size:clamp(2rem,6vw,3.2rem);letter-spacing:.02em;
-  background:linear-gradient(90deg,#f5c542,#7dd3fc);-webkit-background-clip:text;background-clip:text;color:transparent}
-header p{margin:8px 0 18px;color:#a9bedd}
+header{
+  position:sticky; top:0; z-index:10; width:100%;
+  max-width:1120px; padding:18px 4px 14px;
+  background:var(--header);
+  -webkit-backdrop-filter:blur(14px) saturate(140%);
+  backdrop-filter:blur(14px) saturate(140%);
+  border-bottom:1px solid var(--border);
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  header{background:var(--bg)}
+}
+@media (prefers-reduced-transparency:reduce){header{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}}
+.head-row{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+h1{margin:0;font-size:1.6rem;letter-spacing:-.01em}
+header p{margin:4px 0 0;color:var(--muted);font-size:.92rem}
+#theme{
+  flex:0 0 auto;padding:7px 14px;border-radius:6px;cursor:pointer;
+  border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.88rem;
+}
+#theme:focus-visible,.search input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.search{display:block;margin-top:14px}
 .search input{
-  width:min(420px,86vw);padding:13px 18px;border-radius:999px;font-size:1rem;
-  border:1px solid rgba(125,211,252,.45);background:rgba(10,28,56,.85);color:#eef4ff;outline:none;
+  width:100%;max-width:420px;padding:11px 14px;border-radius:6px;font-size:1rem;
+  border:1px solid var(--border);background:var(--surface);color:var(--text);outline:none;
 }
-.search input:focus{border-color:#f5c542;box-shadow:0 0 0 3px rgba(245,197,66,.25)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-main{width:100%;display:flex;flex-direction:column;align-items:center}
-/* 타일 위치·크기는 app.js가 정수 픽셀로 계산해 left/top/width/height에 직접 넣는다.
-   flex 중앙 정렬과 vw 소수 너비를 쓰면 브라우저마다 반픽셀 반올림이 달라 정렬이 틀어진다. */
-.honeycomb{position:relative;flex:0 0 auto}
+main{width:100%;max-width:1120px}
+.categories{
+  display:grid;grid-template-columns:1fr 1fr;gap:18px;
+  align-items:start;padding-top:22px;
+}
+/* 큰 육각형: SVG 폴리곤을 배경으로 깔고 안쪽 여백 안에 작은 육각형 무리를 둔다.
+   좌우 뾰족한 부분(각 25%)을 피해 여백을 넉넉히 잡는다. */
+.category{
+  position:relative;padding:30px 13% 40px;
+  transition:opacity .15s ease;
+}
+.category.dim{opacity:.38}
+.big-hex{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.big-hex polygon{fill:var(--surface);stroke:var(--border);stroke-width:.35}
+.cat-head{
+  position:relative;z-index:1;display:flex;align-items:baseline;justify-content:center;gap:8px;
+  margin-bottom:16px;
+}
+.cat-head h2{margin:0;font-size:1.15rem;letter-spacing:-.01em}
+.cat-head h2::before{
+  content:"";display:inline-block;width:9px;height:9px;margin-right:8px;
+  background:var(--accent);border-radius:2px;vertical-align:1px;
+}
+.count{color:var(--muted);font-size:.85rem}
+.cluster{position:relative;z-index:1;margin:0 auto}
+/* 작은 육각형: 아이콘 위, 제목 아래로 딱 맞게. 위치·크기는 app.js 정수 픽셀. */
 .hex{
   position:absolute;left:0;top:0;
   -webkit-clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
   clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
-  background:linear-gradient(160deg,var(--c1),var(--c2));
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
-  text-decoration:none;color:#fff;text-align:center;padding:12% 10%;
-  transition:transform .18s ease,filter .18s ease;
+  background:var(--surface-2);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  text-decoration:none;color:var(--text);text-align:center;padding:14% 9%;
+  transition:opacity .15s ease,background .15s ease;
 }
-.hex:hover,.hex:focus-visible{transform:scale(1.06);filter:brightness(1.18);z-index:2;outline:none}
-.hex:active{transform:scale(.98)}
-.hex svg{width:38%;height:auto;stroke:#ffe9a8;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
-  filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}
-.hex .name{font-weight:800;font-size:clamp(.82rem,calc(var(--hex)*.095),1.05rem);line-height:1.15;
-  text-shadow:0 1px 3px rgba(0,0,0,.55);word-break:keep-all}
-.hex .desc{font-size:clamp(.62rem,calc(var(--hex)*.07),.78rem);color:rgba(255,255,255,.88);line-height:1.25;word-break:keep-all}
-.empty{color:#a9bedd;margin-top:30px}
-footer{margin-top:auto;padding-top:34px;color:#7d94b8;font-size:.85rem}
-@media (max-width:759px){body{padding:20px 16px 16px}}
-/* 좁은 폰(타일 90~114px)에서는 안쪽 여백·아이콘을 줄여야 이름 두 줄+설명 두 줄이
-   육각형 뾰족한 위아래에 닿지 않는다. 글자 크기는 읽기 쉽게 그대로 둔다. */
+.hex:hover{background:var(--border)}
+.hex:focus-visible{
+  outline:none;background:var(--border);z-index:2;
+  filter:drop-shadow(0 0 0 var(--accent)) drop-shadow(0 0 6px var(--accent));
+}
+.hex.dim{opacity:.22;pointer-events:none}
+.hex.hit{background:var(--border);box-shadow:inset 0 0 0 2px var(--accent)}
+.hex svg{
+  width:34%;height:auto;flex:0 0 auto;color:var(--accent);
+  stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+}
+.hex .name{
+  font-weight:700;line-height:1.18;word-break:keep-all;
+  font-size:clamp(11px,calc(var(--hex)*.105),15px);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.empty{color:var(--muted);margin-top:30px;text-align:center}
+footer{margin-top:auto;padding-top:30px;color:var(--muted);font-size:.85rem}
+@media (max-width:759px){
+  .categories{grid-template-columns:1fr}
+  .category{padding:26px 12% 36px}
+}
 @media (max-width:420px){
-  .hex{padding:10% 8%;gap:3px}
+  body{padding:0 10px 16px}
+  .category{padding:24px 11% 32px}
+  .hex{padding:13% 7%;gap:4px}
   .hex svg{width:30%}
 }
-@media (prefers-reduced-motion:reduce){.hex{transition:none}}
+@media (prefers-reduced-motion:reduce){.hex,.category{transition:none}}

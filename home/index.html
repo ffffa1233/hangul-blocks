@@ -3,24 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
 <title>앱 대문</title>
-<link rel="stylesheet" href="styles.css?v=home-backend20261221">
+<link rel="stylesheet" href="styles.css?v=home-category20261221">
 </head>
 <body>
 <header>
-  <h1>앱 대문</h1>
-  <p>만들어 둔 웹앱을 한곳에서 여세요</p>
+  <div class="head-row">
+    <div>
+      <h1>앱 대문</h1>
+      <p>만들어 둔 웹앱 18개를 카테고리로 묶었어요</p>
+    </div>
+    <button id="theme" type="button" aria-label="밝은 화면으로 바꾸기">밝게</button>
+  </div>
   <label class="search">
     <span class="sr">앱 검색</span>
     <input id="search" type="search" placeholder="앱 이름 검색" autocomplete="off">
   </label>
 </header>
 <main>
-  <div id="honeycomb" class="honeycomb" aria-label="웹앱 목록"></div>
+  <div id="categories" class="categories" aria-label="카테고리별 웹앱 목록"></div>
   <p id="empty" class="empty" hidden>검색 결과가 없어요.</p>
 </main>
-<footer>타일을 누르면 해당 앱이 열립니다</footer>
-<script src="app.js?v=home-backend20261221"></script>
+<footer>작은 육각형을 누르면 해당 앱이 열립니다</footer>
+<script src="app.js?v=home-category20261221"></script>
 </body>
 </html>
