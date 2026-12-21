@@ -820,3 +820,42 @@ body[data-lesson-backend="autosar"] .packet-dot{background:var(--autosar)}
   .lesson-side,.controls,.lesson-toolbar{display:none}
   .lesson-layout{grid-template-columns:1fr}
 }
+
+/* --- isometric stage texture (OS Visualized style): light stage, tangible blocks --- */
+.iso-stage,.diagram-fig,.viz,.flow{
+  background:#f4f3ec;border:1px solid #e0dccb;border-radius:8px;
+  padding:14px 16px;
+}
+.diagram-fig{margin:0;width:100%}
+.iso-scroll{overflow-x:auto}
+.iso-svg{width:100%;min-width:680px;height:auto;display:block}
+.viz .iso-svg,.flow .iso-svg{min-width:600px}
+.iso-floor{opacity:.55}
+.iso-shadow{fill:#3a3f35;opacity:.16}
+.iso-block polygon{stroke:#ffffff;stroke-width:1.2;stroke-linejoin:round}
+.iso-t{fill:#1c1e21;font-weight:700}
+.iso-s{fill:#4c5560}
+.iso-arrow{stroke:#5b6470;stroke-width:1.6;fill:none}
+.iso-boundary{stroke:#8f1d1d;stroke-width:1.2;stroke-dasharray:6 5}
+.iso-boundary-t{fill:#8f1d1d;font-weight:600}
+.iso-file{transition:transform .35s ease,opacity .35s ease}
+body[data-mode="native"] .iso-file[data-kind="native"],
+body[data-mode="native"] .iso-file[data-kind="common"],
+body[data-mode="autosar"] .iso-file[data-kind="generated"],
+body[data-mode="autosar"] .iso-file[data-kind="sdk"],
+body[data-mode="autosar"] .iso-file[data-kind="common"]{transform:translateY(-12px)}
+body[data-mode="autosar"] .iso-file[data-kind="native"],
+body[data-mode="native"] .iso-file[data-kind="generated"],
+body[data-mode="native"] .iso-file[data-kind="sdk"]{transform:translateY(12px);opacity:.38}
+.iso-layer{opacity:.45;transition:opacity .25s ease,transform .25s ease}
+.iso-layer.iso-layer-on{opacity:1;transform:translateY(-6px)}
+.iso-layer-fig{padding:8px 12px}
+@media (max-width:720px){
+  .iso-stage,.diagram-fig,.viz,.flow{padding:10px}
+  .iso-svg{min-width:640px}
+}
+@media (prefers-reduced-motion: reduce){
+  .iso-file,.iso-layer{transition:none}
+}
+.slide .iso-svg{max-height:54vh}
+.slide .iso-layer-fig .iso-svg{max-height:22vh}

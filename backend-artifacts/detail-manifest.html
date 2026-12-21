@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>상세 — Manifest 변환 — backend 산출물 차이</title>
-<link rel="stylesheet" href="styles.css?v=backend-lesson20261221">
+<link rel="stylesheet" href="styles.css?v=backend-iso20261221">
 </head>
 <body>
 <header class="topbar">
@@ -18,7 +18,7 @@
   <p class="toc-head">이 페이지</p>
   <ol><li><a href="#manifest">4. Manifest 변환</a></li></ol>
   <p class="toc-head" style="margin-top:18px">다른 상세</p>
-  <ol><li><a href="lesson.html">인터랙티브 레슨</a></li><li><a href="detail-build.html">상세 — 빌드 구조</a></li><li><a href="detail-code.html">상세 — 코드 구조와 링킹</a></li><li><a href="detail-runtime.html">상세 — 실행 경로 (EM 등)</a></li><li><a href="detail-checklist.html">상세 — 체크리스트</a></li></ol>
+  <ol><li><a href="detail-build.html">상세 — 빌드 구조</a></li><li><a href="detail-code.html">상세 — 코드 구조와 링킹</a></li><li><a href="detail-runtime.html">상세 — 실행 경로 (EM 등)</a></li><li><a href="detail-checklist.html">상세 — 체크리스트</a></li></ol>
   <div class="toggle-box">
     <p class="toggle-label">backend 강조</p>
     <div class="toggle" role="group" aria-label="backend 선택">
@@ -80,8 +80,9 @@ manifest/&lt;app&gt;.manifest            <span class="cm"># 원본 (수정 지�
 </div>
 
 
-<figure class="viz" id="seqFig">
+<figure class="viz iso-stage" id="seqFig">
 <figcaption class="viz-title">그림 4. manifest 변환 시퀀스 <span class="ex">예시</span></figcaption>
+<div class="iso-scroll"><svg class="iso-svg" viewBox="0 0 720 225" role="img" aria-label="manifest 원본이 변환기를 거쳐 backend 형식으로 나가는 아이소메트릭 그림"><defs><marker id="isoArrdm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6470"/></marker><pattern id="isoGriddm" width="56" height="28" patternUnits="userSpaceOnUse"><path d="M0 28 L28 14 L56 28 M0 0 L28 14 L56 0" fill="none" stroke="#ddd8c9" stroke-width="1"/></pattern></defs><rect class="iso-floor" x="0" y="0" width="100%" height="100%" fill="url(#isoGriddm)"/><g class="iso-block " ><ellipse class="iso-shadow" cx="120" cy="188.0" rx="98" ry="9"/><polygon points="20,105 120,155.0 120,181.0 20,131" fill="#84bda9"/><polygon points="120,155.0 220,105 220,131 120,181.0" fill="#5d9782"/><polygon points="120,55.0 220,105 120,155.0 20,105" fill="#c4e2d9"/><text class="iso-t" x="120" y="110" text-anchor="middle" font-size="16">manifest 원본</text><text class="iso-s" x="120" y="205.0" text-anchor="middle" font-size="12.5">수정 지점</text></g><path class="iso-arrow" d="M228 105 L292 105" marker-end="url(#isoArrdm)"/><g class="iso-block " ><ellipse class="iso-shadow" cx="360" cy="190.0" rx="78" ry="9"/><polygon points="280,105 360,145.0 360,183.0 280,143" fill="#9db0c2"/><polygon points="360,145.0 440,105 440,143 360,183.0" fill="#71879c"/><polygon points="360,65.0 440,105 360,145.0 280,105" fill="#d3dbe4"/><text class="iso-t" x="360" y="110" text-anchor="middle" font-size="16">변환기</text><text class="iso-s" x="360" y="207.0" text-anchor="middle" font-size="12.5">backend 형식 지시</text></g><path class="iso-arrow" d="M448 88 L520 62" marker-end="url(#isoArrdm)"/><path class="iso-arrow" d="M448 122 L520 148" marker-end="url(#isoArrdm)"/><g data-col="native"><g class="iso-block " ><ellipse class="iso-shadow" cx="618" cy="137.0" rx="90" ry="9"/><polygon points="526,62 618,108.0 618,130.0 526,84" fill="#86aec9"/><polygon points="618,108.0 710,62 710,84 618,130.0" fill="#5f89a9"/><polygon points="618,16.0 710,62 618,108.0 526,62" fill="#bfd6e6"/><text class="iso-t" x="618" y="67" text-anchor="middle" font-size="14">native 형식</text></g></g><g data-col="autosar"><g class="iso-block " ><ellipse class="iso-shadow" cx="618" cy="223.0" rx="90" ry="9"/><polygon points="526,148 618,194.0 618,216.0 526,170" fill="#e0b672"/><polygon points="618,194.0 710,148 710,170 618,216.0" fill="#c49145"/><polygon points="618,102.0 710,148 618,194.0 526,148" fill="#f3dcb2"/><text class="iso-t" x="618" y="153" text-anchor="middle" font-size="14">autosar 형식</text></g></g></svg></div>
 <div class="viz-scroll">
 <svg viewBox="0 0 720 340" role="img" aria-label="manifest 변환 시퀀스 다이어그램">
 <defs><marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6470"/></marker></defs>

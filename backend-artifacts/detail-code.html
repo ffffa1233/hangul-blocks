@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>상세 — 코드 구조와 링킹 — backend 산출물 차이</title>
-<link rel="stylesheet" href="styles.css?v=backend-lesson20261221">
+<link rel="stylesheet" href="styles.css?v=backend-iso20261221">
 </head>
 <body>
 <header class="topbar">
@@ -18,7 +18,7 @@
   <p class="toc-head">이 페이지</p>
   <ol><li><a href="#linking">5. 링킹</a></li><li><a href="#code">8. 코드 구조</a></li><li><a href="#line-by-line">라인바이라인 동작</a></li></ol>
   <p class="toc-head" style="margin-top:18px">다른 상세</p>
-  <ol><li><a href="lesson.html">인터랙티브 레슨</a></li><li><a href="detail-build.html">상세 — 빌드 구조</a></li><li><a href="detail-manifest.html">상세 — Manifest 변환</a></li><li><a href="detail-runtime.html">상세 — 실행 경로 (EM 등)</a></li><li><a href="detail-checklist.html">상세 — 체크리스트</a></li></ol>
+  <ol><li><a href="detail-build.html">상세 — 빌드 구조</a></li><li><a href="detail-manifest.html">상세 — Manifest 변환</a></li><li><a href="detail-runtime.html">상세 — 실행 경로 (EM 등)</a></li><li><a href="detail-checklist.html">상세 — 체크리스트</a></li></ol>
   <div class="toggle-box">
     <p class="toggle-label">backend 강조</p>
     <div class="toggle" role="group" aria-label="backend 선택">
@@ -73,6 +73,7 @@ endif()</code></pre>
 
 
 
+<figure class="viz iso-stage"><figcaption class="viz-title">그림 · 아이소메트릭 — 링킹 구조 (양쪽 다 lib)</figcaption><div class="iso-scroll"><svg class="iso-svg" viewBox="0 0 720 335" role="img" aria-label="app.o가 자체 빌드 lib 또는 SDK lib와 링크되어 실행 파일이 되는 그림"><defs><marker id="isoArrdc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6470"/></marker><pattern id="isoGriddc" width="56" height="28" patternUnits="userSpaceOnUse"><path d="M0 28 L28 14 L56 28 M0 0 L28 14 L56 0" fill="none" stroke="#ddd8c9" stroke-width="1"/></pattern></defs><rect class="iso-floor" x="0" y="0" width="100%" height="100%" fill="url(#isoGriddc)"/><g class="iso-block " ><ellipse class="iso-shadow" cx="130" cy="157.0" rx="94" ry="9"/><polygon points="34,80 130,128.0 130,150.0 34,102" fill="#84bda9"/><polygon points="130,128.0 226,80 226,102 130,150.0" fill="#5d9782"/><polygon points="130,32.0 226,80 130,128.0 34,80" fill="#c4e2d9"/><text class="iso-t" x="130" y="85" text-anchor="middle" font-size="16">app.o</text><text class="iso-s" x="130" y="174.0" text-anchor="middle" font-size="12.5">앱 오브젝트</text></g><g data-col="native"><g class="iso-block " ><ellipse class="iso-shadow" cx="380" cy="177.0" rx="122" ry="9"/><polygon points="256,80 380,142.0 380,170.0 256,108" fill="#86aec9"/><polygon points="380,142.0 504,80 504,108 380,170.0" fill="#5f89a9"/><polygon points="380,18.0 504,80 380,142.0 256,80" fill="#bfd6e6"/><text class="iso-t" x="380" y="85" text-anchor="middle" font-size="15">자체 빌드 lib</text><text class="iso-s" x="380" y="194.0" text-anchor="middle" font-size="12.5">구현 소스로 빌드</text></g></g><g data-col="autosar"><g class="iso-block " ><ellipse class="iso-shadow" cx="380" cy="302.0" rx="122" ry="9"/><polygon points="256,205 380,267.0 380,295.0 256,233" fill="#e0b672"/><polygon points="380,267.0 504,205 504,233 380,295.0" fill="#c49145"/><polygon points="380,143.0 504,205 380,267.0 256,205" fill="#f3dcb2"/><text class="iso-t" x="380" y="210" text-anchor="middle" font-size="15">SDK lib</text><text class="iso-s" x="380" y="319.0" text-anchor="middle" font-size="12.5">autosar-sdk 제공</text></g></g><path class="iso-arrow" d="M234 88 L286 88" marker-end="url(#isoArrdc)"/><path class="iso-arrow" d="M234 120 L286 190" marker-end="url(#isoArrdc)"/><path class="iso-arrow" d="M514 140 L580 140" marker-end="url(#isoArrdc)"/><g class="iso-block " ><ellipse class="iso-shadow" cx="648" cy="217.0" rx="71" ry="9"/><polygon points="576,140 648,176.0 648,210.0 576,174" fill="#9db0c2"/><polygon points="648,176.0 720,140 720,174 648,210.0" fill="#71879c"/><polygon points="648,104.0 720,140 648,176.0 576,140" fill="#d3dbe4"/><text class="iso-t" x="648" y="145" text-anchor="middle" font-size="14">실행 파일</text></g></svg></div><p class="viz-read">이 그림에서 볼 것: 앱이 붙는 곳은 lib 인터페이스뿐이고, lib를 채우는 출처만 backend로 갈린다.</p></figure>
 <figure class="viz" id="barFig">
 <figcaption class="viz-title">그림 5. backend별 빌드 시간 비교 <span class="ex">예시</span></figcaption>
 <div class="viz-scroll">

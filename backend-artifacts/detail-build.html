@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>상세 — 빌드 구조 — backend 산출물 차이</title>
-<link rel="stylesheet" href="styles.css?v=backend-lesson20261221">
+<link rel="stylesheet" href="styles.css?v=backend-iso20261221">
 </head>
 <body>
 <header class="topbar">
@@ -18,7 +18,7 @@
   <p class="toc-head">이 페이지</p>
   <ol><li><a href="#overview">1. 개요</a></li><li><a href="#flow">2. 빌드 흐름</a></li><li><a href="#compare">3. 산출물 비교</a></li><li><a href="#tree">7. 디렉터리</a></li><li><a href="#aggregator">6. Aggregator</a></li></ol>
   <p class="toc-head" style="margin-top:18px">다른 상세</p>
-  <ol><li><a href="lesson.html">인터랙티브 레슨</a></li><li><a href="detail-manifest.html">상세 — Manifest 변환</a></li><li><a href="detail-code.html">상세 — 코드 구조와 링킹</a></li><li><a href="detail-runtime.html">상세 — 실행 경로 (EM 등)</a></li><li><a href="detail-checklist.html">상세 — 체크리스트</a></li></ol>
+  <ol><li><a href="detail-manifest.html">상세 — Manifest 변환</a></li><li><a href="detail-code.html">상세 — 코드 구조와 링킹</a></li><li><a href="detail-runtime.html">상세 — 실행 경로 (EM 등)</a></li><li><a href="detail-checklist.html">상세 — 체크리스트</a></li></ol>
   <div class="toggle-box">
     <p class="toggle-label">backend 강조</p>
     <div class="toggle" role="group" aria-label="backend 선택">
@@ -126,57 +126,8 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 <p>backend 값은 <code>build.sh</code>에서 CMake configure 옵션으로 흘러 들어가고,
 이후 단계마다 분기 조건으로 쓰인다.</p>
 
-<figure class="flow" aria-label="빌드 흐름도">
-<svg viewBox="0 0 720 430" role="img" aria-labelledby="flowTitle">
-<title id="flowTitle">build.sh에서 산출물까지의 빌드 흐름</title>
-<defs>
-<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-<path d="M0 0L10 5L0 10z" fill="#5b6470"></path>
-</marker>
-</defs>
-<g font-family="inherit" font-size="13">
-<rect x="210" y="8" width="300" height="44" rx="6" class="fb"></rect>
-<text x="360" y="27" text-anchor="middle" class="ft">build.sh</text>
-<text x="360" y="44" text-anchor="middle" class="fs">--soc · --backend · --os</text>
-<line x1="360" y1="52" x2="360" y2="78" class="fl" marker-end="url(#arr)"></line>
-
-<rect x="160" y="80" width="400" height="52" rx="6" class="fb"></rect>
-<text x="360" y="101" text-anchor="middle" class="ft">CMake configure (aggregator)</text>
-<text x="360" y="119" text-anchor="middle" class="fs">project()는 최상위에 단 하나 · 3축이 옵션으로 전달</text>
-<line x1="360" y1="132" x2="360" y2="158" class="fl" marker-end="url(#arr)"></line>
-
-<rect x="210" y="160" width="300" height="44" rx="6" class="fb fb-decide"></rect>
-<text x="360" y="179" text-anchor="middle" class="ft">backend 분기</text>
-<text x="360" y="196" text-anchor="middle" class="fs">소스 선택 · manifest 형식 · 링크 대상</text>
-
-<path d="M280 204 L180 232" class="fl" marker-end="url(#arr)"></path>
-<path d="M440 204 L540 232" class="fl" marker-end="url(#arr)"></path>
-<text x="196" y="216" text-anchor="middle" class="fs">native</text>
-<text x="524" y="216" text-anchor="middle" class="fs">autosar</text>
-
-<g data-col="native">
-<rect x="30" y="234" width="300" height="86" rx="6" class="fb fb-native"></rect>
-<text x="180" y="255" text-anchor="middle" class="ft">구현 소스로 lib 빌드</text>
-<text x="180" y="274" text-anchor="middle" class="fs">lib를 자체 소스로 빌드</text>
-<text x="180" y="292" text-anchor="middle" class="fs">manifest → native 형식 변환</text>
-<text x="180" y="310" text-anchor="middle" class="fs">자체 lib와 링크</text>
-</g>
-<g data-col="autosar">
-<rect x="390" y="234" width="300" height="86" rx="6" class="fb fb-autosar"></rect>
-<text x="540" y="255" text-anchor="middle" class="ft">구현 소스 lib 빌드 제외</text>
-<text x="540" y="274" text-anchor="middle" class="fs">autosar-sdk lib를 링크</text>
-<text x="540" y="292" text-anchor="middle" class="fs">manifest → autosar 형식 변환</text>
-<text x="540" y="310" text-anchor="middle" class="fs">SDK lib와 링크</text>
-</g>
-
-<path d="M180 320 L300 352" class="fl" marker-end="url(#arr)"></path>
-<path d="M540 320 L420 352" class="fl" marker-end="url(#arr)"></path>
-
-<rect x="210" y="354" width="300" height="52" rx="6" class="fb"></rect>
-<text x="360" y="375" text-anchor="middle" class="ft">산출물</text>
-<text x="360" y="393" text-anchor="middle" class="fs">실행 파일 · 라이브러리 · 변환된 manifest</text>
-</g>
-</svg>
+<figure class="flow iso-stage" aria-label="빌드 흐름도">
+<div class="iso-scroll"><svg class="iso-svg" viewBox="0 0 720 500" role="img" aria-label="build.sh에서 configure를 거쳐 backend별로 갈렸다가 산출물로 모이는 아이소메트릭 빌드 흐름"><defs><marker id="isoArrdb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6470"/></marker><pattern id="isoGriddb" width="56" height="28" patternUnits="userSpaceOnUse"><path d="M0 28 L28 14 L56 28 M0 0 L28 14 L56 0" fill="none" stroke="#ddd8c9" stroke-width="1"/></pattern></defs><rect class="iso-floor" x="0" y="0" width="100%" height="100%" fill="url(#isoGriddb)"/><g class="iso-block " ><ellipse class="iso-shadow" cx="360" cy="143.0" rx="118" ry="9"/><polygon points="240,52 360,112.0 360,136.0 240,76" fill="#84bda9"/><polygon points="360,112.0 480,52 480,76 360,136.0" fill="#5d9782"/><polygon points="360,-8.0 480,52 360,112.0 240,52" fill="#c4e2d9"/><text class="iso-t" x="360" y="57" text-anchor="middle" font-size="16">build.sh</text><text class="iso-s" x="360" y="160.0" text-anchor="middle" font-size="12.5">--soc · --backend · --os</text></g><path class="iso-arrow" d="M360 112 L360 132" marker-end="url(#isoArrdb)"/><g class="iso-block " ><ellipse class="iso-shadow" cx="360" cy="266.0" rx="147" ry="9"/><polygon points="210,160 360,235.0 360,259.0 210,184" fill="#9db0c2"/><polygon points="360,235.0 510,160 510,184 360,259.0" fill="#71879c"/><polygon points="360,85.0 510,160 360,235.0 210,160" fill="#d3dbe4"/><text class="iso-t" x="360" y="165" text-anchor="middle" font-size="15">CMake configure</text><text class="iso-s" x="360" y="283.0" text-anchor="middle" font-size="12.5">aggregator · project() 하나</text></g><path class="iso-arrow" d="M280 205 L190 228" marker-end="url(#isoArrdb)"/><path class="iso-arrow" d="M440 205 L530 228" marker-end="url(#isoArrdb)"/><g data-col="native"><g class="iso-block " ><ellipse class="iso-shadow" cx="190" cy="365.0" rx="137" ry="9"/><polygon points="50,258 190,328.0 190,358.0 50,288" fill="#86aec9"/><polygon points="190,328.0 330,258 330,288 190,358.0" fill="#5f89a9"/><polygon points="190,188.0 330,258 190,328.0 50,258" fill="#bfd6e6"/><text class="iso-t" x="190" y="263" text-anchor="middle" font-size="15">구현 소스로 lib 빌드</text><text class="iso-s" x="190" y="382.0" text-anchor="middle" font-size="12.5">manifest → native 형식 · 자체 lib 링크</text></g></g><g data-col="autosar"><g class="iso-block " ><ellipse class="iso-shadow" cx="530" cy="365.0" rx="137" ry="9"/><polygon points="390,258 530,328.0 530,358.0 390,288" fill="#e0b672"/><polygon points="530,328.0 670,258 670,288 530,358.0" fill="#c49145"/><polygon points="530,188.0 670,258 530,328.0 390,258" fill="#f3dcb2"/><text class="iso-t" x="530" y="263" text-anchor="middle" font-size="15">구현 소스 제외</text><text class="iso-s" x="530" y="382.0" text-anchor="middle" font-size="12.5">manifest → autosar 형식 · SDK lib 링크</text></g></g><path class="iso-arrow" d="M250 318 L320 342" marker-end="url(#isoArrdb)"/><path class="iso-arrow" d="M470 318 L400 342" marker-end="url(#isoArrdb)"/><g class="iso-block " ><ellipse class="iso-shadow" cx="360" cy="470.0" rx="127" ry="9"/><polygon points="230,372 360,437.0 360,463.0 230,398" fill="#c6ccd2"/><polygon points="360,437.0 490,372 490,398 360,463.0" fill="#9fa8b1"/><polygon points="360,307.0 490,372 360,437.0 230,372" fill="#e6e8ea"/><text class="iso-t" x="360" y="377" text-anchor="middle" font-size="16">산출물</text><text class="iso-s" x="360" y="487.0" text-anchor="middle" font-size="12.5">실행 파일 · lib · 변환된 manifest</text></g></svg></div>
 <figcaption>backend 분기는 configure 단계에서 정해지고, 소스 선택·manifest 변환·링킹에 일관되게 적용된다.</figcaption>
 </figure>
 

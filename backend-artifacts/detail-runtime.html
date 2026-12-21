@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>상세 — 실행 경로 (EM 등) — backend 산출물 차이</title>
-<link rel="stylesheet" href="styles.css?v=backend-lesson20261221">
+<link rel="stylesheet" href="styles.css?v=backend-iso20261221">
 </head>
 <body>
 <header class="topbar">
@@ -18,7 +18,7 @@
   <p class="toc-head">이 페이지</p>
   <ol><li><a href="#em">9. EM 실행 경로</a></li></ol>
   <p class="toc-head" style="margin-top:18px">다른 상세</p>
-  <ol><li><a href="lesson.html">인터랙티브 레슨</a></li><li><a href="detail-build.html">상세 — 빌드 구조</a></li><li><a href="detail-manifest.html">상세 — Manifest 변환</a></li><li><a href="detail-code.html">상세 — 코드 구조와 링킹</a></li><li><a href="detail-checklist.html">상세 — 체크리스트</a></li></ol>
+  <ol><li><a href="detail-build.html">상세 — 빌드 구조</a></li><li><a href="detail-manifest.html">상세 — Manifest 변환</a></li><li><a href="detail-code.html">상세 — 코드 구조와 링킹</a></li><li><a href="detail-checklist.html">상세 — 체크리스트</a></li></ol>
   <div class="toggle-box">
     <p class="toggle-label">backend 강조</p>
     <div class="toggle" role="group" aria-label="backend 선택">
@@ -38,8 +38,9 @@ Execution Manifest를 기준으로 동작하고, native에서는 자체 런처�
 아래 단계·코드·이름·시간은 <span class="ex">예시</span>이며, 왼쪽 목차의 backend 토글을 바꾸면
 전체의 동작 경로가 함께 바뀐다.</p>
 
-<figure class="viz" id="emWalk">
+<figure class="viz iso-stage" id="emWalk">
 <figcaption class="viz-title">그림 9. EM 실행 단계 재생 — 전원 인가부터 app 동작까지 <span class="ex">예시</span></figcaption>
+<div class="iso-scroll"><svg class="iso-svg" viewBox="0 0 720 210" role="img" aria-label="전원에서 EM 또는 런처, manifest를 거쳐 app이 기동하는 아이소메트릭 그림"><defs><marker id="isoArrdr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6470"/></marker><pattern id="isoGriddr" width="56" height="28" patternUnits="userSpaceOnUse"><path d="M0 28 L28 14 L56 28 M0 0 L28 14 L56 0" fill="none" stroke="#ddd8c9" stroke-width="1"/></pattern></defs><rect class="iso-floor" x="0" y="0" width="100%" height="100%" fill="url(#isoGriddr)"/><g class="iso-block " ><ellipse class="iso-shadow" cx="100" cy="172.0" rx="78" ry="9"/><polygon points="20,95 100,135.0 100,165.0 20,125" fill="#84bda9"/><polygon points="100,135.0 180,95 180,125 100,165.0" fill="#5d9782"/><polygon points="100,55.0 180,95 100,135.0 20,95" fill="#c4e2d9"/><text class="iso-t" x="100" y="100" text-anchor="middle" font-size="14">전원 · OS</text></g><path class="iso-arrow" d="M184 95 L192 95" marker-end="url(#isoArrdr)"/><g class="iso-block " ><ellipse class="iso-shadow" cx="275" cy="172.0" rx="78" ry="9"/><polygon points="195,95 275,135.0 275,165.0 195,125" fill="#9db0c2"/><polygon points="275,135.0 355,95 355,125 275,165.0" fill="#71879c"/><polygon points="275,55.0 355,95 275,135.0 195,95" fill="#d3dbe4"/><text class="iso-t" x="275" y="100" text-anchor="middle" font-size="14">EM / 런처</text></g><path class="iso-arrow" d="M359 95 L367 95" marker-end="url(#isoArrdr)"/><g class="iso-block " ><ellipse class="iso-shadow" cx="450" cy="172.0" rx="78" ry="9"/><polygon points="370,95 450,135.0 450,165.0 370,125" fill="#c6ccd2"/><polygon points="450,135.0 530,95 530,125 450,165.0" fill="#9fa8b1"/><polygon points="450,55.0 530,95 450,135.0 370,95" fill="#e6e8ea"/><text class="iso-t" x="450" y="100" text-anchor="middle" font-size="14">Manifest</text></g><path class="iso-arrow" d="M534 95 L542 95" marker-end="url(#isoArrdr)"/><g class="iso-block " ><ellipse class="iso-shadow" cx="625" cy="172.0" rx="78" ry="9"/><polygon points="545,95 625,135.0 625,165.0 545,125" fill="#84bda9"/><polygon points="625,135.0 705,95 705,125 625,165.0" fill="#5d9782"/><polygon points="625,55.0 705,95 625,135.0 545,95" fill="#c4e2d9"/><text class="iso-t" x="625" y="100" text-anchor="middle" font-size="14">app main()</text></g><text class="iso-s" x="360" y="185" text-anchor="middle">autosar는 플랫폼 EM + SDK lib, native는 자체 런처가 같은 자리를 채운다</text></svg></div>
 <div class="anim-ctl em-ctl">
 <button type="button" data-em-act="play">재생</button>
 <button type="button" data-em-act="pause">일시정지</button>
