@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>backend 선택 = 어떤 코드를 타는가</title>
-<link rel="stylesheet" href="styles.css?v=backend-lineaudit20261221">
+<link rel="stylesheet" href="styles.css?v=backend-diagram20261221">
 </head>
 <body class="deck-body">
 <header class="deck-bar">
@@ -25,12 +25,35 @@
 <section class="slide" data-title="제목">
   <p class="slide-kicker">build.sh · CMake · aggregator</p>
   <h1 class="slide-title">backend 선택 =<br>어떤 코드를 타는가</h1>
-  <div class="axis-row" role="img" aria-label="build.sh의 세 축 soc, backend, os">
-    <code class="axis-cmd">build.sh</code>
-    <div class="axis"><b>--soc</b><span>어느 칩인가</span></div>
-    <div class="axis axis-hot"><b>--backend</b><span data-axis-backend>native | autosar ← 오늘 이야기</span></div>
-    <div class="axis"><b>--os</b><span>어느 OS인가</span></div>
-  </div>
+  <figure class="diagram-fig">
+  <svg class="mindmap" viewBox="0 0 960 330" role="img" aria-label="build.sh 세 축 마인드맵: soc, backend, os와 각 선택지">
+    <path class="mm-line" d="M430 165 C 340 165, 320 80, 250 80"/>
+    <path class="mm-line mm-line-hot" d="M530 150 C 620 140, 640 80, 710 80"/>
+    <path class="mm-line" d="M530 185 C 620 195, 640 255, 710 255"/>
+    <rect x="405" y="132" width="150" height="66" rx="8" class="mm-center"/>
+    <text x="480" y="162" text-anchor="middle" class="mm-center-t">build.sh</text>
+    <text x="480" y="184" text-anchor="middle" class="mm-sub">CMake · aggregator</text>
+    <rect x="90" y="52" width="160" height="56" rx="8" class="fb"/>
+    <text x="170" y="78" text-anchor="middle" class="ft">--soc</text>
+    <text x="170" y="97" text-anchor="middle" class="fs">어느 칩인가</text>
+    <rect x="20" y="128" width="130" height="40" rx="6" class="fb"/><text x="85" y="153" text-anchor="middle" class="fs">soc-a <tspan class="ex">예시</tspan></text>
+    <rect x="165" y="128" width="130" height="40" rx="6" class="fb"/><text x="230" y="153" text-anchor="middle" class="fs">soc-b <tspan class="ex">예시</tspan></text>
+    <path class="mm-line" d="M150 108 L 95 128 M195 108 L 225 128"/>
+    <rect x="710" y="46" width="220" height="68" rx="8" class="fb fb-decide mm-hot"/>
+    <text x="820" y="74" text-anchor="middle" class="ft">--backend</text>
+    <text x="820" y="96" text-anchor="middle" class="fs" data-axis-backend>native | autosar ← 오늘 이야기</text>
+    <g data-col="native"><rect x="660" y="132" width="140" height="44" rx="6" class="fb fb-native"/><text x="730" y="152" text-anchor="middle" class="ft">native</text><text x="730" y="169" text-anchor="middle" class="fs">구현 소스로 lib 빌드</text></g>
+    <g data-col="autosar"><rect x="815" y="132" width="140" height="44" rx="6" class="fb fb-autosar"/><text x="885" y="152" text-anchor="middle" class="ft">autosar</text><text x="885" y="169" text-anchor="middle" class="fs">SDK lib 링킹</text></g>
+    <path class="mm-line" d="M780 114 L 740 132 M860 114 L 880 132"/>
+    <rect x="710" y="228" width="180" height="56" rx="8" class="fb"/>
+    <text x="800" y="253" text-anchor="middle" class="ft">--os</text>
+    <text x="800" y="272" text-anchor="middle" class="fs">어느 OS인가</text>
+    <rect x="665" y="292" width="120" height="34" rx="6" class="fb"/><text x="725" y="314" text-anchor="middle" class="fs">linux <tspan class="ex">예시</tspan></text>
+    <rect x="800" y="292" width="120" height="34" rx="6" class="fb"/><text x="860" y="314" text-anchor="middle" class="fs">qnx <tspan class="ex">예시</tspan></text>
+    <path class="mm-line" d="M770 284 L 735 292 M835 284 L 855 292"/>
+  </svg>
+  <figcaption class="diagram-cap">그림 · 마인드맵 — 세 축 중 backend 가지가 코드 경로를 가른다</figcaption>
+</figure>
   <ul class="slide-bullets">
     <li>세 축 중 <b>backend</b>가 컴파일·링킹·실행 코드 경로를 가른다</li>
   </ul>
@@ -58,6 +81,17 @@
     </div>
     <span class="packet" aria-hidden="true"></span>
   </div>
+
+  <figure class="diagram-fig swim-fig">
+    <div class="swimlane" role="img" aria-label="스윔레인: 앱, middleware lib, 구현, 빌드 시스템 레인별 역할">
+      <div class="swim-head"><span></span><span>① 소스 선택</span><span>② lib 준비</span><span>③ 링킹</span><span>④ 실행</span></div>
+      <div class="swim-row"><b>앱</b><span>소스 선택</span><span>인터페이스 헤더 참조</span><span>app.o</span><span>main() → log lib API 호출</span></div>
+      <div class="swim-row"><b>middleware lib</b><span>인터페이스 고정</span><span>API 선언 제공</span><span>심볼 연결 지점</span><span>호출을 구현으로 전달</span></div>
+      <div class="swim-row"><b>구현</b><span data-col="native">구현 소스 포함</span><span data-col="native">자체 lib 빌드</span><span data-col="autosar">구현 소스 제외 → SDK lib</span><span>native: 자체 lib 함수 · autosar: 생성 코드 → SDK 함수</span></div>
+      <div class="swim-row"><b>빌드 시스템</b><span>backend 축 해석</span><span>manifest 변환</span><span>실행 파일 생성</span><span>산출물 배치</span></div>
+    </div>
+    <figcaption class="diagram-cap">그림 · 스윔레인 — 누가 무엇을 하는가. 갈리는 칸은 구현 레인뿐</figcaption>
+  </figure>
   <ul class="slide-bullets">
     <li>양쪽 다 <b>lib를 쓴다</b> — 앱은 log.cpp를 직접 쓰지 않는다</li>
     <li>차이는 lib 구현의 출처: <b>자체 소스 빌드</b> vs <b>SDK 제공</b></li>
@@ -220,6 +254,13 @@
     </div>
     <p class="stack-note">산출물 구성 비율 % <span class="ex">예시</span> · 작은 회색 칸은 manifest 2~3% · 자세한 표는 상세에</p>
   </div>
+
+  <figure class="diagram-fig">
+    <div class="treemap">
+<div class="tm-panel" data-col="native"><p class="tm-head">native</p><div class="tm-box"><div class="tm-row" style="height:70%"><i class="tm-cell seg-native" style="width:64.29%" title="자체 lib 45% (예시)">자체 lib<b>45</b></i><i class="tm-cell seg-app" style="width:35.71%" title="앱 25% (예시)">앱<b>25</b></i></div><div class="tm-row" style="height:30%"><i class="tm-cell seg-common" style="width:33.33%" title="공통 10% (예시)">공통<b>10</b></i><i class="tm-cell seg-soc" style="width:43.33%" title="soc/os 13% (예시)">soc/os<b>13</b></i><i class="tm-cell seg-gen" style="width:16.67%" title="생성 5% (예시)">생성<b>5</b></i><i class="tm-cell seg-mf" style="width:6.67%" title="mf 2% (예시)">mf<b>2</b></i></div></div></div><div class="tm-panel" data-col="autosar"><p class="tm-head">autosar</p><div class="tm-box"><div class="tm-row" style="height:65%"><i class="tm-cell seg-sdk" style="width:61.54%" title="SDK lib 40% (예시)">SDK lib<b>40</b></i><i class="tm-cell seg-app" style="width:38.46%" title="앱 25% (예시)">앱<b>25</b></i></div><div class="tm-row" style="height:35%"><i class="tm-cell seg-common" style="width:28.57%" title="공통 10% (예시)">공통<b>10</b></i><i class="tm-cell seg-gen" style="width:34.29%" title="생성 12% (예시)">생성<b>12</b></i><i class="tm-cell seg-soc" style="width:28.57%" title="soc/os 10% (예시)">soc/os<b>10</b></i><i class="tm-cell seg-mf" style="width:8.57%" title="mf 3% (예시)">mf<b>3</b></i></div></div></div>
+    </div>
+    <figcaption class="diagram-cap">그림 · 트리맵 — 면적이 산출물 구성 비율 % <span class="ex">예시</span>. 위 막대와 같은 수치</figcaption>
+  </figure>
   <ul class="slide-bullets">
     <li>차이는 가운데 덩어리: 자체 빌드 lib ↔ SDK lib</li>
   </ul>
@@ -256,6 +297,20 @@
       <div class="bv-col" data-col="autosar"><div class="bv-arrow">아니오, AUTOSAR 환경 ↓</div><div class="bv-box bv-autosar"><b>autosar</b><span>SDK lib 링킹·생성 코드·변환 manifest</span></div></div>
     </div>
   </div>
+
+  <figure class="diagram-fig">
+    <div class="matrix2" role="img" aria-label="2x2 매트릭스: 구현 수정 필요도와 SDK 제공 수준에 따른 backend 선택">
+      <span class="mx-y">구현 수정 필요도 ↑</span>
+      <div class="mx-grid">
+        <div class="mx-cell mx-native" data-col="native"><b>native</b><span>고쳐야 하고 SDK도 약함</span></div>
+        <div class="mx-cell mx-mid"><b>검토</b><span>고칠 일 많으면 native 우세</span></div>
+        <div class="mx-cell mx-mid"><b>검토</b><span>자체 유지 비용과 비교</span></div>
+        <div class="mx-cell mx-autosar" data-col="autosar"><b>autosar</b><span>SDK가 채우고 수정 불필요</span></div>
+      </div>
+      <span class="mx-x">SDK 제공 수준 →</span>
+    </div>
+    <figcaption class="diagram-cap">그림 · 2×2 매트릭스 — 선택 기준 두 축으로 본 backend 자리</figcaption>
+  </figure>
   <ul class="slide-bullets">
     <li>앱과 lib 인터페이스는 하나, lib 구현을 누가 채우는가의 선택</li>
   </ul>

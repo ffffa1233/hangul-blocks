@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>상세 — 체크리스트 — backend 산출물 차이</title>
-<link rel="stylesheet" href="styles.css?v=backend-lineaudit20261221">
+<link rel="stylesheet" href="styles.css?v=backend-diagram20261221">
 </head>
 <body>
 <header class="topbar">
@@ -34,6 +34,33 @@
 <h2>10. 자주 헷갈리는 점 · 체크리스트</h2>
 <p class="note" data-check-note>backend를 고르면 이 페이지에서 먼저 볼 항목이 바뀐다. 선택은 슬라이드 덱과 공유된다.</p>
 
+
+<figure class="viz" id="fishFig">
+<figcaption class="viz-title">그림 · 피시본 — 산출물이 예상과 다를 때 원인 지도</figcaption>
+<div class="viz-scroll">
+<svg viewBox="0 0 760 320" role="img" aria-label="피시본 다이어그램: 축 선택, 캐시, manifest, 소스 선택, SDK 버전, 기록 가지">
+<g font-size="12.5">
+<path d="M60 160 L 600 160" class="fish-spine"/>
+<rect x="600" y="128" width="140" height="64" rx="6" class="fb fb-decide"/>
+<text x="670" y="156" text-anchor="middle" class="ft">산출물이</text>
+<text x="670" y="174" text-anchor="middle" class="ft">예상과 다름</text>
+<path d="M150 160 L 210 70" class="fish-bone"/><text x="215" y="66" class="ft">축 선택</text>
+<text x="215" y="84" class="fs">backend 값 확인</text><text x="215" y="100" class="fs">soc/os와 혼동</text>
+<path d="M300 160 L 360 70" class="fish-bone"/><text x="365" y="66" class="ft">캐시</text>
+<text x="365" y="84" class="fs">이전 backend 잔재</text><text x="365" y="100" class="fs">빌드 디렉터리 공유</text>
+<path d="M450 160 L 510 70" class="fish-bone"/><text x="515" y="66" class="ft">manifest</text>
+<text x="515" y="84" class="fs">생성물 직접 수정</text><text x="515" y="100" class="fs">변환 단계 미실행</text>
+<path d="M150 160 L 210 250" class="fish-bone"/><text x="215" y="246" class="ft">소스 선택</text>
+<text x="215" y="264" class="fs">autosar에서 구현 소스 수정</text><text x="215" y="280" class="fs">선택 목록 미확인</text>
+<path d="M300 160 L 360 250" class="fish-bone"/><text x="365" y="246" class="ft">SDK 버전</text>
+<text x="365" y="264" class="fs">소스 리비전과 불일치</text><text x="365" y="280" class="fs">경로가 다른 SDK</text>
+<path d="M450 160 L 510 250" class="fish-bone"/><text x="515" y="246" class="ft">기록</text>
+<text x="515" y="264" class="fs">SDK 버전 미기록</text><text x="515" y="280" class="fs">조합 표 밖 빌드</text>
+</g>
+</svg>
+</div>
+<p class="viz-read">이 그림에서 볼 것: 증상에서 거꾸로 여섯 가지 중 어느 가지인지 먼저 좁힌 뒤, 아래 항목을 본다.</p>
+</figure>
 <h3>backend를 바꿨는데 산출물이 그대로다</h3>
 <p>CMake 캐시에 이전 backend 값이 남아 있는 경우가 많다. 같은 빌드 디렉터리에서
 옵션만 바꿔 다시 configure하면, 캐시 변수와 생성물이 이전 값을 붙들 수 있다.</p>

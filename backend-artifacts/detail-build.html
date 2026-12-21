@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>상세 — 빌드 구조 — backend 산출물 차이</title>
-<link rel="stylesheet" href="styles.css?v=backend-lineaudit20261221">
+<link rel="stylesheet" href="styles.css?v=backend-diagram20261221">
 </head>
 <body>
 <header class="topbar">
@@ -66,11 +66,11 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
 </div>
 </div>
 
-<h3>backend 선택 의사결정 흐름도</h3>
+<h3>그림 · 플로차트 — backend 선택 의사결정</h3>
 <figure class="viz" id="decisionFig">
 <figcaption class="viz-title">그림 1. 어느 backend를 고를 것인가 <span class="ex">예시</span></figcaption>
 <div class="viz-scroll">
-<svg viewBox="0 0 720 360" role="img" aria-label="backend 선택 의사결정 흐름도">
+<svg viewBox="0 0 720 360" role="img" aria-label="그림 · 플로차트 — backend 선택 의사결정">
 <defs><marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6470"/></marker></defs>
 <g font-size="13">
 <rect x="260" y="8" width="200" height="38" rx="6" class="fb"/><text x="360" y="32" text-anchor="middle" class="ft">빌드 목적 확인</text>
@@ -201,8 +201,17 @@ soc와 os는 "어디서 도는 바이너리인가"를 정하고, backend는
   <p class="anim-note">왼쪽 목차의 backend 강조를 바꾸면 소스 선택·manifest·링킹 단계 설명이 그쪽 경로로 바뀐다.</p>
 </div>
 
+
+<figure class="viz" id="ganttFig">
+<figcaption class="viz-title">그림 · 간트 차트 — 빌드 단계 시간축 <span class="ex">예시 시간</span></figcaption>
+<div class="gantt">
+<div class="gantt-row" data-col="native"><span class="gantt-label">native</span><div class="gantt-track"><i class="gantt-bar seg-common" tabindex="0" style="left:0.0%;width:8.9%" title="native configure: 0~8초 (예시)">configure</i><i class="gantt-bar seg-mf" tabindex="0" style="left:8.9%;width:4.4%" title="native manifest: 8~12초 (예시)">manifest</i><i class="gantt-bar seg-native" tabindex="0" style="left:13.3%;width:64.4%" title="native 컴파일: 12~70초 (예시)">컴파일</i><i class="gantt-bar seg-app" tabindex="0" style="left:77.8%;width:13.3%" title="native 링킹: 70~82초 (예시)">링킹</i></div></div><div class="gantt-row" data-col="autosar"><span class="gantt-label">autosar</span><div class="gantt-track"><i class="gantt-bar seg-common" tabindex="0" style="left:0.0%;width:11.1%" title="autosar configure: 0~10초 (예시)">configure</i><i class="gantt-bar seg-mf" tabindex="0" style="left:11.1%;width:11.1%" title="autosar manifest: 10~20초 (예시)">manifest</i><i class="gantt-bar seg-sdk" tabindex="0" style="left:22.2%;width:27.8%" title="autosar 생성+컴파일: 20~45초 (예시)">생성+컴파일</i><i class="gantt-bar seg-app" tabindex="0" style="left:50.0%;width:11.1%" title="autosar 링킹: 45~55초 (예시)">링킹</i></div></div>
+<div class="gantt-axis"><span style="left:0%">0초</span><span style="left:33.3%">30</span><span style="left:66.7%">60</span><span style="left:100%">90</span></div>
+</div>
+<p class="viz-read">이 그림에서 볼 것: native는 구현 소스 컴파일이 길고, autosar는 manifest 변환·생성 비중이 크다. 수치는 예시이며 실제 시간은 소스 규모와 SDK에 따라 다르다.</p>
+</figure>
 <figure class="viz" id="sankeyFig">
-<figcaption class="viz-title">그림 2. 입력에서 산출물까지의 흐름 (Sankey) <span class="ex">예시</span></figcaption>
+<figcaption class="viz-title">그림 · 생키 다이어그램 — 입력에서 산출물까지의 흐름 <span class="ex">예시</span></figcaption>
 <div class="viz-scroll">
 <svg viewBox="0 0 720 300" role="group" aria-label="소스 입력에서 산출물까지의 흐름 다이어그램">
 <g font-size="12.5">
