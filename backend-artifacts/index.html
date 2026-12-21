@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>backend 선택 = 어떤 코드를 타는가</title>
-<link rel="stylesheet" href="styles.css?v=backend-lib20261221">
+<link rel="stylesheet" href="styles.css?v=backend-deckaudit20261221">
 </head>
 <body class="deck-body">
 <header class="deck-bar">
@@ -28,7 +28,7 @@
   <div class="axis-row" role="img" aria-label="build.sh의 세 축 soc, backend, os">
     <code class="axis-cmd">build.sh</code>
     <div class="axis"><b>--soc</b><span>어느 칩인가</span></div>
-    <div class="axis axis-hot"><b>--backend</b><span>native | autosar ← 오늘 이야기</span></div>
+    <div class="axis axis-hot"><b>--backend</b><span data-axis-backend>native | autosar ← 오늘 이야기</span></div>
     <div class="axis"><b>--os</b><span>어느 OS인가</span></div>
   </div>
   <ul class="slide-bullets">
@@ -116,6 +116,7 @@
     </div>
     <div class="mf-arrow">→ 링크 →</div>
     <div class="bv-box bv-exe">실행 파일<span>app <i class="ex">예시</i></span></div>
+    <span class="packet" aria-hidden="true"></span>
   </div>
   <ul class="slide-bullets">
     <li>심볼 출처: 자체 빌드 lib vs SDK lib</li>
@@ -169,7 +170,7 @@
         <i style="width:25%" class="seg-app" title="앱 25%">앱 25</i><i style="width:10%" class="seg-common" title="공통 10%">10</i><i style="width:40%" class="seg-sdk" title="SDK lib 40%">SDK lib 40</i><i style="width:12%" class="seg-gen" title="생성 12%">생성 12</i><i style="width:3%" class="seg-mf" title="manifest 3%">3</i><i style="width:10%" class="seg-soc" title="soc/os 10%">10</i>
       </div>
     </div>
-    <p class="stack-note">산출물 구성 비율 % <span class="ex">예시</span> · 자세한 표는 상세에</p>
+    <p class="stack-note">산출물 구성 비율 % <span class="ex">예시</span> · 작은 회색 칸은 manifest 2~3% · 자세한 표는 상세에</p>
   </div>
   <ul class="slide-bullets">
     <li>차이는 가운데 덩어리: 자체 빌드 lib ↔ SDK lib</li>
@@ -269,11 +270,18 @@
     document.getElementById('prevBtn').disabled = cur === 0;
     document.getElementById('nextBtn').disabled = cur === slides.length - 1;
     try { history.replaceState(null, '', '#slide-' + (cur + 1)); } catch (e) {}
+    try { localStorage.setItem('backend-deck-slide', String(cur + 1)); } catch (e) {}
     restartAnims();
   }
   document.getElementById('prevBtn').addEventListener('click', function () { show(cur - 1); });
   document.getElementById('nextBtn').addEventListener('click', function () { show(cur + 1); });
   document.addEventListener('keydown', function (e) {
+    if (!document.getElementById('deckOverview').hidden) {
+      if (e.key === 'Escape') hideOverview();
+      return;
+    }
+    if (e.key === ' ' && e.target && (e.target.tagName === 'BUTTON' || e.target.tagName === 'A' ||
+        (e.target.closest && e.target.closest('button, a')))) return;
     if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); show(cur + 1); }
     if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(cur - 1); }
     if (e.key === 'Home') show(0);
@@ -281,7 +289,10 @@
     if (e.key === 'Escape') hideOverview();
   });
   var touchX = null;
-  document.addEventListener('touchstart', function (e) { touchX = e.changedTouches[0].clientX; }, { passive: true });
+  document.addEventListener('touchstart', function (e) {
+    if (!ov.hidden || (e.target && e.target.closest && e.target.closest('button, a'))) { touchX = null; return; }
+    touchX = e.changedTouches[0].clientX;
+  }, { passive: true });
   document.addEventListener('touchend', function (e) {
     if (touchX === null) return;
     var dx = e.changedTouches[0].clientX - touchX; touchX = null;
@@ -305,12 +316,14 @@
       var em = li.querySelector('em');
       if (em) em.textContent = excluded ? '제외' : (kind === 'sdk' ? '링크' : '선택');
     });
+    var axis = document.querySelector('[data-axis-backend]');
+    if (axis) axis.textContent = (mode === 'both' ? 'native | autosar' : mode) + ' ← 오늘 이야기';
     var note = document.querySelector('[data-tree-note]');
     if (note) note.textContent = mode === 'autosar'
       ? 'autosar: 구현 소스는 lib 빌드에서 제외, 생성 코드 + SDK lib 링크'
       : mode === 'native' ? 'native: 구현 소스로 lib를 빌드해 링크'
       : 'backend를 고르면 선택/제외가 갈립니다.';
-    restartAnims();
+    restartAnims(true);
   }
   document.querySelectorAll('.deck-toggle button').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -319,7 +332,7 @@
       applyMode();
     });
   });
-  var traceTimer = null, traceStep = 0;
+  var traceTimer = null, traceStep = 0, tracePaused = false;
   function paintTrace() {
     document.querySelectorAll('.trace-col').forEach(function (col) {
       var active = mode === 'both' || mode === col.getAttribute('data-col');
@@ -342,18 +355,21 @@
   }
   document.querySelectorAll('[data-trace-act]').forEach(function (b) {
     b.addEventListener('click', function () {
-      if (b.getAttribute('data-trace-act') === 'play') { traceStep = 0; paintTrace(); playTrace(); }
-      else stopTrace();
+      if (b.getAttribute('data-trace-act') === 'play') { tracePaused = false; traceStep = 0; paintTrace(); playTrace(); }
+      else { tracePaused = true; stopTrace(); }
     });
   });
-  function restartAnims() {
+  function restartAnims(keepStep) {
     var active = slides[cur];
     document.querySelectorAll('.packet').forEach(function (p) { p.classList.remove('run'); });
     if (!reduced && active) {
       active.querySelectorAll('.packet').forEach(function (p) { void p.offsetWidth; p.classList.add('run'); });
     }
-    if (active && active.querySelector('.trace-viz')) { traceStep = 0; paintTrace(); playTrace(); }
-    else stopTrace();
+    if (active && active.querySelector('.trace-viz')) {
+      if (!keepStep) { traceStep = 0; tracePaused = false; }
+      paintTrace();
+      if (tracePaused) stopTrace(); else playTrace();
+    } else stopTrace();
   }
   var m = location.hash.match(/#slide-(\d+)/);
   applyMode();

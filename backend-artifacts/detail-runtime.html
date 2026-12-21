@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>상세 — 실행 경로 (EM 등) — backend 산출물 차이</title>
-<link rel="stylesheet" href="styles.css?v=backend-lib20261221">
+<link rel="stylesheet" href="styles.css?v=backend-deckaudit20261221">
 </head>
 <body>
 <header class="topbar">
@@ -152,15 +152,18 @@ Execution Manifest를 기준으로 동작하고, native에서는 자체 런처�
     native:  { branch: '구현 소스로 lib 빌드', manifest: '원본 → native 형식', link: '자체 빌드 lib와 합침',
                mfTag: 'native 형식', mfFields: '네이티브 실행 환경이 읽는 필드 구성',
                layerName: 'backend 구현 — native', layerDesc: '구현 소스(log.cpp 등)로 middleware lib를 빌드해 이 층을 채운다',
-               lkNote: 'native: 구현 소스를 컴파일해 만든 자체 lib가 링크된다. 앱은 lib 인터페이스만 쓴다.', libObj: 'libmiddleware.a' },
+               lkNote: 'native: 구현 소스를 컴파일해 만든 자체 lib가 링크된다. 앱은 lib 인터페이스만 쓴다.', libObj: 'libmiddleware.a',
+               check: '지금 강조: native — 자체 빌드 lib 기준이다. SDK 버전 같은 autosar 전용 항목은 참고로만 보면 된다.' },
     autosar: { branch: '구현 소스 제외, SDK lib 링크', manifest: '원본 → autosar 형식', link: 'autosar-sdk lib와 합침',
                mfTag: 'autosar 형식', mfFields: 'AUTOSAR 플랫폼이 읽는 필드 구성',
                layerName: 'backend 구현 — autosar', layerDesc: '구현 소스는 lib 빌드에 선택하지 않고, 같은 인터페이스를 autosar-sdk lib가 채운다',
-               lkNote: 'autosar: 구현 소스는 lib 빌드에서 제외되고, 같은 인터페이스의 SDK lib가 링크된다.', libObj: 'libautosar_sdk.a' },
+               lkNote: 'autosar: 구현 소스는 lib 빌드에서 제외되고, 같은 인터페이스의 SDK lib가 링크된다.', libObj: 'libautosar_sdk.a',
+               check: '지금 강조: autosar — SDK lib 기준이다. 구현 소스를 고쳐도 반영되지 않는 항목이 핵심이다.' },
     both:    { branch: 'backend가 lib 구현 출처를 가른다', manifest: '원본 → backend 형식', link: '자체 lib 또는 SDK lib와 합침',
                mfTag: '변환 결과', mfFields: 'backend를 고르면 형식이 정해진다',
                layerName: 'backend 구현', layerDesc: 'native 소스 또는 autosar-sdk가 이 자리를 채운다',
-               lkNote: '왼쪽 목차에서 backend를 고르면 소스 선택이 바뀐다.', libObj: 'libmiddleware.a' }
+               lkNote: '왼쪽 목차에서 backend를 고르면 소스 선택이 바뀐다.', libObj: 'libmiddleware.a',
+               check: 'backend를 고르면 이 페이지에서 먼저 볼 항목이 바뀐다. 선택은 슬라이드 덱과 공유된다.' }
   };
 
   function setText(sel, text) {
@@ -178,6 +181,7 @@ Execution Manifest를 기준으로 동작하고, native에서는 자체 런처�
     setText('[data-layer-name]', t.layerName);
     setText('[data-layer-desc]', t.layerDesc);
     setText('[data-lk-note]', t.lkNote);
+    setText('[data-check-note]', t.check);
     setText('[data-obj="lib"]', t.libObj);
     // source selection: native sources in for native, SDK lib in for autosar
     document.querySelectorAll('.src-list li').forEach(function (li) {
@@ -523,6 +527,14 @@ Execution Manifest를 기준으로 동작하고, native에서는 자체 런처�
 
   var saved = null;
   try { saved = localStorage.getItem('backend-artifacts-view'); } catch (e) {}
+  try {
+    var deckSlide = localStorage.getItem('backend-deck-slide');
+    if (/^[1-9]$/.test(deckSlide || '')) {
+      document.querySelectorAll('a[href="index.html"]').forEach(function (a) {
+        a.setAttribute('href', 'index.html#slide-' + deckSlide);
+      });
+    }
+  } catch (e) {}
   apply(saved === 'native' || saved === 'autosar' ? saved : 'both');
 })();
 </script>
