@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>상세 — 코드 구조와 링킹 — backend 산출물 차이</title>
-<link rel="stylesheet" href="styles.css?v=backend-deckaudit20261221">
+<link rel="stylesheet" href="styles.css?v=backend-linebyline20261221">
 </head>
 <body>
 <header class="topbar">
@@ -16,7 +16,7 @@
 <div class="layout">
 <nav class="toc" aria-label="목차">
   <p class="toc-head">이 페이지</p>
-  <ol><li><a href="#linking">5. 링킹</a></li><li><a href="#code">8. 코드 구조</a></li></ol>
+  <ol><li><a href="#linking">5. 링킹</a></li><li><a href="#code">8. 코드 구조</a></li><li><a href="#line-by-line">라인바이라인 동작</a></li></ol>
   <p class="toc-head" style="margin-top:18px">다른 상세</p>
   <ol><li><a href="detail-build.html">상세 — 빌드 구조</a></li><li><a href="detail-manifest.html">상세 — Manifest 변환</a></li><li><a href="detail-runtime.html">상세 — 실행 경로 (EM 등)</a></li><li><a href="detail-checklist.html">상세 — 체크리스트</a></li></ol>
   <div class="toggle-box">
@@ -180,6 +180,31 @@ endif()</code></pre>
 <td data-col="autosar">소스 리비전 + SDK 버전 + 생성 규칙 버전을 함께 기록해야 한다</td></tr>
 </tbody>
 </table>
+</section>
+<section id="line-by-line">
+<h2>라인바이라인 동작 — backend별</h2>
+<p>슬라이드 6의 줄 번호와 같은 표다. 코드와 이름은 <span class="ex">예시</span>다. 1~5줄은 양쪽 공통, 6~10줄이 인터페이스 아래에서 갈리고, 11줄부터 다시 앱으로 돌아온다.</p>
+<table>
+<thead><tr><th>줄</th><th data-col="native">native 동작</th><th data-col="autosar">autosar 동작</th><th>코드 출처</th></tr></thead>
+<tbody>
+<tr><th>1</th><td data-col="native">main() 진입</td><td data-col="autosar">main() 진입</td><td>우리 앱</td></tr>
+<tr><th>2</th><td data-col="native">log lib API 초기화</td><td data-col="autosar">log lib API 초기화</td><td>우리 앱 → 인터페이스</td></tr>
+<tr><th>3</th><td data-col="native">레벨 설정</td><td data-col="autosar">레벨 설정</td><td>우리 앱</td></tr>
+<tr><th>4</th><td data-col="native">log::info 호출</td><td data-col="autosar">log::info 호출</td><td>우리 앱 → 인터페이스</td></tr>
+<tr><th>5</th><td data-col="native">헤더 선언만, 구현은 링크가 결정</td><td data-col="autosar">헤더 선언만, 구현은 링크가 결정</td><td>인터페이스</td></tr>
+<tr><th>6</th><td data-col="native">자체 빌드 lib 안 log.cpp 구현 진입</td><td data-col="autosar">생성 코드 proxy.cpp 진입</td><td>자체 lib / 생성 코드</td></tr>
+<tr><th>7</th><td data-col="native">레코드 포맷</td><td data-col="autosar">요청 직렬화</td><td>자체 lib / 생성 코드</td></tr>
+<tr><th>8</th><td data-col="native">큐 적재</td><td data-col="autosar">ara::com proxy 전송 (예시)</td><td>자체 lib / 생성 코드</td></tr>
+<tr><th>9</th><td data-col="native">writer flush</td><td data-col="autosar">SDK lib 내부 write (소스 없음, 심볼만)</td><td>자체 lib / SDK lib</td></tr>
+<tr><th>10</th><td data-col="native">구현 종료 준비</td><td data-col="autosar">ack 반환 준비</td><td>자체 lib / SDK lib</td></tr>
+<tr><th>11</th><td data-col="native">log::info 반환</td><td data-col="autosar">log::info 반환</td><td>인터페이스 → 우리 앱</td></tr>
+<tr><th>12</th><td data-col="native">run_loop()</td><td data-col="autosar">run_loop()</td><td>우리 앱</td></tr>
+<tr><th>13</th><td data-col="native">ready 로그, 6~10줄 경로 반복</td><td data-col="autosar">ready 로그, 6~10줄 경로 반복</td><td>우리 앱 → 아래 구현</td></tr>
+<tr><th>14</th><td data-col="native">종료 코드 반환</td><td data-col="autosar">종료 코드 반환</td><td>우리 앱</td></tr>
+<tr><th>15</th><td data-col="native">프로세스 종료</td><td data-col="autosar">프로세스 종료</td><td>우리 앱</td></tr>
+</tbody>
+</table>
+<p class="note">핵심은 5줄과 6줄 사이 경계다. 앱은 어느 쪽에서도 log.cpp를 직접 쓰지 않고, lib 인터페이스 아래 구현이 자체 빌드 lib인지 SDK lib인지만 바뀐다.</p>
 </section>
 <footer><p><a href="index.html">슬라이드로</a> · <a href="../home/">대문으로</a></p></footer>
 </main>

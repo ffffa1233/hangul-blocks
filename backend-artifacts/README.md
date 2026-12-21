@@ -3,7 +3,7 @@
 `build.sh --soc --backend --os` 3축 빌드에서, backend(`native` / `autosar`) 선택에 따라 lib 구현 출처가 어떻게 갈리는지
 산출물이 어떻게 달라지는지 설명하는 기술 문서 웹페이지입니다.
 
-- `index.html` — PPT식 슬라이드 덱 (9장, 시각 중심, backend 토글·코드 경로 트레이스 애니메이션)
+- `index.html` — PPT식 슬라이드 덱 (9장, 시각 중심, backend 토글·슬라이드 6 라인바이라인 코드 워크스루 (native/autosar 패널, 콜 스택·변수 표시))
 - `detail-build.html` — 상세: 빌드 구조·산출물 비교·Aggregator
 - `detail-manifest.html` — 상세: Manifest 변환
 - `detail-code.html` — 상세: 코드 구조와 링킹
