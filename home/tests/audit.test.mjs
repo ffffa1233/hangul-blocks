@@ -7,12 +7,12 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const names = q => filterApps(q).map(a => a.name);
 
 // 검색: 빈 검색/공백만이면 전부, 부분 일치, 대소문자, 띄어쓰기·중점 차이, 결과 0개
-ok(filterApps('').length === 17, 'empty search shows all');
-ok(filterApps('   ').length === 17, 'spaces-only search shows all');
+ok(filterApps('').length === 18, 'empty search shows all');
+ok(filterApps('   ').length === 18, 'spaces-only search shows all');
 ok(JSON.stringify(names('바둑')) === JSON.stringify(['바둑 학습']), 'partial match');
 ok(JSON.stringify(names('us')) === JSON.stringify(['발음 섀도잉']), 'lowercase us finds US desc');
 ok(JSON.stringify(names('UK')) === JSON.stringify(['발음 섀도잉']), 'uppercase UK finds desc');
-ok(JSON.stringify(names('ar')) === JSON.stringify(['홈배틀 AR']), 'lowercase ar finds AR name');
+ok(JSON.stringify(names('ar')) === JSON.stringify(['홈배틀 AR','backend 산출물 차이']), 'lowercase ar finds AR name and autosar desc');
 ok(JSON.stringify(names('바둑학습')) === JSON.stringify(['바둑 학습']), 'no-space query matches spaced name');
 ok(JSON.stringify(names('무한매수법 동파법')) === JSON.stringify(['무한매수법·동파법 비교']), 'space query matches middle-dot name');
 ok(JSON.stringify(names('홈배틀ar')) === JSON.stringify(['홈배틀 AR']), 'joined query matches');
@@ -26,7 +26,7 @@ const hrefs = APPS.map(a => a.href);
 ok(!hrefs.some(h => h.includes('space3d')), 'no tile for unuploaded space3d-viewer');
 ok(!hrefs.some(h => h.includes('table-tennis')), 'no tile for unuploaded table tennis scoreboard');
 ok(!hrefs.some(h => h.includes('apps')), 'no tile for old apps launcher');
-ok(new Set(hrefs).size === 17, 'tile hrefs distinct, no duplicate buttons');
+ok(new Set(hrefs).size === 18, 'tile hrefs distinct, no duplicate buttons');
 
 // 너비별 정렬: 겹침 없이 들어가고 가로 스크롤 없음, 정수 픽셀 유지
 for (const w of [320, 360, 390, 740, 820, 1024, 1180, 1440]) {
@@ -61,6 +61,6 @@ ok(css.includes('color-scheme:dark') && css.includes('color:#eef4ff'), 'dark sch
 // 자산 버전 문자열: css/js 같은 버전으로 올림
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const versions = [...html.matchAll(/\?v=([\w-]+)/g)].map(m => m[1]);
-ok(versions.length === 2 && versions[0] === versions[1] && versions[0] === 'home-spotdiff20261220', 'asset versions bumped together: ' + versions.join(','));
+ok(versions.length === 2 && versions[0] === versions[1] && versions[0] === 'home-backend20261221', 'asset versions bumped together: ' + versions.join(','));
 
 console.log(n + ' audit tests passed');
