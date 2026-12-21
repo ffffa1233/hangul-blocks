@@ -2,7 +2,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { APPS, CATEGORIES, appsInCategory, rowsForCount, hexSizeForInner, layoutCluster, filterApps, matchesQuery } = require('../app.js');
+const { APPS, CATEGORIES, appsInCategory, hexSizeForInner, layoutCluster, filterApps, matchesQuery } = require('../app.js');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const names = q => filterApps(q).map(a => a.name);
 
@@ -33,24 +33,23 @@ ok(!hrefs.some(h => h.includes('space3d')), 'no space3d tile');
 ok(!hrefs.some(h => h.includes('table-tennis')), 'no table tennis tile');
 ok(new Set(hrefs).size === 18, 'hrefs distinct');
 
-// 폰/태블릿 폭에서 무리가 카테고리 안쪽에 들어가고 터치 크기 유지
-// 카테고리 안쪽 너비 근사: 폰 1열(패딩 11% 양쪽), 데스크톱 2열(패딩 13%)
+// 폰/태블릿 폭에서 벌집 무리가 카테고리 너비에 들어가고 터치 크기 유지
+// 카테고리 안쪽 너비: 폰 1열(본문 패딩 20 + 카테고리 패딩 8), 데스크톱 2열
 function innerFor(viewport) {
-  if (viewport <= 860) return Math.floor((viewport - 20) * 0.78);
+  if (viewport <= 759) return viewport - 28;
   const col = (Math.min(viewport, 1120) - 18) / 2;
-  return Math.floor(col * 0.74);
+  return Math.floor(col - 8);
 }
 for (const w of [320, 360, 390, 420, 740, 820, 1024, 1180, 1440]) {
   const inner = innerFor(w);
+  const size = hexSizeForInner(inner);
   for (const count of [7, 5, 3]) {
-    const size = hexSizeForInner(inner, Math.max(...rowsForCount(count)));
     const lay = layoutCluster(count, size.hex, size.gap);
     ok(lay.width <= inner, 'cluster fits at viewport ' + w + ' count ' + count);
-    ok(size.hex >= 64, 'touch target >=64 at ' + w + ' (' + size.hex + ')');
+    ok(lay.renderW >= 64, 'touch target >=64 at ' + w + ' (' + lay.renderW + ')');
+    ok(lay.positions.filter(q => !q.filled).length === 7 - count, 'empty cells keep silhouette at ' + w);
   }
 }
-ok(layoutCluster(0, 100, 8).height === 0, 'zero cluster empty');
-
 const js = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const css = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -59,9 +58,11 @@ ok(!/\.empty\{[^}]*display/.test(css), 'empty hidden attribute works');
 ok(!/gradient/.test(css + js + html), 'no gradients');
 ok(!/scale\(1\.0|translateY\(-/.test(css), 'no hover lift');
 ok(css.includes('clamp(11px'), 'title min 11px');
+ok(css.includes('.hex.empty-cell'), 'faint empty cells styled');
+ok(!css.includes('big-hex'), 'no big hex outline container');
 ok(css.includes('-webkit-line-clamp:2'), 'title max 2 lines');
 ok(html.includes('id="categories"') && html.includes('id="theme"'), 'categories container and theme toggle');
 const versions = [...html.matchAll(/\?v=([\w-]+)/g)].map(m => m[1]);
-ok(versions.length === 2 && versions[0] === versions[1] && versions[0] === 'home-category20261221', 'asset versions: ' + versions.join(','));
+ok(versions.length === 2 && versions[0] === versions[1] && versions[0] === 'home-hexcluster20261221', 'asset versions: ' + versions.join(','));
 
 console.log(n + ' audit tests passed');

@@ -46,39 +46,46 @@ const APPS = [
   {name:'backend 산출물 차이', desc:'native·autosar 빌드 문서', href:'../backend-artifacts/', icon:'backend', cat:'study'}
 ];
 function appsInCategory(id){ return APPS.filter(a=>a.cat===id); }
-/* 큰 육각형 안 작은 육각형 무리: 행 구성을 고정해 꽃 모양으로 모은다.
-   7개=2/3/2, 5개=2/3, 3개=2/1. 모든 좌표는 정수 픽셀. */
-function rowsForCount(n){
-  if(n===7) return [2,3,2];
-  if(n===5) return [2,3];
-  if(n===3) return [2,1];
-  const rows=[]; let left=n;
-  while(left>0){ const take=Math.min(3,left); rows.push(take); left-=take; }
-  return rows;
+/* 카테고리 = 작은 육각형 7칸의 벌집 무리(중심 1칸 + 둘레 6칸).
+   칸끼리 변을 맞대어 모인 무리 자체가 큰 육각형 꽃 모양이 된다.
+   앱이 7개보다 적으면 남는 칸은 옅은 빈 칸으로 남겨 무리 모양을 지킨다.
+   빈 칸은 대칭 위치에 둔다: 5개면 좌우 끝 칸, 3개면 네 모서리 칸이 빈다.
+   좌표는 정수 픽셀: 칸 너비 W(짝수), 높이 H=2W/√3, 행 간격 3H/4. */
+const CELL_ORDER = ['tl','tr','l','c','r','bl','br']; // 읽기 순서
+const FILLED_CELLS = {
+  7:['tl','tr','l','c','r','bl','br'],
+  5:['tl','tr','c','bl','br'],
+  3:['l','c','r']
+};
+function filledCellsForCount(n){
+  if(FILLED_CELLS[n]) return FILLED_CELLS[n].slice();
+  return CELL_ORDER.slice(0, Math.min(7, n));
 }
-function hexSizeForInner(innerWidth, maxCols){
-  const gap = innerWidth < 340 ? 6 : 8;
-  let hex = Math.floor((innerWidth - (maxCols-1)*gap) / maxCols);
-  hex = Math.min(136, hex); hex -= hex % 2;
-  return {hex: Math.max(64, hex), gap};
+function hexSizeForInner(innerWidth){
+  let hex = Math.floor(innerWidth/3); // 무리 너비 = 칸 3개
+  hex = Math.min(144, hex); hex -= hex % 2;
+  return {hex: Math.max(64, hex), gap: 3};
 }
 function layoutCluster(count, hex, gap){
-  const rows = rowsForCount(count);
   const height = Math.round(hex*2/Math.sqrt(3));
-  const pitchX = hex + gap;
-  const pitchY = Math.round(height*0.75 + gap*0.8660254);
-  const maxCols = Math.max.apply(null, rows.concat([1]));
-  const width = maxCols*hex + (maxCols-1)*gap;
-  const positions = []; let index = 0;
-  rows.forEach((n, r)=>{
-    const rowWidth = n*hex + (n-1)*gap;
-    const startX = Math.round((width - rowWidth)/2);
-    for(let c=0;c<n;c++){
-      positions.push({index:index++, row:r, col:c, x:startX + c*pitchX, y:r*pitchY});
-    }
+  const pitchY = Math.round(height*0.75);
+  const cellPos = {
+    tl:{x:hex/2, y:0}, tr:{x:hex*1.5, y:0},
+    l:{x:0, y:pitchY}, c:{x:hex, y:pitchY}, r:{x:hex*2, y:pitchY},
+    bl:{x:hex/2, y:pitchY*2}, br:{x:hex*1.5, y:pitchY*2}
+  };
+  const filled = filledCellsForCount(count);
+  const renderW = hex - gap;
+  const renderH = Math.round(renderW*2/Math.sqrt(3));
+  let appIndex = 0;
+  const positions = CELL_ORDER.map(id=>{
+    const isFilled = filled.includes(id);
+    return {id, filled:isFilled, index:isFilled ? appIndex++ : -1,
+      x:cellPos[id].x + gap/2, y:cellPos[id].y + Math.round((height-renderH)/2),
+      cx:cellPos[id].x + hex/2, cy:cellPos[id].y + height/2};
   });
-  return {positions, width, height: count ? height + (rows.length-1)*pitchY : 0,
-          hexHeight:height, pitchX, pitchY, rows};
+  return {positions, width:hex*3, height:height + pitchY*2,
+          hexHeight:height, renderW, renderH, pitchY};
 }
 /* 검색은 대소문자·띄어쓰기·중점 차이를 무시한다. */
 function normalizeSearch(s){ return String(s||'').toLowerCase().replace(/[\s·]+/g,''); }
@@ -103,8 +110,6 @@ function render(){
     sec.style.setProperty('--accent', cat.accent);
     sec.setAttribute('aria-label', cat.name + ' 카테고리, 앱 ' + apps.length + '개');
     sec.innerHTML =
-      '<svg class="big-hex" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
-      '<polygon points="25,1 75,1 99,50 75,99 25,99 1,50"/></svg>' +
       '<div class="cat-head"><h2></h2><span class="count"></span></div>' +
       '<div class="cluster"></div>';
     sec.querySelector('h2').textContent = cat.name;
@@ -113,20 +118,28 @@ function render(){
     const cluster = sec.querySelector('.cluster');
     const cs = getComputedStyle(sec);
     const inner = Math.max(200, sec.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
-    const rows = rowsForCount(apps.length);
-    const size = hexSizeForInner(inner, Math.max.apply(null, rows));
+    const size = hexSizeForInner(inner);
     const layout = layoutCluster(apps.length, size.hex, size.gap);
     cluster.style.width = layout.width + 'px';
     cluster.style.height = layout.height + 'px';
     cluster.style.setProperty('--hex', size.hex + 'px');
     for(const pos of layout.positions){
+      if(!pos.filled){
+        const empty = document.createElement('div');
+        empty.className = 'hex empty-cell';
+        empty.setAttribute('aria-hidden', 'true');
+        empty.style.left = pos.x + 'px'; empty.style.top = pos.y + 'px';
+        empty.style.width = layout.renderW + 'px'; empty.style.height = layout.renderH + 'px';
+        cluster.appendChild(empty);
+        continue;
+      }
       const a = apps[pos.index];
       const hit = matchesQuery(a, query);
       const el = document.createElement('a');
       el.className = 'hex' + (searching ? (hit ? ' hit' : ' dim') : '');
       el.href = a.href;
       el.style.left = pos.x + 'px'; el.style.top = pos.y + 'px';
-      el.style.width = size.hex + 'px'; el.style.height = layout.hexHeight + 'px';
+      el.style.width = layout.renderW + 'px'; el.style.height = layout.renderH + 'px';
       el.setAttribute('aria-label', a.name + ' 열기');
       if(searching && !hit) el.tabIndex = -1;
       el.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true">' + ICONS[a.icon] + '</svg>' +
@@ -152,4 +165,4 @@ if (typeof document !== 'undefined'){
   setTheme(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
   render();
 }
-if (typeof module !== 'undefined') module.exports = {APPS, ICONS, CATEGORIES, appsInCategory, rowsForCount, hexSizeForInner, layoutCluster, normalizeSearch, matchesQuery, filterApps};
+if (typeof module !== 'undefined') module.exports = {APPS, ICONS, CATEGORIES, appsInCategory, CELL_ORDER, filledCellsForCount, hexSizeForInner, layoutCluster, normalizeSearch, matchesQuery, filterApps};

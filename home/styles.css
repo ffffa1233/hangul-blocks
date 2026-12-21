@@ -46,21 +46,19 @@ header p{margin:4px 0 0;color:var(--muted);font-size:.92rem}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 main{width:100%;max-width:1120px}
 .categories{
-  display:grid;grid-template-columns:1fr 1fr;gap:18px;
-  align-items:start;padding-top:22px;
+  display:grid;grid-template-columns:1fr 1fr;gap:36px 18px;
+  align-items:start;padding-top:26px;
 }
-/* 큰 육각형: SVG 폴리곤을 배경으로 깔고 안쪽 여백 안에 작은 육각형 무리를 둔다.
-   좌우 뾰족한 부분(각 25%)을 피해 여백을 넉넉히 잡는다. */
+/* 카테고리 자체가 작은 육각형 7칸 벌집 무리다. 윤곽 상자는 없고,
+   칸끼리 변을 맞댄 무리의 실루엣이 큰 육각형 꽃 모양을 만든다. */
 .category{
-  position:relative;padding:30px 13% 40px;
+  position:relative;padding:6px 4px 10px;
   transition:opacity .15s ease;
 }
 .category.dim{opacity:.38}
-.big-hex{position:absolute;inset:0;width:100%;height:100%;z-index:0}
-.big-hex polygon{fill:var(--surface);stroke:var(--border);stroke-width:.35}
 .cat-head{
-  position:relative;z-index:1;display:flex;align-items:baseline;justify-content:center;gap:8px;
-  margin-bottom:16px;
+  display:flex;align-items:baseline;justify-content:center;gap:8px;
+  margin-bottom:14px;
 }
 .cat-head h2{margin:0;font-size:1.15rem;letter-spacing:-.01em}
 .cat-head h2::before{
@@ -68,7 +66,7 @@ main{width:100%;max-width:1120px}
   background:var(--accent);border-radius:2px;vertical-align:1px;
 }
 .count{color:var(--muted);font-size:.85rem}
-.cluster{position:relative;z-index:1;margin:0 auto}
+.cluster{position:relative;margin:0 auto}
 /* 작은 육각형: 아이콘 위, 제목 아래로 딱 맞게. 위치·크기는 app.js 정수 픽셀. */
 .hex{
   position:absolute;left:0;top:0;
@@ -85,6 +83,8 @@ main{width:100%;max-width:1120px}
   filter:drop-shadow(0 0 0 var(--accent)) drop-shadow(0 0 6px var(--accent));
 }
 .hex.dim{opacity:.22;pointer-events:none}
+/* 앱이 없는 칸: 무리 모양만 지키는 옅은 빈 육각형 */
+.hex.empty-cell{background:var(--border);opacity:.28;pointer-events:none}
 .hex.hit{background:var(--border);box-shadow:inset 0 0 0 2px var(--accent)}
 .hex svg{
   width:34%;height:auto;flex:0 0 auto;color:var(--accent);
@@ -98,12 +98,10 @@ main{width:100%;max-width:1120px}
 .empty{color:var(--muted);margin-top:30px;text-align:center}
 footer{margin-top:auto;padding-top:30px;color:var(--muted);font-size:.85rem}
 @media (max-width:759px){
-  .categories{grid-template-columns:1fr}
-  .category{padding:26px 12% 36px}
+  .categories{grid-template-columns:1fr;gap:34px}
 }
 @media (max-width:420px){
   body{padding:0 10px 16px}
-  .category{padding:24px 11% 32px}
   .hex{padding:13% 7%;gap:4px}
   .hex svg{width:30%}
 }
