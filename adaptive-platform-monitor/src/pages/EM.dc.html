@@ -174,7 +174,7 @@ class Component extends DCLogic {
     const PH = { MVP: '#FF7A59', '2단계': '#2DD4BF', '3단계': '#A1A1AA' };
     const pick = (tl) => { let c = tl[0]; tl.forEach(x => { if (el >= x.at) c = x; }); return c; };
     const mkSteps = (L) => L.map((s, i) => { const n = L[i + 1]; const st = el < s.at ? 'p' : (n && el >= n.at ? 'd' : 'a'); const c = { d: ['#4ADE80', '#D4D4D8', '완료'], a: ['#FF7A59', '#F5F5F4', '진행 중'], p: ['#3A3A40', '#8E8E96', '대기'] }[st]; return { at: '+' + s.at + 's', text: s.text, dot: c[0], fg: c[1], tag: c[2] }; });
-    const wv = (i, base, amp) => Math.max(0, base + amp * Math.sin(t * 0.8 + i * 1.7) + amp * 0.4 * Math.sin(t * 2.1 + i));
+    const wv = (i, base, amp) => (window.APM ? APM.wv(t, i, base, amp) : Math.max(0, base + amp * Math.sin(t * 0.9 + i * 1.7)));
 
     const SC = {
       crash: { label: '앱 크래시 → 자동 재시작', steps: [

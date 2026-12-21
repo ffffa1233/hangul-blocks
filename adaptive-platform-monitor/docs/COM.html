@@ -23,6 +23,7 @@ a{color:var(--link)}a:hover{color:var(--link-hover)}
 .node{padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--border);font-family:'JetBrains Mono',monospace;font-size:12px;white-space:nowrap}
 </style>
 <link rel="stylesheet" href="./skin.css">
+<script src="./live.js"></script>
 <script>try{var t=localStorage.getItem('apm-theme');if(t)document.documentElement.dataset.theme=t;
 var a=localStorage.getItem('apm-accent');if(a){var r=document.documentElement.style;r.setProperty('--hero',a);
 r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){}</script>
@@ -167,7 +168,7 @@ class Component extends DCLogic {
     const PH = { MVP: 'var(--hero)', '2단계': 'var(--teal)', '3단계': 'var(--sub)' };
     const mkSteps = (L) => L.map((s, i) => { const n = L[i + 1]; const st = el < s.at ? 'p' : (n && el >= n.at ? 'd' : 'a'); const c = { d: ['var(--ok)', 'var(--text2)', '완료'], a: ['var(--hero)', 'var(--text)', '진행 중'], p: ['var(--border-strong)', 'var(--sub2)', '대기'] }[st]; return { at: '+' + s.at + 's', text: s.text, dot: c[0], fg: c[1], tag: c[2] }; });
     const clock = (sec) => { const b = 17 * 3600 + 30 * 60 + sec; return [Math.floor(b / 3600), Math.floor(b / 60) % 60, b % 60].map(x => String(x).padStart(2, '0')).join(':'); };
-    const wv = (i, base, amp) => Math.max(0, base + amp * Math.sin(t * 0.9 + i * 1.7));
+    const wv = (i, base, amp) => (window.APM ? APM.wv(t, i, base, amp) : Math.max(0, base + amp * Math.sin(t * 0.9 + i * 1.7)));
     const inR = (a, b) => el >= a && el < b;
 
     const SC = {

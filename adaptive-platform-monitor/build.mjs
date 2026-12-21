@@ -9,6 +9,7 @@ const OUT = 'docs';
 mkdirSync(OUT, { recursive: true });
 copyFileSync('src/runtime.js', join(OUT, 'runtime.js'));
 copyFileSync('src/skin.css', join(OUT, 'skin.css'));
+copyFileSync('src/live.js', join(OUT, 'live.js'));
 
 // 스킨 토큰화: 페이지 안 팔레트 리터럴을 CSS 변수로 바꿔, src/skin.css 토큰 하나로
 // 전체 화면(다크/라이트, 강조색)이 따라 바뀌게 한다. 로직·문구는 건드리지 않는다.
@@ -34,6 +35,7 @@ const tokenize = (html) => {
 };
 // 테마/강조색: 첫 페인트 전에 저장값을 적용하고, 우하단 컨트롤로 바꿀 수 있게 한다.
 const SKIN_HEAD = `<link rel="stylesheet" href="./skin.css">
+<script src="./live.js"></script>
 <script>try{var t=localStorage.getItem('apm-theme');if(t)document.documentElement.dataset.theme=t;
 var a=localStorage.getItem('apm-accent');if(a){var r=document.documentElement.style;r.setProperty('--hero',a);
 r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){}</script>`;

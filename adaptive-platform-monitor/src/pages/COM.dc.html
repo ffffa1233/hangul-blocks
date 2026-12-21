@@ -163,7 +163,7 @@ class Component extends DCLogic {
     const PH = { MVP: '#FF7A59', '2단계': '#2DD4BF', '3단계': '#A1A1AA' };
     const mkSteps = (L) => L.map((s, i) => { const n = L[i + 1]; const st = el < s.at ? 'p' : (n && el >= n.at ? 'd' : 'a'); const c = { d: ['#4ADE80', '#D4D4D8', '완료'], a: ['#FF7A59', '#F5F5F4', '진행 중'], p: ['#3A3A40', '#8E8E96', '대기'] }[st]; return { at: '+' + s.at + 's', text: s.text, dot: c[0], fg: c[1], tag: c[2] }; });
     const clock = (sec) => { const b = 17 * 3600 + 30 * 60 + sec; return [Math.floor(b / 3600), Math.floor(b / 60) % 60, b % 60].map(x => String(x).padStart(2, '0')).join(':'); };
-    const wv = (i, base, amp) => Math.max(0, base + amp * Math.sin(t * 0.9 + i * 1.7));
+    const wv = (i, base, amp) => (window.APM ? APM.wv(t, i, base, amp) : Math.max(0, base + amp * Math.sin(t * 0.9 + i * 1.7)));
     const inR = (a, b) => el >= a && el < b;
 
     const SC = {

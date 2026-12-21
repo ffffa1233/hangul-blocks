@@ -21,6 +21,7 @@ a{color:var(--link)}a:hover{color:var(--link-hover)}
 .tbl td{padding:8px;border-bottom:1px solid var(--card)}
 </style>
 <link rel="stylesheet" href="./skin.css">
+<script src="./live.js"></script>
 <script>try{var t=localStorage.getItem('apm-theme');if(t)document.documentElement.dataset.theme=t;
 var a=localStorage.getItem('apm-accent');if(a){var r=document.documentElement.style;r.setProperty('--hero',a);
 r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){}</script>
@@ -153,7 +154,7 @@ class Component extends DCLogic {
     const el = sc ? t - s0 : -1;
     const PH = { MVP: 'var(--hero)', '2단계': 'var(--teal)', '3단계': 'var(--sub)' };
     const mkSteps = (L) => L.map((s, i) => { const n = L[i + 1]; const st = el < s.at ? 'p' : (n && el >= n.at ? 'd' : 'a'); const c = { d: ['var(--ok)', 'var(--text2)', '완료'], a: ['var(--hero)', 'var(--text)', '진행 중'], p: ['var(--border-strong)', 'var(--sub2)', '대기'] }[st]; return { at: '+' + s.at + 's', text: s.text, dot: c[0], fg: c[1], tag: c[2] }; });
-    const wv = (i, base, amp) => Math.max(0, base + amp * Math.sin(t * 0.9 + i * 1.7));
+    const wv = (i, base, amp) => (window.APM ? APM.wv(t, i, base, amp) : Math.max(0, base + amp * Math.sin(t * 0.9 + i * 1.7)));
     const SC = {
       leak: { label: '메모리 누수', steps: [
         { at: 0, text: 'perception_app RSS가 820MB에서 매초 +40MB 증가' },

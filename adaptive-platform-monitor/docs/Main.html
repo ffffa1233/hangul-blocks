@@ -12,6 +12,7 @@ body{margin:0;background:var(--bg)}
 a{color:var(--link)}a:hover{color:var(--link-hover)}
 </style>
 <link rel="stylesheet" href="./skin.css">
+<script src="./live.js"></script>
 <script>try{var t=localStorage.getItem('apm-theme');if(t)document.documentElement.dataset.theme=t;
 var a=localStorage.getItem('apm-accent');if(a){var r=document.documentElement.style;r.setProperty('--hero',a);
 r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){}</script>
@@ -47,7 +48,7 @@ r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){
 </label>
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
-<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2)"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--ok)"></span>Agent 연결됨 · 지연 42ms</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2)"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--ok)"></span>Agent 연결됨 · 지연 {{agentLat}}ms</span>
 <span style="font-size: 11px; color: var(--warn); border: 1px solid var(--warn-deep); border-radius: 8px; padding: 2px 6px">샘플 데이터</span>
 <button type="button" style="min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-size: 13px; cursor: pointer">● 녹화 시작</button>
 <button type="button" aria-label="알람 4건" style="min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--bad-deep); background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer">알람 4</button>
@@ -295,9 +296,22 @@ window.__DC_PROPS = {"accent":{"editor":"color","default":"var(--hero)","options
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { level: 'ALL' };
+    this.state = { level: 'ALL', t: 0 };
   }
+  componentDidMount() {
+    this.timer = setInterval(() => {
+      if (window.APM && APM.paused) return;
+      this.setState({ t: this.state.t + (window.APM ? APM.speed : 1) });
+    }, 1000);
+  }
+  componentWillUnmount() { clearInterval(this.timer); }
   renderVals() {
+    const t = this.state.t;
+    const wv = (i, base, amp) => (window.APM ? APM.wv(t, i, base, amp) : base);
+    const cpuNow = Math.round(wv(0, 38, 8));
+    const memNow = wv(1, 5.4, 0.35);
+    const tempNow = Math.round(wv(2, 71, 3.5));
+    const agentLat = Math.round(wv(3, 42, 9));
     const accent = this.props.accent ?? 'var(--hero)';
     const T = {
       ok: { fg: 'var(--ok)', bg: 'color-mix(in srgb, var(--ok) 14%, transparent)' },
@@ -347,12 +361,12 @@ class Component extends DCLogic {
     }));
 
     const kpis = [
-      { label: 'Machine State', value: 'Running', sub: 'Startup → Running 3h 12m 전', t: 'ok' },
+      { label: 'Machine State', value: 'Running', sub: '업타임 ' + (window.APM ? APM.uptimeStr(3 * 3600 + 12 * 60 + t) : '3시간 12분'), t: 'ok' },
       { label: 'Function Group', value: '7 / 8', sub: 'AI_Inference 재시작 중', t: 'warn' },
       { label: '프로세스', value: '42', sub: '기동 중 1 · 재시작 3회', t: 'warn' },
       { label: '서비스 인스턴스', value: '61 / 64', sub: '미제공 3 (FindService 대기)', t: 'warn' },
       { label: '알람', value: '1 · 3', sub: 'Critical 1 · Warning 3', t: 'crit' },
-      { label: 'CPU · 메모리', value: '38% · 5.4GB', sub: 'SoC 온도 71°C', t: 'ok' }
+      { label: 'CPU · 메모리', value: cpuNow + '% · ' + memNow.toFixed(1) + 'GB', sub: 'SoC 온도 ' + tempNow + '°C', t: cpuNow >= 75 ? 'warn' : 'ok' }
     ].map(k => ({ ...k, fg: tone(k.t).fg, valueColor: k.t === 'crit' ? 'var(--bad)' : 'var(--text)' }));
 
     const fgs = [
@@ -367,10 +381,10 @@ class Component extends DCLogic {
     ].map(f => ({ ...f, fg: tone(f.t).fg, bg: f.t === 'crit' ? 'color-mix(in srgb, var(--bad) 10%, transparent)' : 'var(--bg)' }));
 
     const services = [
-      { name: 'ObjectList', id: '0x1001 : 1', flow: 'perception_app → planning_app, safety_mon', binding: 'SOME/IP', state: 'Offered', rate: '30 Hz', lat: '4.2 ms', t: 'ok' },
-      { name: 'Trajectory', id: '0x1101 : 1', flow: 'planning_app → control_app', binding: 'IPC (shm)', state: 'Offered', rate: '50 Hz', lat: '1.1 ms', t: 'ok' },
-      { name: 'VehicleState', id: '0x2001 : 1', flow: 'control_app → planning_app, hmi_bridge', binding: 'SOME/IP', state: 'Offered', rate: '100 Hz', lat: '0.8 ms', t: 'ok' },
-      { name: 'PlanningStatus', id: '0x1102 : 1', flow: 'planning_app → safety_mon', binding: 'IPC (shm)', state: '지연 경고', rate: '20 Hz', lat: '26.0 ms', t: 'warn' },
+      { name: 'ObjectList', id: '0x1001 : 1', flow: 'perception_app → planning_app, safety_mon', binding: 'SOME/IP', state: 'Offered', rate: '30 Hz', lat: wv(4, 4.2, 1.4).toFixed(1) + ' ms', t: 'ok' },
+      { name: 'Trajectory', id: '0x1101 : 1', flow: 'planning_app → control_app', binding: 'IPC (shm)', state: 'Offered', rate: '50 Hz', lat: wv(5, 1.1, 0.4).toFixed(1) + ' ms', t: 'ok' },
+      { name: 'VehicleState', id: '0x2001 : 1', flow: 'control_app → planning_app, hmi_bridge', binding: 'SOME/IP', state: 'Offered', rate: '100 Hz', lat: wv(6, 0.8, 0.3).toFixed(1) + ' ms', t: 'ok' },
+      { name: 'PlanningStatus', id: '0x1102 : 1', flow: 'planning_app → safety_mon', binding: 'IPC (shm)', state: '지연 경고', rate: '20 Hz', lat: wv(7, 26, 4).toFixed(1) + ' ms', t: 'warn' },
       { name: 'InferenceResult', id: '0x3001 : 1', flow: 'ai_infer_svc → perception_app', binding: 'DDS', state: '미제공', rate: '—', lat: '—', t: 'crit' }
     ].map(s => ({ ...s, fg: tone(s.t).fg, bg: tone(s.t).bg, latColor: s.t === 'warn' ? 'var(--warn)' : 'var(--text)' }));
 
@@ -381,7 +395,7 @@ class Component extends DCLogic {
       { sev: 'INFO', time: '17:20:03', src: 'SM', msg: 'FG AI_Inference: On → Restarting', t: 'info' },
       { sev: 'WARN', time: '17:05:55', src: 'PER', msg: '/var/persist 사용량 85% 초과', t: 'warn' },
       { sev: 'INFO', time: '14:18:30', src: 'SM', msg: 'Machine State: Startup → Running', t: 'info' }
-    ].map(e => ({ ...e, fg: tone(e.t).fg, bg: tone(e.t).bg }));
+    ].map((e, i) => ({ ...e, time: e.time + ' · ' + (window.APM ? APM.ago([19, 20, 168, 597, 1875, 11550][i] + t) : ''), fg: tone(e.t).fg, bg: tone(e.t).bg }));
 
     const P = [
       { name: 'em_daemon', fg: 'MachineFG', state: 'Running', pid: '412', cpu: 1.2, mem: '18 MB', restarts: 0, phm: '정상', st: 'ok', ht: 'ok' },
@@ -393,27 +407,27 @@ class Component extends DCLogic {
       { name: 'safety_mon', fg: 'Safety', state: 'Running', pid: '1210', cpu: 2.3, mem: '31 MB', restarts: 0, phm: '정상', st: 'ok', ht: 'ok' },
       { name: 'ai_infer_svc', fg: 'AI_Inference', state: 'Starting', pid: '2210', cpu: 0, mem: '1.1 GB', restarts: 3, phm: 'Alive 실패', st: 'warn', ht: 'crit' }
     ];
-    const procs = P.map(p => ({
+    const procs = P.map((p, pi) => { const cpuLive = p.cpu ? wv(10 + pi, p.cpu, Math.max(0.4, p.cpu * 0.18)) : 0; return {
       ...p,
-      cpu: p.cpu ? p.cpu.toFixed(1) + '%' : '—',
-      cpuW: Math.min(100, p.cpu) + '%',
-      cpuColor: p.cpu >= 40 ? 'var(--warn)' : accent,
+      cpu: p.cpu ? cpuLive.toFixed(1) + '%' : '—',
+      cpuW: Math.min(100, cpuLive) + '%',
+      cpuColor: cpuLive >= 40 ? 'var(--warn)' : accent,
       sfg: tone(p.st).fg, sbg: tone(p.st).bg,
       hfg: tone(p.ht).fg,
       rColor: p.restarts > 0 ? 'var(--bad)' : 'var(--sub)'
-    }));
+    }; });
 
     const coreVals = [62, 48, 35, 71, 22, 18, 40, 9];
-    const cores = coreVals.map((v, i) => ({
+    const cores = coreVals.map((b, i) => { const v = Math.round(Math.min(97, wv(20 + i, b, 10))); return {
       name: 'C' + i, v: v + '%', h: Math.max(4, v) + '%',
-      color: v >= 70 ? 'var(--warn)' : accent
-    }));
+      color: v >= 85 ? 'var(--bad)' : (v >= 70 ? 'var(--warn)' : accent)
+    }; });
 
     const meters = [
-      { label: '메모리', text: '5.4 / 16 GB', pct: 34, t: 'ok' },
-      { label: '/var/persist (PER)', text: '85%', pct: 85, t: 'warn' },
-      { label: 'SOME/IP 트래픽 (eth0)', text: '38 Mbps', pct: 38, t: 'ok' },
-      { label: 'SoC 온도', text: '71°C', pct: 71, t: 'ok' }
+      { label: '메모리', text: memNow.toFixed(1) + ' / 16 GB', pct: Math.round(memNow / 16 * 100), t: 'ok' },
+      { label: '/var/persist (PER)', text: wv(30, 85, 0.7).toFixed(1) + '%', pct: Math.round(wv(30, 85, 0.7)), t: 'warn' },
+      { label: 'SOME/IP 트래픽 (eth0)', text: Math.round(wv(31, 38, 9)) + ' Mbps', pct: Math.round(wv(31, 38, 9)), t: 'ok' },
+      { label: 'SoC 온도', text: tempNow + '°C', pct: tempNow, t: tempNow >= 82 ? 'warn' : 'ok' }
     ].map(m => ({ ...m, w: m.pct + '%', color: m.t === 'ok' ? accent : tone(m.t).fg }));
 
     const safety = [
@@ -443,8 +457,23 @@ class Component extends DCLogic {
       { time: '17:29:39.550', app: 'SM', ctx: 'FG', lvl: 'INFO', msg: 'FG AI_Inference transition requested: Restarting' }
     ];
     const lvlColor = { ERROR: 'var(--bad)', WARN: 'var(--warn)', INFO: 'var(--hero)' };
+    const livePool = [
+      { app: 'PERC', ctx: 'DET', lvl: 'INFO', msg: 'frame processed, 12 objects, 38ms' },
+      { app: 'CTRL', ctx: 'LOOP', lvl: 'INFO', msg: 'cycle 10ms, jitter 0.3ms' },
+      { app: 'COM', ctx: 'SD', lvl: 'INFO', msg: 'OfferService ObjectList 0x1001:1 갱신' },
+      { app: 'PLAN', ctx: 'TIME', lvl: 'WARN', msg: 'cycle overrun 21.4ms > budget 20ms' },
+      { app: 'EM', ctx: 'PROC', lvl: 'INFO', msg: 'health report ok (42 processes)' },
+      { app: 'AIIN', ctx: 'NPU', lvl: 'INFO', msg: 'batch 4 done, 11.2ms' }
+    ];
+    const stream = [];
+    for (let k = 0; k < Math.min(t, 4); k++) {
+      const p = livePool[(t - k) % livePool.length];
+      const sec = 17 * 3600 + 29 * 60 + 43 + (t - k);
+      stream.push({ ...p, time: (window.APM ? APM.clockStr(0, sec) : '') + '.' + String(((t - k) * 137) % 1000).padStart(3, '0') });
+    }
+    L.unshift(...stream);
     const level = this.state.level;
-    const logs = L.filter(g => level === 'ALL' || g.lvl === level).map(g => ({ ...g, fg: lvlColor[g.lvl] }));
+    const logs = L.filter(g => level === 'ALL' || g.lvl === level).slice(0, 8).map(g => ({ ...g, fg: lvlColor[g.lvl] }));
     const levels = ['ALL', 'ERROR', 'WARN', 'INFO'].map(l => {
       const on = l === level;
       return {
@@ -456,7 +485,7 @@ class Component extends DCLogic {
       };
     });
 
-    return { accent, navGroups, kpis, fgs, services, events, procs, cores, meters, safety, manifest, logs, levels, noLogs: logs.length === 0 };
+    return { accent, agentLat, navGroups, kpis, fgs, services, events, procs, cores, meters, safety, manifest, logs, levels, noLogs: logs.length === 0 };
   }
 }
 window.__DC_Component = Component;
