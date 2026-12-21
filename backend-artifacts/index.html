@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>backend 선택 = 어떤 코드를 타는가</title>
-<link rel="stylesheet" href="styles.css?v=backend-linebyline20261221">
+<link rel="stylesheet" href="styles.css?v=backend-lineaudit20261221">
 </head>
 <body class="deck-body">
 <header class="deck-bar">
@@ -110,7 +110,7 @@
   <div class="link-viz" data-anim="link">
     <div class="link-objs">
       <div class="bv-box">app.o</div>
-      <div class="bv-box">generated/proxy.o</div>
+      <div class="bv-box" data-col="autosar">generated/proxy.o<span>autosar 생성 코드</span></div>
       <div class="bv-box link-lib" data-col="native">libmiddleware.a<span>구현 소스로 자체 빌드</span></div>
       <div class="bv-box link-lib" data-col="autosar">libautosar_sdk.a<span>SDK 제공</span></div>
     </div>
@@ -134,22 +134,22 @@
       <div class="lbl-code">
         <p class="lbl-file">app/main.cpp</p>
         <p class="lbl-line" data-line="1"><span class="lbl-no">1</span><code>int main() {</code></p>
-        <p class="lbl-line" data-line="2"><span class="lbl-no">2</span><code>  log::init("app");            // lib API</code></p>
+        <p class="lbl-line" data-line="2"><span class="lbl-no">2</span><code>  log::init("app");  // lib API</code></p>
         <p class="lbl-line" data-line="3"><span class="lbl-no">3</span><code>  auto level = log::Level::kInfo;</code></p>
-        <p class="lbl-line" data-line="4"><span class="lbl-no">4</span><code>  log::info(level, "start");   // 인터페이스 호출</code></p>
+        <p class="lbl-line" data-line="4"><span class="lbl-no">4</span><code>  log::info(level, "start");</code></p>
         <p class="lbl-file">middleware/include/log.h</p>
-        <p class="lbl-line" data-line="5"><span class="lbl-no">5</span><code>void info(Level level, const char* msg);  // 선언만</code></p>
+        <p class="lbl-line" data-line="5"><span class="lbl-no">5</span><code>void info(Level, const char*);  // 선언만</code></p>
         <p class="lbl-divide">— 여기서 갈라짐 · 인터페이스 아래 —</p>
         <p class="lbl-file">middleware/native/log.cpp — 자체 빌드 lib 안</p>
-        <p class="lbl-line lbl-div" data-line="6"><span class="lbl-no">6</span><code>void log::info(Level level, const char* msg) {</code></p>
-        <p class="lbl-line lbl-div" data-line="7"><span class="lbl-no">7</span><code>  auto rec = format(level, msg);</code></p>
+        <p class="lbl-line lbl-div" data-line="6"><span class="lbl-no">6</span><code>void log::info(Level level, const char* m) {</code></p>
+        <p class="lbl-line lbl-div" data-line="7"><span class="lbl-no">7</span><code>  auto rec = format(level, m);</code></p>
         <p class="lbl-line lbl-div" data-line="8"><span class="lbl-no">8</span><code>  queue_.push(rec);</code></p>
         <p class="lbl-line lbl-div" data-line="9"><span class="lbl-no">9</span><code>  writer_.flush();</code></p>
-        <p class="lbl-line lbl-div" data-line="10"><span class="lbl-no">10</span><code>  return;</code></p>
-        <p class="lbl-line lbl-div" data-line="11"><span class="lbl-no">11</span><code>}</code></p>
-        <p class="lbl-file">app/main.cpp</p>
-        <p class="lbl-line" data-line="12"><span class="lbl-no">12</span><code>  run_loop();</code></p>
-        <p class="lbl-line" data-line="13"><span class="lbl-no">13</span><code>  log::info(level, "ready");</code></p>
+        <p class="lbl-line lbl-div" data-line="10"><span class="lbl-no">10</span><code>}</code></p>
+        <p class="lbl-file">app/main.cpp — 여기로 복귀</p>
+        <p class="lbl-line" data-line="11"><span class="lbl-no">11</span><code>  run_loop();</code></p>
+        <p class="lbl-line" data-line="12"><span class="lbl-no">12</span><code>  log::info(level, "ready");</code></p>
+        <p class="lbl-line" data-line="13"><span class="lbl-no">13</span><code>  log::shutdown();  // lib API</code></p>
         <p class="lbl-line" data-line="14"><span class="lbl-no">14</span><code>  return 0;</code></p>
         <p class="lbl-line" data-line="15"><span class="lbl-no">15</span><code>}</code></p>
       </div>
@@ -159,29 +159,29 @@
       <div class="lbl-code">
         <p class="lbl-file">app/main.cpp</p>
         <p class="lbl-line" data-line="1"><span class="lbl-no">1</span><code>int main() {</code></p>
-        <p class="lbl-line" data-line="2"><span class="lbl-no">2</span><code>  log::init("app");            // lib API</code></p>
+        <p class="lbl-line" data-line="2"><span class="lbl-no">2</span><code>  log::init("app");  // lib API</code></p>
         <p class="lbl-line" data-line="3"><span class="lbl-no">3</span><code>  auto level = log::Level::kInfo;</code></p>
-        <p class="lbl-line" data-line="4"><span class="lbl-no">4</span><code>  log::info(level, "start");   // 인터페이스 호출</code></p>
+        <p class="lbl-line" data-line="4"><span class="lbl-no">4</span><code>  log::info(level, "start");</code></p>
         <p class="lbl-file">middleware/include/log.h</p>
-        <p class="lbl-line" data-line="5"><span class="lbl-no">5</span><code>void info(Level level, const char* msg);  // 선언만</code></p>
+        <p class="lbl-line" data-line="5"><span class="lbl-no">5</span><code>void info(Level, const char*);  // 선언만</code></p>
         <p class="lbl-divide">— 여기서 갈라짐 · 인터페이스 아래 —</p>
         <p class="lbl-file">generated/proxy.cpp — 생성 코드</p>
-        <p class="lbl-line lbl-div" data-line="6"><span class="lbl-no">6</span><code>void log::info(Level level, const char* msg) {  // 생성</code></p>
-        <p class="lbl-line lbl-div" data-line="7"><span class="lbl-no">7</span><code>  auto req = serialize(level, msg);</code></p>
-        <p class="lbl-line lbl-div" data-line="8"><span class="lbl-no">8</span><code>  proxy_.send(req);            // ara::com 경유 (예시)</code></p>
+        <p class="lbl-line lbl-div" data-line="6"><span class="lbl-no">6</span><code>void log::info(Level level, const char* m) {  // 생성</code></p>
+        <p class="lbl-line lbl-div" data-line="7"><span class="lbl-no">7</span><code>  auto req = serialize(level, m);</code></p>
+        <p class="lbl-line lbl-div" data-line="8"><span class="lbl-no">8</span><code>  proxy_.send(req);  // ara::com (예시)</code></p>
         <p class="lbl-file">autosar-sdk lib — 소스 없음, 심볼만</p>
-        <p class="lbl-line lbl-div" data-line="9"><span class="lbl-no">9</span><code>log_service::write(req);       // SDK lib 내부</code></p>
-        <p class="lbl-line lbl-div" data-line="10"><span class="lbl-no">10</span><code>  return ack;</code></p>
-        <p class="lbl-line lbl-div" data-line="11"><span class="lbl-no">11</span><code>}</code></p>
-        <p class="lbl-file">app/main.cpp</p>
-        <p class="lbl-line" data-line="12"><span class="lbl-no">12</span><code>  run_loop();</code></p>
-        <p class="lbl-line" data-line="13"><span class="lbl-no">13</span><code>  log::info(level, "ready");</code></p>
+        <p class="lbl-line lbl-div" data-line="9"><span class="lbl-no">9</span><code>  log_service::write(req);  // SDK 내부</code></p>
+        <p class="lbl-line lbl-div" data-line="10"><span class="lbl-no">10</span><code>}</code></p>
+        <p class="lbl-file">app/main.cpp — 여기로 복귀</p>
+        <p class="lbl-line" data-line="11"><span class="lbl-no">11</span><code>  run_loop();</code></p>
+        <p class="lbl-line" data-line="12"><span class="lbl-no">12</span><code>  log::info(level, "ready");</code></p>
+        <p class="lbl-line" data-line="13"><span class="lbl-no">13</span><code>  log::shutdown();  // lib API</code></p>
         <p class="lbl-line" data-line="14"><span class="lbl-no">14</span><code>  return 0;</code></p>
         <p class="lbl-line" data-line="15"><span class="lbl-no">15</span><code>}</code></p>
       </div>
     </div>
     </div>
-    <div class="lbl-explain" aria-live="polite">
+    <div class="lbl-explain" id="lblExplain" aria-live="polite" aria-atomic="true">
       <span class="lbl-badge" id="lblBadge">우리 앱</span>
       <span id="lblText"></span>
       <span class="lbl-count" id="lblCount">줄 1/15</span>
@@ -189,14 +189,14 @@
     <div class="lbl-side">
       <div class="lbl-mini"><p class="lbl-mini-head">콜 스택</p><ol class="lbl-stack" id="lblStack"></ol></div>
       <div class="lbl-mini"><p class="lbl-mini-head">상태 · 변수 <span class="ex">예시</span></p><ul class="lbl-vars" id="lblVars"></ul></div>
-      <div class="lbl-ctrl">
+    </div>
+    <div class="lbl-ctrl">
         <button type="button" class="deck-btn" data-lbl-act="first">처음으로</button>
         <button type="button" class="deck-btn" data-lbl-act="prev">← 이전 줄</button>
         <button type="button" class="deck-btn" data-lbl-act="play">재생</button>
         <button type="button" class="deck-btn" data-lbl-act="pause">일시정지</button>
         <button type="button" class="deck-btn" data-lbl-act="next">다음 줄 →</button>
         <span class="lbl-hint">↑/↓ 또는 ,/. 로 줄 이동</span>
-      </div>
     </div>
   </div>
   <ul class="slide-bullets">
@@ -210,7 +210,7 @@
   <div class="stack-viz">
     <div class="stack-row" data-col="native"><span class="stack-label">native</span>
       <div class="stack-bar">
-        <i style="width:25%" class="seg-app" title="앱 25%">앱 25</i><i style="width:10%" class="seg-common" title="공통 10%">10</i><i style="width:45%" class="seg-native" title="자체 빌드 lib 45%">자체 lib 45</i><i style="width:5%" class="seg-gen" title="생성 5%">5</i><i style="width:2%" class="seg-mf" title="manifest 2%"></i><i style="width:13%" class="seg-soc" title="soc/os 13%">13</i>
+        <i style="width:25%" class="seg-app" title="앱 25%">앱 25</i><i style="width:10%" class="seg-common" title="공통 10%">10</i><i style="width:45%" class="seg-native" title="자체 빌드 lib 45%">자체 lib 45</i><i style="width:5%" class="seg-gen" title="생성 5%">5</i><i style="width:2%" class="seg-mf" title="manifest 2%">2</i><i style="width:13%" class="seg-soc" title="soc/os 13%">13</i>
       </div>
     </div>
     <div class="stack-row" data-col="autosar"><span class="stack-label">autosar</span>
@@ -267,11 +267,11 @@
 <nav class="deck-nav" aria-label="슬라이드 이동">
   <button type="button" class="deck-btn deck-nav-btn" id="prevBtn">← 이전</button>
   <span class="deck-count" id="deckCount">1 / 9</span>
-  <div class="deck-dots" id="deckDots" role="tablist" aria-label="슬라이드 목록"></div>
+  <div class="deck-dots" id="deckDots" role="group" aria-label="슬라이드 목록"></div>
   <button type="button" class="deck-btn deck-nav-btn" id="nextBtn">다음 →</button>
 </nav>
 
-<div class="deck-overview" id="deckOverview" hidden>
+<div class="deck-overview" id="deckOverview" role="dialog" aria-modal="true" aria-label="전체 슬라이드" hidden>
   <p class="overview-head">전체 슬라이드 <button type="button" class="deck-btn" id="overviewClose">닫기</button></p>
   <div class="overview-grid" id="overviewGrid"></div>
   <p class="overview-head">상세 페이지</p>
@@ -312,7 +312,10 @@
   function show(n) {
     cur = Math.max(0, Math.min(slides.length - 1, n));
     slides.forEach(function (s, i) { s.classList.toggle('active', i === cur); });
-    Array.prototype.forEach.call(dotsBox.children, function (d, i) { d.classList.toggle('on', i === cur); });
+    Array.prototype.forEach.call(dotsBox.children, function (d, i) {
+      d.classList.toggle('on', i === cur);
+      if (i === cur) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current');
+    });
     document.getElementById('deckCount').textContent = (cur + 1) + ' / ' + slides.length;
     document.getElementById('deckProgress').style.width = ((cur + 1) / slides.length * 100) + '%';
     document.getElementById('prevBtn').disabled = cur === 0;
@@ -324,6 +327,9 @@
   document.getElementById('prevBtn').addEventListener('click', function () { show(cur - 1); });
   document.getElementById('nextBtn').addEventListener('click', function () { show(cur + 1); });
   document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' ||
+        e.target.tagName === 'SELECT' || e.target.isContentEditable)) return;
     if (!document.getElementById('deckOverview').hidden) {
       if (e.key === 'Escape') hideOverview();
       return;
@@ -340,19 +346,31 @@
     if (e.key === 'End') show(slides.length - 1);
     if (e.key === 'Escape') hideOverview();
   });
-  var touchX = null;
+  var touchX = null, touchY = null;
   document.addEventListener('touchstart', function (e) {
-    if (!ov.hidden || (e.target && e.target.closest && e.target.closest('button, a, .lbl-code'))) { touchX = null; return; }
+    if (!ov.hidden || (e.target && e.target.closest && e.target.closest('button, a, .lbl-viz'))) { touchX = null; return; }
     touchX = e.changedTouches[0].clientX;
+    touchY = e.changedTouches[0].clientY;
   }, { passive: true });
   document.addEventListener('touchend', function (e) {
     if (touchX === null) return;
-    var dx = e.changedTouches[0].clientX - touchX; touchX = null;
-    if (Math.abs(dx) > 60) show(cur + (dx < 0 ? 1 : -1));
+    var dx = e.changedTouches[0].clientX - touchX;
+    var dy = e.changedTouches[0].clientY - touchY;
+    touchX = null; touchY = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) show(cur + (dx < 0 ? 1 : -1));
   }, { passive: true });
   var ov = document.getElementById('deckOverview');
-  function hideOverview() { ov.hidden = true; }
-  document.getElementById('overviewBtn').addEventListener('click', function () { ov.hidden = !ov.hidden; });
+  function hideOverview() {
+    if (ov.hidden) return;
+    ov.hidden = true;
+    document.getElementById('overviewBtn').focus();
+  }
+  document.getElementById('overviewBtn').addEventListener('click', function () {
+    if (ov.hidden) {
+      ov.hidden = false;
+      document.getElementById('overviewClose').focus();
+    } else hideOverview();
+  });
   document.getElementById('overviewClose').addEventListener('click', hideOverview);
   function applyMode() {
     document.body.setAttribute('data-mode', mode);
@@ -438,7 +456,7 @@
         "kInfo"
       ],
       [
-        "msg",
+        "m",
         "\"start\""
       ]
     ]
@@ -459,70 +477,165 @@
   },
   {
     "badge": "자체 lib / 생성 코드",
+    "badge_n": "자체 lib",
+    "badge_a": "생성 코드",
     "text": "native: 자체 빌드 lib 안 구현 진입. autosar: 생성 코드 proxy 진입.",
+    "text_n": "자체 빌드 lib 안 log.cpp 구현에 진입한다.",
+    "text_a": "생성 코드 proxy.cpp에 진입한다.",
     "stack": [
       "main()",
       "log::info()",
       "impl / proxy"
     ],
+    "stack_n": [
+      "main()",
+      "log::info()",
+      "impl (log.cpp)"
+    ],
+    "stack_a": [
+      "main()",
+      "log::info()",
+      "proxy (생성)"
+    ],
     "vars": [
       [
-        "msg",
+        "m",
         "\"start\""
       ]
     ]
   },
   {
     "badge": "자체 lib / 생성 코드",
+    "badge_n": "자체 lib",
+    "badge_a": "생성 코드",
     "text": "native: 레코드 포맷. autosar: 요청 직렬화.",
+    "text_n": "로그 레코드를 포맷한다.",
+    "text_a": "요청을 직렬화한다.",
     "stack": [
       "main()",
       "log::info()",
       "impl / proxy"
+    ],
+    "stack_n": [
+      "main()",
+      "log::info()",
+      "impl (log.cpp)"
+    ],
+    "stack_a": [
+      "main()",
+      "log::info()",
+      "proxy (생성)"
     ],
     "vars": [
       [
         "rec / req",
         "생성됨"
       ]
+    ],
+    "vars_n": [
+      [
+        "rec",
+        "생성됨"
+      ]
+    ],
+    "vars_a": [
+      [
+        "req",
+        "생성됨"
+      ]
     ]
   },
   {
     "badge": "자체 lib / 생성 코드",
+    "badge_n": "자체 lib",
+    "badge_a": "생성 코드",
     "text": "native: 큐에 적재. autosar: ara::com proxy로 전송 (예시).",
+    "text_n": "큐에 적재한다.",
+    "text_a": "ara::com proxy로 전송한다 (예시).",
     "stack": [
       "main()",
       "log::info()",
       "impl / proxy"
+    ],
+    "stack_n": [
+      "main()",
+      "log::info()",
+      "impl (log.cpp)"
+    ],
+    "stack_a": [
+      "main()",
+      "log::info()",
+      "proxy (생성)"
     ],
     "vars": [
       [
         "큐 / 전송",
         "대기 → 전송"
       ]
-    ]
-  },
-  {
-    "badge": "자체 lib / SDK lib",
-    "text": "native: writer flush. autosar: SDK lib 내부 write 실행 (소스 없음).",
-    "stack": [
-      "main()",
-      "log::info()",
-      "impl / SDK write"
     ],
-    "vars": [
+    "vars_n": [
       [
-        "기록",
-        "flush / ack 대기"
+        "큐",
+        "적재됨"
+      ]
+    ],
+    "vars_a": [
+      [
+        "전송",
+        "요청 보냄"
       ]
     ]
   },
   {
     "badge": "자체 lib / SDK lib",
-    "text": "구현이 끝나고 호출자로 돌아갈 준비를 한다.",
+    "badge_n": "자체 lib",
+    "badge_a": "SDK lib",
+    "text": "native: writer flush. autosar: SDK lib 내부 write 실행 (소스 없음).",
+    "text_n": "writer가 flush한다.",
+    "text_a": "SDK lib 내부 write가 실행된다 (소스 없음, 심볼만).",
     "stack": [
       "main()",
-      "log::info()"
+      "log::info()",
+      "impl / SDK write"
+    ],
+    "stack_n": [
+      "main()",
+      "log::info()",
+      "writer_.flush()"
+    ],
+    "stack_a": [
+      "main()",
+      "log::info()",
+      "SDK write"
+    ],
+    "vars": [
+      [
+        "기록",
+        "flush / 기록 중"
+      ]
+    ],
+    "vars_n": [
+      [
+        "기록",
+        "flush 중"
+      ]
+    ],
+    "vars_a": [
+      [
+        "기록",
+        "SDK 기록 중"
+      ]
+    ]
+  },
+  {
+    "badge": "자체 lib / 생성 코드",
+    "badge_n": "자체 lib",
+    "badge_a": "생성 코드",
+    "text": "구현이 끝나고 호출자로 돌아간다. 다음 줄부터 다시 앱 코드다.",
+    "text_n": "자체 lib 구현이 끝나고 앱으로 돌아간다.",
+    "text_a": "생성 코드 proxy가 끝나고 앱으로 돌아간다.",
+    "stack": [
+      "main()"
     ],
     "vars": [
       [
@@ -533,20 +646,7 @@
   },
   {
     "badge": "우리 앱",
-    "text": "log::info 반환. 앱은 어느 구현을 탔는지 모른다.",
-    "stack": [
-      "main()"
-    ],
-    "vars": [
-      [
-        "연결 상태",
-        "정상"
-      ]
-    ]
-  },
-  {
-    "badge": "우리 앱",
-    "text": "앱 본 동작 run_loop() 실행. 양쪽 공통이다.",
+    "text": "앱 본 동작 run_loop() 실행. 양쪽 공통으로 복귀했다.",
     "stack": [
       "main()",
       "run_loop()"
@@ -567,8 +667,22 @@
     ],
     "vars": [
       [
-        "msg",
+        "m",
         "\"ready\""
+      ]
+    ]
+  },
+  {
+    "badge": "우리 앱",
+    "text": "log lib API로 종료 정리. 초기화와 마찬가지로 인터페이스만 부른다.",
+    "stack": [
+      "main()",
+      "log::shutdown()"
+    ],
+    "vars": [
+      [
+        "연결 상태",
+        "종료 중"
       ]
     ]
   },
@@ -598,35 +712,48 @@
   }
 ];
   var lblTimer = null, lblStep = 0, lblPaused = true;
+  function lblField(st, key) {
+    if (mode === 'native' && st[key + '_n']) return st[key + '_n'];
+    if (mode === 'autosar' && st[key + '_a']) return st[key + '_a'];
+    return st[key];
+  }
   function paintLbl() {
     var st = LBL_STEPS[lblStep];
     document.querySelectorAll('.lbl-panel').forEach(function (panel) {
+      var onLine = null;
       panel.querySelectorAll('.lbl-line').forEach(function (li) {
         var n = parseInt(li.getAttribute('data-line'), 10);
         li.classList.toggle('lbl-on', n === lblStep + 1);
         li.classList.toggle('lbl-done', n < lblStep + 1);
+        if (n === lblStep + 1) onLine = li;
       });
+      var code = panel.querySelector('.lbl-code');
+      if (code && onLine && panel.offsetParent !== null) {
+        code.scrollTop = Math.max(0, onLine.offsetTop - code.clientHeight / 2 + onLine.offsetHeight / 2);
+      }
     });
     var badge = document.getElementById('lblBadge');
-    if (badge) badge.textContent = st.badge;
+    if (badge) badge.textContent = lblField(st, 'badge');
     var text = document.getElementById('lblText');
-    if (text) text.textContent = st.text;
+    if (text) text.textContent = lblField(st, 'text');
+    var explain = document.getElementById('lblExplain');
+    if (explain) explain.setAttribute('aria-live', lblPaused ? 'polite' : 'off');
     var count = document.getElementById('lblCount');
     if (count) count.textContent = '줄 ' + (lblStep + 1) + '/' + LBL_STEPS.length;
     var stack = document.getElementById('lblStack');
     if (stack) {
       stack.innerHTML = '';
-      if (!st.stack.length) {
+      if (!lblField(st, 'stack').length) {
         var li0 = document.createElement('li'); li0.textContent = '(비어 있음)'; stack.appendChild(li0);
       }
-      st.stack.forEach(function (f) {
+      lblField(st, 'stack').forEach(function (f) {
         var li = document.createElement('li'); li.textContent = f; stack.appendChild(li);
       });
     }
     var vars = document.getElementById('lblVars');
     if (vars) {
       vars.innerHTML = '';
-      st.vars.forEach(function (kv) {
+      lblField(st, 'vars').forEach(function (kv) {
         var li = document.createElement('li');
         var b = document.createElement('b'); b.textContent = kv[0];
         li.appendChild(b); li.appendChild(document.createTextNode(' = ' + kv[1]));
@@ -636,9 +763,13 @@
     document.querySelectorAll('[data-lbl-act]').forEach(function (b) {
       var act = b.getAttribute('data-lbl-act');
       if (act === 'prev') b.disabled = lblStep === 0;
+      if (act === 'first') b.disabled = lblStep === 0;
       if (act === 'next') b.disabled = lblStep === LBL_STEPS.length - 1;
       if (act === 'pause') b.disabled = lblPaused;
-      if (act === 'play') b.disabled = !lblPaused;
+      if (act === 'play') {
+        b.disabled = !lblPaused;
+        b.textContent = lblStep >= LBL_STEPS.length - 1 ? '다시 재생' : '재생';
+      }
     });
   }
   function stopLbl() { if (lblTimer) { clearInterval(lblTimer); lblTimer = null; } }
@@ -646,8 +777,12 @@
   function playLbl() {
     stopLbl();
     if (lblStep >= LBL_STEPS.length - 1) lblStep = 0;
+    if (reduced) {
+      lblPaused = true;
+      if (lblStep < LBL_STEPS.length - 1) lblStep++;
+      paintLbl(); return;
+    }
     lblPaused = false; paintLbl();
-    if (reduced) { lblStep = LBL_STEPS.length - 1; pauseLbl(); return; }
     lblTimer = setInterval(function () {
       if (document.hidden || !slides[cur].querySelector('.lbl-viz')) return;
       if (lblStep >= LBL_STEPS.length - 1) { pauseLbl(); return; }
@@ -656,7 +791,7 @@
     }, 1100);
   }
   function stepLbl(d) {
-    pauseLbl();
+    lblPaused = true; stopLbl();
     lblStep = Math.max(0, Math.min(LBL_STEPS.length - 1, lblStep + d));
     paintLbl();
   }
@@ -667,7 +802,7 @@
       else if (act === 'pause') pauseLbl();
       else if (act === 'prev') stepLbl(-1);
       else if (act === 'next') stepLbl(1);
-      else if (act === 'first') { pauseLbl(); lblStep = 0; paintLbl(); }
+      else if (act === 'first') { lblPaused = true; stopLbl(); lblStep = 0; paintLbl(); }
     });
   });
   function restartAnims(keepStep) {
@@ -678,8 +813,7 @@
     }
     if (active && active.querySelector('.lbl-viz')) {
       paintLbl();
-      if (!lblPaused && !lblTimer) playLbl();
-    } else stopLbl();
+    } else if (!lblPaused) pauseLbl();
   }
   var m = location.hash.match(/#slide-(\d+)/);
   applyMode();

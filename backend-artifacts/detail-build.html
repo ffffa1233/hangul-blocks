@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>상세 — 빌드 구조 — backend 산출물 차이</title>
-<link rel="stylesheet" href="styles.css?v=backend-linebyline20261221">
+<link rel="stylesheet" href="styles.css?v=backend-lineaudit20261221">
 </head>
 <body>
 <header class="topbar">
@@ -482,11 +482,10 @@ CMakeLists.txt            <span class="cm"># aggregator: project()는 여기 단
     document.querySelectorAll('.src-list li').forEach(function (li) {
       var kind = li.getAttribute('data-src');
       var excluded = (mode === 'autosar' && kind === 'native') ||
-                     (mode === 'native' && kind === 'sdk') ||
-                     (mode === 'both' && kind === 'sdk');
+                     (mode === 'native' && (kind === 'sdk' || kind === 'gen'));
       li.classList.toggle('excluded', excluded);
       var mark = li.querySelector('.src-mark');
-      if (mark) mark.textContent = excluded ? '제외' : '선택';
+      if (mark) mark.textContent = excluded ? '제외' : (kind === 'sdk' ? '링크' : '선택');
     });
   }
 

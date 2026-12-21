@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>상세 — 코드 구조와 링킹 — backend 산출물 차이</title>
-<link rel="stylesheet" href="styles.css?v=backend-linebyline20261221">
+<link rel="stylesheet" href="styles.css?v=backend-lineaudit20261221">
 </head>
 <body>
 <header class="topbar">
@@ -196,10 +196,10 @@ endif()</code></pre>
 <tr><th>7</th><td data-col="native">레코드 포맷</td><td data-col="autosar">요청 직렬화</td><td>자체 lib / 생성 코드</td></tr>
 <tr><th>8</th><td data-col="native">큐 적재</td><td data-col="autosar">ara::com proxy 전송 (예시)</td><td>자체 lib / 생성 코드</td></tr>
 <tr><th>9</th><td data-col="native">writer flush</td><td data-col="autosar">SDK lib 내부 write (소스 없음, 심볼만)</td><td>자체 lib / SDK lib</td></tr>
-<tr><th>10</th><td data-col="native">구현 종료 준비</td><td data-col="autosar">ack 반환 준비</td><td>자체 lib / SDK lib</td></tr>
-<tr><th>11</th><td data-col="native">log::info 반환</td><td data-col="autosar">log::info 반환</td><td>인터페이스 → 우리 앱</td></tr>
-<tr><th>12</th><td data-col="native">run_loop()</td><td data-col="autosar">run_loop()</td><td>우리 앱</td></tr>
-<tr><th>13</th><td data-col="native">ready 로그, 6~10줄 경로 반복</td><td data-col="autosar">ready 로그, 6~10줄 경로 반복</td><td>우리 앱 → 아래 구현</td></tr>
+<tr><th>10</th><td data-col="native">구현 종료, 앱으로 반환</td><td data-col="autosar">생성 코드 proxy 종료, 앱으로 반환</td><td>자체 lib / 생성 코드</td></tr>
+<tr><th>11</th><td data-col="native">run_loop()</td><td data-col="autosar">run_loop()</td><td>우리 앱</td></tr>
+<tr><th>12</th><td data-col="native">ready 로그, 6~10줄 경로 반복</td><td data-col="autosar">ready 로그, 6~10줄 경로 반복</td><td>우리 앱 → 아래 구현</td></tr>
+<tr><th>13</th><td data-col="native">log lib API 종료 정리</td><td data-col="autosar">log lib API 종료 정리</td><td>우리 앱 → 인터페이스</td></tr>
 <tr><th>14</th><td data-col="native">종료 코드 반환</td><td data-col="autosar">종료 코드 반환</td><td>우리 앱</td></tr>
 <tr><th>15</th><td data-col="native">프로세스 종료</td><td data-col="autosar">프로세스 종료</td><td>우리 앱</td></tr>
 </tbody>
@@ -255,11 +255,10 @@ endif()</code></pre>
     document.querySelectorAll('.src-list li').forEach(function (li) {
       var kind = li.getAttribute('data-src');
       var excluded = (mode === 'autosar' && kind === 'native') ||
-                     (mode === 'native' && kind === 'sdk') ||
-                     (mode === 'both' && kind === 'sdk');
+                     (mode === 'native' && (kind === 'sdk' || kind === 'gen'));
       li.classList.toggle('excluded', excluded);
       var mark = li.querySelector('.src-mark');
-      if (mark) mark.textContent = excluded ? '제외' : '선택';
+      if (mark) mark.textContent = excluded ? '제외' : (kind === 'sdk' ? '링크' : '선택');
     });
   }
 
