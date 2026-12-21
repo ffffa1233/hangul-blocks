@@ -45,3 +45,51 @@ button:hover,[role="button"]:hover{filter:brightness(1.1)}
   border-radius:999px;padding:5px 12px;font:inherit;cursor:pointer}
 #skin-controls input[type="color"]{width:26px;height:26px;padding:0;border:1px solid var(--border);
   border-radius:999px;background:var(--card);cursor:pointer}
+
+/* ===== animation layer (Loadstar feel, monitoring-safe) =====
+   Entrance classes are added by the build-injected script only after the
+   component mounts, so no-JS / JS-failure never leaves content hidden. */
+body{overflow-x:hidden}
+@keyframes apm-rise{from{opacity:0;transform:translateY(14px) scale(.995)}to{opacity:1;transform:none}}
+@keyframes apm-fade{from{opacity:0}to{opacity:1}}
+@keyframes apm-pulse-bad{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--bad) 55%,transparent)}50%{box-shadow:0 0 0 5px transparent}}
+@keyframes apm-pulse-warn{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--warn) 45%,transparent)}50%{box-shadow:0 0 0 4px transparent}}
+@keyframes apm-glow-bad{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 14px 0 color-mix(in srgb,var(--bad) 38%,transparent)}}
+.anim-in{animation:apm-rise .55s cubic-bezier(.22,1,.36,1) backwards;animation-delay:var(--d,0ms)}
+.anim-fade{animation:apm-fade .5s ease backwards;animation-delay:var(--d,0ms)}
+/* theme / accent changes crossfade instead of snapping */
+body,header,nav,.card,[style*="var(--panel)"],[style*="var(--card)"],[style*="var(--bg)"]{
+  transition:background-color .35s ease,border-color .35s ease,color .35s ease,box-shadow .25s ease,transform .25s cubic-bezier(.22,1,.36,1)}
+/* hover lift on cards (pointer devices only; nothing hover-dependent) */
+@media (hover:hover){
+  .card:hover,main section[style*="var(--panel)"]:hover{
+    transform:translateY(-2px);border-color:var(--border-strong);
+    box-shadow:0 2px 4px rgba(0,0,0,.3),0 14px 32px rgba(0,0,0,.28)}
+  nav a:hover{transform:translateX(2px)}
+  tbody tr{transition:background-color .18s ease}
+  tbody tr:hover{background:color-mix(in srgb,var(--text) 4%,transparent)}
+}
+button:active,[role="button"]:active{transform:scale(.98)}
+button,.btn{transition:background-color .2s ease,border-color .2s ease,color .2s ease,filter .2s ease,transform .12s ease}
+/* nav / text links: underline slides in */
+main a:not([style*="text-decoration: none"]),header a:not([style*="text-decoration: none"]){
+  background-image:linear-gradient(currentColor,currentColor);background-size:0% 1px;
+  background-repeat:no-repeat;background-position:0 100%;transition:background-size .25s ease,color .2s ease}
+main a:not([style*="text-decoration: none"]):hover,header a:not([style*="text-decoration: none"]):hover{background-size:100% 1px}
+nav a{transition:background-color .2s ease,color .2s ease,transform .2s cubic-bezier(.22,1,.36,1)}
+/* status dots / alarm chips pulse; ok stays static */
+[style*="border-radius: 50%"][style*="var(--bad)"]{animation:apm-pulse-bad 1.6s ease-in-out infinite}
+[style*="border-radius: 50%"][style*="var(--warn)"]{animation:apm-pulse-warn 2.6s ease-in-out infinite}
+button[style*="var(--bad)"],.chip[style*="var(--bad)"]{animation:apm-glow-bad 2.2s ease-in-out infinite}
+/* progress / gauge bars glide when live values change (tagged by script) */
+.anim-bar{transition:width .45s cubic-bezier(.22,1,.36,1),background-color .35s ease;transform-origin:left center}
+/* timeline segments slide on scenario/seek; cursor glides between 100ms ticks */
+[style*="position: absolute"][style*="border-radius: 8px"]{
+  transition:left .35s cubic-bezier(.22,1,.36,1),width .35s cubic-bezier(.22,1,.36,1),opacity .3s ease,background-color .35s ease}
+[style*="position: absolute"][style*="width: 2px"]{transition:left .12s linear}
+.chip{transition:background-color .35s ease,color .35s ease,border-color .35s ease}
+#skin-controls{animation:apm-rise .5s cubic-bezier(.22,1,.36,1) .35s backwards}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
+    animation-delay:0ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
