@@ -33,137 +33,54 @@ const tokenize = (html) => {
   for (const [hex, v] of Object.entries(TOKENS)) out = out.split(hex).join(`var(${v})`);
   return out;
 };
+// 형태·밀도: SaaS 템플릿 느낌(큰 둥근 모서리·넉넉한 여백)을 엔지니어링
+// 모니터 밀도로 낮춘다. 페이지 원본은 건드리지 않고 빌드 결과만 바꾼다.
+// 반경: 카드 16→8, 패널 12→6, 버튼/입력 10→6, 배지 8→4, 태그 6→4.
+// (차량 도형 같은 큰 반경 26px/18px, 원형 50%는 그대로 둔다)
+const RADIUS = { '16px': '8px', '12px': '6px', '10px': '6px', '8px': '4px', '6px': '4px' };
+const restyle = (html) => html
+  .replace(/border-radius:(\s*)(16|12|10|8|6)px/g, (m, sp, n) => `border-radius:${sp}${RADIUS[n + 'px']}`)
+  .replace(/padding:(\s*)20px 24px/g, 'padding:$114px 16px')
+  .replace(/padding:(\s*)16px(?=[;"'])/g, 'padding:$112px')
+  .replace(/gap:(\s*)20px/g, 'gap:$114px');
 // 테마/강조색: 첫 페인트 전에 저장값을 적용하고, 우하단 컨트롤로 바꿀 수 있게 한다.
 const SKIN_HEAD = `<link rel="stylesheet" href="./skin.css">
 <script src="./live.js"></script>
 <script>try{var t=localStorage.getItem('apm-theme');if(t)document.documentElement.dataset.theme=t;
-var a=localStorage.getItem('apm-accent');if(a){var r=document.documentElement.style;r.setProperty('--hero',a);
+var a=localStorage.getItem('apm-accent-v2');if(a){var r=document.documentElement.style;r.setProperty('--hero',a);
 r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){}</script>`;
 const SKIN_BODY = `<script>
 (function(){var d=document.createElement('div');d.id='skin-controls';
-d.innerHTML='<button type="button" id="skin-theme">라이트</button><label>강조색 <input type="color" id="skin-accent" value="#ff7a59"></label>';
+d.innerHTML='<button type="button" id="skin-theme">라이트</button><label>강조색 <input type="color" id="skin-accent" value="#7fb0cc"></label>';
 document.body.appendChild(d);
 var btn=d.querySelector('#skin-theme'),pick=d.querySelector('#skin-accent'),root=document.documentElement;
 var sync=function(){btn.textContent=root.dataset.theme==='light'?'다크':'라이트';};
-// 배경/글자색 크로스페이드는 테마·강조색을 바꿀 때만 켠다. 평소에 켜 두면
-// 실시간 상태 변화(알람 배경·테두리)까지 0.35초 늦게 번져 보인다.
-var xfadeT=null,xfade=function(){root.classList.add('theme-xfade');clearTimeout(xfadeT);
-xfadeT=setTimeout(function(){root.classList.remove('theme-xfade');},450);};
-try{var saved=localStorage.getItem('apm-accent');if(saved)pick.value=saved;}catch(e){}
+try{var saved=localStorage.getItem('apm-accent-v2');if(saved)pick.value=saved;}catch(e){}
 sync();
-btn.onclick=function(){xfade();var next=root.dataset.theme==='light'?'dark':'light';root.dataset.theme=next;
+btn.onclick=function(){var next=root.dataset.theme==='light'?'dark':'light';root.dataset.theme=next;
 try{localStorage.setItem('apm-theme',next);}catch(e){}sync();};
-pick.oninput=function(){xfade();root.style.setProperty('--hero',pick.value);
+pick.oninput=function(){root.style.setProperty('--hero',pick.value);
 root.style.setProperty('--link','color-mix(in srgb, '+pick.value+' 78%, var(--text))');
-try{localStorage.setItem('apm-accent',pick.value);}catch(e){}};
+try{localStorage.setItem('apm-accent-v2',pick.value);}catch(e){}};
 })();
 </script>`;
 
-// 애니메이션 레이어: 컴포넌트 로직은 건드리지 않고, 마운트 뒤 DOM에만 클래스를 붙인다.
-// 등장 스태거(IntersectionObserver), 큰 숫자 카운트업, 진행 바 채움.
-const ANIM_BODY = `<script>
+// 기능성 움직임만 남긴다: 진행 바 너비가 실시간 값 따라 미끄러지게 태그만 붙인다.
+// 등장 스태거·카운트업·채움 애니메이션은 제거했다(모니터링 화면에 장식 모션 금지).
+const BAR_BODY = `<script>
 (function(){
-if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
 var tries=0;
 function ready(){
   var root=document.getElementById('dc-root');
-  if(root&&root.children.length){init(root);return;}
+  if(root&&root.children.length){bars(root);return;}
   if(++tries<180)requestAnimationFrame(ready);
-}
-function init(root){
-  var seen=new Set(),cands=[];
-  function add(el,step){if(el&&!seen.has(el)){seen.add(el);cands.push({el:el,step:step});}}
-  add(root.querySelector('header'),0);
-  root.querySelectorAll('nav a').forEach(function(el){add(el,30);});
-  root.querySelectorAll('main > *').forEach(function(el){add(el,70);});
-  root.querySelectorAll('main section[style*="grid"] > div').forEach(function(el){add(el,60);});
-  root.querySelectorAll('.card').forEach(function(el){add(el,70);});
-  // 자손 후보가 있는 컨테이너(main > * 래퍼, KPI 그리드 섹션 등)는 rise를 겹치지
-  // 않고 fade만 한다. 안쪽 카드의 이동·투명도와 이중으로 곱해지는 것을 막는다.
-  cands.forEach(function(c){
-    c.fade=cands.some(function(o){return o.el!==c.el&&c.el.contains(o.el);});
-  });
-  // delay는 전역 카운터가 아니라 한 번에 화면에 들어온 묶음(batch) 안 순서 기준.
-  // 전역 카운터면 첫 화면에서 상한 480ms에 닿아, 스크롤해 나타나는 아래쪽 카드도
-  // 매번 480ms 동안 투명한 채 기다린다.
-  function revealBatch(list){
-    list.forEach(function(c,i){
-      c.el.style.setProperty('--d',Math.min(i*c.step,480)+'ms');
-      c.el.classList.add(c.fade?'anim-fade':'anim-in');
-      c.el.addEventListener('animationend',function h(e){
-        if(e.target!==c.el)return; // 자손 펄스 등의 animationend가 버블링된 경우 무시
-        c.el.removeEventListener('animationend',h);
-        c.el.classList.remove('anim-in','anim-fade');
-        c.el.style.removeProperty('--d');
-      });
-    });
-  }
-  if('IntersectionObserver' in window){
-    var io=new IntersectionObserver(function(es){
-      var batch=[];
-      es.forEach(function(e){if(e.isIntersecting){io.unobserve(e.target);batch.push(e.target.__cand);}});
-      revealBatch(batch);
-    },{threshold:.06,rootMargin:'0px 0px -4% 0px'});
-    cands.forEach(function(c){c.el.__cand=c;io.observe(c.el);});
-  }else revealBatch(cands);
-  countUp(root);bars(root);
-}
-function countUp(root){
-  // 'font-size: 2' 접두사 선택자는 30px 이상 큰 숫자를 놓친다. font-size가 있는
-  // 요소만 좁혀서 크기를 파싱한다(getComputedStyle 없이 인라인 스타일만 읽음).
-  root.querySelectorAll('[style*="font-size:"]').forEach(function(el){
-    if(el.children.length)return; // 자식 있는 혼합 콘텐츠는 건드리지 않는다
-    var fs=parseFloat((el.getAttribute('style').match(/font-size:\\s*([0-9.]+)px/)||[])[1]||0);
-    if(fs<20)return;
-    var orig=el.textContent.trim();
-    var m=orig.match(/^([0-9][0-9,]*(?:\\.[0-9]+)?)(\\s*[%a-zA-Z\\u00b0]*)$/);
-    if(!m)return;
-    var target=parseFloat(m[1].replace(/,/g,'')),suffix=m[2]||'';
-    if(!isFinite(target)||target<=0||target>100000)return;
-    var dec=(m[1].split('.')[1]||'').length,comma=m[1].indexOf(',')>=0;
-    var fmt=function(v){var t=v.toFixed(dec);
-      if(comma)t=t.replace(/\\B(?=(\\d{3})+(?!\\d))/g,',');return t+suffix;};
-    var start=null,last=null,dur=900;
-    function frame(ts){
-      if(last!==null&&el.textContent!==last)return; // live update wins
-      if(start===null)start=ts;
-      var p=Math.min((ts-start)/dur,1),e=1-Math.pow(1-p,3);
-      last=fmt(target*e);el.textContent=last;
-      if(p<1)requestAnimationFrame(frame);
-      else{last=fmt(target);el.textContent=last;}
-    }
-    // 화면 밖에 있는 동안 실시간 값이 바뀌었으면 옛 목표값으로 세지 않는다.
-    // 그대로 세면 현재 값을 덮어쓰고, 다음 갱신 전까지 틀린 숫자가 남는다.
-    function startCount(){
-      if(el.textContent.trim()!==orig)return;
-      requestAnimationFrame(frame);
-    }
-    if('IntersectionObserver' in window){
-      var io=new IntersectionObserver(function(es){es.forEach(function(e){
-        if(e.isIntersecting){io.disconnect();startCount();}});},{threshold:.4});
-      io.observe(el);
-    }else startCount();
-  });
 }
 function bars(root){
   root.querySelectorAll('[style*="width:"]').forEach(function(el){
     var st=el.getAttribute('style')||'';
-    var wm=st.match(/(?:^|;)\\s*width:\\s*([0-9.]+)%/);
-    if(!wm||el.children.length)return;
+    if(!/(?:^|;)\\s*width:\\s*[0-9.]+%/.test(st)||el.children.length)return;
     var h=el.getBoundingClientRect().height;
-    if(h<3||h>14)return;
-    el.classList.add('anim-bar');
-    if(el.animate){
-      var fill=function(){
-        el.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],
-          {duration:750,easing:'cubic-bezier(.22,1,.36,1)'});
-      };
-      if('IntersectionObserver' in window){
-        var io=new IntersectionObserver(function(es){es.forEach(function(e){
-          if(e.isIntersecting){io.disconnect();fill();}});},{threshold:.3});
-        io.observe(el);
-      }else fill(); // IO가 없는 브라우저에서는 바로 채운다
-    }
+    if(h>=3&&h<=14)el.classList.add('anim-bar');
   });
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready);
@@ -211,18 +128,18 @@ ${relink(sm[2].trim())}
 window.__DC_Component = Component;
 </script>
 ${SKIN_BODY}
-${ANIM_BODY}
+${BAR_BODY}
 </body>
 </html>
 `;
   const out = f.replace(/\.dc\.html$/, '.html');
-  writeFileSync(join(OUT, out), tokenize(html));
+  writeFileSync(join(OUT, out), restyle(tokenize(html)));
   console.log(`  ${f} → ${OUT}/${out}`);
 }
 
 writeFileSync(join(OUT, 'index.html'), `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=Main.html"><title>Adaptive Platform Monitor</title></head>
-<body style="background:#0F0F10;color:#F5F5F4;font-family:sans-serif"><a href="Main.html" style="color:#FF9E85">대시보드로 이동</a></body></html>
+<body style="background:#191A1C;color:#E8E9EA;font-family:sans-serif"><a href="Main.html" style="color:#9CC3DA">대시보드로 이동</a></body></html>
 `);
 writeFileSync(join(OUT, '.nojekyll'), '');
 console.log(`${files.length}개 페이지 빌드 완료`);

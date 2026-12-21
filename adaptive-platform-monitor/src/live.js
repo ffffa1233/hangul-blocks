@@ -179,8 +179,8 @@
     strip.setAttribute('aria-label', '실시간 시뮬레이션 지표 (샘플 데이터)');
     strip.innerHTML =
       '<div class="live-head">' +
-        '<span class="live-dot" aria-hidden="true"></span>' +
-        '<strong>실시간 시뮬레이션</strong><span class="live-sub">샘플 데이터 · 실제 디바이스 아님</span>' +
+        '<span class="live-sim">SIM</span>' +
+        '<strong>실시간 지표</strong><span class="live-sub">샘플 데이터 · 실제 디바이스 아님</span>' +
         '<span class="live-clock" data-live-clock></span>' +
         '<span class="live-sub">업타임 <span data-live-uptime></span></span>' +
         '<span class="live-sub" data-live-updated></span>' +
@@ -192,7 +192,7 @@
           '<span class="live-badge" data-live-badge="' + k + '">정상</span></div>' +
           '<div class="live-bar"><div data-live-bar="' + k + '"></div></div></div>').join('') +
         '<div class="live-cell live-spark-cell"><div class="live-label">' + M[keys[0]].label + ' 추이 (최근 60초)</div>' +
-        '<canvas class="live-spark" width="220" height="36" aria-hidden="true"></canvas></div>' +
+        '<canvas class="live-spark" width="220" height="24" aria-hidden="true"></canvas></div>' +
       '</div>' +
       '<div class="live-feed" aria-live="off"></div>';
     main.insertBefore(strip, main.firstChild);
@@ -209,7 +209,7 @@
     clockEl = strip.querySelector('[data-live-clock]');
     upEl = strip.querySelector('[data-live-uptime]');
     updEl = strip.querySelector('[data-live-updated]');
-    dotEl = strip.querySelector('.live-dot');
+    dotEl = null;
   }
 
   function drawSpark() {
@@ -224,19 +224,17 @@
     const cs = getComputedStyle(document.documentElement);
     ctx.beginPath();
     history.forEach((v, i) => { const x = X(i + 60 - history.length), y = Y(v); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
-    ctx.strokeStyle = cs.getPropertyValue('--hero').trim() || '#FF7A59';
-    ctx.lineWidth = 1.6; ctx.stroke();
-    ctx.lineTo(X(59), H); ctx.lineTo(X(60 - history.length), H); ctx.closePath();
-    ctx.fillStyle = 'rgba(255,122,89,0.14)'; ctx.fill();
+    ctx.strokeStyle = cs.getPropertyValue('--hero').trim() || '#7FB0CC';
+    ctx.lineWidth = 1; ctx.stroke();
     const lv = history[history.length - 1];
-    ctx.beginPath(); ctx.arc(X(59), Y(lv), 2.4, 0, 7);
-    ctx.fillStyle = cs.getPropertyValue('--hero').trim() || '#FF7A59'; ctx.fill();
+    ctx.beginPath(); ctx.arc(X(59), Y(lv), 1.6, 0, 7);
+    ctx.fillStyle = cs.getPropertyValue('--hero').trim() || '#7FB0CC'; ctx.fill();
   }
 
   function tween(cell, cfg, target) {
     if (reduced) { cell.shown = target; cell.val.textContent = fmt(target, cfg.dec); return; }
     cancelAnimationFrame(cell.raf);
-    const from = cell.shown, start = performance.now(), dur = 550;
+    const from = cell.shown, start = performance.now(), dur = 180;
     const frame = (now) => {
       const p = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - p, 3);
       cell.shown = from + (target - from) * e;
@@ -257,8 +255,6 @@
       if (cell.badge.dataset.st !== st) {
         cell.badge.dataset.st = st;
         cell.badge.textContent = STATUS_TXT[st];
-        cell.badge.classList.remove('live-flip'); void cell.badge.offsetWidth;
-        if (!reduced) cell.badge.classList.add('live-flip');
       }
     });
     // 템플릿에 data-live로 표시된 엔진 소유 노드(스트립 밖)도 같은 값으로
@@ -274,7 +270,7 @@
       .map((x) => String(x).padStart(2, '0')).join(':');
     upEl.textContent = uptimeStr(bootBase + APM.t);
     updEl.textContent = APM.paused ? '일시정지됨' : '방금 갱신';
-    if (dotEl) dotEl.classList.toggle('live-dot-paused', APM.paused);
+    strip.classList.toggle('live-paused', APM.paused);
   }
 
   function pushFeed() {
@@ -285,8 +281,7 @@
       .map((x) => String(x).padStart(2, '0')).join(':');
     feedEl.innerHTML = '<span class="live-feed-lvl" data-lvl="' + f[0] + '">' + f[0] + '</span>' +
       '<span class="live-feed-ts">' + ts + '</span><span>' + f[1] + ' · ' + f[2] + '</span>';
-    feedEl.classList.remove('live-feed-in'); void feedEl.offsetWidth;
-    if (!reduced) feedEl.classList.add('live-feed-in');
+
   }
 
   function tick() {
@@ -311,7 +306,7 @@
     const speed = document.createElement('button');
     speed.type = 'button'; speed.id = 'live-speed';
     const sync = () => {
-      pause.textContent = APM.paused ? '▶ 실시간' : '⏸ 실시간';
+      pause.textContent = APM.paused ? '재개' : '일시정지';
       pause.setAttribute('aria-pressed', APM.paused ? 'true' : 'false');
       speed.textContent = APM.speed + 'x';
     };

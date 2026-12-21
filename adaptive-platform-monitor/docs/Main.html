@@ -14,7 +14,7 @@ a{color:var(--link)}a:hover{color:var(--link-hover)}
 <link rel="stylesheet" href="./skin.css">
 <script src="./live.js"></script>
 <script>try{var t=localStorage.getItem('apm-theme');if(t)document.documentElement.dataset.theme=t;
-var a=localStorage.getItem('apm-accent');if(a){var r=document.documentElement.style;r.setProperty('--hero',a);
+var a=localStorage.getItem('apm-accent-v2');if(a){var r=document.documentElement.style;r.setProperty('--hero',a);
 r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){}</script>
 <script src="./runtime.js"></script>
 </head>
@@ -24,7 +24,7 @@ r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){
 
 <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 24px; background: var(--panel); border-bottom: 1px solid var(--border)">
 <div style="display: flex; align-items: center; gap: 10px">
-<div style="width: 34px; height: 34px; border-radius: 12px; background: {{accent}}; color: var(--on-hero); display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-weight: 500; font-size: 13px">AP</div>
+<div style="width: 34px; height: 34px; border-radius: 6px; background: {{accent}}; color: var(--on-hero); display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-weight: 500; font-size: 13px">AP</div>
 <div>
 <div style="font-weight: 700; font-size: 16px">Adaptive Platform Monitor</div>
 <div style="font-size: 12px; color: var(--sub)">미들웨어 · 앱 실시간 모니터링</div>
@@ -32,14 +32,14 @@ r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; flex: 1 1 360px">
 <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sub)">타깃 ECU
-<select style="background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 13px; min-height: 36px">
+<select style="background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font: inherit; font-size: 13px; min-height: 36px">
 <option>ADCU-01 · Linux · Qualcomm</option>
 <option>ADCU-02 · QNX · NXP</option>
 <option>HPC-Bench · Linux · TI</option>
 </select>
 </label>
 <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sub)">기간
-<select style="background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 13px; min-height: 36px">
+<select style="background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font: inherit; font-size: 13px; min-height: 36px">
 <option>실시간 (Live)</option>
 <option>최근 15분</option>
 <option>최근 1시간</option>
@@ -49,9 +49,9 @@ r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
 <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2)"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--ok)"></span>Agent 연결됨 · 지연 {{agentLat}}ms</span>
-<span style="font-size: 11px; color: var(--warn); border: 1px solid var(--warn-deep); border-radius: 8px; padding: 2px 6px">샘플 데이터</span>
-<button type="button" style="min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-size: 13px; cursor: pointer">● 녹화 시작</button>
-<button type="button" aria-label="알람 4건" style="min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--bad-deep); background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer">알람 4</button>
+<span style="font-size: 11px; color: var(--warn); border: 1px solid var(--warn-deep); border-radius: 4px; padding: 2px 6px">샘플 데이터</span>
+<button type="button" style="min-height: 40px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-size: 13px; cursor: pointer">● 녹화 시작</button>
+<button type="button" aria-label="알람 4건" style="min-height: 40px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--bad-deep); background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer">알람 4</button>
 </div>
 </header>
 
@@ -62,17 +62,17 @@ r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){
 <div style="display: flex; flex-direction: column; gap: 2px">
 <div style="font-size: 11px; letter-spacing: 0.06em; color: var(--sub2); padding: 0 8px 4px">{{g.title}}</div>
 <sc-for list="{{g.items}}" as="n" hint-placeholder-count="4">
-<a href="{{n.href}}" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 8px; border-radius: 10px; text-decoration: none; color: {{n.fg}}; background: {{n.bg}}">
-<span style="width: 34px; height: 22px; border-radius: 8px; background: var(--card); color: var(--text2); font-family: 'JetBrains Mono', monospace; font-size: 10px; display: flex; align-items: center; justify-content: center">{{n.code}}</span>
+<a href="{{n.href}}" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 8px; border-radius: 6px; text-decoration: none; color: {{n.fg}}; background: {{n.bg}}">
+<span style="width: 34px; height: 22px; border-radius: 4px; background: var(--card); color: var(--text2); font-family: 'JetBrains Mono', monospace; font-size: 10px; display: flex; align-items: center; justify-content: center">{{n.code}}</span>
 <span style="flex: 1; font-size: 13px">{{n.label}}</span>
-<sc-if value="{{n.hasBadge}}" hint-placeholder-val="{{false}}"><span style="font-size: 11px; font-weight: 500; color: {{n.badgeFg}}; background: {{n.badgeBg}}; border-radius: 16px; padding: 0 7px">{{n.badge}}</span></sc-if>
+<sc-if value="{{n.hasBadge}}" hint-placeholder-val="{{false}}"><span style="font-size: 11px; font-weight: 500; color: {{n.badgeFg}}; background: {{n.badgeBg}}; border-radius: 8px; padding: 0 7px">{{n.badge}}</span></sc-if>
 </a>
 </sc-for>
 </div>
 </sc-for>
 </nav>
 
-<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 20px 24px 40px; display: flex; flex-direction: column; gap: 20px">
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 14px 16px 40px; display: flex; flex-direction: column; gap: 14px">
 
 <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px">
 <div>
@@ -84,7 +84,7 @@ r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){
 
 <section aria-label="핵심 지표" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px">
 <sc-for list="{{kpis}}" as="k" hint-placeholder-count="6">
-<div style="background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
+<div style="background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
 <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sub)"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{k.fg}}"></span>{{k.label}}</div>
 <div style="font-size: 24px; font-weight: 700; color: {{k.valueColor}}">{{k.value}}</div>
 <div style="font-size: 12px; color: var(--sub)">{{k.sub}}</div>
@@ -92,14 +92,14 @@ r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){
 </sc-for>
 </section>
 
-<section aria-labelledby="fg-title" style="background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 16px">
+<section aria-labelledby="fg-title" style="background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px">
 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 12px">
 <h2 id="fg-title" style="margin: 0; font-size: 15px; font-weight: 700">Function Group 상태 <span style="font-weight: 400; color: var(--sub); font-size: 12px">(SM)</span></h2>
 <span style="font-size: 12px; color: var(--sub)">Machine State: <b style="color: var(--ok)">Running</b> · 전이 이력 12건</span>
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
 <sc-for list="{{fgs}}" as="f" hint-placeholder-count="8">
-<div style="flex: 1 1 130px; border-radius: 12px; padding: 10px 12px; background: {{f.bg}}; border: 1px solid var(--border)">
+<div style="flex: 1 1 130px; border-radius: 6px; padding: 10px 12px; background: {{f.bg}}; border: 1px solid var(--border)">
 <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text2)">{{f.name}}</div>
 <div style="font-weight: 700; color: {{f.fg}}">{{f.state}}</div>
 <div style="font-size: 11px; color: var(--sub)">{{f.procs}}</div>
@@ -108,8 +108,8 @@ r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){
 </div>
 </section>
 
-<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch">
-<section aria-labelledby="svc-title" style="flex: 3 1 520px; min-width: 0; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 16px">
+<div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: stretch">
+<section aria-labelledby="svc-title" style="flex: 3 1 520px; min-width: 0; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px">
 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 10px">
 <h2 id="svc-title" style="margin: 0; font-size: 15px; font-weight: 700">서비스 인스턴스 <span style="font-weight: 400; color: var(--sub); font-size: 12px">(ara::com · SOME/IP-SD)</span></h2>
 <span style="font-size: 12px; color: var(--sub)">Offered 61 / Required 64</span>
@@ -132,7 +132,7 @@ r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){
 <td style="padding: 8px; border-bottom: 1px solid var(--card)"><div style="font-weight: 500">{{s.name}}</div><div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--sub)">{{s.id}}</div></td>
 <td style="padding: 8px; border-bottom: 1px solid var(--card); font-family: 'JetBrains Mono', monospace; font-size: 12px">{{s.flow}}</td>
 <td style="padding: 8px; border-bottom: 1px solid var(--card); font-size: 12px; color: var(--text2)">{{s.binding}}</td>
-<td style="padding: 8px; border-bottom: 1px solid var(--card)"><span style="font-size: 12px; font-weight: 500; color: {{s.fg}}; background: {{s.bg}}; border-radius: 8px; padding: 2px 8px; white-space: nowrap">{{s.state}}</span></td>
+<td style="padding: 8px; border-bottom: 1px solid var(--card)"><span style="font-size: 12px; font-weight: 500; color: {{s.fg}}; background: {{s.bg}}; border-radius: 4px; padding: 2px 8px; white-space: nowrap">{{s.state}}</span></td>
 <td style="padding: 8px; border-bottom: 1px solid var(--card); text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 12px">{{s.rate}}</td>
 <td style="padding: 8px; border-bottom: 1px solid var(--card); text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: {{s.latColor}}">{{s.lat}}</td>
 </tr>
@@ -142,15 +142,15 @@ r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){
 </div>
 </section>
 
-<section aria-labelledby="alarm-title" style="flex: 2 1 340px; min-width: 0; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 16px">
+<section aria-labelledby="alarm-title" style="flex: 2 1 340px; min-width: 0; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px">
 <div style="display: flex; justify-content: space-between; gap: 8px; margin-bottom: 10px">
 <h2 id="alarm-title" style="margin: 0; font-size: 15px; font-weight: 700">알람 · 이벤트</h2>
 <a href="ALM.html" style="font-size: 12px">전체 →</a>
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px">
 <sc-for list="{{events}}" as="e" hint-placeholder-count="6">
-<div style="display: flex; gap: 10px; padding: 8px 10px; border-radius: 12px; background: var(--bg); border: 1px solid var(--card)">
-<span style="flex: none; align-self: flex-start; font-size: 10px; font-weight: 700; color: {{e.fg}}; background: {{e.bg}}; border-radius: 8px; padding: 2px 6px; margin-top: 2px">{{e.sev}}</span>
+<div style="display: flex; gap: 10px; padding: 8px 10px; border-radius: 6px; background: var(--bg); border: 1px solid var(--card)">
+<span style="flex: none; align-self: flex-start; font-size: 10px; font-weight: 700; color: {{e.fg}}; background: {{e.bg}}; border-radius: 4px; padding: 2px 6px; margin-top: 2px">{{e.sev}}</span>
 <div style="min-width: 0">
 <div style="font-size: 13px">{{e.msg}}</div>
 <div style="font-size: 11px; color: var(--sub); font-family: 'JetBrains Mono', monospace">{{e.time}} · {{e.src}}</div>
@@ -161,7 +161,7 @@ r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){
 </section>
 </div>
 
-<section aria-labelledby="proc-title" style="background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 16px">
+<section aria-labelledby="proc-title" style="background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px">
 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 10px">
 <h2 id="proc-title" style="margin: 0; font-size: 15px; font-weight: 700">프로세스 · 앱 <span style="font-weight: 400; color: var(--sub); font-size: 12px">(EM · PHM 감시)</span></h2>
 <span style="font-size: 12px; color: var(--sub)">42 실행 · 1 기동 중 · 재시작 누적 3</span>
@@ -185,11 +185,11 @@ r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){
 <tr>
 <td style="padding: 8px; border-bottom: 1px solid var(--card); font-family: 'JetBrains Mono', monospace; font-size: 12px">{{p.name}}</td>
 <td style="padding: 8px; border-bottom: 1px solid var(--card); font-size: 12px; color: var(--text2)">{{p.fg}}</td>
-<td style="padding: 8px; border-bottom: 1px solid var(--card)"><span style="font-size: 12px; font-weight: 500; color: {{p.sfg}}; background: {{p.sbg}}; border-radius: 8px; padding: 2px 8px">{{p.state}}</span></td>
+<td style="padding: 8px; border-bottom: 1px solid var(--card)"><span style="font-size: 12px; font-weight: 500; color: {{p.sfg}}; background: {{p.sbg}}; border-radius: 4px; padding: 2px 8px">{{p.state}}</span></td>
 <td style="padding: 8px; border-bottom: 1px solid var(--card); text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--sub)">{{p.pid}}</td>
 <td style="padding: 8px; border-bottom: 1px solid var(--card); text-align: right">
 <div style="display: flex; align-items: center; justify-content: flex-end; gap: 6px">
-<div style="width: 60px; height: 6px; border-radius: 6px; background: var(--card); overflow: hidden"><div style="height: 6px; width: {{p.cpuW}}; background: {{p.cpuColor}}"></div></div>
+<div style="width: 60px; height: 6px; border-radius: 4px; background: var(--card); overflow: hidden"><div style="height: 6px; width: {{p.cpuW}}; background: {{p.cpuColor}}"></div></div>
 <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; width: 44px; text-align: right">{{p.cpu}}</span>
 </div>
 </td>
@@ -203,15 +203,15 @@ r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){
 </div>
 </section>
 
-<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch">
-<section aria-labelledby="res-title" style="flex: 1 1 320px; min-width: 0; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 16px">
+<div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: stretch">
+<section aria-labelledby="res-title" style="flex: 1 1 320px; min-width: 0; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px">
 <h2 id="res-title" style="margin: 0 0 12px; font-size: 15px; font-weight: 700">리소스 <span style="font-weight: 400; color: var(--sub); font-size: 12px">(/proc · cgroup)</span></h2>
 <div style="font-size: 12px; color: var(--sub); margin-bottom: 6px">코어별 CPU 사용률</div>
 <div style="display: flex; align-items: flex-end; gap: 6px; height: 90px; padding-bottom: 4px; border-bottom: 1px solid var(--border)">
 <sc-for list="{{cores}}" as="c" hint-placeholder-count="8">
 <div style="flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px">
 <span style="font-size: 10px; color: var(--sub); font-family: 'JetBrains Mono', monospace">{{c.v}}</span>
-<div style="width: 100%; height: {{c.h}}; background: {{c.color}}; border-radius: 6px 6px 0 0"></div>
+<div style="width: 100%; height: {{c.h}}; background: {{c.color}}; border-radius: 4px 6px 0 0"></div>
 </div>
 </sc-for>
 </div>
@@ -222,13 +222,13 @@ r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){
 <sc-for list="{{meters}}" as="m" hint-placeholder-count="4">
 <div>
 <div style="display: flex; justify-content: space-between; font-size: 12px"><span style="color: var(--text2)">{{m.label}}</span><span style="font-family: 'JetBrains Mono', monospace; color: {{m.color}}">{{m.text}}</span></div>
-<div style="height: 6px; border-radius: 6px; background: var(--card); overflow: hidden; margin-top: 4px"><div style="height: 6px; width: {{m.w}}; background: {{m.color}}"></div></div>
+<div style="height: 6px; border-radius: 4px; background: var(--card); overflow: hidden; margin-top: 4px"><div style="height: 6px; width: {{m.w}}; background: {{m.color}}"></div></div>
 </div>
 </sc-for>
 </div>
 </section>
 
-<section aria-labelledby="safe-title" style="flex: 1 1 280px; min-width: 0; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 16px">
+<section aria-labelledby="safe-title" style="flex: 1 1 280px; min-width: 0; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px">
 <h2 id="safe-title" style="margin: 0 0 12px; font-size: 15px; font-weight: 700">Safety · Security</h2>
 <div style="display: flex; flex-direction: column">
 <sc-for list="{{safety}}" as="x" hint-placeholder-count="6">
@@ -240,7 +240,7 @@ r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){
 </div>
 </section>
 
-<section aria-labelledby="mf-title" style="flex: 1 1 280px; min-width: 0; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 16px">
+<section aria-labelledby="mf-title" style="flex: 1 1 280px; min-width: 0; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px">
 <h2 id="mf-title" style="margin: 0 0 12px; font-size: 15px; font-weight: 700">Manifest · 배포 구성</h2>
 <div style="display: flex; flex-direction: column">
 <sc-for list="{{manifest}}" as="x" hint-placeholder-count="5">
@@ -250,23 +250,23 @@ r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){
 </div>
 </sc-for>
 </div>
-<div style="margin-top: 12px; padding: 10px; border-radius: 12px; background: color-mix(in srgb, var(--warn) 12%, transparent); border: 1px solid var(--warn-deep); font-size: 12px; color: var(--warn-soft)">ai_infer_svc Execution Manifest가 저장소와 다릅니다 (미배포 변경 1건). <a href="#">Diff 보기</a></div>
+<div style="margin-top: 12px; padding: 10px; border-radius: 6px; background: color-mix(in srgb, var(--warn) 12%, transparent); border: 1px solid var(--warn-deep); font-size: 12px; color: var(--warn-soft)">ai_infer_svc Execution Manifest가 저장소와 다릅니다 (미배포 변경 1건). <a href="#">Diff 보기</a></div>
 </section>
 </div>
 
-<section aria-labelledby="log-title" style="background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 16px">
+<section aria-labelledby="log-title" style="background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px">
 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px">
 <h2 id="log-title" style="margin: 0; font-size: 15px; font-weight: 700">실시간 로그 <span style="font-weight: 400; color: var(--sub); font-size: 12px">(DLT · ara::log)</span></h2>
 <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
 <sc-for list="{{levels}}" as="l" hint-placeholder-count="4">
-<button type="button" aria-pressed="{{l.pressed}}" onClick="{{l.pick}}" style="min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: {{l.bg}}; color: {{l.fg}}; font: inherit; font-size: 12px; cursor: pointer">{{l.label}}</button>
+<button type="button" aria-pressed="{{l.pressed}}" onClick="{{l.pick}}" style="min-height: 36px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--border); background: {{l.bg}}; color: {{l.fg}}; font: inherit; font-size: 12px; cursor: pointer">{{l.label}}</button>
 </sc-for>
 <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sub)">검색
-<input type="text" placeholder="App ID / Context / 메시지" style="background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 12px; min-height: 36px; width: 190px">
+<input type="text" placeholder="App ID / Context / 메시지" style="background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font: inherit; font-size: 12px; min-height: 36px; width: 190px">
 </label>
 </div>
 </div>
-<div style="overflow-x: auto; background: var(--inset); border: 1px solid var(--card); border-radius: 12px">
+<div style="overflow-x: auto; background: var(--inset); border: 1px solid var(--card); border-radius: 6px">
 <div style="min-width: 680px; font-family: 'JetBrains Mono', monospace; font-size: 12px">
 <sc-for list="{{logs}}" as="g" hint-placeholder-count="7">
 <div style="display: flex; gap: 14px; padding: 6px 12px; border-bottom: 1px solid var(--panel)">
@@ -492,126 +492,33 @@ window.__DC_Component = Component;
 </script>
 <script>
 (function(){var d=document.createElement('div');d.id='skin-controls';
-d.innerHTML='<button type="button" id="skin-theme">라이트</button><label>강조색 <input type="color" id="skin-accent" value="#ff7a59"></label>';
+d.innerHTML='<button type="button" id="skin-theme">라이트</button><label>강조색 <input type="color" id="skin-accent" value="#7fb0cc"></label>';
 document.body.appendChild(d);
 var btn=d.querySelector('#skin-theme'),pick=d.querySelector('#skin-accent'),root=document.documentElement;
 var sync=function(){btn.textContent=root.dataset.theme==='light'?'다크':'라이트';};
-// 배경/글자색 크로스페이드는 테마·강조색을 바꿀 때만 켠다. 평소에 켜 두면
-// 실시간 상태 변화(알람 배경·테두리)까지 0.35초 늦게 번져 보인다.
-var xfadeT=null,xfade=function(){root.classList.add('theme-xfade');clearTimeout(xfadeT);
-xfadeT=setTimeout(function(){root.classList.remove('theme-xfade');},450);};
-try{var saved=localStorage.getItem('apm-accent');if(saved)pick.value=saved;}catch(e){}
+try{var saved=localStorage.getItem('apm-accent-v2');if(saved)pick.value=saved;}catch(e){}
 sync();
-btn.onclick=function(){xfade();var next=root.dataset.theme==='light'?'dark':'light';root.dataset.theme=next;
+btn.onclick=function(){var next=root.dataset.theme==='light'?'dark':'light';root.dataset.theme=next;
 try{localStorage.setItem('apm-theme',next);}catch(e){}sync();};
-pick.oninput=function(){xfade();root.style.setProperty('--hero',pick.value);
+pick.oninput=function(){root.style.setProperty('--hero',pick.value);
 root.style.setProperty('--link','color-mix(in srgb, '+pick.value+' 78%, var(--text))');
-try{localStorage.setItem('apm-accent',pick.value);}catch(e){}};
+try{localStorage.setItem('apm-accent-v2',pick.value);}catch(e){}};
 })();
 </script>
 <script>
 (function(){
-if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
 var tries=0;
 function ready(){
   var root=document.getElementById('dc-root');
-  if(root&&root.children.length){init(root);return;}
+  if(root&&root.children.length){bars(root);return;}
   if(++tries<180)requestAnimationFrame(ready);
-}
-function init(root){
-  var seen=new Set(),cands=[];
-  function add(el,step){if(el&&!seen.has(el)){seen.add(el);cands.push({el:el,step:step});}}
-  add(root.querySelector('header'),0);
-  root.querySelectorAll('nav a').forEach(function(el){add(el,30);});
-  root.querySelectorAll('main > *').forEach(function(el){add(el,70);});
-  root.querySelectorAll('main section[style*="grid"] > div').forEach(function(el){add(el,60);});
-  root.querySelectorAll('.card').forEach(function(el){add(el,70);});
-  // 자손 후보가 있는 컨테이너(main > * 래퍼, KPI 그리드 섹션 등)는 rise를 겹치지
-  // 않고 fade만 한다. 안쪽 카드의 이동·투명도와 이중으로 곱해지는 것을 막는다.
-  cands.forEach(function(c){
-    c.fade=cands.some(function(o){return o.el!==c.el&&c.el.contains(o.el);});
-  });
-  // delay는 전역 카운터가 아니라 한 번에 화면에 들어온 묶음(batch) 안 순서 기준.
-  // 전역 카운터면 첫 화면에서 상한 480ms에 닿아, 스크롤해 나타나는 아래쪽 카드도
-  // 매번 480ms 동안 투명한 채 기다린다.
-  function revealBatch(list){
-    list.forEach(function(c,i){
-      c.el.style.setProperty('--d',Math.min(i*c.step,480)+'ms');
-      c.el.classList.add(c.fade?'anim-fade':'anim-in');
-      c.el.addEventListener('animationend',function h(e){
-        if(e.target!==c.el)return; // 자손 펄스 등의 animationend가 버블링된 경우 무시
-        c.el.removeEventListener('animationend',h);
-        c.el.classList.remove('anim-in','anim-fade');
-        c.el.style.removeProperty('--d');
-      });
-    });
-  }
-  if('IntersectionObserver' in window){
-    var io=new IntersectionObserver(function(es){
-      var batch=[];
-      es.forEach(function(e){if(e.isIntersecting){io.unobserve(e.target);batch.push(e.target.__cand);}});
-      revealBatch(batch);
-    },{threshold:.06,rootMargin:'0px 0px -4% 0px'});
-    cands.forEach(function(c){c.el.__cand=c;io.observe(c.el);});
-  }else revealBatch(cands);
-  countUp(root);bars(root);
-}
-function countUp(root){
-  // 'font-size: 2' 접두사 선택자는 30px 이상 큰 숫자를 놓친다. font-size가 있는
-  // 요소만 좁혀서 크기를 파싱한다(getComputedStyle 없이 인라인 스타일만 읽음).
-  root.querySelectorAll('[style*="font-size:"]').forEach(function(el){
-    if(el.children.length)return; // 자식 있는 혼합 콘텐츠는 건드리지 않는다
-    var fs=parseFloat((el.getAttribute('style').match(/font-size:\s*([0-9.]+)px/)||[])[1]||0);
-    if(fs<20)return;
-    var orig=el.textContent.trim();
-    var m=orig.match(/^([0-9][0-9,]*(?:\.[0-9]+)?)(\s*[%a-zA-Z\u00b0]*)$/);
-    if(!m)return;
-    var target=parseFloat(m[1].replace(/,/g,'')),suffix=m[2]||'';
-    if(!isFinite(target)||target<=0||target>100000)return;
-    var dec=(m[1].split('.')[1]||'').length,comma=m[1].indexOf(',')>=0;
-    var fmt=function(v){var t=v.toFixed(dec);
-      if(comma)t=t.replace(/\B(?=(\d{3})+(?!\d))/g,',');return t+suffix;};
-    var start=null,last=null,dur=900;
-    function frame(ts){
-      if(last!==null&&el.textContent!==last)return; // live update wins
-      if(start===null)start=ts;
-      var p=Math.min((ts-start)/dur,1),e=1-Math.pow(1-p,3);
-      last=fmt(target*e);el.textContent=last;
-      if(p<1)requestAnimationFrame(frame);
-      else{last=fmt(target);el.textContent=last;}
-    }
-    // 화면 밖에 있는 동안 실시간 값이 바뀌었으면 옛 목표값으로 세지 않는다.
-    // 그대로 세면 현재 값을 덮어쓰고, 다음 갱신 전까지 틀린 숫자가 남는다.
-    function startCount(){
-      if(el.textContent.trim()!==orig)return;
-      requestAnimationFrame(frame);
-    }
-    if('IntersectionObserver' in window){
-      var io=new IntersectionObserver(function(es){es.forEach(function(e){
-        if(e.isIntersecting){io.disconnect();startCount();}});},{threshold:.4});
-      io.observe(el);
-    }else startCount();
-  });
 }
 function bars(root){
   root.querySelectorAll('[style*="width:"]').forEach(function(el){
     var st=el.getAttribute('style')||'';
-    var wm=st.match(/(?:^|;)\s*width:\s*([0-9.]+)%/);
-    if(!wm||el.children.length)return;
+    if(!/(?:^|;)\s*width:\s*[0-9.]+%/.test(st)||el.children.length)return;
     var h=el.getBoundingClientRect().height;
-    if(h<3||h>14)return;
-    el.classList.add('anim-bar');
-    if(el.animate){
-      var fill=function(){
-        el.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],
-          {duration:750,easing:'cubic-bezier(.22,1,.36,1)'});
-      };
-      if('IntersectionObserver' in window){
-        var io=new IntersectionObserver(function(es){es.forEach(function(e){
-          if(e.isIntersecting){io.disconnect();fill();}});},{threshold:.3});
-        io.observe(el);
-      }else fill(); // IO가 없는 브라우저에서는 바로 채운다
-    }
+    if(h>=3&&h<=14)el.classList.add('anim-bar');
   });
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready);

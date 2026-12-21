@@ -9,22 +9,22 @@
 <style>
 body{margin:0;background:var(--bg)}
 a{color:var(--link)}a:hover{color:var(--link-hover)}
-.card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:16px;box-sizing:border-box;min-width:0}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:12px;box-sizing:border-box;min-width:0}
 .h2{margin:0 0 10px;font-size:15px;font-weight:700}
 .sub{font-weight:400;color:var(--sub);font-size:12px}
-.tag{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;color:var(--link);border:1px solid var(--hero-deep);border-radius:8px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+.tag{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;color:var(--link);border:1px solid var(--hero-deep);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle}
 .mono{font-family:'JetBrains Mono',monospace}
 .muted{color:var(--sub)}
-.btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;font-size:13px;cursor:pointer}
+.btn{min-height:40px;padding:0 14px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;font-size:13px;cursor:pointer}
 .tbl{width:100%;border-collapse:collapse;font-size:13px}
 .tbl th{text-align:left;color:var(--sub);font-size:12px;font-weight:500;padding:8px;border-bottom:1px solid var(--border)}
 .tbl td{padding:8px;border-bottom:1px solid var(--card)}
-.chip{display:inline-block;font-size:12px;font-weight:500;border-radius:8px;padding:2px 8px;white-space:nowrap}
+.chip{display:inline-block;font-size:12px;font-weight:500;border-radius:4px;padding:2px 8px;white-space:nowrap}
 </style>
 <link rel="stylesheet" href="./skin.css">
 <script src="./live.js"></script>
 <script>try{var t=localStorage.getItem('apm-theme');if(t)document.documentElement.dataset.theme=t;
-var a=localStorage.getItem('apm-accent');if(a){var r=document.documentElement.style;r.setProperty('--hero',a);
+var a=localStorage.getItem('apm-accent-v2');if(a){var r=document.documentElement.style;r.setProperty('--hero',a);
 r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){}</script>
 <script src="./runtime.js"></script>
 </head>
@@ -34,7 +34,7 @@ r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){
 <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 24px; background: var(--panel); border-bottom: 1px solid var(--border)">
 <a href="Main.html" style="font-size: 13px; text-decoration: none">← 대시보드</a>
 <div style="flex: 1 1 260px">
-<div style="display: flex; align-items: center; gap: 8px"><span class="mono" style="font-size: 11px; background: var(--card); color: var(--text2); border-radius: 8px; padding: 2px 6px">SEC</span><h1 style="margin: 0; font-size: 18px">Security</h1></div>
+<div style="display: flex; align-items: center; gap: 8px"><span class="mono" style="font-size: 11px; background: var(--card); color: var(--text2); border-radius: 4px; padding: 2px 6px">SEC</span><h1 style="margin: 0; font-size: 18px">Security</h1></div>
 <div class="muted" style="font-size: 12px">IAM 접근 제어 · SecOC · Secure Boot · 인증서 · IDS · 감사 로그</div>
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
@@ -47,7 +47,7 @@ r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){
 <nav aria-label="Security 메뉴" style="display: flex; gap: 2px; padding: 0 24px; background: var(--panel); border-bottom: 1px solid var(--border); overflow-x: auto">
 <sc-for list="{{tabs}}" as="b" hint-placeholder-count="8"><a href="{{b.href}}" style="padding: 12px 14px; white-space: nowrap; text-decoration: none; font-size: 13px; color: {{b.fg}}; border-bottom: 2px solid {{b.line}}">{{b.label}}</a></sc-for>
 </nav>
-<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px; padding: 20px 24px 40px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px; padding: 14px 16px 40px">
 <aside style="flex: 1 1 300px; max-width: 100%; display: flex; flex-direction: column; gap: 16px">
 <section class="card" aria-labelledby="sc-t">
 <h2 id="sc-t" class="h2">시나리오 진행</h2>
@@ -63,13 +63,13 @@ r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){
 <h2 id="spec-t" class="h2">기능 명세 <span class="sub">{{specCount}}개</span></h2>
 <sc-for list="{{spec}}" as="f" hint-placeholder-count="7">
 <div style="padding: 9px 0; border-bottom: 1px solid var(--card)">
-<div style="display: flex; align-items: center; gap: 8px"><span class="mono" style="font-size: 11px; color: var(--link)">{{f.id}}</span><span style="font-size: 13px; font-weight: 500; flex: 1">{{f.name}}</span><span style="font-size: 10px; color: {{f.pc}}; border: 1px solid {{f.pc}}; border-radius: 16px; padding: 0 6px; white-space: nowrap">{{f.ph}}</span></div>
+<div style="display: flex; align-items: center; gap: 8px"><span class="mono" style="font-size: 11px; color: var(--link)">{{f.id}}</span><span style="font-size: 13px; font-weight: 500; flex: 1">{{f.name}}</span><span style="font-size: 10px; color: {{f.pc}}; border: 1px solid {{f.pc}}; border-radius: 8px; padding: 0 6px; white-space: nowrap">{{f.ph}}</span></div>
 <div class="muted" style="font-size: 12px; margin-top: 2px">{{f.desc}}</div>
 </div>
 </sc-for>
 </section>
 </aside>
-<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
 
 <section class="card" aria-labelledby="pm-t">
 <h2 id="pm-t" class="h2">권한 매트릭스 <span class="sub">앱 × 서비스</span><span class="tag">SEC-02</span> <a href="SEC-PERM.html" style="font-size: 12px; font-weight: 400">자세히 →</a></h2>
@@ -88,13 +88,13 @@ r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){
 <div class="muted" style="font-size: 12px; margin-top: 8px">허용 = Provide/Subscribe 권한, 거부 시도는 빨간색으로 횟수 표시</div>
 </section>
 
-<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; gap: 14px">
 <section class="card" aria-labelledby="dn-t" style="flex: 1 1 340px">
 <h2 id="dn-t" class="h2">접근 거부 · IDS 이벤트 <span class="tag">SEC-01</span><span class="tag">SEC-06</span> <a href="SEC-IAM.html" style="font-size: 12px; font-weight: 400">자세히 →</a></h2>
 <div style="display: flex; flex-direction: column; gap: 8px">
 <sc-for list="{{feed}}" as="e" hint-placeholder-count="4">
-<div style="display: flex; gap: 10px; padding: 8px 10px; border-radius: 12px; background: var(--bg); border: 1px solid var(--card)">
-<span style="flex: none; align-self: flex-start; font-size: 10px; font-weight: 700; color: {{e.fg}}; background: {{e.bg}}; border-radius: 8px; padding: 2px 6px; margin-top: 2px">{{e.kind}}</span>
+<div style="display: flex; gap: 10px; padding: 8px 10px; border-radius: 6px; background: var(--bg); border: 1px solid var(--card)">
+<span style="flex: none; align-self: flex-start; font-size: 10px; font-weight: 700; color: {{e.fg}}; background: {{e.bg}}; border-radius: 4px; padding: 2px 6px; margin-top: 2px">{{e.kind}}</span>
 <div><div style="font-size: 13px">{{e.msg}}</div><div class="mono muted" style="font-size: 11px">{{e.time}}</div></div>
 </div>
 </sc-for>
@@ -119,12 +119,12 @@ r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){
 <h2 id="sb-t" class="h2">Secure Boot 체인 <span class="sub">마지막 부팅</span><span class="tag">SEC-04</span> <a href="SEC-BOOT.html" style="font-size: 12px; font-weight: 400">자세히 →</a></h2>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
 <sc-for list="{{boot}}" as="b" hint-placeholder-count="6">
-<div style="display: flex; align-items: center; gap: 8px"><div style="padding: 8px 12px; border-radius: 10px; border: 1px solid var(--ok-deep); background: color-mix(in srgb, var(--ok) 10%, transparent); text-align: center"><div style="font-size: 12px; font-weight: 500">{{b.name}}</div><div class="mono" style="font-size: 10px; color: var(--ok)">{{b.how}}</div></div><sc-if value="{{b.arrow}}" hint-placeholder-val="{{true}}"><span aria-hidden="true" style="color: var(--faint)">→</span></sc-if></div>
+<div style="display: flex; align-items: center; gap: 8px"><div style="padding: 8px 12px; border-radius: 6px; border: 1px solid var(--ok-deep); background: color-mix(in srgb, var(--ok) 10%, transparent); text-align: center"><div style="font-size: 12px; font-weight: 500">{{b.name}}</div><div class="mono" style="font-size: 10px; color: var(--ok)">{{b.how}}</div></div><sc-if value="{{b.arrow}}" hint-placeholder-val="{{true}}"><span aria-hidden="true" style="color: var(--faint)">→</span></sc-if></div>
 </sc-for>
 </div>
 </section>
 
-<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; gap: 14px">
 <section class="card" aria-labelledby="ct-t" style="flex: 1 1 340px">
 <h2 id="ct-t" class="h2">인증서 · 키 <span class="tag">SEC-05</span> <a href="SEC-CERT.html" style="font-size: 12px; font-weight: 400">자세히 →</a></h2>
 <sc-for list="{{certs}}" as="c" hint-placeholder-count="4">
@@ -255,126 +255,33 @@ window.__DC_Component = Component;
 </script>
 <script>
 (function(){var d=document.createElement('div');d.id='skin-controls';
-d.innerHTML='<button type="button" id="skin-theme">라이트</button><label>강조색 <input type="color" id="skin-accent" value="#ff7a59"></label>';
+d.innerHTML='<button type="button" id="skin-theme">라이트</button><label>강조색 <input type="color" id="skin-accent" value="#7fb0cc"></label>';
 document.body.appendChild(d);
 var btn=d.querySelector('#skin-theme'),pick=d.querySelector('#skin-accent'),root=document.documentElement;
 var sync=function(){btn.textContent=root.dataset.theme==='light'?'다크':'라이트';};
-// 배경/글자색 크로스페이드는 테마·강조색을 바꿀 때만 켠다. 평소에 켜 두면
-// 실시간 상태 변화(알람 배경·테두리)까지 0.35초 늦게 번져 보인다.
-var xfadeT=null,xfade=function(){root.classList.add('theme-xfade');clearTimeout(xfadeT);
-xfadeT=setTimeout(function(){root.classList.remove('theme-xfade');},450);};
-try{var saved=localStorage.getItem('apm-accent');if(saved)pick.value=saved;}catch(e){}
+try{var saved=localStorage.getItem('apm-accent-v2');if(saved)pick.value=saved;}catch(e){}
 sync();
-btn.onclick=function(){xfade();var next=root.dataset.theme==='light'?'dark':'light';root.dataset.theme=next;
+btn.onclick=function(){var next=root.dataset.theme==='light'?'dark':'light';root.dataset.theme=next;
 try{localStorage.setItem('apm-theme',next);}catch(e){}sync();};
-pick.oninput=function(){xfade();root.style.setProperty('--hero',pick.value);
+pick.oninput=function(){root.style.setProperty('--hero',pick.value);
 root.style.setProperty('--link','color-mix(in srgb, '+pick.value+' 78%, var(--text))');
-try{localStorage.setItem('apm-accent',pick.value);}catch(e){}};
+try{localStorage.setItem('apm-accent-v2',pick.value);}catch(e){}};
 })();
 </script>
 <script>
 (function(){
-if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
 var tries=0;
 function ready(){
   var root=document.getElementById('dc-root');
-  if(root&&root.children.length){init(root);return;}
+  if(root&&root.children.length){bars(root);return;}
   if(++tries<180)requestAnimationFrame(ready);
-}
-function init(root){
-  var seen=new Set(),cands=[];
-  function add(el,step){if(el&&!seen.has(el)){seen.add(el);cands.push({el:el,step:step});}}
-  add(root.querySelector('header'),0);
-  root.querySelectorAll('nav a').forEach(function(el){add(el,30);});
-  root.querySelectorAll('main > *').forEach(function(el){add(el,70);});
-  root.querySelectorAll('main section[style*="grid"] > div').forEach(function(el){add(el,60);});
-  root.querySelectorAll('.card').forEach(function(el){add(el,70);});
-  // 자손 후보가 있는 컨테이너(main > * 래퍼, KPI 그리드 섹션 등)는 rise를 겹치지
-  // 않고 fade만 한다. 안쪽 카드의 이동·투명도와 이중으로 곱해지는 것을 막는다.
-  cands.forEach(function(c){
-    c.fade=cands.some(function(o){return o.el!==c.el&&c.el.contains(o.el);});
-  });
-  // delay는 전역 카운터가 아니라 한 번에 화면에 들어온 묶음(batch) 안 순서 기준.
-  // 전역 카운터면 첫 화면에서 상한 480ms에 닿아, 스크롤해 나타나는 아래쪽 카드도
-  // 매번 480ms 동안 투명한 채 기다린다.
-  function revealBatch(list){
-    list.forEach(function(c,i){
-      c.el.style.setProperty('--d',Math.min(i*c.step,480)+'ms');
-      c.el.classList.add(c.fade?'anim-fade':'anim-in');
-      c.el.addEventListener('animationend',function h(e){
-        if(e.target!==c.el)return; // 자손 펄스 등의 animationend가 버블링된 경우 무시
-        c.el.removeEventListener('animationend',h);
-        c.el.classList.remove('anim-in','anim-fade');
-        c.el.style.removeProperty('--d');
-      });
-    });
-  }
-  if('IntersectionObserver' in window){
-    var io=new IntersectionObserver(function(es){
-      var batch=[];
-      es.forEach(function(e){if(e.isIntersecting){io.unobserve(e.target);batch.push(e.target.__cand);}});
-      revealBatch(batch);
-    },{threshold:.06,rootMargin:'0px 0px -4% 0px'});
-    cands.forEach(function(c){c.el.__cand=c;io.observe(c.el);});
-  }else revealBatch(cands);
-  countUp(root);bars(root);
-}
-function countUp(root){
-  // 'font-size: 2' 접두사 선택자는 30px 이상 큰 숫자를 놓친다. font-size가 있는
-  // 요소만 좁혀서 크기를 파싱한다(getComputedStyle 없이 인라인 스타일만 읽음).
-  root.querySelectorAll('[style*="font-size:"]').forEach(function(el){
-    if(el.children.length)return; // 자식 있는 혼합 콘텐츠는 건드리지 않는다
-    var fs=parseFloat((el.getAttribute('style').match(/font-size:\s*([0-9.]+)px/)||[])[1]||0);
-    if(fs<20)return;
-    var orig=el.textContent.trim();
-    var m=orig.match(/^([0-9][0-9,]*(?:\.[0-9]+)?)(\s*[%a-zA-Z\u00b0]*)$/);
-    if(!m)return;
-    var target=parseFloat(m[1].replace(/,/g,'')),suffix=m[2]||'';
-    if(!isFinite(target)||target<=0||target>100000)return;
-    var dec=(m[1].split('.')[1]||'').length,comma=m[1].indexOf(',')>=0;
-    var fmt=function(v){var t=v.toFixed(dec);
-      if(comma)t=t.replace(/\B(?=(\d{3})+(?!\d))/g,',');return t+suffix;};
-    var start=null,last=null,dur=900;
-    function frame(ts){
-      if(last!==null&&el.textContent!==last)return; // live update wins
-      if(start===null)start=ts;
-      var p=Math.min((ts-start)/dur,1),e=1-Math.pow(1-p,3);
-      last=fmt(target*e);el.textContent=last;
-      if(p<1)requestAnimationFrame(frame);
-      else{last=fmt(target);el.textContent=last;}
-    }
-    // 화면 밖에 있는 동안 실시간 값이 바뀌었으면 옛 목표값으로 세지 않는다.
-    // 그대로 세면 현재 값을 덮어쓰고, 다음 갱신 전까지 틀린 숫자가 남는다.
-    function startCount(){
-      if(el.textContent.trim()!==orig)return;
-      requestAnimationFrame(frame);
-    }
-    if('IntersectionObserver' in window){
-      var io=new IntersectionObserver(function(es){es.forEach(function(e){
-        if(e.isIntersecting){io.disconnect();startCount();}});},{threshold:.4});
-      io.observe(el);
-    }else startCount();
-  });
 }
 function bars(root){
   root.querySelectorAll('[style*="width:"]').forEach(function(el){
     var st=el.getAttribute('style')||'';
-    var wm=st.match(/(?:^|;)\s*width:\s*([0-9.]+)%/);
-    if(!wm||el.children.length)return;
+    if(!/(?:^|;)\s*width:\s*[0-9.]+%/.test(st)||el.children.length)return;
     var h=el.getBoundingClientRect().height;
-    if(h<3||h>14)return;
-    el.classList.add('anim-bar');
-    if(el.animate){
-      var fill=function(){
-        el.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],
-          {duration:750,easing:'cubic-bezier(.22,1,.36,1)'});
-      };
-      if('IntersectionObserver' in window){
-        var io=new IntersectionObserver(function(es){es.forEach(function(e){
-          if(e.isIntersecting){io.disconnect();fill();}});},{threshold:.3});
-        io.observe(el);
-      }else fill(); // IO가 없는 브라우저에서는 바로 채운다
-    }
+    if(h>=3&&h<=14)el.classList.add('anim-bar');
   });
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready);

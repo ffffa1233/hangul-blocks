@@ -1,159 +1,115 @@
-/* Loadstar-style dashboard skin — design tokens only.
+/* Engineering-monitor skin — design tokens only.
    build.mjs rewrites the palette literals in each page to var(--token),
-   so changing a token here (or --hero via the accent picker) re-skins every page. */
+   so changing a token here (or --hero via the accent picker) re-skins every page.
+   Direction: Grafana / vehicle-diagnostics density, not a SaaS template.
+   Hairline borders, small radii, no shadows/gradients/glass, motion only
+   where it carries information (value/bar/timeline movement). */
 :root{
-  --bg:#0F0F10; --inset:#0A0A0B; --panel2:#131315; --panel:#17171A; --card:#1C1C1F;
-  --border:#2C2C30; --border-strong:#3A3A40;
-  --text:#F5F5F4; --text2:#D4D4D8; --sub:#A1A1AA; --sub2:#8E8E96; --faint:#6B6B72;
-  --hero:#FF7A59; --link:#FF9E85; --link-hover:#FFC4B2; --hero-deep:#5C3226; --on-hero:#1A1400;
-  --ok:#4ADE80; --ok-soft:#86EFAC; --ok-deep:#1E4630;
-  --warn:#FFCF31; --warn-soft:#FFE08A; --warn-strong:#D9A80F; --warn-deep:#4A3A10;
-  --bad:#FB4D6D; --bad-soft:#FDA4AF; --bad-deep:#4C1D24;
-  --teal:#2DD4BF; --purple:#C4A1FF;
-  --shadow:0 1px 2px rgba(0,0,0,.35),0 8px 24px rgba(0,0,0,.22);
-  --shadow-lift:0 2px 4px rgba(0,0,0,.3),0 14px 32px rgba(0,0,0,.28);
+  --bg:#191A1C; --inset:#131415; --panel2:#1C1D1F; --panel:#1F2022; --card:#242527;
+  --border:#33353A; --border-strong:#45484E;
+  --text:#E8E9EA; --text2:#C9CCCF; --sub:#A7ABB0; --sub2:#92969B; --faint:#74787E;
+  --hero:#7FB0CC; --link:#9CC3DA; --link-hover:#BCD6E6; --hero-deep:#2A3D49; --on-hero:#10151A;
+  --ok:#6FBF8A; --ok-soft:#8FCFA6; --ok-deep:#22392B;
+  --warn:#D9A441; --warn-soft:#E5BE72; --warn-strong:#C08F2E; --warn-deep:#3D311A;
+  --bad:#E07A7A; --bad-soft:#EAA0A0; --bad-deep:#402626;
+  --teal:#6FA8A0; --purple:#A493C4;
   color-scheme:dark;
 }
 :root[data-theme="light"]{
-  --bg:#F6F6F4; --inset:#ECECE9; --panel2:#EFEFEC; --panel:#FFFFFF; --card:#FFFFFF;
-  --border:#E3E3DF; --border-strong:#C9C9C4;
-  --text:#18181B; --text2:#3F3F46; --sub:#5C5C64; --sub2:#6E6E76; --faint:#9A9AA2;
-  --hero:#C8502E; --link:#BE4B26; --link-hover:#A83A20; --hero-deep:#F6D9CF; --on-hero:#1A1400;
-  --ok:#15803D; --ok-soft:#16A34A; --ok-deep:#DCF2E3;
-  --warn:#B45309; --warn-soft:#D97706; --warn-strong:#92400E; --warn-deep:#FBEED3;
-  --bad:#DC2645; --bad-soft:#E11D48; --bad-deep:#FBE3E8;
-  --teal:#0F766E; --purple:#7C3AED;
-  --shadow:0 1px 2px rgba(24,24,27,.06),0 8px 24px rgba(24,24,27,.07);
-  --shadow-lift:0 2px 4px rgba(24,24,27,.08),0 14px 32px rgba(24,24,27,.12);
+  --bg:#F2F2F0; --inset:#E7E7E4; --panel2:#EBEBE8; --panel:#FAFAF8; --card:#FFFFFF;
+  --border:#D8D8D3; --border-strong:#B9B9B2;
+  --text:#1D1E20; --text2:#3A3C3F; --sub:#565A5F; --sub2:#666A6F; --faint:#8B8F94;
+  --hero:#2F5D7C; --link:#2A5470; --link-hover:#1F4258; --hero-deep:#DCE7EE; --on-hero:#FFFFFF;
+  --ok:#2A7549; --ok-soft:#2E7D4F; --ok-deep:#E0EFE5;
+  --warn:#8F6210; --warn-soft:#9A6A14; --warn-strong:#7C540C; --warn-deep:#F3E9D2;
+  --bad:#B23A3A; --bad-soft:#B23A3A; --bad-deep:#F4E1E1;
+  --teal:#2F6F68; --purple:#6B5B95;
   color-scheme:light;
 }
-body{font-variant-numeric:tabular-nums;background:var(--bg);color:var(--text)}
+body{font-variant-numeric:tabular-nums;background:var(--bg);color:var(--text);
+  overflow-x:hidden;overflow-x:clip;
+  /* 우하단 컨트롤이 스크롤 끝에서 본문 마지막 부분을 가리지 않게 하단 여백 확보 */
+  padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
 ::selection{background:var(--hero);color:var(--on-hero)}
 *{scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent}
 *::-webkit-scrollbar{width:8px;height:8px}
-*::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:999px}
+*::-webkit-scrollbar-thumb{background:var(--border-strong)}
 *::-webkit-scrollbar-track{background:transparent}
-a,button,select,input,textarea,[role="button"]{transition:background-color .2s ease,border-color .2s ease,color .2s ease,filter .2s ease}
-button:hover,[role="button"]:hover{filter:brightness(1.1)}
-:focus-visible{outline:2px solid var(--hero);outline-offset:2px}
-/* cards get one subtle shadow level; separation stays border-first */
-[style*="var(--card)"],[style*="var(--panel)"]{box-shadow:var(--shadow)}
-/* floating theme / accent control (injected by build.mjs) */
-#skin-controls{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));
-  bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9999;display:flex;align-items:center;gap:8px;
-  max-width:calc(100vw - 32px);box-sizing:border-box;
-  padding:8px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--border);
-  box-shadow:var(--shadow);opacity:.55;transition:opacity .2s ease;font-size:12px;color:var(--sub)}
-#skin-controls:hover,#skin-controls:focus-within{opacity:1}
-/* 라이트 모드는 흰 패널 위 흰 컨트롤이라 .55면 경계가 거의 안 보인다 */
-:root[data-theme="light"] #skin-controls{opacity:.85}
-:root[data-theme="light"] #skin-controls:hover,
-:root[data-theme="light"] #skin-controls:focus-within{opacity:1}
-#skin-controls button{background:var(--card);color:var(--text);border:1px solid var(--border);
-  border-radius:999px;padding:5px 12px;font:inherit;cursor:pointer}
-#skin-controls input[type="color"]{width:26px;height:26px;padding:0;border:1px solid var(--border);
-  border-radius:999px;background:var(--card);cursor:pointer}
-
-/* ===== animation layer (Loadstar feel, monitoring-safe) =====
-   Entrance classes are added by the build-injected script only after the
-   component mounts, so no-JS / JS-failure never leaves content hidden. */
-/* clip은 스크롤 컨테이너를 만들지 않아 hover 이동이 가로 스크롤을 만들지 않는다 */
-body{overflow-x:hidden;overflow-x:clip;
-  /* 우하단 컨트롤(높이 약 44px + 아래 여백 16px)이 스크롤 끝에서 본문 마지막
-     부분을 가리지 않게, 페이지 자체 하단 여백 40px에 40px를 더 확보한다 */
-  padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
-@keyframes apm-rise{from{opacity:0;transform:translateY(14px) scale(.995)}to{opacity:1;transform:none}}
-@keyframes apm-fade{from{opacity:0}to{opacity:1}}
-@keyframes apm-pulse-bad{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--bad) 55%,transparent)}50%{box-shadow:0 0 0 5px transparent}}
-@keyframes apm-pulse-warn{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--warn) 45%,transparent)}50%{box-shadow:0 0 0 4px transparent}}
-@keyframes apm-glow-bad{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 14px 0 color-mix(in srgb,var(--bad) 38%,transparent)}}
-.anim-in{animation:apm-rise .55s cubic-bezier(.22,1,.36,1) backwards;animation-delay:var(--d,0ms)}
-.anim-fade{animation:apm-fade .5s ease backwards;animation-delay:var(--d,0ms)}
-/* 평소에는 lift용 transform/그림자/테두리만 부드럽게. 배경·글자색 크로스페이드는
-   테마·강조색을 바꿀 때(build.mjs가 .theme-xfade를 잠깐 붙임)만 켜서, 실시간
-   알람 색 변화가 0.35초 늦게 번지지 않게 한다 */
-body,header,nav,.card,[style*="var(--panel)"],[style*="var(--card)"],[style*="var(--bg)"]{
-  transition:border-color .25s ease,box-shadow .25s ease,transform .25s cubic-bezier(.22,1,.36,1)}
-:root.theme-xfade body,:root.theme-xfade header,:root.theme-xfade nav,:root.theme-xfade .card,
-:root.theme-xfade [style*="var(--panel)"],:root.theme-xfade [style*="var(--card)"],
-:root.theme-xfade [style*="var(--bg)"]{
-  transition:background-color .35s ease,border-color .35s ease,color .35s ease,box-shadow .25s ease,transform .25s cubic-bezier(.22,1,.36,1)}
-/* hover lift는 작은 카드에만: .card와 Main KPI 그리드 카드(.card 클래스가 없는
-   그리드 div). 표가 든 큰 패널 섹션까지 들어올리면 화면이 출렁인다 */
+/* functional motion only: short color fades on interactive elements,
+   width glide on bars, position glide on the timeline. No entrance,
+   hover-lift, pulse or pop anywhere. */
+a,button,select,input,textarea,[role="button"]{
+  transition:background-color .12s ease,border-color .12s ease,color .12s ease}
+button:hover,[role="button"]:hover{border-color:var(--border-strong)}
+:focus-visible{outline:2px solid var(--hero);outline-offset:1px}
+/* section titles: small, semibold, letterspaced — instrument-panel labels,
+   not marketing headings. Inline font-size in pages wins where set. */
+h1{letter-spacing:-.01em}
+h2{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+/* tables: dense rows, distinct header, numbers right-aligned where the
+   page marks them numeric via inline text-align (kept), hover is a flat tint */
+th{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--sub)}
 @media (hover:hover){
-  .card:hover,main section[style*="grid"] > div:hover{
-    transform:translateY(-2px);border-color:var(--border-strong);
-    box-shadow:var(--shadow-lift)}
-  /* KPI 카드는 테두리가 인라인 스타일이라 hover 테두리색이 그냥은 안 먹는다 */
-  main section[style*="grid"] > div:hover{border-color:var(--border-strong)!important}
-  nav a:hover{transform:translateX(2px)}
-  tbody tr{transition:background-color .18s ease}
   tbody tr:hover{background:color-mix(in srgb,var(--text) 4%,transparent)}
 }
-button:active,[role="button"]:active{transform:scale(.98)}
-button,.btn{transition:background-color .2s ease,border-color .2s ease,color .2s ease,filter .2s ease,transform .12s ease}
-/* nav / text links: underline slides in */
-main a:not([style*="text-decoration: none"]),header a:not([style*="text-decoration: none"]){
-  background-image:linear-gradient(currentColor,currentColor);background-size:0% 1px;
-  background-repeat:no-repeat;background-position:0 100%;transition:background-size .25s ease,color .2s ease}
-main a:not([style*="text-decoration: none"]):hover,header a:not([style*="text-decoration: none"]):hover{background-size:100% 1px}
-nav a{transition:background-color .2s ease,color .2s ease,transform .2s cubic-bezier(.22,1,.36,1)}
-/* status dots / alarm chips pulse; ok stays static */
-[style*="border-radius: 50%"][style*="var(--bad)"]{animation:apm-pulse-bad 1.6s ease-in-out infinite}
-[style*="border-radius: 50%"][style*="var(--warn)"]{animation:apm-pulse-warn 2.6s ease-in-out infinite}
-button[style*="var(--bad)"],.chip[style*="var(--bad)"]{animation:apm-glow-bad 2.2s ease-in-out infinite}
-/* progress / gauge bars glide when live values change (tagged by script) */
-.anim-bar{transition:width .45s cubic-bezier(.22,1,.36,1),background-color .35s ease;transform-origin:left center}
-/* timeline segments slide on scenario/seek; cursor glides between 100ms ticks */
-[style*="position: absolute"][style*="border-radius: 8px"]{
-  transition:left .35s cubic-bezier(.22,1,.36,1),width .35s cubic-bezier(.22,1,.36,1),opacity .3s ease,background-color .35s ease}
+/* progress / gauge bars glide when live values change (tagged by build script) */
+.anim-bar{transition:width .2s linear,background-color .12s ease}
+/* timeline segments/cursor: position movement is information, keep it short */
+[style*="position: absolute"][style*="border-radius: 4px"]{
+  transition:left .2s linear,width .2s linear,opacity .12s ease,background-color .12s ease}
 [style*="position: absolute"][style*="width: 2px"]{transition:left .12s linear}
-.chip{transition:background-color .35s ease,color .35s ease,border-color .35s ease}
-#skin-controls{animation:apm-rise .5s cubic-bezier(.22,1,.36,1) .35s backwards}
+.chip{transition:background-color .12s ease,color .12s ease,border-color .12s ease}
+/* floating theme / accent / live control (injected by build.mjs + live.js) */
+#skin-controls{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));
+  bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9999;display:flex;align-items:center;gap:6px;
+  max-width:calc(100vw - 24px);box-sizing:border-box;
+  padding:6px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--border-strong);
+  font-size:12px;color:var(--sub)}
+#skin-controls button{background:var(--card);color:var(--text);border:1px solid var(--border);
+  border-radius:4px;padding:4px 10px;font:inherit;cursor:pointer}
+#skin-controls input[type="color"]{width:24px;height:24px;padding:0;border:1px solid var(--border);
+  border-radius:4px;background:var(--card);cursor:pointer}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
     animation-delay:0ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
 
-/* ===== live simulation strip (src/live.js) ===== */
-.live-strip{background:var(--panel);border:1px solid var(--border);border-radius:16px;
-  padding:14px 16px 12px;box-shadow:var(--shadow)}
-.live-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--text)}
-.live-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none;
-  animation:apm-live-dot 1.8s ease-in-out infinite}
-.live-dot-paused{background:var(--sub);animation:none}
-@keyframes apm-live-dot{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 55%,transparent)}
-  50%{box-shadow:0 0 0 5px transparent}}
+/* ===== live simulation status bar (src/live.js) =====
+   One utilitarian row: mono values, hairline separators, plain SIM tag.
+   No cards inside, no big numbers, no fill under the sparkline. */
+.live-strip{background:var(--panel);border:1px solid var(--border);border-radius:8px;
+  padding:8px 12px;font-size:12px}
+.live-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--text)}
+.live-sim{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;letter-spacing:.08em;
+  padding:1px 5px;border:1px solid var(--border-strong);border-radius:3px;color:var(--sub)}
 .live-sub{font-size:11px;color:var(--sub)}
-.live-clock{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--text);
+.live-clock{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text);
   margin-left:auto;min-width:64px;text-align:right}
-.live-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}
-.live-cell{min-width:0}
-.live-label{font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.live-val{display:flex;align-items:baseline;gap:4px;margin-top:2px;min-height:30px}
-.live-val [data-live]{font-size:24px;font-weight:700;color:var(--text);min-width:2.2ch}
-.live-unit{font-size:12px;color:var(--sub)}
-.live-badge{margin-left:auto;font-size:11px;padding:2px 8px;border-radius:999px;flex:none;
-  background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
-.live-badge[data-st="warn"]{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
-.live-badge[data-st="bad"]{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad);
-  animation:apm-glow-bad 2.2s ease-in-out infinite}
-@keyframes apm-flip{0%{transform:scale(1.25)}100%{transform:scale(1)}}
-.live-flip{animation:apm-flip .45s cubic-bezier(.22,1,.36,1)}
-.live-bar{height:6px;border-radius:999px;background:var(--inset);overflow:hidden;margin-top:6px}
-.live-bar>div{height:100%;border-radius:999px;background:var(--hero);width:0;
-  transition:width .6s cubic-bezier(.22,1,.36,1),background-color .35s ease}
+.live-grid{display:flex;flex-wrap:wrap;margin-top:8px;border-top:1px solid var(--border)}
+.live-cell{flex:1 1 150px;min-width:0;padding:8px 12px 2px 0}
+.live-cell+.live-cell{border-left:1px solid var(--border);padding-left:12px}
+.live-label{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--sub);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live-val{display:flex;align-items:baseline;gap:4px;margin-top:2px;min-height:22px}
+.live-val [data-live]{font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:600;
+  color:var(--text);min-width:2.2ch}
+.live-unit{font-size:11px;color:var(--sub)}
+.live-badge{margin-left:auto;font-size:10px;font-weight:600;letter-spacing:.04em;
+  padding:1px 6px;border-radius:3px;border:1px solid var(--ok);color:var(--ok);flex:none}
+.live-badge[data-st="warn"]{border-color:var(--warn);color:var(--warn)}
+.live-badge[data-st="bad"]{border-color:var(--bad);color:var(--bad);
+  background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.live-bar{height:3px;background:var(--inset);overflow:hidden;margin-top:5px}
+.live-bar>div{height:100%;background:var(--hero);width:0;
+  transition:width .2s linear,background-color .12s ease}
 .live-bar>div[data-st="warn"]{background:var(--warn)}
 .live-bar>div[data-st="bad"]{background:var(--bad)}
-.live-spark{width:100%;height:36px;display:block;margin-top:6px}
-.live-feed{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:10px;
+.live-spark{width:100%;height:24px;display:block;margin-top:4px}
+.live-feed{display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:8px;
   border-top:1px solid var(--border);font-size:12px;color:var(--text2);
-  min-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.live-feed-lvl{font-family:'JetBrains Mono',monospace;font-size:10px;padding:2px 7px;
-  border-radius:999px;flex:none;background:color-mix(in srgb,var(--hero) 14%,transparent);color:var(--hero)}
-.live-feed-lvl[data-lvl="WARN"]{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
-.live-feed-lvl[data-lvl="ERROR"]{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+  min-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live-feed-lvl{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;
+  padding:1px 5px;border-radius:3px;border:1px solid var(--border-strong);color:var(--sub);flex:none}
+.live-feed-lvl[data-lvl="WARN"]{border-color:var(--warn);color:var(--warn)}
+.live-feed-lvl[data-lvl="ERROR"]{border-color:var(--bad);color:var(--bad)}
 .live-feed-ts{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--sub);flex:none}
-@keyframes apm-feed-in{0%{opacity:0;transform:translateY(-6px);
-  background:color-mix(in srgb,var(--hero) 12%,transparent)}100%{opacity:1;transform:none;background:transparent}}
-.live-feed-in{animation:apm-feed-in .8s cubic-bezier(.22,1,.36,1)}

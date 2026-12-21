@@ -9,25 +9,25 @@
 <style>
 body{margin:0;background:var(--bg)}
 a{color:var(--link)}a:hover{color:var(--link-hover)}
-.card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:16px;box-sizing:border-box;min-width:0}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:12px;box-sizing:border-box;min-width:0}
 .h2{margin:0 0 10px;font-size:15px;font-weight:700}
 .sub{font-weight:400;color:var(--sub);font-size:12px}
-.tag{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;color:var(--link);border:1px solid var(--hero-deep);border-radius:8px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+.tag{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;color:var(--link);border:1px solid var(--hero-deep);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle}
 .mono{font-family:'JetBrains Mono',monospace}
 .muted{color:var(--sub)}
-.btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;font-size:13px;cursor:pointer}
-.sel{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;min-height:40px}
+.btn{min-height:40px;padding:0 14px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;font-size:13px;cursor:pointer}
+.sel{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font:inherit;font-size:13px;min-height:40px}
 .tbl{width:100%;border-collapse:collapse;font-size:13px}
 .tbl th{text-align:left;color:var(--sub);font-size:12px;font-weight:500;padding:8px;border-bottom:1px solid var(--border);white-space:nowrap}
 .tbl td{padding:8px;border-bottom:1px solid var(--card);vertical-align:top}
-.chip{display:inline-block;font-size:12px;font-weight:500;border-radius:8px;padding:2px 8px;white-space:nowrap}
+.chip{display:inline-block;font-size:12px;font-weight:500;border-radius:4px;padding:2px 8px;white-space:nowrap}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--card);font-size:13px}
 .rowbtn{background:none;border:0;padding:0;color:var(--link);font:inherit;font-size:12px;cursor:pointer;text-align:left;min-height:32px}
 </style>
 <link rel="stylesheet" href="./skin.css">
 <script src="./live.js"></script>
 <script>try{var t=localStorage.getItem('apm-theme');if(t)document.documentElement.dataset.theme=t;
-var a=localStorage.getItem('apm-accent');if(a){var r=document.documentElement.style;r.setProperty('--hero',a);
+var a=localStorage.getItem('apm-accent-v2');if(a){var r=document.documentElement.style;r.setProperty('--hero',a);
 r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){}</script>
 <script src="./runtime.js"></script>
 </head>
@@ -48,7 +48,7 @@ r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){
 <sc-for list="{{tabs}}" as="b" hint-placeholder-count="8"><a href="{{b.href}}" style="padding: 12px 14px; white-space: nowrap; text-decoration: none; font-size: 13px; color: {{b.fg}}; border-bottom: 2px solid {{b.line}}">{{b.label}}</a></sc-for>
 </nav>
 
-<div style="padding: 20px 24px 40px; display: flex; flex-direction: column; gap: 20px">
+<div style="padding: 14px 16px 40px; display: flex; flex-direction: column; gap: 14px">
 
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px">
 <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
@@ -82,7 +82,7 @@ r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){
 <button type="button" class="btn">CSV 내보내기</button>
 </section>
 
-<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start">
 <section class="card" aria-labelledby="ev-t" style="flex: 3 1 560px">
 <h2 id="ev-t" class="h2">거부 이벤트 <span class="sub">{{evCount}}건 · 같은 주체·대상·동작은 1초 단위로 묶음</span></h2>
 <div style="overflow-x: auto">
@@ -117,12 +117,12 @@ r.setProperty('--link','color-mix(in srgb, '+a+' 78%, var(--text))');}}catch(e){
 <div class="kv"><span class="muted">적용 정책</span><span class="mono">{{d.policy}}</span></div>
 <div class="kv"><span class="muted">누적 횟수</span><span class="mono">{{d.count}}</span></div>
 <div style="margin-top: 12px"><div class="muted" style="font-size: 12px; margin-bottom: 4px">정책 근거</div>
-<div class="mono" style="background: var(--inset); border: 1px solid var(--card); border-radius: 10px; padding: 10px; font-size: 12px; white-space: pre-wrap; color: var(--text2)">{{d.why}}</div></div>
+<div class="mono" style="background: var(--inset); border: 1px solid var(--card); border-radius: 6px; padding: 10px; font-size: 12px; white-space: pre-wrap; color: var(--text2)">{{d.why}}</div></div>
 <div style="margin-top: 12px"><div class="muted" style="font-size: 12px; margin-bottom: 4px">같은 주체의 최근 시도</div>
 <div style="display: flex; align-items: flex-end; gap: 3px; height: 40px"><sc-for list="{{d.spark}}" as="s" hint-placeholder-count="12"><div style="flex: 1; height: {{s.h}}; background: {{s.c}}; border-radius: 2px 2px 0 0"></div></sc-for></div>
 <div class="muted mono" style="font-size: 11px; display: flex; justify-content: space-between"><span>-60분</span><span>지금</span></div></div>
 <div style="margin-top: 12px"><div class="muted" style="font-size: 12px; margin-bottom: 4px">관련 로그 (±5초)</div>
-<div class="mono" style="background: var(--inset); border: 1px solid var(--card); border-radius: 10px; font-size: 11px">
+<div class="mono" style="background: var(--inset); border: 1px solid var(--card); border-radius: 6px; font-size: 11px">
 <sc-for list="{{d.logs}}" as="l" hint-placeholder-count="3"><div style="padding: 5px 10px; border-bottom: 1px solid var(--panel); color: var(--text2)">{{l}}</div></sc-for>
 </div></div>
 <div style="margin-top: 12px"><div class="muted" style="font-size: 12px; margin-bottom: 4px">권장 조치</div><div style="font-size: 13px">{{d.advice}}</div></div>
@@ -233,126 +233,33 @@ window.__DC_Component = Component;
 </script>
 <script>
 (function(){var d=document.createElement('div');d.id='skin-controls';
-d.innerHTML='<button type="button" id="skin-theme">라이트</button><label>강조색 <input type="color" id="skin-accent" value="#ff7a59"></label>';
+d.innerHTML='<button type="button" id="skin-theme">라이트</button><label>강조색 <input type="color" id="skin-accent" value="#7fb0cc"></label>';
 document.body.appendChild(d);
 var btn=d.querySelector('#skin-theme'),pick=d.querySelector('#skin-accent'),root=document.documentElement;
 var sync=function(){btn.textContent=root.dataset.theme==='light'?'다크':'라이트';};
-// 배경/글자색 크로스페이드는 테마·강조색을 바꿀 때만 켠다. 평소에 켜 두면
-// 실시간 상태 변화(알람 배경·테두리)까지 0.35초 늦게 번져 보인다.
-var xfadeT=null,xfade=function(){root.classList.add('theme-xfade');clearTimeout(xfadeT);
-xfadeT=setTimeout(function(){root.classList.remove('theme-xfade');},450);};
-try{var saved=localStorage.getItem('apm-accent');if(saved)pick.value=saved;}catch(e){}
+try{var saved=localStorage.getItem('apm-accent-v2');if(saved)pick.value=saved;}catch(e){}
 sync();
-btn.onclick=function(){xfade();var next=root.dataset.theme==='light'?'dark':'light';root.dataset.theme=next;
+btn.onclick=function(){var next=root.dataset.theme==='light'?'dark':'light';root.dataset.theme=next;
 try{localStorage.setItem('apm-theme',next);}catch(e){}sync();};
-pick.oninput=function(){xfade();root.style.setProperty('--hero',pick.value);
+pick.oninput=function(){root.style.setProperty('--hero',pick.value);
 root.style.setProperty('--link','color-mix(in srgb, '+pick.value+' 78%, var(--text))');
-try{localStorage.setItem('apm-accent',pick.value);}catch(e){}};
+try{localStorage.setItem('apm-accent-v2',pick.value);}catch(e){}};
 })();
 </script>
 <script>
 (function(){
-if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
 var tries=0;
 function ready(){
   var root=document.getElementById('dc-root');
-  if(root&&root.children.length){init(root);return;}
+  if(root&&root.children.length){bars(root);return;}
   if(++tries<180)requestAnimationFrame(ready);
-}
-function init(root){
-  var seen=new Set(),cands=[];
-  function add(el,step){if(el&&!seen.has(el)){seen.add(el);cands.push({el:el,step:step});}}
-  add(root.querySelector('header'),0);
-  root.querySelectorAll('nav a').forEach(function(el){add(el,30);});
-  root.querySelectorAll('main > *').forEach(function(el){add(el,70);});
-  root.querySelectorAll('main section[style*="grid"] > div').forEach(function(el){add(el,60);});
-  root.querySelectorAll('.card').forEach(function(el){add(el,70);});
-  // 자손 후보가 있는 컨테이너(main > * 래퍼, KPI 그리드 섹션 등)는 rise를 겹치지
-  // 않고 fade만 한다. 안쪽 카드의 이동·투명도와 이중으로 곱해지는 것을 막는다.
-  cands.forEach(function(c){
-    c.fade=cands.some(function(o){return o.el!==c.el&&c.el.contains(o.el);});
-  });
-  // delay는 전역 카운터가 아니라 한 번에 화면에 들어온 묶음(batch) 안 순서 기준.
-  // 전역 카운터면 첫 화면에서 상한 480ms에 닿아, 스크롤해 나타나는 아래쪽 카드도
-  // 매번 480ms 동안 투명한 채 기다린다.
-  function revealBatch(list){
-    list.forEach(function(c,i){
-      c.el.style.setProperty('--d',Math.min(i*c.step,480)+'ms');
-      c.el.classList.add(c.fade?'anim-fade':'anim-in');
-      c.el.addEventListener('animationend',function h(e){
-        if(e.target!==c.el)return; // 자손 펄스 등의 animationend가 버블링된 경우 무시
-        c.el.removeEventListener('animationend',h);
-        c.el.classList.remove('anim-in','anim-fade');
-        c.el.style.removeProperty('--d');
-      });
-    });
-  }
-  if('IntersectionObserver' in window){
-    var io=new IntersectionObserver(function(es){
-      var batch=[];
-      es.forEach(function(e){if(e.isIntersecting){io.unobserve(e.target);batch.push(e.target.__cand);}});
-      revealBatch(batch);
-    },{threshold:.06,rootMargin:'0px 0px -4% 0px'});
-    cands.forEach(function(c){c.el.__cand=c;io.observe(c.el);});
-  }else revealBatch(cands);
-  countUp(root);bars(root);
-}
-function countUp(root){
-  // 'font-size: 2' 접두사 선택자는 30px 이상 큰 숫자를 놓친다. font-size가 있는
-  // 요소만 좁혀서 크기를 파싱한다(getComputedStyle 없이 인라인 스타일만 읽음).
-  root.querySelectorAll('[style*="font-size:"]').forEach(function(el){
-    if(el.children.length)return; // 자식 있는 혼합 콘텐츠는 건드리지 않는다
-    var fs=parseFloat((el.getAttribute('style').match(/font-size:\s*([0-9.]+)px/)||[])[1]||0);
-    if(fs<20)return;
-    var orig=el.textContent.trim();
-    var m=orig.match(/^([0-9][0-9,]*(?:\.[0-9]+)?)(\s*[%a-zA-Z\u00b0]*)$/);
-    if(!m)return;
-    var target=parseFloat(m[1].replace(/,/g,'')),suffix=m[2]||'';
-    if(!isFinite(target)||target<=0||target>100000)return;
-    var dec=(m[1].split('.')[1]||'').length,comma=m[1].indexOf(',')>=0;
-    var fmt=function(v){var t=v.toFixed(dec);
-      if(comma)t=t.replace(/\B(?=(\d{3})+(?!\d))/g,',');return t+suffix;};
-    var start=null,last=null,dur=900;
-    function frame(ts){
-      if(last!==null&&el.textContent!==last)return; // live update wins
-      if(start===null)start=ts;
-      var p=Math.min((ts-start)/dur,1),e=1-Math.pow(1-p,3);
-      last=fmt(target*e);el.textContent=last;
-      if(p<1)requestAnimationFrame(frame);
-      else{last=fmt(target);el.textContent=last;}
-    }
-    // 화면 밖에 있는 동안 실시간 값이 바뀌었으면 옛 목표값으로 세지 않는다.
-    // 그대로 세면 현재 값을 덮어쓰고, 다음 갱신 전까지 틀린 숫자가 남는다.
-    function startCount(){
-      if(el.textContent.trim()!==orig)return;
-      requestAnimationFrame(frame);
-    }
-    if('IntersectionObserver' in window){
-      var io=new IntersectionObserver(function(es){es.forEach(function(e){
-        if(e.isIntersecting){io.disconnect();startCount();}});},{threshold:.4});
-      io.observe(el);
-    }else startCount();
-  });
 }
 function bars(root){
   root.querySelectorAll('[style*="width:"]').forEach(function(el){
     var st=el.getAttribute('style')||'';
-    var wm=st.match(/(?:^|;)\s*width:\s*([0-9.]+)%/);
-    if(!wm||el.children.length)return;
+    if(!/(?:^|;)\s*width:\s*[0-9.]+%/.test(st)||el.children.length)return;
     var h=el.getBoundingClientRect().height;
-    if(h<3||h>14)return;
-    el.classList.add('anim-bar');
-    if(el.animate){
-      var fill=function(){
-        el.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],
-          {duration:750,easing:'cubic-bezier(.22,1,.36,1)'});
-      };
-      if('IntersectionObserver' in window){
-        var io=new IntersectionObserver(function(es){es.forEach(function(e){
-          if(e.isIntersecting){io.disconnect();fill();}});},{threshold:.3});
-        io.observe(el);
-      }else fill(); // IO가 없는 브라우저에서는 바로 채운다
-    }
+    if(h>=3&&h<=14)el.classList.add('anim-bar');
   });
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready);
