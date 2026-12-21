@@ -154,18 +154,49 @@ header{border-bottom:1px solid var(--glass-border)!important}
   --sub:#43474C;--sub2:#565A5F}
 nav[aria-label="주 메뉴"]{border-right:1px solid var(--glass-border)!important}
 nav[aria-label="Security 메뉴"]{border-bottom:1px solid var(--glass-border)!important}
-/* sticky chrome: content scrolls under the glass. Header height varies
-   (wraps), so the sidebar sticks to the viewport top below it in z-order
-   and scrolls internally if taller than the screen. */
+/* sticky chrome: content scrolls under the glass header.
+   The Main sidebar must NOT stick to top:0 — it would slide under the
+   sticky header (z 40 < 50), hiding its first group/items behind the
+   glass and making them unclickable, and at 721-779px (nav and main
+   wrap to separate rows) it would stick as a full-width sheet covering
+   most of the viewport. Main's header is one row (67px: 12px padding
+   x2 + 42px brand block + 1px border) only from ~1320px up; below that
+   it wraps taller, so the sidebar sticks only there, offset below the
+   header, and scrolls internally if taller than the remaining screen.
+   Below 1320px the sidebar scrolls with the page like on phones. */
 @media (min-width:721px){
   header{position:sticky;top:0;z-index:50}
-  nav[aria-label="주 메뉴"]{position:sticky;top:0;z-index:40;
-    max-height:100vh;max-height:100dvh;overflow-y:auto}
+  /* anchor jumps / keyboard focus must not land under the sticky header */
+  html{scroll-padding-top:76px}
 }
+@media (min-width:721px) and (max-width:899px){
+  html{scroll-padding-top:124px}
+}
+@media (min-width:900px) and (max-width:1319px){
+  /* Main's header wraps internally in this range (~115px tall) */
+  html:has(nav[aria-label="주 메뉴"]){scroll-padding-top:124px}
+}
+@media (min-width:1320px){
+  nav[aria-label="주 메뉴"]{position:sticky;top:68px;z-index:40;
+    max-height:calc(100vh - 68px);max-height:calc(100dvh - 68px);overflow-y:auto}
+}
+/* SEC sub-nav scrolls horizontally; an outside focus outline would be
+   clipped at its top/bottom edges, so draw it inside the tab instead */
+nav[aria-label="Security 메뉴"] a:focus-visible{outline-offset:-2px}
 /* fallback: no backdrop-filter support, or user prefers reduced
    transparency -> solid panel, same borders, no blur cost */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   header,nav[aria-label]{background:var(--panel)!important;box-shadow:none}
+}
+/* backdrop-filter predates color-mix (e.g. Safari 15.4-16.1, Chrome
+   76-110): there --glass-bg is invalid and the chrome background would
+   fall back to transparent over scrolling content. Solid panel instead. */
+@supports not (color:color-mix(in srgb,red 50%,transparent)){
+  header,nav[aria-label]{background:var(--panel)!important;box-shadow:none;
+    -webkit-backdrop-filter:none;backdrop-filter:none}
+  header,nav[aria-label="Security 메뉴"]{border-bottom-color:var(--border)!important}
+  nav[aria-label="주 메뉴"]{border-right-color:var(--border)!important}
+  #dc-root>div{background-image:none!important}
 }
 @media (prefers-reduced-transparency:reduce){
   header,nav[aria-label]{background:var(--panel)!important;box-shadow:none;
