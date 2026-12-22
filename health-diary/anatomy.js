@@ -353,7 +353,7 @@ function anatLoop(ts){
     drawPose();
     /* 수축 구간에 주동근이 더 강하게 빛난다 */
     if(anat.mats&&typeof phaseK==='function'){
-      const k=phaseK(anat.phase);
+      const k=phaseK(anat.phase,anat.pattern);
       anat.mats.primary.emissiveIntensity=0.55+0.85*k;
       anat.mats.secondary.emissiveIntensity=0.4+0.45*k;
     }

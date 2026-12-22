@@ -276,11 +276,14 @@ const animState={playing:!window.matchMedia('(prefers-reduced-motion: reduce)').
   sex:sexOfProfile(profile.sex)};
 let animEls=[],animObserver=null,animRaf=null,animStart=null,animPhase=0,animLast=null;
 function drawAnim(el,phase){
-  const pose=poseAt(el.dataset.pattern,phase);
-  /* 포니테일 흔들림과 호흡은 주기에 맞춰 미세하게 */
-  const sway=Math.sin(phase*Math.PI*2-0.9);
-  const breath=Math.sin(phase*Math.PI*4);
-  const geo=figureGeometry(pose,animState.sex,el.dataset.part,sway,breath);
+  const pattern=el.dataset.pattern, prop=el.dataset.prop;
+  const pose=poseAt(pattern,phase);
+  /* 2차 움직임: 포니테일은 동작 속도에 늦게 따라 흔들리고, 호흡은 한 번의 반복에 한 번 */
+  const k=phaseK(phase,pattern);
+  const kPrev=phaseK(phase-0.03,pattern);
+  const sway=Math.max(-1,Math.min(1,(kPrev-k)*7+Math.sin(phase*Math.PI*2-0.9)*0.35));
+  const breath=pose._breath!==undefined?pose._breath:Math.sin(phase*Math.PI*2);
+  const geo=figureGeometry(pose,animState.sex,el.dataset.part,sway,breath,{activation:k});
   el.dataset.sex=animState.sex;
   el.querySelectorAll('[data-fig]').forEach(p=>{
     const d=geo[p.dataset.fig];
@@ -290,11 +293,18 @@ function drawAnim(el,phase){
     const g=geo[c.dataset.figc];
     if(g){c.setAttribute('cx',g.cx);c.setAttribute('cy',g.cy);c.setAttribute('r',g.r);}
   });
+  el.querySelectorAll('[data-fige]').forEach(c=>{
+    const g=geo[c.dataset.fige];
+    if(g){c.setAttribute('cx',g.cx);c.setAttribute('cy',g.cy);
+      c.setAttribute('rx',g.rx);c.setAttribute('ry',g.ry);
+      if(g.opacity!==undefined)c.setAttribute('opacity',g.opacity);}
+  });
   const mv=el.querySelector('.prop-move');
-  if(mv){const anchor=el.dataset.prop==='barbell-back'?pose.neck:pose.wr;
+  if(mv){const anchor=propAnchor(pattern,pose,prop);
     mv.setAttribute('transform',`translate(${anchor[0]} ${anchor[1]})`);}
   const cable=el.querySelector('.cable-line');
-  if(cable) cable.setAttribute('d',`M90 10 L${pose.wr[0]} ${pose.wr[1]}`);
+  if(cable){const o=cableOrigin(pattern,prop);
+    cable.setAttribute('d',`M${o[0]} ${o[1]} L${pose.wr[0]} ${pose.wr[1]}`);}
 }
 function redrawAllAnims(){ for(const el of animEls) drawAnim(el,animState.playing?animPhase:0.35); }
 function animLoop(ts){

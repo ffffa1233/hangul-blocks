@@ -85,7 +85,7 @@ ok(L.searchExercises('없는운동xyz','전체','모두','전체').length===0,'n
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
 const css=fs.readFileSync(new URL('../styles.css',import.meta.url),'utf8');
-ok(html.includes('healthdiaryzanatomy20261223')&&!html.includes('healthdiaryanim20261222'),'asset version');
+ok(html.includes('healthdiarypose20261223')&&!html.includes('healthdiaryanim20261222'),'asset version');
 ok(!/gradient/.test(css),'no gradients');
 ok(!/https?:\/\//.test(app),'no external resources in app');
 ok((html.match(/https:\/\//g)||[]).length===2&&html.includes('cdn.jsdelivr.net/npm/three@0.160.0/'),'only three.js CDN external');
@@ -195,7 +195,7 @@ ok(A.drillPattern('줄넘기')==='jumprope','drill rope');
 // SVG 생성·화면 연결
 const svg=A.animSvg('squat','barbell-back','대퇴','바벨 스쿼트');
 ok(svg.includes('data-fig="highlight"')&&svg.includes('prop-move'),'svg highlight+prop');
-ok(html.includes('anim.js?v=healthdiaryzanatomy20261223'),'anim.js loaded');
+ok(html.includes('anim.js?v=healthdiarypose20261223'),'anim.js loaded');
 ok(html.includes('id="anim-play"')&&html.includes('id="anim-speed"')&&html.includes('id="anim-repeat"'),'anim controls');
 ok(app.includes('exAnim(e)')&&app.includes('drillPattern(d)'),'today/parts/sports anims wired');
 ok(app.includes('IntersectionObserver')&&app.includes('prefers-reduced-motion'),'offscreen pause + reduced motion');
@@ -235,6 +235,73 @@ ok(html.includes('id="anim-male"')&&html.includes('id="anim-female"'),'sex toggl
 ok(app.includes('sexOfProfile(profile.sex)'),'profile sex drives figure');
 ok(app.includes('setAnimSex'),'sex toggle wired');
 ok(css.includes('data-sex="female"'),'female leggings style');
+
+
+// --- 자세 현실화: 비율·접지·궤적·템포·근육 변형 ---
+ok(Math.abs(A.SEGMENT_LENGTHS.height/A.SEGMENT_LENGTHS.headHeight-7.5)<0.01,'head ratio 1/7.5');
+ok(A.BODY.male.headR*2<=A.SEGMENT_LENGTHS.headHeight+0.01,'male head not oversized');
+ok(A.BODY.female.headR<A.BODY.male.headR,'female head smaller');
+for(const name of ['squat','hinge','benchpress','pullup','ohp','row','lunge','curl','pushup','hipthrust']){
+  ok(!!A.CORE_PATTERNS[name].m,'mid keyframe '+name);
+  ok(!!A.TEMPO[name],'tempo '+name);
+}
+const dist=(p,a,b)=>Math.hypot(p[a][0]-p[b][0],p[a][1]-p[b][1]);
+const angle=(p,a,b,c)=>{
+  const v1=[p[a][0]-p[b][0],p[a][1]-p[b][1]],v2=[p[c][0]-p[b][0],p[c][1]-p[b][1]];
+  return Math.acos((v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)))*180/Math.PI;
+};
+// 접지 패턴은 발이 미끄러지지 않는다 (전 주기 샘플링)
+for(const name of ['squat','hinge','benchpress','row','lunge','curl','pushup','hipthrust','ohp']){
+  const p0=A.poseAt(name,0); let slip=0;
+  for(let i=0;i<=40;i++){const p=A.poseAt(name,i/40);
+    slip=Math.max(slip,Math.abs(p.an[0]-p0.an[0]),Math.abs(p.an2[0]-p0.an2[0]),
+      Math.abs(p.an[1]-p0.an[1]),Math.abs(p.an2[1]-p0.an2[1]));}
+  ok(slip<0.6,'foot planted '+name+' slip='+slip.toFixed(2));
+}
+// 핵심 패턴 관절 길이가 현실 비율에서 크게 벗어나지 않는다
+for(const name of ['squat','hinge','benchpress','row','lunge','curl','pushup']){
+  for(let i=0;i<=20;i++){const p=A.poseAt(name,i/20);
+    ok(dist(p,'neck','hip')>20&&dist(p,'neck','hip')<28,'torso length '+name+' '+i);
+    ok(dist(p,'hip','kn')>15&&dist(p,'hip','kn')<24,'thigh length '+name+' '+i);
+    ok(dist(p,'kn','an')>15&&dist(p,'kn','an')<24,'calf length '+name+' '+i);
+    ok(dist(p,'sh','el')>9&&dist(p,'sh','el')<19,'upper arm length '+name+' '+i);
+    ok(dist(p,'el','wr')>9&&dist(p,'el','wr')<17,'forearm length '+name+' '+i);
+  }
+}
+// 관절 각도 범위: 스쿼트 바닥 무릎, 벤치 바닥 팔꿈치, 컬 수축
+ok(angle(A.CORE_PATTERNS.squat.b,'hip','kn','an')>70&&angle(A.CORE_PATTERNS.squat.b,'hip','kn','an')<115,'squat knee angle');
+ok(angle(A.CORE_PATTERNS.benchpress.b,'sh','el','wr')>35&&angle(A.CORE_PATTERNS.benchpress.b,'sh','el','wr')<110,'bench elbow angle');
+ok(angle(A.CORE_PATTERNS.curl.b,'sh','el','wr')<55,'curl elbow flexed');
+ok(angle(A.CORE_PATTERNS.hinge.b,'hip','kn','an')>165,'deadlift lockout knees straight');
+// 템포: 신장성 천천히 + 바닥 정지, 단축성 올리기 + 위 정지
+ok(A.phaseK(0.46,'squat')===1&&A.phaseK(0.95,'squat')===0,'squat holds');
+ok(A.phaseK(0.45,'hinge')===1&&A.phaseK(0.96,'hinge')===0,'deadlift holds');
+ok(A.phaseK(0.21,'squat')<0.75,'eccentric slow start');
+ok(A.phaseK(0.2,'hinge')>0.45,'concentric drive');
+// 바 경로: 데드리프트는 수직, 스쿼트는 발 중앙 위에서 크게 벗어나지 않는다
+{
+  let xs=[]; for(let i=0;i<=40;i++){const p=A.poseAt('hinge',i/40);xs.push(A.propAnchor('hinge',p,'barbell')[0]);}
+  ok(Math.max(...xs)-Math.min(...xs)<0.01,'deadlift bar vertical');
+  xs=[]; for(let i=0;i<=40;i++){const p=A.poseAt('squat',i/40);xs.push(A.propAnchor('squat',p,'barbell-back')[0]);}
+  ok(Math.max(...xs)-Math.min(...xs)<6,'squat bar path stable');
+  const p=A.poseAt('hinge',0),anchor=A.propAnchor('hinge',p,'barbell');
+  ok(Math.hypot(p.wr[0]-anchor[0],p.wr[1]-anchor[1])<6,'deadlift grip reaches bar');
+}
+// 근육 수축 변형 + 오버레이 + 그림자/얼굴/신발
+{
+  const pose=A.poseAt('squat',0.46);
+  const relaxed=A.figureGeometry(pose,'male','대퇴',0,0,{activation:0});
+  const flexed=A.figureGeometry(pose,'male','대퇴',0,0,{activation:1});
+  ok(relaxed.muscle!==flexed.muscle,'muscle bulges with activation');
+  ok(relaxed.nearThigh!==flexed.nearThigh,'thigh deforms with activation');
+  ok(flexed.shadow.rx>5&&flexed.shadow.opacity>0,'contact shadow');
+  ok(flexed.face.length>10&&flexed.eye.r>0,'face profile');
+  ok(flexed.nearSole.length>10,'shoe sole');
+  const svg2=A.animSvg('squat','barbell-back','대퇴','바벨 스쿼트');
+  ok(svg2.includes('class="plate"')&&svg2.includes('data-fig="muscle"')&&svg2.includes('data-fige="shadow"'),'side-view plate + muscle + shadow in svg');
+  ok(app.includes('propAnchor(pattern,pose,prop)')&&app.includes('activation:k'),'app wires anchor + activation');
+  ok(fs.readFileSync(new URL('../anatomy.js',import.meta.url),'utf8').includes('phaseK(anat.phase,anat.pattern)'),'anatomy phase syncs tempo');
+}
 
 // --- 자세 실루엣 + Z-Anatomy 해부 모형 분담 ---
 const AN=require('../anatomy.js');
@@ -291,7 +358,7 @@ ok(AN.MODEL_CREDIT.includes('여성')&&AN.MODEL_CREDIT.includes('검증'),'femal
 // 화면 연결과 옛 3D 잔재 제거
 const anatomy=fs.readFileSync(new URL('../anatomy.js',import.meta.url),'utf8');
 const stub=fs.readFileSync(new URL('../anim3d.js',import.meta.url),'utf8');
-ok(html.includes('anatomy.js?v=healthdiaryzanatomy20261223'),'anatomy loaded');
+ok(html.includes('anatomy.js?v=healthdiarypose20261223'),'anatomy loaded');
 ok(!html.includes('anim3d.js'),'old 3d script not loaded');
 ok(html.includes('id="anat-modal"')&&html.includes('id="anat-canvas"')&&html.includes('id="anat-pose"'),'split modal');
 ok(html.includes('id="anat-front"')&&html.includes('id="anat-back"')&&html.includes('id="anat-side"')&&html.includes('id="anat-auto"'),'camera controls');

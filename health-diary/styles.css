@@ -65,7 +65,18 @@ svg.chart{width:100%;height:auto;background:var(--surface);border:1px solid var(
 .anim[data-sex="female"] .fig .leg{fill:#6a5a7a} /* 여성은 레깅스 */
 .anim .fig.far path,.anim .fig.far circle{opacity:.68}
 .anim .fig path{stroke:rgba(0,0,0,.18);stroke-width:.6;stroke-linejoin:round}
-.anim .highlight{stroke:var(--accent);stroke-width:8;stroke-linecap:round;fill:none;opacity:.62}
+.anim .highlight{stroke:var(--accent);stroke-width:1.6;stroke-linecap:round;fill:none;opacity:.35}
+.anim .shadow{fill:rgba(0,0,0,.4)}
+.anim .fig .muscle{fill:#c94f42;opacity:.5;stroke:none}
+.anim .fig .shoe{fill:#e8e9ea}
+.anim .fig .sole{fill:#8a8f98}
+.anim .fig .face{fill:none;stroke:rgba(90,50,30,.55);stroke-width:.8;stroke-linecap:round}
+.anim .fig .eye{fill:#2b211c}
+.anim .plate{fill:#3a3d42;stroke:#191a1c;stroke-width:1.2}
+.anim .far-plate{opacity:.55}
+.anim .plate-inner{fill:#4a4e55;stroke:#26282c;stroke-width:.8}
+.anim .plate-hub{fill:#a7abb3}
+.anim .plate-mark{fill:none;stroke:#c8ccd2;stroke-width:1.4;stroke-linecap:round}
 .anim-sex{display:flex;gap:0}
 .anim-sex button{border-radius:0;min-height:40px;padding:6px 14px}
 .anim-sex button:first-child{border-radius:6px 0 0 6px}
