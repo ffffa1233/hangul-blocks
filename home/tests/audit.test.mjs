@@ -8,8 +8,8 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const names = q => filterApps(q).map(a => a.name);
 
 // 검색: 빈 검색, 부분 일치, 대소문자, 띄어쓰기·중점 차이, 결과 0개 (기존 동작 유지)
-ok(filterApps('').length === 18, 'empty search shows all');
-ok(filterApps('   ').length === 18, 'spaces-only search shows all');
+ok(filterApps('').length === 19, 'empty search shows all');
+ok(filterApps('   ').length === 19, 'spaces-only search shows all');
 ok(JSON.stringify(names('바둑')) === JSON.stringify(['바둑 학습']), 'partial match');
 ok(JSON.stringify(names('us')) === JSON.stringify(['발음 섀도잉']), 'lowercase us finds US desc');
 ok(JSON.stringify(names('UK')) === JSON.stringify(['발음 섀도잉']), 'uppercase UK finds desc');
@@ -35,6 +35,9 @@ ok(JSON.stringify(names('운세')) === JSON.stringify(['타로']), 'alias 운세
 ok(JSON.stringify(names('백엔드')) === JSON.stringify(['backend 산출물 차이']), 'alias 백엔드');
 ok(JSON.stringify(names('드론')) === JSON.stringify(['홈배틀 AR']), 'alias 드론');
 ok(JSON.stringify(names('파킹')) === JSON.stringify(['서울 공영주차장']), 'alias 파킹');
+ok(JSON.stringify(names('전화')) === JSON.stringify(['놀이 전화']), 'alias 전화');
+ok(JSON.stringify(names('폰')) === JSON.stringify(['놀이 전화']), 'alias 폰');
+ok(JSON.stringify(names('놀이')) === JSON.stringify(['가나다 블록','롤플레이','광화문 조립대','하늘박물관','타로','놀이 전화']), '놀이 category search includes kids phone');
 // 검색 시 카테고리별 히트 수 (제목 칸 dim 판정 근거)
 for (const q of ['바둑', '학습', 'us', '게임', '없는앱이름']) {
   const perCat = CATEGORIES.map(c => appsInCategory(c.id).filter(a => matchesQuery(a, q)).length);
@@ -47,7 +50,7 @@ ok(appsInCategory('life').filter(a => matchesQuery(a, '바둑')).length === 0, '
 const hrefs = APPS.map(a => a.href);
 ok(!hrefs.some(h => h.includes('space3d')), 'no space3d tile');
 ok(!hrefs.some(h => h.includes('table-tennis')), 'no table tennis tile');
-ok(new Set(hrefs).size === 18, 'hrefs distinct');
+ok(new Set(hrefs).size === 19, 'hrefs distinct');
 
 // 뷰포트별: 하나의 벌집이 너비에 들어가고, 폰은 세로형, 터치·글자 크기 유지
 // main 너비: 본문 패딩(420px 아래 20, 그 위 32), 최대 1120
@@ -61,7 +64,7 @@ for (const w of [320, 360, 390, 420, 620, 740, 820, 1024, 1180, 1440]) {
   const lay = layoutHive(ln, size.cell, size.gap);
   ok(lay.width <= inner, 'hive fits viewport ' + w + ' ' + ln + ' ' + lay.width + '<=' + inner);
   ok(lay.renderW >= 64, 'touch target >=64 viewport ' + w + ' (' + lay.renderW + ')');
-  ok(lay.positions.length === 22, '22 cells viewport ' + w);
+  ok(lay.positions.length === 23, '23 cells viewport ' + w);
   ok(APPS.every(a => cellTextFit(a, size.cell).fits),
     'icon+name+desc fit unclipped viewport ' + w + ' cell ' + size.cell);
 }
@@ -132,6 +135,6 @@ ok(html.includes('role="group"'), 'hive container has group role for its label')
 ok(css.includes('env(safe-area-inset-left)') && css.includes('env(safe-area-inset-top)'),
   'safe-area padding for notch landscape/portrait');
 const versions = [...html.matchAll(/\?v=([\w-]+)/g)].map(m => m[1]);
-ok(versions.length === 2 && versions[0] === versions[1] && versions[0] === 'home-onehiveaudit20261222', 'asset versions: ' + versions.join(','));
+ok(versions.length === 2 && versions[0] === versions[1] && versions[0] === 'home-kidsphone20261222', 'asset versions: ' + versions.join(','));
 
 console.log(n + ' audit tests passed');
