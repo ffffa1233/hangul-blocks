@@ -85,7 +85,7 @@ ok(L.searchExercises('없는운동xyz','전체','모두','전체').length===0,'n
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
 const css=fs.readFileSync(new URL('../styles.css',import.meta.url),'utf8');
-ok(html.includes('healthdiary3d3-20261222')&&!html.includes('healthdiaryanim20261222'),'asset version');
+ok(html.includes('healthdiaryzanatomy20261223')&&!html.includes('healthdiaryanim20261222'),'asset version');
 ok(!/gradient/.test(css),'no gradients');
 ok(!/https?:\/\//.test(app),'no external resources in app');
 ok((html.match(/https:\/\//g)||[]).length===2&&html.includes('cdn.jsdelivr.net/npm/three@0.160.0/'),'only three.js CDN external');
@@ -195,7 +195,7 @@ ok(A.drillPattern('줄넘기')==='jumprope','drill rope');
 // SVG 생성·화면 연결
 const svg=A.animSvg('squat','barbell-back','대퇴','바벨 스쿼트');
 ok(svg.includes('data-fig="highlight"')&&svg.includes('prop-move'),'svg highlight+prop');
-ok(html.includes('anim.js?v=healthdiary3d3-20261222'),'anim.js loaded');
+ok(html.includes('anim.js?v=healthdiaryzanatomy20261223'),'anim.js loaded');
 ok(html.includes('id="anim-play"')&&html.includes('id="anim-speed"')&&html.includes('id="anim-repeat"'),'anim controls');
 ok(app.includes('exAnim(e)')&&app.includes('drillPattern(d)'),'today/parts/sports anims wired');
 ok(app.includes('IntersectionObserver')&&app.includes('prefers-reduced-motion'),'offscreen pause + reduced motion');
@@ -236,59 +236,73 @@ ok(app.includes('sexOfProfile(profile.sex)'),'profile sex drives figure');
 ok(app.includes('setAnimSex'),'sex toggle wired');
 ok(css.includes('data-sex="female"'),'female leggings style');
 
-// --- 3D 뷰어 ---
-const A3=require('../anim3d.js');
-ok(A3.BODY3D.male.shoulderW>A3.BODY3D.female.shoulderW,'3d male shoulders wider');
-ok(A3.BODY3D.female.hipW>A3.BODY3D.male.hipW,'3d female hips wider');
-ok(A3.BODY3D.female.waistW<A3.BODY3D.male.waistW,'3d female waist narrower');
-ok(A3.BODY3D.male.upperArm>A3.BODY3D.female.upperArm,'3d male arm volume');
-ok(A3.BODY3D.female.hair==='ponytail'&&A3.BODY3D.male.hair==='short','3d hair differs');
-for(const [name] of Object.entries(A.PATTERNS)){
-  const p=A3.pose3D(A.poseAt(name,0.3),name,'none','male');
-  for(const [j,v] of Object.entries(p))
-    if(Array.isArray(v))ok(v.every(Number.isFinite),'3d joint finite '+name+' '+j);
-  ok(p.anL[1]>=-0.2&&p.anL[1]<3.4,'3d ankle height sane '+name);
-  ok(p.shL[2]>0.2&&p.shR[2]<-0.2,'3d shoulders separated '+name);
-}
-ok(A3.jointTo3D([50,92],0)[1]===0,'ground maps to y=0');
-// 해부 모형: 근육군 자극·명칭·바벨 비율·그립
-ok(A3.musclesFor('squat','대퇴').primary.includes('quads'),'squat quads primary');
-ok(A3.musclesFor('benchpress','가슴').primary.includes('pecs'),'bench pecs primary');
-ok(A3.activationFor('squat','대퇴',1).quads>A3.activationFor('squat','대퇴',0).quads,'activation rises with contraction');
-ok(A3.activationFor('squat','대퇴',1).quads>A3.activationFor('squat','대퇴',1).hamstrings,'primary stronger than secondary');
-ok(A3.muscleLabel('squat','대퇴').includes('대퇴사두근'),'muscle label anatomical name');
-ok(A3.muscleLabel('curl','이두').includes('상완이두근'),'biceps anatomical name');
-ok(Math.abs(A3.BARBELL.plateR*2*A3.UNIT_M-0.45)<0.01,'20kg plate diameter 45cm');
-ok(Math.abs(A3.BARBELL.len*A3.UNIT_M-2.2)<0.01,'barbell length 2.2m');
-{
-  const sq=A3.pose3D(A.poseAt('squat',0.52),'squat','barbell-back','female');
-  ok(sq.grip&&sq.bar,'squat barbell grip');
-  ok(Math.abs(sq.wrL[2]-A3.GRIP_W.squat)<0.01,'squat grip width');
-  ok(sq.bar[0]<sq.neck[0],'squat bar behind neck on traps');
-  ok(sq.knL[2]>sq.anL[2],'squat knees track out over toes');
-  const dl=A3.pose3D(A.poseAt('hinge',0.52),'hinge','barbell','male');
-  ok(Math.abs(dl.bar[0]-((dl.anL[0]+dl.anR[0])/2+0.16))<0.01,'deadlift bar close to shins');
-  const bp=A3.pose3D(A.poseAt('benchpress',0.52),'benchpress','bench-barbell','male');
-  ok(bp.anL[1]<=0.11,'bench feet planted');
-  const pu=A3.pose3D(A.poseAt('pullup',0.52),'pullup','bar','male');
-  ok(pu.wrL[1]===3.02&&pu.knL[1]<pu.hipL[1],'pullup hands fixed, legs hang');
-}
+// --- 자세 실루엣 + Z-Anatomy 해부 모형 분담 ---
+const AN=require('../anatomy.js');
+// 근육군 자극·명칭
+ok(AN.musclesFor('squat','대퇴').primary.includes('quads'),'squat quads primary');
+ok(AN.musclesFor('benchpress','가슴').primary.includes('pecs'),'bench pecs primary');
+ok(AN.activationFor('squat','대퇴',1).quads>AN.activationFor('squat','대퇴',0).quads,'activation rises with contraction');
+ok(AN.activationFor('squat','대퇴',1).quads>AN.activationFor('squat','대퇴',1).hamstrings,'primary stronger than secondary');
+ok(AN.muscleLabel('squat','대퇴').includes('대퇴사두근'),'muscle label anatomical name');
+ok(AN.muscleLabel('curl','이두').includes('상완이두근'),'biceps anatomical name');
 ok(KNOWLEDGE.some(k=>k.id==='muscle-map'),'muscle map knowledge');
 ok(KNOWLEDGE.find(k=>k.id==='muscle-map').body.includes('대둔근'),'muscle map names');
-for(const part of PARTS) ok(!!A3.PART_SEGMENT3D[part],'3d highlight segment '+part);
-const anim3d=fs.readFileSync(new URL('../anim3d.js',import.meta.url),'utf8');
-ok(html.includes('anim3d.js?v=healthdiary3d3-20261222'),'anim3d loaded');
-ok(html.includes('id="view3d"')&&html.includes('id="view3d-canvas"'),'3d modal');
-ok(html.includes('id="view3d-front"')&&html.includes('id="view3d-side"')&&html.includes('id="view3d-auto"'),'camera controls');
-ok(app.includes('open3D(')&&app.includes('bindViewer()'),'card click opens 3d');
-ok(anim3d.includes("typeof THREE==='undefined'"),'CDN failure guard');
-ok(anim3d.includes('view3d-fallback')&&anim3d.includes('2D 동작으로'),'2d fallback on CDN failure');
-ok(anim3d.includes('Michelle.glb')&&anim3d.includes('Xbot.glb'),'real rigged models loaded from CDN');
-ok(anim3d.includes('GLTFLoader')&&anim3d.includes('aimBone'),'bone retargeting');
-ok(A3.MODEL3D.female.name==='Michelle'&&A3.MODEL3D.male.name==='X Bot','male female models');
-ok(A3.MODEL_CREDIT.includes('Mixamo')&&A3.MODEL_CREDIT.includes('three.js'),'model credit');
-ok(Object.keys(A3.BONE_MAP).length>=18,'bone map covers body');
-ok(html.includes('importmap')&&html.includes('view3d-credit'),'importmap and credit in modal');
-ok(!anim3d.includes('LatheGeometry')&&!anim3d.includes('muscleFiberTexture'),'procedural body removed');
-ok(css.includes('#view3d'),'modal style');
+// 73패턴 전부 주동근 표가 있고, 근육군이 전부 메시 매핑을 가진다
+for(const name of Object.keys(A.PATTERNS)){
+  ok(!!AN.PATTERN_MUSCLES[name],'pattern muscles '+name);
+  const m=AN.musclesFor(name,'전신');
+  ok(m.primary.length>=1,'primary exists '+name);
+  for(const g of [...m.primary,...m.secondary]){
+    ok(!!AN.MUSCLE_LABEL[g],'muscle label '+g);
+    ok(Array.isArray(AN.MUSCLE_MESH[g])&&AN.MUSCLE_MESH[g].length>=1,'mesh mapping '+g);
+  }
+}
+for(const part of PARTS) ok(!!AN.PART_MUSCLES[part],'part muscles '+part);
+// 88개 운동 전부 패턴->근육군->메시로 이어진다
+for(const e of EXERCISES){
+  const [pattern]=A.EXERCISE_ANIM[e[0]];
+  const m=AN.musclesFor(pattern,e[1]);
+  ok(m.primary.every(g=>AN.MUSCLE_MESH[g].length>=1),'exercise highlight '+e[0]);
+}
+// 매핑된 메시 이름이 실제 GLB(남/여)에 존재한다. 픽스처는 원본 GLB를 파싱해 만들었다
+const meshNames=JSON.parse(fs.readFileSync(new URL('./mesh-names.json',import.meta.url),'utf8'));
+for(const sex of ['male','female']){
+  const set=new Set(meshNames[sex]);
+  ok(set.size>=110,sex+' mesh bases '+set.size);
+  for(const [g,names] of Object.entries(AN.MUSCLE_MESH))
+    for(const name of names) ok(set.has(name),sex+' GLB has mesh '+name+' ('+g+')');
+}
+ok(AN.meshBaseName('rectus_femoris_left__mobile.002')==='rectus_femoris','mesh suffix stripped');
+ok(AN.meshBaseName('gluteus_maximus_right__female_mobile')==='gluteus_maximus','female mesh suffix stripped');
+ok(AN.meshBaseName('rectus_femoris_left__mobile002')==='rectus_femoris','three.js sanitized name');
+ok(AN.MESH_GROUP['gluteus_maximus']==='glutes','mesh reverse map');
+ok(AN.initialAzimuth('squat','대퇴')<Math.PI/2,'squat opens from front');
+// 초기 카메라: 등 운동은 뒷면, 가슴은 앞쪽
+ok(AN.initialAzimuth('pullup','등')===Math.PI,'back muscles open from back');
+ok(AN.initialAzimuth('benchpress','가슴')<Math.PI/2,'chest opens from front');
+// 모델 호스팅·라이선스
+for(const sex of ['male','female']){
+  ok(AN.MODEL_URLS[sex][0].startsWith('https://cdn.jsdelivr.net/gh/slfresh/fitmitwith-anatomy-atlas@master/models/full-body-'+sex+'-mobile.glb'),sex+' jsdelivr model url');
+  ok(AN.MODEL_URLS[sex][1].startsWith('https://raw.githubusercontent.com/'),sex+' raw fallback url');
+}
+ok(AN.MODEL_LICENSE==='CC BY-SA 4.0','model license');
+ok(AN.MODEL_CREDIT.includes('Z-Anatomy')&&AN.MODEL_CREDIT.includes('BodyParts3D')&&AN.MODEL_CREDIT.includes('CC BY-SA 4.0'),'attribution credit');
+ok(AN.MODEL_CREDIT.includes('여성')&&AN.MODEL_CREDIT.includes('검증'),'female model caveat');
+// 화면 연결과 옛 3D 잔재 제거
+const anatomy=fs.readFileSync(new URL('../anatomy.js',import.meta.url),'utf8');
+const stub=fs.readFileSync(new URL('../anim3d.js',import.meta.url),'utf8');
+ok(html.includes('anatomy.js?v=healthdiaryzanatomy20261223'),'anatomy loaded');
+ok(!html.includes('anim3d.js'),'old 3d script not loaded');
+ok(html.includes('id="anat-modal"')&&html.includes('id="anat-canvas"')&&html.includes('id="anat-pose"'),'split modal');
+ok(html.includes('id="anat-front"')&&html.includes('id="anat-back"')&&html.includes('id="anat-side"')&&html.includes('id="anat-auto"'),'camera controls');
+ok(html.includes('id="anat-male"')&&html.includes('id="anat-female"'),'modal sex toggle');
+ok(html.includes('id="anat-credit"'),'credit in modal');
+ok(app.includes('openAnatomy(')&&app.includes('bindAnatomy()'),'card click opens anatomy');
+ok(anatomy.includes('GLTFLoader')&&anatomy.includes('applyHighlight'),'anatomy highlight');
+ok(anatomy.includes('anat-fallback')&&anatomy.includes('불러오지 못했어요'),'load failure fallback');
+ok(anatomy.includes('prefers-reduced-motion'),'reduced motion respected');
+for(const src of [html,app,anatomy,stub,css])
+  for(const gone of ['Michelle','Xbot','X Bot','Mixamo','view3d','open3D','bindViewer'])
+    ok(!src.includes(gone),'removed residue '+gone);
+ok(css.includes('#anat-modal')&&css.includes('.anat-split'),'modal style');
 console.log(n+' tests passed, exercises='+EXERCISES.length+', patterns='+Object.keys(A.PATTERNS).length);

@@ -414,6 +414,6 @@ function animSvg(pattern,prop,part,label){
   <path class="highlight" data-fig="highlight"/>${movingProp(prop)}</svg>`;
 }
 function animHtml(pattern,prop,part,label,cls){
-  return `<div class="anim ${cls||''}" data-pattern="${pattern}" data-prop="${prop}" data-part="${part||''}" title="눌러서 3D로 보기">${animSvg(pattern,prop,part,label)}</div>`;
+  return `<div class="anim ${cls||''}" data-pattern="${pattern}" data-prop="${prop}" data-part="${part||''}" title="눌러서 자세와 해부 모형 보기">${animSvg(pattern,prop,part,label)}</div>`;
 }
 if(typeof module!=='undefined')module.exports={PATTERNS,EXERCISE_ANIM,PART_SEGMENT,JOINTS,poseAt,phaseK,drillPattern,animSvg,animHtml,BODY,bodyParams,sexOfProfile,figureGeometry,limbPath,torsoPath,torsoFront};

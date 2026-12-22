@@ -321,12 +321,12 @@ function initAnims(root){
   for(const el of animEls){
     el._visible=false; el._paused=false;
     drawAnim(el,animState.playing?animPhase:0.35);
-    el.title='눌러서 3D로 보기';
+    el.title='눌러서 자세와 해부 모형 보기';
     el.onclick=()=>{
-      if(el.closest('#view3d'))return; /* 폴백 2D는 다시 열지 않는다 */
+      if(el.closest('#anat-modal'))return; /* 모달 안 실루엣은 다시 열지 않는다 */
       const label=(el.querySelector('svg')||{}).getAttribute
         ? el.querySelector('svg').getAttribute('aria-label').replace(/ 애니메이션$/,'') : '운동 동작';
-      open3D(el.dataset.pattern,el.dataset.prop,el.dataset.part,label);
+      openAnatomy(el.dataset.pattern,el.dataset.prop,el.dataset.part,label);
     };
     animObserver.observe(el);
   }
@@ -371,5 +371,6 @@ function bindAnimControls(){
 }
 
 bindAnimControls();
-bindViewer();
+bindAnatomy();
+const anatCredit=$('#anat-credit'); if(anatCredit)anatCredit.textContent=MODEL_CREDIT;
 render();

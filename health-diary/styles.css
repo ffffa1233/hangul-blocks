@@ -84,14 +84,28 @@ main .card{animation:card-in .25s ease}
 @media (max-width:560px){.anim{flex-basis:104px;width:104px}.anim.small{flex-basis:64px;width:64px}.ex-head{gap:10px}}
 @media (prefers-reduced-motion:reduce){main .card{animation:none}.check input{transition:none}}
 
-/* 3D 뷰어 모달: 렌더러 하나를 재사용한다 */
-#view3d{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:20;display:flex;align-items:center;justify-content:center;padding:14px}
-#view3d[hidden]{display:none}
-.view3d-box{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;width:min(640px,100%)}
-.view3d-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
-.view3d-head h2{margin:0;font-size:19px}
-#view3d-canvas{display:block;width:100%;height:min(62vh,520px);border-radius:8px;touch-action:none;cursor:grab;background:#222428}
-.view3d-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
-.view3d-controls button{min-height:40px;padding:6px 12px}
+/* 자세+해부 모형 모달: 실루엣이 자세, Z-Anatomy 정적 모형이 자극 근육 담당 */
+#anat-modal{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:20;display:flex;align-items:center;justify-content:center;padding:14px;overflow-y:auto}
+#anat-modal[hidden]{display:none}
+.anat-box{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;width:min(860px,100%);max-height:calc(100dvh - 28px);overflow-y:auto}
+.anat-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.anat-head h2{margin:0;font-size:19px}
+.anat-muscle{margin:0 0 10px;font-size:14px;color:#e8a58f}
+.anat-split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.anat-split figure{margin:0}
+.anat-split figcaption{text-align:center;font-size:13px;color:var(--muted);margin-top:6px}
+#anat-pose .anim{width:100%;flex:none;cursor:default}
+#anat-canvas{display:block;width:100%;height:min(52vh,460px);border-radius:8px;touch-action:none;cursor:grab;background:#222428}
+#anat-canvas[hidden]{display:none}
+#anat-fallback{border:1px dashed var(--border);border-radius:8px;padding:18px 14px;color:var(--muted);min-height:180px;display:flex;align-items:center}
+#anat-fallback[hidden]{display:none}
+.anat-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.anat-controls button{min-height:40px;padding:6px 12px}
+.anat-controls .anim-sex button{min-height:40px}
+.anat-credit{font-size:12px;line-height:1.5;margin:10px 0 0}
 .anim.large{width:min(420px,100%);flex:none;margin:0 auto}
-.view3d-muscle{margin:0 0 8px;font-size:14px;color:#e8a58f}
+@media (max-width:640px){
+  .anat-split{grid-template-columns:1fr}
+  #anat-canvas{height:min(46vh,380px)}
+  #anat-pose .anim{max-width:320px;margin:0 auto}
+}
