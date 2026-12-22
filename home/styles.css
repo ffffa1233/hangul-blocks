@@ -49,32 +49,46 @@ main{width:100%;max-width:1120px}
 /* 하나의 벌집: 앱 18칸 + 카테고리 제목 4칸이 변을 맞대어 이어진다.
    카테고리 제목 칸은 자기 카테고리 앱들 사이에 끼인 단색 칸이다. */
 .hive{position:relative;margin:26px auto 0}
+/* 테두리: clip-path 육각형은 border가 잘리므로, 바깥 육각형을 카테고리색으로
+   칠하고 안쪽 육각형(::before)을 겹쳐 테두리 두께만큼 남긴다.
+   테두리 두께는 최소 3px, 큰 칸에서는 칸 너비의 2.2%까지 굵어진다. */
 .hex{
   position:absolute;left:0;top:0;
   -webkit-clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
   clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
-  background:var(--surface-2);
+  background:var(--accent);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
   text-decoration:none;color:var(--text);text-align:center;padding:0;
-  transition:opacity .15s ease,background .15s ease;
+  transition:opacity .15s ease;
 }
-.hex[data-cat="game"]{--accent:#7fb0cc}
-.hex[data-cat="play"]{--accent:#c9a86a}
-.hex[data-cat="life"]{--accent:#8fbc94}
-.hex[data-cat="study"]{--accent:#b49ac9}
-html[data-theme="light"] .hex[data-cat="game"]{--accent:#2f6d94}
-html[data-theme="light"] .hex[data-cat="play"]{--accent:#8a6a2f}
-html[data-theme="light"] .hex[data-cat="life"]{--accent:#3d7048}
-html[data-theme="light"] .hex[data-cat="study"]{--accent:#6d4f8f}
-a.hex:hover{background:var(--border)}
+.hex::before{
+  content:"";position:absolute;inset:max(3px,calc(var(--cell)*.022));
+  -webkit-clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+  background:var(--surface-2);
+  transition:background .15s ease;
+}
+.hex>*{position:relative;z-index:1}
+.hex[data-cat="game"]{--accent:#7fb0cc;--accent-strong:#4a7d9c}
+.hex[data-cat="play"]{--accent:#c9a86a;--accent-strong:#9a7c46}
+.hex[data-cat="life"]{--accent:#8fbc94;--accent-strong:#5f8a66}
+.hex[data-cat="study"]{--accent:#b49ac9;--accent-strong:#8668a3}
+html[data-theme="light"] .hex[data-cat="game"]{--accent:#2f6d94;--accent-strong:#1f4d68}
+html[data-theme="light"] .hex[data-cat="play"]{--accent:#8a6a2f;--accent-strong:#5f4a1f}
+html[data-theme="light"] .hex[data-cat="life"]{--accent:#3d7048;--accent-strong:#2a5234}
+html[data-theme="light"] .hex[data-cat="study"]{--accent:#6d4f8f;--accent-strong:#4c3568}
+a.hex:hover::before{background:var(--border)}
+/* 포커스는 카테고리 테두리와 구분되게 본문 글자색(다크 흰색/밝은 검정) 글로우 */
 a.hex:focus-visible{
-  outline:none;background:var(--border);z-index:2;
-  filter:drop-shadow(0 0 0 var(--accent)) drop-shadow(0 0 6px var(--accent));
+  outline:none;z-index:2;
+  filter:drop-shadow(0 0 3px var(--text)) drop-shadow(0 0 8px var(--text));
 }
+a.hex:focus-visible::before{background:var(--border)}
 .hex.dim{opacity:.2;pointer-events:none}
-.hex.hit{background:var(--border);background:color-mix(in srgb,var(--accent) 30%,var(--surface-2))}
-/* 카테고리 제목 칸: 단색으로 꽉 채우고 제목과 개수를 쓴다 */
-.hex.cat-cell{background:var(--accent);color:#191a1c;gap:3px}
+.hex.hit::before{background:var(--border);background:color-mix(in srgb,var(--accent) 30%,var(--surface-2))}
+/* 카테고리 제목 칸: 단색으로 꽉 채우고, 테두리는 같은 색의 진한 쪽으로 */
+.hex.cat-cell{background:var(--accent-strong);color:#191a1c;gap:3px}
+.hex.cat-cell::before{background:var(--accent)}
 html[data-theme="light"] .hex.cat-cell{color:#ffffff}
 .cat-title{
   font-weight:800;line-height:1.15;word-break:keep-all;width:80%;

@@ -109,7 +109,15 @@ ok(!/c1:|c2:/.test(js),'no per-tile gradient colors');
 ok(css.includes('#191a1c')&&css.includes('#7fb0cc'),'monitor dark bg and steel accent');
 ok(css.includes('backdrop-filter:blur(14px)'),'glass header');
 ok(css.includes('html[data-theme="light"]'),'light theme');
-ok(css.includes('.hex.cat-cell{background:var(--accent);'),'category title cell solid accent');
+ok(css.includes('.hex.cat-cell{background:var(--accent-strong);')&&css.includes('.hex.cat-cell::before{background:var(--accent)}'),'category title cell solid accent with darker border');
+ok(css.includes('background:var(--accent);')&&css.includes('.hex::before{'),'app cell border is category accent via layered hex');
+ok(css.includes('inset:max(3px,calc(var(--cell)*.022))'),'border at least 3px at phone size');
+for(const cat of ['game','play','life','study']){
+  ok(new RegExp('\\.hex\\[data-cat="'+cat+'"\\]\\{--accent:#[0-9a-f]{6};--accent-strong:#[0-9a-f]{6}\\}').test(css),'dark border colors '+cat);
+  ok(new RegExp('html\\[data-theme="light"\\] \\.hex\\[data-cat="'+cat+'"\\]\\{--accent:#[0-9a-f]{6};--accent-strong:#[0-9a-f]{6}\\}').test(css),'light border colors '+cat);
+}
+ok(css.includes('drop-shadow(0 0 3px var(--text))'),'focus glow distinct from category border');
+ok(css.includes('.hex.dim{opacity:.2'),'search dimming fades border too');
 ok(css.includes('.hex .desc'),'description inside hex');
 ok(!/line-clamp|empty-cell|cat-head/.test(css),'no clamped text, no empty cells, no outside category heads');
 ok(css.includes('a.hex:focus-visible'),'visible keyboard focus');

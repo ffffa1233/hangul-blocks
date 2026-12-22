@@ -69,11 +69,40 @@ ok(!/scale\(1\.0|translateY\(-/.test(css), 'no hover lift');
 ok(css.includes('clamp(11px'), 'name min 11px');
 ok(css.includes('clamp(10px'), 'desc min 10px');
 ok(css.includes('color-mix(in srgb,var(--accent) 30%'), 'search hit tint not clipped shadow');
-ok(css.includes('html[data-theme="light"] .hex[data-cat="life"]{--accent:#3d7048}'), 'light theme darker category accents');
+ok(css.includes('html[data-theme="light"] .hex[data-cat="life"]{--accent:#3d7048;--accent-strong:#2a5234}'), 'light theme darker category accents');
+// 카테고리 테두리색 대비: 배경과 칸 안쪽 색 양쪽에서 4:1 이상이어야 시인성이 산다
+function lum(hex){const c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255)
+  .map(v=>v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4));
+  return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2];}
+function contrast(a,b){const x=lum(a),y=lum(b);
+  return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);}
+const borderColors={};
+for(const m of css.matchAll(/(html\[data-theme="light"\] )?\.hex\[data-cat="(\w+)"\]\{--accent:(#[0-9a-f]{6});--accent-strong:(#[0-9a-f]{6})\}/g))
+  borderColors[(m[1]?'light':'dark')+':'+m[2]]={accent:m[3],strong:m[4]};
+ok(Object.keys(borderColors).length===8,'border colors for 4 categories x 2 themes');
+const themeSurfaces={dark:{bg:'#191a1c',cell:'#2a2c30'},light:{bg:'#f4f4f2',cell:'#ececea'}};
+for(const [key,{accent,strong}] of Object.entries(borderColors)){
+  const s=themeSurfaces[key.split(':')[0]];
+  ok(contrast(accent,s.bg)>=4,'border vs bg '+key+' '+accent+' '+contrast(accent,s.bg).toFixed(2));
+  ok(contrast(accent,s.cell)>=4,'border vs cell '+key+' '+accent+' '+contrast(accent,s.cell).toFixed(2));
+  ok(contrast(strong,accent)>=1.4,'title border darker than fill '+key+' '+contrast(strong,accent).toFixed(2));
+}
+// 카테고리끼리 색상(hue)이 갈라져야 구분된다
+function hue(hex){const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b);if(mx===mn)return 0;
+  const d=mx-mn;let h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;
+  return ((h*60)+360)%360;}
+for(const theme of ['dark','light']){
+  const hues=CATEGORIES.map(c=>hue(borderColors[theme+':'+c.id].accent));
+  for(let i=0;i<hues.length;i++)for(let j=i+1;j<hues.length;j++){
+    const d=Math.min(Math.abs(hues[i]-hues[j]),360-Math.abs(hues[i]-hues[j]));
+    ok(d>=35,'category hues distinct '+theme+' '+i+'/'+j+' '+d.toFixed(0)+'deg');
+  }
+}
 ok(!css.includes('big-hex') && !css.includes('empty-cell'), 'no outline container, no empty filler cells');
 ok(!/categories|cat-head/.test(html + css), 'no separate category sections');
 ok(html.includes('id="hive"') && html.includes('id="theme"'), 'hive container and theme toggle');
 const versions = [...html.matchAll(/\?v=([\w-]+)/g)].map(m => m[1]);
-ok(versions.length === 2 && versions[0] === versions[1] && versions[0] === 'home-onehive20261222', 'asset versions: ' + versions.join(','));
+ok(versions.length === 2 && versions[0] === versions[1] && versions[0] === 'home-border20261222', 'asset versions: ' + versions.join(','));
 
 console.log(n + ' audit tests passed');
