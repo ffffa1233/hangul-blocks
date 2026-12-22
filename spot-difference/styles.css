@@ -27,3 +27,4 @@ button:active{transform:scale(.98)}main{max-width:1200px;margin:auto;padding:14p
 .kidsStage .thumb svg{display:block;width:100%;height:auto}
 .mode{min-height:96px}
 .controls button{min-height:52px;font-size:18px;padding:12px 20px}
+.levelLabel{display:block;color:var(--gold);font-size:14px;margin-top:4px;letter-spacing:1px}

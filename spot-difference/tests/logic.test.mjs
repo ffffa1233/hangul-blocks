@@ -123,10 +123,35 @@ for(const s of K.STAGES){
   assert(!/NaN|undefined/.test(a+b),s.id+' no broken coords');
 }
 const kperc=JSON.parse(fs.readFileSync(new URL('./kids-perceptibility.json',import.meta.url),'utf8'));
-assert(kperc.n===60&&kperc.madMin>=kperc.thresholdMad,'kids diffs clearly visible: '+kperc.madMin);
-assert(kperc.madMin>perc.modes.adult.madMin*2,'kids diffs bigger than adult');
+assert(kperc.n===60&&kperc.visibilityMin>=kperc.thresholdVisibility,'kids hardest diff still findable: '+kperc.visibilityMin);
+assert(kperc.visibilityMin>=perc.modes.adult.madMin,'kids hardest not below adult floor');
 const idx=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
-assert(idx.includes('kids.js?v=spotkids20261222'),'kids script + version');
+assert(idx.includes('kids.js?v=spotkidsdiff20261222'),'kids script + version');
 assert(app.includes('SpotKids.render'),'kids boards use character scenes');
 assert(app.includes("mode!=='kids'"),'kids mode skips painting load');
-console.log('kids ok',kperc.madMin,kperc.madMedian);
+console.log('kids ok',kperc.visibilityMin,kperc.visibilityMedian);
+
+// kids difficulty progression (2026-12-22): five bands of four stages,
+// parameters and measured visibility both strictly graded
+assert.equal(K.BANDS.length,5,'difficulty bands');
+for(let i=1;i<5;i++){
+  assert(K.BANDS[i].scale<K.BANDS[i-1].scale,'band scale shrinks '+i);
+  assert(K.BANDS[i].mix<K.BANDS[i-1].mix,'band colour mix shrinks '+i);
+  assert(K.BANDS[i].camo>K.BANDS[i-1].camo,'band camouflage grows '+i);
+  assert(K.BANDS[i].stars===K.BANDS[i-1].stars+1,'band stars '+i);
+}
+assert.equal(K.difficulty(0).label,'아주 쉬움');assert.equal(K.difficulty(19).label,'가장 어려움');
+// estimator in kids.js reproduces the recorded audit file
+const rows=[];K.STAGES.forEach((s,i)=>K.visibility(i).forEach(v=>rows.push({stage:s.id,stageNo:i+1,...v})));
+assert.equal(rows.length,60);
+for(const r of rows){
+  const rec=kperc.rows.find(x=>x.stage===r.stage&&x.op===r.op);
+  assert(rec&&Math.abs(rec.visibility-r.visibility)<0.011,'audit row '+r.stage+' '+r.op);
+}
+assert.equal(kperc.bands.length,5);
+for(let i=1;i<5;i++)
+  assert(kperc.bands[i].median<kperc.bands[i-1].median,
+    'band median visibility decreases: '+kperc.bands[i-1].label+' '+kperc.bands[i-1].median+' -> '+kperc.bands[i].label+' '+kperc.bands[i].median);
+assert(kperc.bands[4].min>=3,'hardest band floor '+kperc.bands[4].min);
+assert(app.includes('levelLabel')&&app.includes('SpotKids.difficulty'),'stage select shows difficulty');
+console.log('kids difficulty ok',kperc.bands.map(b=>b.median).join(' > '));

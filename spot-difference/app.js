@@ -4,14 +4,14 @@ let save={};try{save=JSON.parse(localStorage.getItem('spot-difference')||'{}')}c
 if(!save||typeof save!=='object'||Array.isArray(save))save={};
 for(const m of['kids','adult'])if(!save[m]||typeof save[m]!=='object'||Array.isArray(save[m]))save[m]={};
 function persist(){try{localStorage.setItem('spot-difference',JSON.stringify(save))}catch(e){}}
-function loadPaintings(n){const file=n<=7?1:n<=14?2:3;if(loaded.has(file))return Promise.resolve();loaded.add(file);return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=`paintings${file}.js?v=spotkids20261222`;sc.onload=res;sc.onerror=()=>{loaded.delete(file);sc.remove();rej(new Error('load'))};document.head.appendChild(sc)})}
+function loadPaintings(n){const file=n<=7?1:n<=14?2:3;if(loaded.has(file))return Promise.resolve();loaded.add(file);return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=`paintings${file}.js?v=spotkidsdiff20261222`;sc.onload=res;sc.onerror=()=>{loaded.delete(file);sc.remove();rej(new Error('load'))};document.head.appendChild(sc)})}
 function renderHome(){gen++;$('home').hidden=false;$('game').hidden=true;clearInterval(timer);boardKey='';
 $('record').textContent=`유아 ${Object.keys(save.kids).length}/20 · 어른 ${Object.keys(save.adult).length}/20 완료`;
 $('kidsBtn').classList.toggle('selected',mode==='kids');$('adultBtn').classList.toggle('selected',mode==='adult');
 $('kidsBtn').setAttribute('aria-pressed',mode==='kids');$('adultBtn').setAttribute('aria-pressed',mode==='adult');
 const list=mode==='kids'?SpotKids.STAGES:SpotLogic.STAGES;
 $('stageGrid').innerHTML=list.map((s,i)=>mode==='kids'
-?`<button class="stageBtn kidsStage ${save[mode][i+1]?'done':''}" data-stage="${i+1}"><span class="thumb">${SpotKids.render(s,false)}</span><b>스테이지 ${i+1}</b> ${s.title}</button>`
+?`<button class="stageBtn kidsStage ${save[mode][i+1]?'done':''}" data-stage="${i+1}"><span class="thumb">${SpotKids.render(s,false)}</span><b>스테이지 ${i+1}</b> ${s.title}<small class="levelLabel">${'★'.repeat(SpotKids.difficulty(i).stars)}${'☆'.repeat(5-SpotKids.difficulty(i).stars)} ${SpotKids.difficulty(i).label}</small></button>`
 :`<button class="stageBtn ${save[mode][i+1]?'done':''}" data-stage="${i+1}"><b>스테이지 ${i+1}</b><br>${s.title}<br><small>${s.artist}</small></button>`).join('');
 document.querySelectorAll('.stageBtn').forEach(b=>b.onclick=()=>start(+b.dataset.stage));}
 async function start(n){const my=++gen;stage=n;found=new Set();lives=3;score=0;over=false;boardKey='';clearInterval(timer);timeLeft=mode==='kids'?0:120+SpotLogic.diffCount(mode,n)*20;
@@ -22,7 +22,7 @@ $('msg').textContent='두 그림에서 다른 곳을 찾아 눌러보세요.';re
 function diffs(){return mode==='kids'?SpotKids.STAGES[stage-1].diffs.map(d=>SpotKids.diffCenter(SpotKids.STAGES[stage-1],d)):SpotLogic.STAGES[stage-1].diffs.slice(0,SpotLogic.diffCount(mode,stage))}
 function render(){renderHud();renderBoards();}
 function renderHud(){const s=mode==='kids'?SpotKids.STAGES[stage-1]:SpotLogic.STAGES[stage-1];
-$('stageTitle').textContent=mode==='kids'?`유아용 스테이지 ${stage} · ${s.title}`:`어른용 스테이지 ${stage} · ${s.title} (${s.artist})`;
+$('stageTitle').textContent=mode==='kids'?`유아용 스테이지 ${stage} · ${s.title} · ${SpotKids.difficulty(stage-1).label}`:`어른용 스테이지 ${stage} · ${s.title} (${s.artist})`;
 $('found').textContent=`찾음 ${found.size}/${diffs().length}`;$('lives').textContent=mode==='kids'?'':'목숨 '+'❤️'.repeat(Math.max(0,lives));
 $('score').textContent=mode==='kids'?'':`점수 ${score}`;$('timer').textContent=mode==='kids'?'천천히 찾아요':`시간 ${Math.floor(timeLeft/60)}:${String(timeLeft%60).padStart(2,'0')}`;
 $('nextBtn').hidden=!(found.size===diffs().length&&stage<20);}

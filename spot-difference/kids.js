@@ -4,7 +4,10 @@
 // as vector shapes (one consistent style across all 20 stages). A difference
 // is a real scene element toggled between the two boards -- an element added,
 // an element removed, or an element recoloured -- so there is no patch edge
-// at all and each change is big enough for toddlers to spot side by side.
+// at all. Difficulty rises with the stage number in five bands of four:
+// added/removed elements shrink and blend toward the background, and colour
+// changes get closer to the original colour, so later stages take a longer
+// look while staying findable side by side.
 const W=800,H=600;
 function C(id,x,y,s,species,shirt,prop,flip){return{id,kind:'char',x,y,s,species,shirt,prop:prop||null,flip:flip?-1:1};}
 function P(id,type,x,y,s,color){return{id,kind:'prop',type,x,y,s:s||1,color:color||'#ff8fab'};}
@@ -176,7 +179,7 @@ const STAGES=[
 {id:'beach',title:'바닷가',bg:B('beach','#bdeffc','#f7e3a1'),els:[
  P('sun','sun',100,90,.9),P('cloud','cloud',620,78,.85),P('boat','boat',600,300,.95,'#ff5d8f'),P('umbrella','umbrella',180,420,1.1,'#ff8fab'),
  C('penguin',360,540,1,'penguin','#ffd93d','bucket'),C('frog',510,555,.95,'frog','#ff9f1c'),C('rabbit',660,545,.9,'rabbit','#4cc9f0'),
- P('castle','sandcastle',250,540,.9,'#ff5d8f'),P('ball','ball',90,560,.65,'#ffd93d')],
+ P('castle','sandcastle',250,528,.9,'#ff5d8f'),P('ball','ball',90,560,.65,'#ffd93d')],
  diffs:[{op:'add',label:'물고기가 생겼어요',el:P('fish','fish',330,330,.9,'#ff9f1c')},
  {op:'remove',label:'모래성이 사라졌어요',target:'castle'},
  {op:'recolor',label:'파라솔 색이 바뀌었어요',target:'umbrella',color:'#57cc5e'}]},
@@ -215,7 +218,7 @@ const STAGES=[
  P('star','star',400,120,.8,'#ffd93d')],
  diffs:[{op:'add',label:'별이 하나 더 생겼어요',el:P('star2','star',540,180,.9,'#ffd93d')},
  {op:'remove',label:'모닥불이 사라졌어요',target:'fire'},
- {op:'recolor',label:'텐트 색이 바뀌었어요',target:'tent',color:'#4cc9f0'}]},
+ {op:'recolor',label:'텐트 색이 바뀌었어요',target:'tent',color:'#ffd93d'}]},
 {id:'pool',title:'수영장',bg:B('pool','#bdeffc','#57c8e8'),els:[
  P('sun','sun',100,88,.85),P('cloud','cloud',640,80,.85),P('umbrella','umbrella',690,300,1,'#ffd93d'),
  C('frog',270,500,1,'frog','#ff5d8f'),C('penguin',470,520,1,'penguin','#57cc5e'),C('pig',630,505,.9,'pig','#4cc9f0'),
@@ -236,7 +239,7 @@ const STAGES=[
  P('carrot','carrot',120,555,.9),P('pumpkin','pumpkin',720,555,.85,'#f4842c'),P('tree','tree',110,330,1.05,'#57cc5e')],
  diffs:[{op:'add',label:'나비가 생겼어요',el:P('bf','butterfly',420,190,1,'#ff8fab')},
  {op:'remove',label:'당근이 사라졌어요',target:'carrot'},
- {op:'recolor',label:'집 지붕 색이 바뀌었어요',target:'house',color:'#4cc9f0'}]},
+ {op:'recolor',label:'집 지붕 색이 바뀌었어요',target:'house',color:'#9b7ec8'}]},
 {id:'autumn',title:'가을 숲',bg:B('park','#ffe8c2','#e8b04b'),els:[
  P('sun','sun',706,88,.8),P('tree','tree',130,340,1.3,'#f4842c'),P('tree2','tree',680,335,1.15,'#e07b2a'),
  C('fox',320,530,1,'fox','#57cc5e'),C('bear',500,545,1.05,'bear','#ff8fab'),C('rabbit',630,535,.9,'rabbit','#4cc9f0','flower'),
@@ -257,7 +260,7 @@ const STAGES=[
  P('flower','flower',270,565,.7,'#ff8fab')],
  diffs:[{op:'add',label:'풍선이 생겼어요',el:P('balloon','balloon',520,190,1,'#4cc9f0')},
  {op:'remove',label:'꽃이 사라졌어요',target:'flower'},
- {op:'recolor',label:'기차 색이 바뀌었어요',target:'train',color:'#57cc5e'}]},
+ {op:'recolor',label:'기차 색이 바뀌었어요',target:'train',color:'#ff9f1c'}]},
 {id:'garden',title:'정원 가꾸기',bg:B('park','#bdeffc','#8fd97a'),els:[
  P('sun','sun',706,88,.85),P('tree','tree',110,330,1.15,'#57cc5e'),P('fence','fence',560,440,1.2),
  C('rabbit',300,540,1,'rabbit','#ffd93d'),C('cat',500,550,.95,'cat','#ff8fab'),C('frog',650,540,.9,'frog','#4cc9f0'),
@@ -280,7 +283,7 @@ const STAGES=[
  {op:'recolor',label:'부엉이 옷 색이 바뀌었어요',target:'owl',color:'#ffd93d'}]},
 {id:'bakery',title:'빵집 놀이',bg:B('bakery','#ffe3ec','#f2d492'),els:[
  C('cat',230,535,1,'cat','#ff8fab'),C('bear',470,545,1.05,'bear','#57cc5e'),C('pig',650,535,.95,'pig','#4cc9f0'),
- P('cake','cake',350,540,.95,'#9b7ec8'),P('cupcake','cupcake',580,545,.95,'#ff8fab'),P('gift','gift',120,555,.8,'#ffd93d'),P('cupcake2','cupcake',560,150,.8,'#ffd93d'),P('cake2','cake',660,150,.7,'#57cc5e')],
+ P('cake','cake',350,540,.95,'#9b7ec8'),P('cupcake','cupcake',580,545,1.25,'#ff8fab'),P('gift','gift',120,555,.8,'#ffd93d'),P('cupcake2','cupcake',560,150,.8,'#ffd93d'),P('cake2','cake',660,150,.7,'#57cc5e')],
  diffs:[{op:'add',label:'풍선이 생겼어요',el:P('balloon','balloon',400,240,1,'#ff5d8f')},
  {op:'remove',label:'컵케이크가 사라졌어요',target:'cupcake'},
  {op:'recolor',label:'고양이 옷 색이 바뀌었어요',target:'cat',color:'#1971c2'}]},
@@ -300,6 +303,24 @@ const STAGES=[
  {op:'recolor',label:'로켓 날개 색이 바뀌었어요',target:'rocket',color:'#4cc9f0'}]}
 ];
 
+// Difficulty bands by stage (1-4, 5-8, 9-12, 13-16, 17-20).
+// scale: size of the added/removed element, mix: how far a recolour moves
+// from the original colour, camo: how far an added/removed element's main
+// colour blends toward the background behind it.
+const BANDS=[
+ {label:'아주 쉬움',stars:1,scale:1.35,mix:1.00,camo:0.00},
+ {label:'쉬움',stars:2,scale:0.95,mix:0.68,camo:0.16},
+ {label:'보통',stars:3,scale:0.78,mix:0.50,camo:0.26},
+ {label:'어려움',stars:4,scale:0.60,mix:0.35,camo:0.38},
+ {label:'가장 어려움',stars:5,scale:0.48,mix:0.24,camo:0.48}
+];
+function difficulty(stageIndex){return BANDS[Math.min(4,Math.max(0,Math.floor(stageIndex/4)))];}
+function hexRgb(h){h=String(h).replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16));}
+function blend(a,b,t){const A=hexRgb(a),B=hexRgb(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('');}
+function colorDist(a,b){const A=hexRgb(a),B=hexRgb(b);return A.reduce((sum,v,i)=>sum+Math.abs(v-B[i]),0)/3;}
+function bgBehind(stage,e){return centerOf(e).y<330?stage.bg.sky:stage.bg.ground;}
+
+
 function centerOf(e){
   if(e.kind==='char')return{x:e.x,y:e.y-62*e.s};
   const dy={tree:-30,pine:-30,slide:0,swing:0,house:0,stall:-6,train:-8,tent:-16,boat:-6,umbrella:-30,snowman:-6,sandcastle:0,rocket:-10,rainbow:-20,balloon:-20,cake:-14,gift:-16,trophy:-14,book:0,watering:0,fence:0,cloud:0,sun:0}[e.type]||0;
@@ -311,18 +332,55 @@ function diffCenter(stage,d){
   return{x:+(c.x/W*100).toFixed(1),y:+(c.y/H*100).toFixed(1),label:d.label,op:d.op};
 }
 function render(stage,modified){
-  const removed=new Set(),recolor={};
-  if(modified)stage.diffs.forEach(d=>{
-    if(d.op==='remove')removed.add(d.target);
-    if(d.op==='recolor')recolor[d.target]=d.color;
+  const band=difficulty(STAGES.indexOf(stage));
+  const removed=new Set(),recolor={},scaled={};
+  stage.diffs.forEach(d=>{
+    if(d.op==='remove'){scaled[d.target]=band;if(modified)removed.add(d.target);}
+    if(d.op==='recolor'&&modified){
+      const el=stage.els.find(v=>v.id===d.target);
+      const orig=el.kind==='char'?el.shirt:el.color;
+      recolor[d.target]=blend(orig,d.color,band.mix);
+    }
   });
   let body=background(stage.bg);
-  const draw=e=>e.kind==='char'?character(e,recolor[e.id]):prop(e,recolor[e.id]);
-  stage.els.forEach(e=>{if(!removed.has(e.id))body+=draw(e);});
-  if(modified)stage.diffs.forEach(d=>{if(d.op==='add')body+=draw(d.el);});
+  const draw=(e,bandForEl)=>{
+    let el=e,color=recolor[e.id];
+    if(bandForEl){
+      el=Object.assign({},e,{s:+(e.s*bandForEl.scale).toFixed(3)});
+      if(e.kind==='prop')color=blend(e.color,bgBehind(stage,e),bandForEl.camo);
+    }
+    return el.kind==='char'?character(el,color):prop(el,color);
+  };
+  stage.els.forEach(e=>{if(!removed.has(e.id))body+=draw(e,scaled[e.id]);});
+  if(modified)stage.diffs.forEach(d=>{if(d.op==='add')body+=draw(d.el,band);});
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${stage.title} 그림" preserveAspectRatio="xMidYMid meet">${body}</svg>`;
 }
-const api={STAGES,render,diffCenter,W,H};
+// Analytic visibility estimate per difference (no SVG rasteriser in the
+// test environment): sqrt(changed area %) x mean absolute RGB colour
+// distance / 4, using approximate element bounding boxes and fill ratios.
+// It ranks differences; it is not a pixel measurement.
+const SIZE={sun:[120,120,.55],cloud:[150,70,.8],tree:[150,190,.6],pine:[110,180,.55],flower:[70,90,.5],balloon:[70,130,.45],butterfly:[110,90,.5],ball:[80,80,.78],cake:[110,110,.7],gift:[90,100,.75],tent:[200,180,.55],campfire:[100,120,.5],snowman:[130,150,.6],sandcastle:[160,160,.65],umbrella:[180,140,.5],boat:[160,150,.5],fish:[150,80,.6],bird:[130,90,.55],kite:[110,180,.45],rainbow:[240,140,.35],mushroom:[120,110,.6],carrot:[80,130,.45],pumpkin:[110,100,.75],star:[110,110,.5],moon:[110,120,.45],rocket:[140,200,.45],planet:[170,110,.5],ring:[100,100,.55],slide:[170,150,.45],swing:[160,160,.3],house:[160,170,.7],stall:[190,140,.65],train:[220,170,.65],book:[140,120,.8],trophy:[130,140,.5],cupcake:[100,130,.65],snowflake:[100,100,.35],leaf:[110,130,.6],puddle:[150,45,.85],fence:[180,110,.6],watering:[170,110,.45],guitar:[140,160,.5]};
+function visibility(stageIndex){
+  const stage=STAGES[stageIndex],band=difficulty(stageIndex);
+  return stage.diffs.map(d=>{
+    const el=d.op==='add'?d.el:stage.els.find(v=>v.id===d.target);
+    let area,dist;
+    if(d.op==='recolor'){
+      const orig=el.kind==='char'?el.shirt:el.color;
+      dist=colorDist(orig,blend(orig,d.color,band.mix));
+      area=el.kind==='char'?3200*el.s*el.s
+        :SIZE[el.type][0]*SIZE[el.type][1]*SIZE[el.type][2]*0.6*el.s*el.s;
+    }else{
+      const eff=el.s*band.scale,[w,h,f]=SIZE[el.type]||[100,100,.5];
+      area=w*h*f*eff*eff;
+      dist=colorDist(blend(el.color,bgBehind(stage,el),band.camo),bgBehind(stage,el));
+    }
+    const areaPct=area/(W*H)*100;
+    return{op:d.op,label:d.label,areaPct:+areaPct.toFixed(2),
+      colorDist:+dist.toFixed(1),visibility:+(Math.sqrt(areaPct)*dist/4).toFixed(2)};
+  });
+}
+const api={STAGES,render,diffCenter,W,H,BANDS,difficulty,visibility,blend};
 if(typeof module!=='undefined')module.exports=api;
 root.SpotKids=api;
 })(typeof window!=='undefined'?window:globalThis);
