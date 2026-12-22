@@ -92,7 +92,9 @@ function normalizeSearch(s){ return String(s||'').toLowerCase().replace(/[\s·]+
 function matchesQuery(app, query){
   const q = normalizeSearch(query);
   if(!q) return true;
-  return normalizeSearch(app.name).includes(q) || normalizeSearch(app.desc).includes(q);
+  const cat = CATEGORIES.find(c=>c.id===app.cat);
+  return normalizeSearch(app.name).includes(q) || normalizeSearch(app.desc).includes(q) ||
+    (cat ? normalizeSearch(cat.name).includes(q) : false);
 }
 function filterApps(query){ return APPS.filter(a=>matchesQuery(a, query)); }
 
@@ -101,13 +103,15 @@ function render(){
   const searching = normalizeSearch(query).length > 0;
   const box = document.getElementById('categories');
   box.textContent = '';
-  document.getElementById('empty').hidden = filterApps(query).length > 0;
+  const noHits = filterApps(query).length === 0;
+  document.getElementById('empty').hidden = !noHits;
+  box.hidden = noHits;
   for(const cat of CATEGORIES){
     const apps = appsInCategory(cat.id);
     const hits = apps.filter(a=>matchesQuery(a, query)).length;
     const sec = document.createElement('section');
     sec.className = 'category' + (searching && hits===0 ? ' dim' : '');
-    sec.style.setProperty('--accent', cat.accent);
+    sec.dataset.cat = cat.id;
     sec.setAttribute('aria-label', cat.name + ' 카테고리, 앱 ' + apps.length + '개');
     sec.innerHTML =
       '<div class="cat-head"><h2></h2><span class="count"></span></div>' +
@@ -150,19 +154,28 @@ function render(){
     }
   }
 }
-function setTheme(light){
+function setTheme(light, save){
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
+  if(save){ try{ localStorage.setItem('home-theme', light ? 'light' : 'dark'); }catch(e){} }
   const btn = document.getElementById('theme');
   btn.textContent = light ? '어둡게' : '밝게';
   btn.setAttribute('aria-label', light ? '어두운 화면으로 바꾸기' : '밝은 화면으로 바꾸기');
 }
 if (typeof document !== 'undefined'){
   document.getElementById('search').addEventListener('input', render);
-  let t; window.addEventListener('resize', ()=>{ clearTimeout(t); t=setTimeout(render, 120); });
-  document.getElementById('theme').addEventListener('click', ()=>{
-    setTheme(document.documentElement.dataset.theme !== 'light');
+  let t, lastWidth = window.innerWidth;
+  window.addEventListener('resize', ()=>{
+    if(window.innerWidth === lastWidth) return; // 주소창 접힘 등 높이만 바뀐 경우
+    lastWidth = window.innerWidth;
+    clearTimeout(t); t=setTimeout(render, 120);
   });
-  setTheme(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+  document.getElementById('theme').addEventListener('click', ()=>{
+    setTheme(document.documentElement.dataset.theme !== 'light', true);
+  });
+  let savedTheme = null;
+  try{ savedTheme = localStorage.getItem('home-theme'); }catch(e){}
+  setTheme(savedTheme ? savedTheme === 'light'
+    : !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches));
   render();
 }
 if (typeof module !== 'undefined') module.exports = {APPS, ICONS, CATEGORIES, appsInCategory, CELL_ORDER, filledCellsForCount, hexSizeForInner, layoutCluster, normalizeSearch, matchesQuery, filterApps};

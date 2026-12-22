@@ -53,16 +53,22 @@ for (const w of [320, 360, 390, 420, 740, 820, 1024, 1180, 1440]) {
 const js = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const css = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-ok(!/localStorage|sessionStorage/.test(js), 'no web storage use');
+ok(js.includes("localStorage.setItem('home-theme'"), 'theme choice persists');
+ok(js.includes('box.hidden = noHits'), 'no-result hides clusters so message shows at once');
+ok(js.includes('window.innerWidth === lastWidth'), 'height-only resize does not rebuild');
 ok(!/\.empty\{[^}]*display/.test(css), 'empty hidden attribute works');
 ok(!/gradient/.test(css + js + html), 'no gradients');
 ok(!/scale\(1\.0|translateY\(-/.test(css), 'no hover lift');
 ok(css.includes('clamp(11px'), 'title min 11px');
 ok(css.includes('.hex.empty-cell'), 'faint empty cells styled');
+ok(css.includes('.categories[hidden]{display:none}'), 'hidden categories really hidden despite grid');
+ok(css.includes('color-mix(in srgb,var(--accent) 30%'), 'search hit tint not clipped shadow');
+ok(css.includes('html[data-theme="light"] .category[data-cat="life"]{--accent:#3d7048}'), 'light theme darker category accents');
+ok(JSON.stringify(names('게임')) === JSON.stringify(['바둑 학습','스도쿠 대결','미로탈출','장기 학습','체스 학습','홈배틀 AR','틀린그림찾기']), 'category name search');
 ok(!css.includes('big-hex'), 'no big hex outline container');
 ok(css.includes('-webkit-line-clamp:2'), 'title max 2 lines');
 ok(html.includes('id="categories"') && html.includes('id="theme"'), 'categories container and theme toggle');
 const versions = [...html.matchAll(/\?v=([\w-]+)/g)].map(m => m[1]);
-ok(versions.length === 2 && versions[0] === versions[1] && versions[0] === 'home-hexcluster20261221', 'asset versions: ' + versions.join(','));
+ok(versions.length === 2 && versions[0] === versions[1] && versions[0] === 'home-hexaudit20261221', 'asset versions: ' + versions.join(','));
 
 console.log(n + ' audit tests passed');
