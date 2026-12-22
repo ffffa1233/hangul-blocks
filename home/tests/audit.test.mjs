@@ -22,6 +22,19 @@ ok(filterApps('없는앱이름').length === 0, 'no result empty');
 ok(JSON.stringify(names('학습')) === JSON.stringify(['바둑 학습', '장기 학습', '체스 학습']), 'search keeps order');
 ok(JSON.stringify(names('게임')) === JSON.stringify(['바둑 학습','스도쿠 대결','미로탈출','장기 학습','체스 학습','홈배틀 AR','틀린그림찾기']), 'category name search');
 ok(JSON.stringify(names('생활')) === JSON.stringify(['구독 갱신일 관리','재료 요리 추천','서울 공영주차장']), 'life category search');
+// 흔한 말 별칭: 이름·설명에 없어도 찾히고, 엉뚱한 앱은 걸리지 않는다
+ok(JSON.stringify(names('영어')) === JSON.stringify(['발음 섀도잉']), 'alias 영어');
+ok(JSON.stringify(names('english')) === JSON.stringify(['발음 섀도잉']), 'alias english');
+ok(JSON.stringify(names('주식')) === JSON.stringify(['무한매수법·동파법 비교']), 'alias 주식');
+ok(JSON.stringify(names('레시피')) === JSON.stringify(['재료 요리 추천']), 'alias 레시피');
+ok(JSON.stringify(names('recipe')) === JSON.stringify(['재료 요리 추천']), 'alias recipe');
+ok(JSON.stringify(names('보드게임')) === JSON.stringify(['바둑 학습','장기 학습','체스 학습']), 'alias 보드게임');
+ok(JSON.stringify(names('퍼즐')) === JSON.stringify(['스도쿠 대결','틀린그림찾기']), 'alias 퍼즐');
+ok(JSON.stringify(names('비행기')) === JSON.stringify(['하늘박물관']), 'alias 비행기');
+ok(JSON.stringify(names('운세')) === JSON.stringify(['타로']), 'alias 운세');
+ok(JSON.stringify(names('백엔드')) === JSON.stringify(['backend 산출물 차이']), 'alias 백엔드');
+ok(JSON.stringify(names('드론')) === JSON.stringify(['홈배틀 AR']), 'alias 드론');
+ok(JSON.stringify(names('파킹')) === JSON.stringify(['서울 공영주차장']), 'alias 파킹');
 // 검색 시 카테고리별 히트 수 (제목 칸 dim 판정 근거)
 for (const q of ['바둑', '학습', 'us', '게임', '없는앱이름']) {
   const perCat = CATEGORIES.map(c => appsInCategory(c.id).filter(a => matchesQuery(a, q)).length);
@@ -61,7 +74,7 @@ const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 ok(js.includes("localStorage.setItem('home-theme'"), 'theme choice persists');
 ok(js.includes('box.hidden = noHits'), 'no-result hides hive so message shows at once');
 ok(js.includes('window.innerWidth === lastWidth'), 'height-only resize does not rebuild');
-ok(js.includes("catHits[cat.id] === 0 ? ' dim'"), 'category title dims when no hits in category');
+ok(js.includes('const dimmed = searching && catHits[cat.id] === 0'), 'category title dims when no hits in category');
 ok(!/\.empty\{[^}]*display/.test(css), 'empty hidden attribute works');
 ok(css.includes('.hive[hidden]{display:none}'), 'hidden hive really hidden');
 ok(!/gradient/.test(css + js + html), 'no gradients');
@@ -102,7 +115,23 @@ for(const theme of ['dark','light']){
 ok(!css.includes('big-hex') && !css.includes('empty-cell'), 'no outline container, no empty filler cells');
 ok(!/categories|cat-head/.test(html + css), 'no separate category sections');
 ok(html.includes('id="hive"') && html.includes('id="theme"'), 'hive container and theme toggle');
+// 제목 칸 개수 글자 대비: 투명도 없이 제목과 같은 색이라 4.5:1 이상
+for(const [theme,accents,text] of [['dark',{game:'#7fb0cc',play:'#c9a86a',life:'#8fbc94',study:'#b49ac9'},'#191a1c'],
+                                   ['light',{game:'#2f6d94',play:'#8a6a2f',life:'#3d7048',study:'#6d4f8f'},'#ffffff']])
+  for(const [cat,bg] of Object.entries(accents))
+    ok(contrast(text,bg)>=4.5,'cat title/count contrast '+theme+' '+cat+' '+contrast(text,bg).toFixed(2));
+// 첫 화면 테마 번쩍임 방지: head 스크립트가 스타일시트보다 먼저 테마를 정한다
+ok(html.indexOf("localStorage.getItem('home-theme')") < html.indexOf('styles.css'),
+  'theme decided in head before stylesheet');
+ok(html.includes('html[data-theme="light"]{background:#f4f4f2}'), 'inline bg matches theme');
+// 검색 접근성: 흐려진 칸은 낭독기에서도 빠지고, 결과 개수를 알려 준다
+ok(js.includes("el.setAttribute('aria-hidden', 'true')") && js.includes('el.inert = true'),
+  'dimmed cells hidden from screen reader and inert');
+ok(html.includes('id="status"') && html.includes('aria-live="polite"'), 'search result live region');
+ok(html.includes('role="group"'), 'hive container has group role for its label');
+ok(css.includes('env(safe-area-inset-left)') && css.includes('env(safe-area-inset-top)'),
+  'safe-area padding for notch landscape/portrait');
 const versions = [...html.matchAll(/\?v=([\w-]+)/g)].map(m => m[1]);
-ok(versions.length === 2 && versions[0] === versions[1] && versions[0] === 'home-border20261222', 'asset versions: ' + versions.join(','));
+ok(versions.length === 2 && versions[0] === versions[1] && versions[0] === 'home-onehiveaudit20261222', 'asset versions: ' + versions.join(','));
 
 console.log(n + ' audit tests passed');

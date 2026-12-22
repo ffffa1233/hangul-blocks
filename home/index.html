@@ -5,7 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <title>앱 대문</title>
-<link rel="stylesheet" href="styles.css?v=home-border20261222">
+<script>
+/* 첫 화면이 그려지기 전에 테마를 정해 밝은 화면 사용자에게 다크 화면이 번쩍이지 않게 한다.
+   app.js의 setTheme 초기 선택과 같은 규칙이다. */
+(function(){
+  var saved = null;
+  try{ saved = localStorage.getItem('home-theme'); }catch(e){}
+  var light = saved ? saved === 'light'
+    : !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+  document.documentElement.dataset.theme = light ? 'light' : 'dark';
+})();
+</script>
+<style>html{background:#191a1c}html[data-theme="light"]{background:#f4f4f2}</style>
+<link rel="stylesheet" href="styles.css?v=home-onehiveaudit20261222">
 </head>
 <body>
 <header>
@@ -20,12 +32,13 @@
     <span class="sr">앱 검색</span>
     <input id="search" type="search" placeholder="앱 이름 검색" autocomplete="off">
   </label>
+  <p id="status" class="sr" aria-live="polite"></p>
 </header>
 <main>
-  <div id="hive" class="hive" aria-label="카테고리 제목 칸을 포함한 웹앱 벌집 목록"></div>
+  <div id="hive" class="hive" role="group" aria-label="카테고리 제목 칸을 포함한 웹앱 벌집 목록"></div>
   <p id="empty" class="empty" hidden>검색 결과가 없어요.</p>
 </main>
 <footer>육각형을 누르면 해당 앱이 열립니다</footer>
-<script src="app.js?v=home-border20261222"></script>
+<script src="app.js?v=home-onehiveaudit20261222"></script>
 </body>
 </html>

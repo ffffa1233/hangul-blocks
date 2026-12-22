@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { APPS, ICONS, CATEGORIES, appsInCategory, appByName, LAYOUTS, LAYOUT_UNITS,
   layoutNameForInner, cellSizeForInner, neighborCoords, layoutHive,
-  textWidthPx, fontSizes, cellTextFit } = require('../app.js');
+  textWidthPx, fontSizes, cellGeometry, innerHexWidth, cellTextFit } = require('../app.js');
 let n=0; const ok=(c,m)=>{assert.ok(c,m);n++;};
 
 const expected=['../','../roleplay.html','../gwanghwamun/web/app.html','../subscription-renewal-manager/','../baduk-learning/','../infinite-buying-dongpa-lab/','../aviation-museum/','../sudoku-duel/','../maze-escape/','../tarot/','../pronunciation-shadowing/','../janggi-learning/','../chess-learning/','../recipe-by-ingredients/','../ar-home-battle/','../seoul-parking/','../spot-difference/','../backend-artifacts/'];
@@ -81,9 +81,10 @@ ok(cellSizeForInner(300,'tall').cell===84,'320px phone cell 84');
 ok(cellSizeForInner(370,'tall').cell===104,'390px phone cell 104');
 ok(cellSizeForInner(1120,'wide').cell===168,'desktop cell capped 168');
 
-// 칸 꽉 차게, 안 잘리게: 폰 최소 칸(84)부터 데스크톱까지 이름·설명 최대 2줄,
-// 각 줄이 그 높이에서 육각형이 허용하는 너비 안에 들어간다
-for(const cell of [84,96,104,112,132,156,168]){
+// 칸 꽉 차게, 안 잘리게: 폰 최소 칸(84, 320px 화면)부터 데스크톱까지 모든 짝수 칸에서
+// 이름·설명 최대 2줄, 각 줄이 그 높이에서 테두리 안쪽 육각형이 허용하는 너비 안에 들어간다.
+// 추정기는 실제 기하(요소 너비=칸-3, 글 상자 80%, 테두리 inset, 작은 화면 아이콘·간격 축소)를 쓴다.
+for(let cell=84;cell<=168;cell+=2){
   const fs=fontSizes(cell);
   ok(fs.name>=11&&fs.desc>=10,'font floors cell '+cell);
   for(const app of APPS){
@@ -92,9 +93,18 @@ for(const cell of [84,96,104,112,132,156,168]){
     ok(fit.nameLines.length<=2&&fit.descLines.length<=2,'max 2 lines '+app.name+' cell '+cell);
   }
   for(const cat of CATEGORIES){
-    ok(textWidthPx(cat.name,fs.catTitle)<=cell*0.8,'category title fits '+cat.name+' cell '+cell);
+    // 제목 칸은 가운뎃점 뒤에서 접지 않고 한 줄로, 안쪽 육각형 너비 안에 들어간다
+    ok(textWidthPx(cat.name,fs.catTitle)<=innerHexWidth(cell,0),
+      'category title one line inside border '+cat.name+' cell '+cell);
   }
 }
+// 추정기 기하가 CSS와 같은지: 글 상자는 요소(칸-3)의 80%, 테두리 최소 3px,
+// 작은 칸(96 이하)은 간격 2px·아이콘 20px 상한
+ok(Math.abs(cellGeometry(84).boxW-64.8)<0.01,'text box is 80% of element width, not pitch');
+ok(cellGeometry(84).border===3&&cellGeometry(168).border>3.6,'border inset min 3px, grows with cell');
+ok(cellGeometry(84).gap===2&&cellGeometry(84).iconCap===20,'small cell tight gap/icon');
+ok(cellGeometry(104).gap===4,'normal cell gap 4');
+ok(innerHexWidth(84,0)===75,'inner hex width at cell 84 is 75, not 84');
 // 긴 이름이 실제로 두 줄로 접히는지
 ok(cellTextFit(appByName('무한매수법·동파법 비교'),84).nameLines.length===2,'long name wraps 2 lines at phone');
 ok(cellTextFit(appByName('backend 산출물 차이'),84).descLines.length===2,'backend desc wraps 2 lines at phone');
@@ -116,7 +126,17 @@ for(const cat of ['game','play','life','study']){
   ok(new RegExp('\\.hex\\[data-cat="'+cat+'"\\]\\{--accent:#[0-9a-f]{6};--accent-strong:#[0-9a-f]{6}\\}').test(css),'dark border colors '+cat);
   ok(new RegExp('html\\[data-theme="light"\\] \\.hex\\[data-cat="'+cat+'"\\]\\{--accent:#[0-9a-f]{6};--accent-strong:#[0-9a-f]{6}\\}').test(css),'light border colors '+cat);
 }
-ok(css.includes('drop-shadow(0 0 3px var(--text))'),'focus glow distinct from category border');
+// 포커스: clip-path가 drop-shadow를 잘라 버리므로 그림자 방식이면 안 되고,
+// 테두리 링을 본문 글자색으로 바꾸고 굵게 해야 보인다
+ok(!/filter\s*:[^;}]*drop-shadow/.test(css),'no drop-shadow focus (clipped by clip-path)');
+ok(css.includes('a.hex:focus-visible{')&&css.includes('background:var(--text)'),'focus ring turns text color');
+ok(css.includes('inset:calc(max(3px,calc(var(--cell)*.022)) + 2px)'),'focus ring 2px thicker');
+ok(css.includes('@media (forced-colors:active)'),'forced-colors focus outline');
+// 작은 화면 축소와 가운뎃점 줄바꿈 지점
+ok(css.includes('@media (max-width:360px)')&&css.includes('.hex{gap:2px}')&&css.includes('.hex svg{width:20px}'),
+  'small screen tightens icon and gap so desc stays inside border');
+ok(js.includes("document.createElement('wbr')"),'wbr after middle dot (keep-all does not break there)');
+ok(!css.includes('opacity:.85'),'cat count no opacity (contrast)');
 ok(css.includes('.hex.dim{opacity:.2'),'search dimming fades border too');
 ok(css.includes('.hex .desc'),'description inside hex');
 ok(!/line-clamp|empty-cell|cat-head/.test(css),'no clamped text, no empty cells, no outside category heads');

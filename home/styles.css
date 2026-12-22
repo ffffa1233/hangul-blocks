@@ -15,12 +15,13 @@ html,body{margin:0;min-height:100%}
 body{
   font-family:Pretendard,system-ui,-apple-system,"Segoe UI",sans-serif;
   background:var(--bg); color:var(--text);
-  min-height:100svh; display:flex; flex-direction:column; align-items:center;
-  padding:0 16px 20px; font-variant-numeric:tabular-nums;
+  min-height:100vh; min-height:100svh; display:flex; flex-direction:column; align-items:center;
+  padding:0 max(16px,env(safe-area-inset-right)) 20px max(16px,env(safe-area-inset-left));
+  font-variant-numeric:tabular-nums;
 }
 header{
   position:sticky; top:0; z-index:10; width:100%;
-  max-width:1120px; padding:18px 4px 14px;
+  max-width:1120px; padding:max(18px,env(safe-area-inset-top)) 4px 14px;
   background:var(--header);
   -webkit-backdrop-filter:blur(14px) saturate(140%);
   backdrop-filter:blur(14px) saturate(140%);
@@ -78,12 +79,19 @@ html[data-theme="light"] .hex[data-cat="play"]{--accent:#8a6a2f;--accent-strong:
 html[data-theme="light"] .hex[data-cat="life"]{--accent:#3d7048;--accent-strong:#2a5234}
 html[data-theme="light"] .hex[data-cat="study"]{--accent:#6d4f8f;--accent-strong:#4c3568}
 a.hex:hover::before{background:var(--border)}
-/* 포커스는 카테고리 테두리와 구분되게 본문 글자색(다크 흰색/밝은 검정) 글로우 */
+/* 포커스: clip-path는 filter(drop-shadow)보다 뒤에 적용돼 그림자를 잘라 버리므로
+   글로우는 보이지 않는다. 대신 테두리 링 자체를 본문 글자색(다크 흰색/밝은 검정)으로
+   바꾸고 2px 굵게 해 카테고리 테두리색과 확실히 구분한다. */
 a.hex:focus-visible{
-  outline:none;z-index:2;
-  filter:drop-shadow(0 0 3px var(--text)) drop-shadow(0 0 8px var(--text));
+  outline:none;z-index:2;background:var(--text);
 }
-a.hex:focus-visible::before{background:var(--border)}
+a.hex:focus-visible::before{
+  background:var(--border);
+  inset:calc(max(3px,calc(var(--cell)*.022)) + 2px);
+}
+@media (forced-colors:active){
+  a.hex:focus-visible{outline:3px solid Highlight;outline-offset:-3px}
+}
 .hex.dim{opacity:.2;pointer-events:none}
 .hex.hit::before{background:var(--border);background:color-mix(in srgb,var(--accent) 30%,var(--surface-2))}
 /* 카테고리 제목 칸: 단색으로 꽉 채우고, 테두리는 같은 색의 진한 쪽으로 */
@@ -94,7 +102,9 @@ html[data-theme="light"] .hex.cat-cell{color:#ffffff}
   font-weight:800;line-height:1.15;word-break:keep-all;width:80%;
   font-size:clamp(15px,calc(var(--cell)*.16),24px);
 }
-.cat-count{font-size:clamp(10px,calc(var(--cell)*.095),13px);opacity:.85;font-variant-numeric:tabular-nums}
+/* 개수 글자는 투명도를 주지 않는다. opacity .85면 밝은 화면 놀이·체험 칸에서
+   대비가 4.14:1로 떨어진다(작은 글자 기준 4.5:1). 투명도 없이는 5.02:1 이상. */
+.cat-count{font-size:clamp(10px,calc(var(--cell)*.095),13px);font-variant-numeric:tabular-nums}
 /* 앱 칸: 아이콘+이름+설명이 칸 안에 꽉 차게, 잘리지 않게.
    글 너비는 육각형 안쪽 80%로 제한하고 줄 수는 app.js 추정으로 검증한다. */
 .hex svg{
@@ -112,6 +122,12 @@ html[data-theme="light"] .hex.cat-cell{color:#ffffff}
 .empty{color:var(--muted);margin-top:30px;text-align:center}
 footer{margin-top:auto;padding-top:30px;color:var(--muted);font-size:.85rem}
 @media (max-width:420px){
-  body{padding:0 10px 16px}
+  body{padding:0 max(10px,env(safe-area-inset-right)) 16px max(10px,env(safe-area-inset-left))}
+}
+/* 작은 화면(칸 96 이하): 아이콘과 간격을 줄여 설명 줄이 안쪽 테두리를 넘지 않게 한다.
+   320px 화면 칸 84에서 구독 설명 '갱신일 챙기기'가 허용 너비를 8.3px 넘었다. */
+@media (max-width:360px){
+  .hex{gap:2px}
+  .hex svg{width:20px}
 }
 @media (prefers-reduced-motion:reduce){.hex{transition:none}}

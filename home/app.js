@@ -25,25 +25,27 @@ const CATEGORIES = [
   {id:'life', name:'생활', accent:'#8fbc94'},
   {id:'study', name:'공부·도구', accent:'#b49ac9'}
 ];
+/* aliases: 이름·설명에 없지만 흔히 쓰는 말로도 찾게 한다(영어, 주식, 레시피 등).
+   엉뚱한 앱이 걸리지 않게 앱마다 좁게 잡았다. */
 const APPS = [
-  {name:'가나다 블록', desc:'한글 블록 놀이', href:'../', icon:'blocks', cat:'play'},
-  {name:'롤플레이', desc:'역할극 놀이', href:'../roleplay.html', icon:'masks', cat:'play'},
-  {name:'광화문 조립대', desc:'광화문 조립', href:'../gwanghwamun/web/app.html', icon:'gate', cat:'play'},
-  {name:'구독 갱신일 관리', desc:'갱신일 챙기기', href:'../subscription-renewal-manager/', icon:'calendar', cat:'life'},
-  {name:'바둑 학습', desc:'단계별 공부', href:'../baduk-learning/', icon:'go', cat:'game'},
-  {name:'무한매수법·동파법 비교', desc:'투자 전략 비교', href:'../infinite-buying-dongpa-lab/', icon:'chart', cat:'study'},
-  {name:'하늘박물관', desc:'항공 박물관', href:'../aviation-museum/', icon:'plane', cat:'play'},
-  {name:'스도쿠 대결', desc:'혼자·둘이 대결', href:'../sudoku-duel/', icon:'sudoku', cat:'game'},
-  {name:'미로탈출', desc:'유아용 미로', href:'../maze-escape/', icon:'maze', cat:'game'},
-  {name:'타로', desc:'카드 해석 보기', href:'../tarot/', icon:'tarot', cat:'play'},
-  {name:'발음 섀도잉', desc:'US·UK 발음 연습', href:'../pronunciation-shadowing/', icon:'mic', cat:'study'},
-  {name:'장기 학습', desc:'단계별 공부', href:'../janggi-learning/', icon:'janggi', cat:'game'},
-  {name:'체스 학습', desc:'단계별 공부', href:'../chess-learning/', icon:'chess', cat:'game'},
-  {name:'재료 요리 추천', desc:'재료로 요리 찾기', href:'../recipe-by-ingredients/', icon:'recipe', cat:'life'},
-  {name:'홈배틀 AR', desc:'카메라로 대결', href:'../ar-home-battle/', icon:'arbattle', cat:'game'},
-  {name:'서울 공영주차장', desc:'잔여석 확인', href:'../seoul-parking/', icon:'parking', cat:'life'},
-  {name:'틀린그림찾기', desc:'유아·어른 20단계', href:'../spot-difference/', icon:'spot', cat:'game'},
-  {name:'backend 산출물 차이', desc:'native·autosar', href:'../backend-artifacts/', icon:'backend', cat:'study'}
+  {name:'가나다 블록', desc:'한글 블록 놀이', href:'../', icon:'blocks', cat:'play', aliases:['한글놀이']},
+  {name:'롤플레이', desc:'역할극 놀이', href:'../roleplay.html', icon:'masks', cat:'play', aliases:['역할놀이']},
+  {name:'광화문 조립대', desc:'광화문 조립', href:'../gwanghwamun/web/app.html', icon:'gate', cat:'play', aliases:['궁궐']},
+  {name:'구독 갱신일 관리', desc:'갱신일 챙기기', href:'../subscription-renewal-manager/', icon:'calendar', cat:'life', aliases:['구독관리','정기구독']},
+  {name:'바둑 학습', desc:'단계별 공부', href:'../baduk-learning/', icon:'go', cat:'game', aliases:['보드게임']},
+  {name:'무한매수법·동파법 비교', desc:'투자 전략 비교', href:'../infinite-buying-dongpa-lab/', icon:'chart', cat:'study', aliases:['주식','주식투자']},
+  {name:'하늘박물관', desc:'항공 박물관', href:'../aviation-museum/', icon:'plane', cat:'play', aliases:['비행기','항공기']},
+  {name:'스도쿠 대결', desc:'혼자·둘이 대결', href:'../sudoku-duel/', icon:'sudoku', cat:'game', aliases:['숫자퍼즐','퍼즐']},
+  {name:'미로탈출', desc:'유아용 미로', href:'../maze-escape/', icon:'maze', cat:'game', aliases:['미로찾기']},
+  {name:'타로', desc:'카드 해석 보기', href:'../tarot/', icon:'tarot', cat:'play', aliases:['운세']},
+  {name:'발음 섀도잉', desc:'US·UK 발음 연습', href:'../pronunciation-shadowing/', icon:'mic', cat:'study', aliases:['영어','영어발음','english']},
+  {name:'장기 학습', desc:'단계별 공부', href:'../janggi-learning/', icon:'janggi', cat:'game', aliases:['보드게임']},
+  {name:'체스 학습', desc:'단계별 공부', href:'../chess-learning/', icon:'chess', cat:'game', aliases:['보드게임']},
+  {name:'재료 요리 추천', desc:'재료로 요리 찾기', href:'../recipe-by-ingredients/', icon:'recipe', cat:'life', aliases:['레시피','recipe']},
+  {name:'홈배틀 AR', desc:'카메라로 대결', href:'../ar-home-battle/', icon:'arbattle', cat:'game', aliases:['드론','증강현실']},
+  {name:'서울 공영주차장', desc:'잔여석 확인', href:'../seoul-parking/', icon:'parking', cat:'life', aliases:['파킹']},
+  {name:'틀린그림찾기', desc:'유아·어른 20단계', href:'../spot-difference/', icon:'spot', cat:'game', aliases:['퍼즐']},
+  {name:'backend 산출물 차이', desc:'native·autosar', href:'../backend-artifacts/', icon:'backend', cat:'study', aliases:['백엔드','오토사']}
 ];
 function appsInCategory(id){ return APPS.filter(a=>a.cat===id); }
 function appByName(name){ return APPS.find(a=>a.name===name); }
@@ -108,13 +110,19 @@ function layoutHive(layoutName, cell, gap){
     height:hexH + pitchY*(rows-1), hexH, renderW, renderH, pitchY, rows};
 }
 /* 칸 안에 아이콘+이름+설명이 잘리지 않고 들어가는지 추정한다.
-   글자 너비: 한글 1em, 영문·숫자 0.55em, 공백 0.32em, 가운뎃점 0.35em.
-   줄바꿈은 띄어쓰기와 가운뎃점 뒤에서만 일어난다고 본다(word-break:keep-all).
-   각 줄은 그 줄 중심 높이에서 육각형이 허용하는 너비 안에 있어야 한다. */
+   글자 너비: 한글 1em(Apple SD Gothic Neo 기준, Noto·Pretendard는 0.92em라 보수적),
+   영문 0.60em(굵은 backend·US·UK 실측), 숫자 0.62em, 공백 0.32em, 가운뎃점 0.55em(Noto 실측).
+   줄바꿈은 띄어쓰기 뒤와, render가 가운뎃점 뒤에 넣는 <wbr> 자리에서만 일어난다.
+   가운뎃점(U+00B7)은 유니코드 줄바꿈 클래스 AI라 word-break:keep-all에서는
+   그 뒤에서 저절로 접히지 않는다. <wbr>가 없으면 '무한매수법·동파법'이 한 덩어리로
+   남아 작은 칸에서 테두리를 넘고 잘린다.
+   각 줄은 그 줄 중심 높이에서 테두리 안쪽 육각형(::before)이 허용하는 너비 안에
+   있어야 한다. 바깥 육각형이 아니라 안쪽 기준이라야 글자가 테두리에 닿지 않는다. */
 function charWidthEm(ch){
   if(ch === ' ') return 0.32;
-  if(ch === '·') return 0.35;
-  if(/[A-Za-z0-9]/.test(ch)) return 0.55;
+  if(ch === '·') return 0.55;
+  if(/[0-9]/.test(ch)) return 0.62;
+  if(/[A-Za-z]/.test(ch)) return 0.60;
   return 1;
 }
 function textWidthPx(text, fontSize){
@@ -141,35 +149,51 @@ function fontSizes(cell){
     catTitle: Math.min(24, Math.max(15, cell*0.16))
   };
 }
-/* 중심에서 dy만큼 떨어진 높이에서 육각형 안쪽 너비 */
-function hexWidthAt(cell, dy){
-  const H = cell*2/Math.sqrt(3);
+/* 실제 칸 기하: 요소 너비는 칸 간격에서 틈 3px를 뺀 renderW, 글 상자는 그 80%.
+   테두리는 ::before inset(최소 3px, 칸 너비의 2.2%)만큼 안쪽으로 들어간 육각형이다.
+   작은 화면(너비 360px 이하, 칸 96 이하)에서는 styles.css가 아이콘을 20px로,
+   flex gap을 2px로 줄인다. 그러지 않으면 320px 화면(칸 84)에서 설명 줄이
+   안쪽 테두리를 넘는다(구독 '갱신일 챙기기' 63.2px > 허용 54.9px). */
+function cellGeometry(cell){
+  const renderW = cell - 3;
+  const renderH = Math.round(renderW*2/Math.sqrt(3));
+  const border = Math.max(3, cell*0.022);
+  const tight = cell <= 96;
+  return {renderW, renderH, border,
+    innerW: renderW - 2*border, innerH: renderH - 2*border,
+    boxW: renderW*0.80, gap: tight ? 2 : 4, iconCap: tight ? 20 : Infinity};
+}
+/* 중심에서 dy만큼 떨어진 높이에서 테두리 안쪽 육각형의 너비 */
+function innerHexWidth(cell, dy){
+  const g = cellGeometry(cell);
   const a = Math.abs(dy);
-  if(a <= H/4) return cell;
-  if(a >= H/2) return 0;
-  return cell * (H/2 - a) / (H/4);
+  if(a <= g.innerH/4) return g.innerW;
+  if(a >= g.innerH/2) return 0;
+  return g.innerW * (g.innerH/2 - a) / (g.innerH/4);
 }
 function cellTextFit(app, cell){
   const fs = fontSizes(cell);
-  const innerW = cell*0.80;
-  const nameLines = wrapLines(app.name, fs.name, innerW);
-  const descLines = wrapLines(app.desc, fs.desc, innerW);
+  const g = cellGeometry(cell);
+  const icon = Math.min(fs.icon, g.iconCap);
+  const nameLines = wrapLines(app.name, fs.name, g.boxW);
+  const descLines = wrapLines(app.desc, fs.desc, g.boxW);
   const nameH = nameLines.length * fs.name * 1.18;
   const descH = descLines.length * fs.desc * 1.2;
-  const totalH = fs.icon + 4 + nameH + 3 + descH;
-  const H = cell*2/Math.sqrt(3);
+  const totalH = icon + g.gap + nameH + g.gap + descH;
   const top = -totalH/2;
   const lines = [];
   nameLines.forEach((t,i)=>lines.push({text:t, size:fs.name,
-    dy:top + fs.icon + 4 + fs.name*1.18*(i+0.5)}));
+    dy:top + icon + g.gap + fs.name*1.18*(i+0.5)}));
   descLines.forEach((t,i)=>lines.push({text:t, size:fs.desc,
-    dy:top + fs.icon + 4 + nameH + 3 + fs.desc*1.2*(i+0.5)}));
-  const iconDy = top + fs.icon/2;
+    dy:top + icon + g.gap + nameH + g.gap + fs.desc*1.2*(i+0.5)}));
+  /* 아이콘 그림은 viewBox 안쪽 약 82%만 차지하므로 그 폭으로 본다 */
+  const iconStrokeW = icon*0.82;
+  const iconFits = iconStrokeW <= Math.min(
+    innerHexWidth(cell, top + icon*0.09), innerHexWidth(cell, top + icon*0.91));
   const fits = nameLines.length <= 2 && descLines.length <= 2 &&
-    totalH <= H - 6 &&
-    fs.icon <= hexWidthAt(cell, iconDy) - 4 &&
-    lines.every(l=>textWidthPx(l.text, l.size) <= Math.min(innerW, hexWidthAt(cell, l.dy) - 4));
-  return {fits, nameLines, descLines, totalH, hexH:H, fs};
+    totalH <= g.innerH && iconFits &&
+    lines.every(l=>textWidthPx(l.text, l.size) <= innerHexWidth(cell, l.dy));
+  return {fits, nameLines, descLines, totalH, hexH:g.innerH, fs, geometry:g};
 }
 /* 검색은 대소문자·띄어쓰기·중점 차이를 무시한다. */
 function normalizeSearch(s){ return String(s||'').toLowerCase().replace(/[\s·]+/g,''); }
@@ -178,18 +202,34 @@ function matchesQuery(app, query){
   if(!q) return true;
   const cat = categoryById(app.cat);
   return normalizeSearch(app.name).includes(q) || normalizeSearch(app.desc).includes(q) ||
+    (app.aliases || []).some(a=>normalizeSearch(a).includes(q)) ||
     (cat ? normalizeSearch(cat.name).includes(q) : false);
 }
 function filterApps(query){ return APPS.filter(a=>matchesQuery(a, query)); }
 
+/* 가운뎃점 뒤에 <wbr>를 넣어 그 자리에서 접힐 수 있게 한다.
+   keep-all에서는 가운뎃점(AI 클래스) 뒤에서 저절로 접히지 않기 때문이다. */
+function fillWithBreaks(el, text){
+  el.textContent = '';
+  text.split(/(?<=·)/).forEach((part, i, parts)=>{
+    el.appendChild(document.createTextNode(part));
+    if(i < parts.length - 1) el.appendChild(document.createElement('wbr'));
+  });
+}
 function render(){
   const query = document.getElementById('search').value;
   const searching = normalizeSearch(query).length > 0;
   const box = document.getElementById('hive');
   box.textContent = '';
-  const noHits = filterApps(query).length === 0;
+  const hitCount = filterApps(query).length;
+  const noHits = hitCount === 0;
   document.getElementById('empty').hidden = !noHits;
   box.hidden = noHits;
+  const status = document.getElementById('status');
+  if(status){
+    const msg = !searching ? '' : noHits ? '검색 결과가 없어요' : '앱 ' + hitCount + '개가 보여요';
+    if(status.textContent !== msg) status.textContent = msg;
+  }
   if(noHits) return;
   const main = document.querySelector('main');
   const inner = Math.max(260, main.clientWidth);
@@ -211,10 +251,12 @@ function render(){
     if(pos.kind === 'cat'){
       const cat = categoryById(pos.cat);
       const count = appsInCategory(cat.id).length;
-      el.className = 'hex cat-cell' + (searching && catHits[cat.id] === 0 ? ' dim' : '');
+      const dimmed = searching && catHits[cat.id] === 0;
+      el.className = 'hex cat-cell' + (dimmed ? ' dim' : '');
       el.setAttribute('role', 'heading');
       el.setAttribute('aria-level', '2');
       el.setAttribute('aria-label', cat.name + ' 카테고리, 앱 ' + count + '개');
+      if(dimmed){ el.setAttribute('aria-hidden', 'true'); el.inert = true; }
       el.innerHTML = '<span class="cat-title"></span><span class="cat-count"></span>';
       el.querySelector('.cat-title').textContent = cat.name;
       el.querySelector('.cat-count').textContent =
@@ -222,14 +264,19 @@ function render(){
     } else {
       const a = appByName(pos.name);
       const hit = matchesQuery(a, query);
+      const dimmed = searching && !hit;
       el.className = 'hex' + (searching ? (hit ? ' hit' : ' dim') : '');
       el.href = a.href;
       el.setAttribute('aria-label', a.name + ' 열기 — ' + a.desc);
-      if(searching && !hit) el.tabIndex = -1;
+      if(dimmed){
+        el.tabIndex = -1;
+        el.setAttribute('aria-hidden', 'true');
+        el.inert = true;
+      }
       el.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true">' + ICONS[a.icon] + '</svg>' +
         '<span class="name"></span><span class="desc"></span>';
-      el.querySelector('.name').textContent = a.name;
-      el.querySelector('.desc').textContent = a.desc;
+      fillWithBreaks(el.querySelector('.name'), a.name);
+      fillWithBreaks(el.querySelector('.desc'), a.desc);
       el.title = a.name + ' — ' + a.desc;
     }
     box.appendChild(el);
@@ -259,4 +306,4 @@ if (typeof document !== 'undefined'){
     : !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches));
   render();
 }
-if (typeof module !== 'undefined') module.exports = {APPS, ICONS, CATEGORIES, appsInCategory, appByName, categoryById, LAYOUTS, LAYOUT_UNITS, layoutNameForInner, cellSizeForInner, neighborCoords, layoutHive, charWidthEm, textWidthPx, wrapLines, fontSizes, hexWidthAt, cellTextFit, normalizeSearch, matchesQuery, filterApps};
+if (typeof module !== 'undefined') module.exports = {APPS, ICONS, CATEGORIES, appsInCategory, appByName, categoryById, LAYOUTS, LAYOUT_UNITS, layoutNameForInner, cellSizeForInner, neighborCoords, layoutHive, charWidthEm, textWidthPx, wrapLines, fontSizes, cellGeometry, innerHexWidth, cellTextFit, normalizeSearch, matchesQuery, filterApps};
