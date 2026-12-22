@@ -5,122 +5,37 @@ body{
   background:#fdf3e3;color:#3d2c1e;
   min-height:100dvh;display:flex;justify-content:center;
 }
-.phone{
-  width:100%;max-width:520px;min-height:100dvh;
-  display:flex;flex-direction:column;
-  padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
-          calc(10px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
-}
-header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-header h1{font-size:28px;margin:0}
-.badge{
-  margin:0;background:#ffe08a;border:3px solid #e8a13a;border-radius:999px;
-  padding:5px 14px;font-size:16px;font-weight:700;
-}
-#mute{
-  margin-left:auto;border:3px solid #b8d8ea;background:#fff;border-radius:999px;
-  font-size:16px;font-weight:700;padding:8px 16px;min-height:48px;cursor:pointer;color:#33566e;
-}
-main{flex:1;display:flex;flex-direction:column}
-.screen{display:flex;flex-direction:column;align-items:center;flex:1;width:100%}
-.screen[hidden]{display:none}
-.screen h2{font-size:30px;margin:18px 0 12px;text-align:center}
-footer{font-size:13px;color:#8a7460;text-align:center;padding-top:10px}
-button{font-family:inherit}
-button:focus-visible{outline:4px solid #33566e;outline-offset:2px}
-
-/* 연락처 */
-.contacts{
-  display:grid;grid-template-columns:repeat(2,1fr);gap:14px;width:100%;
-}
-@media (min-width:640px){.contacts{grid-template-columns:repeat(4,1fr)}}
-.contact{
-  border:4px solid #f0d9b5;background:#fff;border-radius:28px;cursor:pointer;
-  padding:14px 6px 12px;display:flex;flex-direction:column;align-items:center;gap:4px;
-  min-height:150px;color:#3d2c1e;
-}
-.contact:active{transform:scale(.97)}
-.contact .avatar{width:84px;height:84px}
-.contact .cname{font-size:21px;font-weight:800}
-.contact .cnumber{font-size:17px;font-weight:700;color:#b5713d;letter-spacing:2px}
-.home-actions{display:flex;gap:14px;width:100%;margin-top:18px}
-.big-btn{
-  flex:1;border:none;border-radius:28px;cursor:pointer;
-  font-size:24px;font-weight:800;padding:22px 8px;min-height:84px;color:#fff;
-}
-.dial-btn{background:#5f9e57}
-.ring-btn{background:#e8873a}
-.big-btn:active{transform:scale(.97)}
-
-/* 번호판 */
-.display{
-  width:100%;background:#fff;border:4px solid #f0d9b5;border-radius:24px;
-  min-height:84px;display:flex;align-items:center;justify-content:center;margin-top:14px;
-  padding:8px 12px;
-}
-.dial-number{font-size:44px;font-weight:800;letter-spacing:3px;word-break:break-all;text-align:center}
-.dial-number.empty{font-size:26px;color:#b8a58e;letter-spacing:0}
-.hint{font-size:17px;color:#8a7460;margin:10px 0 4px;text-align:center;min-height:24px}
-.pad{
-  display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:100%;
-  max-width:400px;margin-top:10px;
-}
-.key{
-  border:4px solid #f0d9b5;background:#fff;border-radius:50%;cursor:pointer;
-  aspect-ratio:1;font-size:40px;font-weight:800;color:#3d2c1e;
-  min-height:84px;display:flex;align-items:center;justify-content:center;
-}
-.key:active{background:#ffe08a;transform:scale(.95)}
-.dial-actions{display:flex;gap:18px;align-items:center;margin-top:20px}
-.round-btn{
-  border:none;border-radius:50%;cursor:pointer;color:#fff;font-weight:800;
-  width:104px;height:104px;font-size:24px;
-}
-.round-btn:active{transform:scale(.95)}
-.call-btn{background:#4caf50}
-.hangup-btn{background:#e05252}
-.back-btn,.delete-btn{background:#b8a58e;width:88px;height:88px;font-size:20px}
-
-/* 통화 */
-.avatar svg{width:100%;height:100%;display:block}
-.avatar.big{width:190px;height:190px;margin-top:16px}
-.call-status{font-size:22px;font-weight:700;color:#b5713d;margin:2px 0 10px;min-height:30px}
-.bubble{
-  background:#fff;border:4px solid #b8d8ea;border-radius:28px;
-  font-size:27px;font-weight:700;line-height:1.45;text-align:center;
-  padding:18px 22px;max-width:100%;position:relative;
-}
-.bubble::after{
-  content:"";position:absolute;left:50%;top:-18px;transform:translateX(-50%);
-  border:10px solid transparent;border-bottom-color:#b8d8ea;
-}
-.my-reply{font-size:19px;color:#5f9e57;font-weight:700;margin:12px 0 0}
-.replies{display:flex;flex-direction:column;gap:12px;width:100%;margin-top:16px}
-.reply-btn{
-  border:4px solid #a8d5a2;background:#eef7ea;border-radius:999px;cursor:pointer;
-  font-size:25px;font-weight:800;padding:18px 12px;min-height:76px;color:#33512e;
-}
-.reply-btn:active{background:#a8d5a2;transform:scale(.98)}
-#hangup-btn{margin-top:auto;padding-top:0}
-.screen .hangup-btn{margin-top:22px}
-
-/* 전화 오는 중 */
-.incoming-label{font-size:30px;font-weight:800;color:#e8873a;margin:22px 0 0}
-.incoming-actions{display:flex;gap:36px;margin-top:26px}
-@keyframes wiggle{
-  0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}
-}
-.ringing{animation:wiggle .5s ease-in-out infinite}
-@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-.talking{animation:bounce 1.2s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){
-  .ringing,.talking{animation:none}
-  .contact:active,.big-btn:active,.key:active,.round-btn:active,.reply-btn:active{transform:none}
-}
+.phone{width:min(560px,100%);padding:16px 18px 12px;display:flex;flex-direction:column;min-height:100dvh}
+header{text-align:center;position:relative}
+h1{margin:4px 0;font-size:34px}
+.badge{display:inline-block;margin:2px 0 8px;padding:6px 14px;border-radius:999px;
+  background:#ffe1a8;font-weight:700;font-size:16px}
+#mute{position:absolute;right:0;top:8px;border:2px solid #e8cfa3;background:#fff;
+  border-radius:999px;padding:8px 12px;font-size:14px;font-weight:700;cursor:pointer}
+main{flex:1;display:flex;flex-direction:column;align-items:center;gap:12px}
+.display{min-height:76px;display:flex;align-items:center;justify-content:center;
+  width:100%;background:#fff;border:3px solid #f0d9ae;border-radius:24px;padding:8px 12px}
+.dial-number{font-size:clamp(28px,8vw,44px);font-weight:800;letter-spacing:2px;
+  font-variant-numeric:tabular-nums;word-break:break-all;text-align:center}
+.cards{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:52px;align-content:flex-start}
+.card{display:inline-flex;align-items:center;justify-content:center;width:44px;height:52px;
+  background:#fff;border:3px solid #f2b04e;border-radius:12px;font-size:28px;font-weight:800;
+  font-variant-numeric:tabular-nums}
+.status{min-height:34px;margin:0;font-size:26px;font-weight:800;color:#c96a1e;text-align:center}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:min(420px,100%)}
+.key{aspect-ratio:1;border:none;border-radius:50%;background:#fff;color:#3d2c1e;
+  font-size:clamp(34px,10vw,48px);font-weight:800;cursor:pointer;min-height:84px;
+  box-shadow:0 4px 0 #ecd3a4;font-variant-numeric:tabular-nums}
+.key:active{transform:translateY(3px);box-shadow:0 1px 0 #ecd3a4;background:#fff3d6}
+.actions{display:flex;gap:18px;justify-content:center;margin-top:4px}
+.round-btn{border:none;border-radius:999px;padding:18px 34px;font-size:24px;font-weight:800;cursor:pointer}
+.round-btn:disabled{opacity:.4;cursor:default}
+.call-btn{background:#3fae5a;color:#fff;box-shadow:0 4px 0 #2c7d41}
+.call-btn.hangup{background:#e05252;box-shadow:0 4px 0 #a83a3a}
+.delete-btn{background:#fff;border:3px solid #e8cfa3;color:#3d2c1e}
+footer{text-align:center;font-size:13px;color:#8a7256;padding:10px 0 4px}
 @media (max-height:700px){
-  .avatar.big{width:140px;height:140px}
-  .key{min-height:68px;font-size:34px}
-  .round-btn{width:88px;height:88px}
-  .contact{min-height:132px}
-  .contact .avatar{width:64px;height:64px}
+  h1{font-size:26px}.display{min-height:60px}.key{min-height:68px}
+  .cards{min-height:44px}.card{width:38px;height:44px;font-size:24px}
+  .round-btn{padding:14px 28px;font-size:20px}
 }

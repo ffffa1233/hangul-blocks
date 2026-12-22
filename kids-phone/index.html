@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <title>놀이 전화</title>
-<link rel="stylesheet" href="styles.css?v=kidsphone20261222">
+<link rel="stylesheet" href="styles.css?v=kidsphone2-20261222">
 </head>
 <body>
 <div class="phone">
@@ -16,56 +16,21 @@
   </header>
 
   <main>
-    <!-- 처음 화면: 누구에게 전화할까 -->
-    <section id="screen-home" class="screen">
-      <h2>누구에게 전화할까?</h2>
-      <div id="contacts" class="contacts"></div>
-      <div class="home-actions">
-        <button id="open-dial" type="button" class="big-btn dial-btn">번호 누르기</button>
-        <button id="incoming-btn" type="button" class="big-btn ring-btn">전화가 와요!</button>
-      </div>
-    </section>
-
-    <!-- 번호 누르기 -->
-    <section id="screen-dial" class="screen" hidden>
-      <div class="display" aria-live="polite">
-        <span id="dial-number" class="dial-number">번호를 눌러요</span>
-      </div>
-      <p id="dial-hint" class="hint">친구 번호는 1111, 2222 처럼 눌러요</p>
-      <div id="pad" class="pad" role="group" aria-label="전화 번호판"></div>
-      <div class="dial-actions">
-        <button id="back-home" type="button" class="round-btn back-btn" aria-label="처음으로">처음</button>
-        <button id="call-btn" type="button" class="round-btn call-btn" aria-label="전화 걸기">전화</button>
-        <button id="delete-btn" type="button" class="round-btn delete-btn" aria-label="한 글자 지우기">지우기</button>
-      </div>
-    </section>
-
-    <!-- 전화 거는 중 / 통화 중 -->
-    <section id="screen-call" class="screen" hidden>
-      <div id="call-avatar" class="avatar big"></div>
-      <h2 id="call-name"></h2>
-      <p id="call-status" class="call-status" aria-live="polite"></p>
-      <div id="bubble" class="bubble" aria-live="polite" hidden></div>
-      <p id="my-reply" class="my-reply" hidden></p>
-      <div id="replies" class="replies"></div>
-      <button id="hangup-btn" type="button" class="round-btn hangup-btn" aria-label="전화 끊기">끊기</button>
-    </section>
-
-    <!-- 전화 오는 중 -->
-    <section id="screen-incoming" class="screen" hidden>
-      <p class="incoming-label">전화가 왔어요!</p>
-      <div id="incoming-avatar" class="avatar big ringing"></div>
-      <h2 id="incoming-name"></h2>
-      <div class="incoming-actions">
-        <button id="accept-btn" type="button" class="round-btn call-btn" aria-label="전화 받기">받기</button>
-        <button id="decline-btn" type="button" class="round-btn hangup-btn" aria-label="전화 거절하기">거절</button>
-      </div>
-    </section>
+    <div class="display" aria-live="polite">
+      <span id="dial-number" class="dial-number">번호를 눌러요</span>
+    </div>
+    <div id="cards" class="cards" aria-hidden="true"></div>
+    <p id="status" class="status" aria-live="polite"></p>
+    <div id="pad" class="pad" role="group" aria-label="전화 번호판"></div>
+    <div class="actions">
+      <button id="delete-btn" type="button" class="round-btn delete-btn" aria-label="한 글자 지우기, 길게 누르면 전부 지우기">지우기</button>
+      <button id="call-btn" type="button" class="round-btn call-btn" aria-label="전화 걸기">전화</button>
+    </div>
   </main>
 
   <footer>보호자 안내: 실제 통화는 되지 않는 놀이 화면입니다. 진짜 번호는 저장하지 않아요.</footer>
 </div>
-<script src="logic.js?v=kidsphone20261222"></script>
-<script src="app.js?v=kidsphone20261222"></script>
+<script src="logic.js?v=kidsphone2-20261222"></script>
+<script src="app.js?v=kidsphone2-20261222"></script>
 </body>
 </html>

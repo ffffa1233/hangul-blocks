@@ -47,7 +47,7 @@ const APPS = [
   {name:'서울 공영주차장', desc:'잔여석 확인', href:'../seoul-parking/', icon:'parking', cat:'life', aliases:['파킹']},
   {name:'틀린그림찾기', desc:'유아·어른 20단계', href:'../spot-difference/', icon:'spot', cat:'game', aliases:['퍼즐']},
   {name:'backend 산출물 차이', desc:'native·autosar', href:'../backend-artifacts/', icon:'backend', cat:'study', aliases:['백엔드','오토사']},
-  {name:'놀이 전화', desc:'가상 전화 놀이', href:'../kids-phone/', icon:'phone', cat:'play', aliases:['전화','폰','전화놀이','휴대폰']}
+  {name:'놀이 전화', desc:'번호 누르기 놀이', href:'../kids-phone/', icon:'phone', cat:'play', aliases:['전화','폰','전화놀이','휴대폰']}
 ];
 function appsInCategory(id){ return APPS.filter(a=>a.cat===id); }
 function appByName(name){ return APPS.find(a=>a.name===name); }
