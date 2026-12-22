@@ -17,7 +17,7 @@ for(const part of PARTS){
 }
 ok(EXERCISES.every(e=>e.length===8&&e.every(x=>String(x).length>0)),'every exercise fully described');
 ok(EXERCISES.every(e=>['쉬움','보통','어려움'].includes(e[4])),'levels valid');
-ok(EXERCISES.filter(e=>e[2]==='기구').every(e=>['바벨','덤벨','머신','케이블'].includes(e[3])),'equipment kinds covered');
+ok(EXERCISES.filter(e=>e[2]==='기구').every(e=>['바벨','덤벨','머신','케이블','케틀벨','로프','바'].includes(e[3])),'equipment kinds covered');
 for(const tool of ['바벨','덤벨','머신','케이블'])
   ok(EXERCISES.some(e=>e[3]===tool),'tool present '+tool);
 
@@ -85,8 +85,120 @@ ok(L.searchExercises('없는운동xyz','전체','모두','전체').length===0,'n
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
 const css=fs.readFileSync(new URL('../styles.css',import.meta.url),'utf8');
-ok(html.includes('healthdiary20261222'),'asset version');
+ok(html.includes('healthdiaryanim20261222')&&!html.includes('healthdiaryaudit20261222'),'asset version');
 ok(!/gradient/.test(css),'no gradients');
 ok(!/https?:\/\//.test(html+app),'no external resources');
 ok(html.includes('의학 조언이 아닙니다'),'medical disclaimer');
-console.log(n+' tests passed, exercises='+EXERCISES.length);
+
+// --- 전수 점검(2026-12-22) 추가 검사 ---
+// 대체 운동은 전부 실제 있는 운동 이름이어야 한다
+const names=new Set(EXERCISES.map(e=>e[0]));
+ok(EXERCISES.every(e=>names.has(e[7])),'every alt exercise exists: '+EXERCISES.filter(e=>!names.has(e[7])).map(e=>e[0]+'->'+e[7]));
+ok(EXERCISES.every(e=>e[7]!==e[0]),'no self alt');
+// 기구 분류: 맨몸 운동에 바벨/덤벨/머신/케이블이 붙으면 안 되고, 바·줄이 필요한 맨몸은 표시한다
+ok(EXERCISES.filter(e=>e[2]==='맨몸').every(e=>!['바벨','덤벨','머신','케이블','케틀벨','로프'].includes(e[3])),'bodyweight tools are not gym equipment');
+ok(EXERCISES.find(e=>e[0]==='풀업')[3].includes('바'),'pull-up says bar needed');
+ok(EXERCISES.find(e=>e[0]==='케틀벨 스윙')[3]==='케틀벨','kettlebell swing tool');
+ok(EXERCISES.find(e=>e[0]==='배틀 로프')[3]==='로프','battle rope tool');
+// 어제 전신(가슴·등·대퇴·복근)을 했으면 겹치는 부위를 빼고, 이유도 사실대로 말한다
+const fullBody=['가슴','등','대퇴','복근'].map((p,i)=>({id:'f'+i,date:'2026-12-21',name:'x'+i,part:p,sets:3}));
+const afterFull=L.recommendToday({},fullBody,'2026-12-22');
+ok(afterFull.items.length>0&&afterFull.items.every(e=>!['가슴','등','대퇴','복근'].includes(e.part)),'no yesterday part after full-body day');
+ok(afterFull.reason.includes('빼고'),'reason admits parts were removed');
+ok(L.recommendToday({},[],'2026-12-22').reason.includes('차례'),'no yesterday record, no false avoidance claim');
+// 초급에게는 어려운 운동을 추천하지 않는다(한 달, 기구/맨몸)
+for(const equip of ['기구','맨몸']) for(let d=1;d<=31;d++){
+  const r=L.recommendToday({equip,level:'초급'},[],'2027-01-'+String(d).padStart(2,'0'));
+  ok(r.items.every(e=>e.level!=='어려움'),'beginner gets no hard exercise '+equip+' '+d);
+}
+// 처방은 목표·경력·부위 크기로 달라진다
+ok(L.prescription({goal:'근육',level:'초급'},'가슴').sets===3&&L.prescription({goal:'근육',level:'고급'},'가슴').sets===4,'muscle sets by level');
+ok(L.prescription({goal:'근육',level:'고급'},'가슴').reps!==L.prescription({goal:'근육',level:'초급'},'가슴').reps,'muscle reps by level');
+ok(L.prescription({goal:'체지방',level:'고급'},'가슴').sets===4,'fat-loss advanced sets');
+ok(L.prescription({goal:'체력',level:'중급'},'가슴').sets===4,'fitness intermediate sets');
+ok(L.prescription({goal:'근육'},'가슴').rest==='120초'&&L.prescription({goal:'근육'},'이두').rest==='90초','large part rests longer');
+// 깨진 저장 데이터로도 죽지 않는다
+for(const bad of [{},'str',42,null,[null],[{date:'2026-13-45',name:'x'}],[{date:'2026-12-21'}]]){
+  ok(Array.isArray(L.sanitizeRecords(bad)),'sanitizeRecords survives '+JSON.stringify(bad));
+  ok(!!L.recommendToday({},bad,'2026-12-22').title,'recommend survives bad records');
+}
+ok(L.sanitizeProfile({sex:'기타',weight:-5,height:'x',age:999,goal:'x',level:'x',equip:'x'}).weight===70,'bad profile falls back');
+ok(L.sanitizeProfile({weight:'80'}).weight===80,'string weight accepted');
+// 체중만 적은 기록은 운동한 날로 세지 않는다(3일 연속 휴식·주간 통계)
+const weightOnly=[19,20,21].map(d=>({id:'w'+d,date:'2026-12-'+d,name:'체중 기록',sets:0,weight:70,kind:'weight'}));
+ok(!L.recommendToday({},weightOnly,'2026-12-22').rest,'weight-only days are not workout days');
+ok(L.weeklyStats(weightOnly,'2026-12-22').count===0,'weekly stats exclude weight-only');
+ok(L.weightSeries(weightOnly).length===3,'weight series keeps weight-only');
+// 체중 그래프: 같은 날 여러 개는 마지막 값 하나, 깨진 날짜 제외
+ok(JSON.stringify(L.weightSeries([{date:'2026-12-22',name:'체중 기록',weight:70,kind:'weight'},{date:'2026-12-22',name:'체중 기록',weight:71,kind:'weight'},{date:'bad',name:'x',weight:70},{date:'2026-12-21',name:'y',weight:-3}]))
+  ===JSON.stringify([{date:'2026-12-22',weight:71}]),'weight series dedupes and drops bad');
+// 주간 통계: 미래·음수 세트 제외
+const wst=L.weeklyStats([{date:'2027-01-01',sets:3,part:'가슴',name:'x'},{date:'2026-12-22',sets:-5,part:'가슴',name:'y'}],'2026-12-22');
+ok(wst.count===1&&wst.sets===0,'weekly stats clamp future/negative');
+// 계산 경계·이상값
+ok(L.bmi(-70,175)===0&&L.bmi(70,0)===0&&L.bmi('x',175)===0,'bmi guards');
+ok(JSON.stringify(L.proteinRange(-70))===JSON.stringify([0,0]),'protein guards');
+ok(L.big3Level('남성',70,-100)===''&&L.big3Level('기타',70,500)===''&&L.big3Level('남성',-70,500)==='','big3 guards');
+ok(L.big3Level('남성',70,210).includes('초급')&&L.big3Level('남성',70,209).includes('입문'),'big3 boundary 3.0x');
+ok(L.big3Level('여성',60,132).includes('초급')&&L.big3Level('여성',60,131).includes('입문'),'big3 female boundary');
+// 검색: 띄어쓰기·기구 이름
+ok(L.searchExercises('벤치 프레스','전체','모두','전체').some(e=>e.name==='벤치프레스'),'search ignores spaces');
+ok(L.searchExercises('덤벨','전체','모두','전체').length>=4,'search by tool');
+// 가져오기: 깨진 JSON·다른 모양은 오류, 정상 파일은 합쳐진다
+let threw=0; for(const bad of ['{깨진','{"a":1}','42']){ try{L.parseImport(bad)}catch(e){threw++} }
+ok(threw===3,'parseImport rejects bad files');
+const imp=L.parseImport(JSON.stringify({profile:{weight:80},records:[{id:'a',date:'2026-12-20',name:'스쿼트',part:'대퇴',sets:3},{date:'bad',name:'x'}]}));
+ok(imp.profile.weight===80&&imp.records.length===1,'parseImport sanitizes');
+ok(L.mergeRecords([{id:'a',date:'2026-12-20',name:'옛것',sets:1}],imp.records)[0].name==='스쿼트','merge incoming wins');
+// 완료 체크 기록 id는 수동 기록과 겹치지 않는다(체크 풀 때 수동 기록 보존)
+ok(L.todayRecordId('2026-12-22','스쿼트')!==('2026-12-22-스쿼트'),'today record id distinct');
+// 화면 쪽 정적 검사: 가져오기·체중 버튼·한글 조합 보호·대비·탭 줄바꿈
+ok(app.includes('id="import"')&&app.includes('parseImport'),'import UI exists');
+ok(app.includes('weight-save'),'weight save button exists');
+ok(!/f-q[\s\S]{0,200}render\(\)/.test(app.split("const fq=")[1].split("const b3=")[0]),'search input does not rerender (IME safe)');
+ok(css.includes('--danger:#a83232'),'light danger contrast');
+ok(css.includes('grid-template-columns:repeat(3,1fr)'),'tabs wrap on phone');
+ok(app.includes('st.parts'),'weekly parts shown');
+
+
+// --- 실루엣 애니메이션 ---
+const A=require('../anim.js');
+ok(Object.keys(A.EXERCISE_ANIM).length===EXERCISES.length,'anim mapping count = exercises');
+for(const e of EXERCISES){
+  const m=A.EXERCISE_ANIM[e[0]];
+  ok(!!m,'anim mapped '+e[0]);
+  ok(!!A.PATTERNS[m[0]],'pattern valid '+e[0]+' '+m[0]);
+  ok(typeof m[1]==='string'&&m[1].length>0,'prop set '+e[0]);
+  // 기구 운동은 소품이 있고, 맨몸은 바벨/덤벨 소품이 없다
+  if(e[2]==='기구') ok(m[1]!=='none','equipment prop drawn '+e[0]);
+  if(e[2]==='맨몸') ok(!/barbell|dumbbell|kettlebell/.test(m[1]),'bodyweight no weights '+e[0]);
+}
+ok(Object.keys(A.PATTERNS).length>=30,'pattern count '+Object.keys(A.PATTERNS).length);
+for(const [name,p] of Object.entries(A.PATTERNS)){
+  for(const pose of [p.a,p.b]) for(const j of A.JOINTS){
+    ok(Array.isArray(pose[j])&&pose[j].every(Number.isFinite),'joint finite '+name+' '+j);
+    ok(pose[j][0]>=-5&&pose[j][0]<=105&&pose[j][1]>=-5&&pose[j][1]<=96,'joint in frame '+name+' '+j+' '+pose[j]);
+  }
+  const mid=A.poseAt(name,0.25);
+  ok(A.JOINTS.every(j=>mid[j].every(Number.isFinite)),'poseAt finite '+name);
+  ok(JSON.stringify(A.poseAt(name,0))===JSON.stringify(A.poseAt(name,1)),'pose loop closes '+name);
+}
+for(const part of PARTS) ok(!!A.PART_SEGMENT[part],'highlight segment '+part);
+// 종목 드릴 전부 패턴이 정해진다
+for(const s of SPORTS) for(const d of s.drills)
+  ok(!!A.PATTERNS[A.drillPattern(d)],'drill pattern '+d);
+ok(A.drillPattern('30m 가속 스프린트 6회')==='run','drill sprint=run');
+ok(A.drillPattern('박스 점프 5회')==='jump','drill jump');
+ok(A.drillPattern('메디신볼 던지기')==='throw','drill throw');
+ok(A.drillPattern('줄넘기')==='jumprope','drill rope');
+// SVG 생성·화면 연결
+const svg=A.animSvg('squat','barbell-back','대퇴','바벨 스쿼트');
+ok(svg.includes('data-hl="hip-kn"')&&svg.includes('prop-move'),'svg highlight+prop');
+ok(html.includes('anim.js?v=healthdiaryanim20261222'),'anim.js loaded');
+ok(html.includes('id="anim-play"')&&html.includes('id="anim-speed"')&&html.includes('id="anim-repeat"'),'anim controls');
+ok(app.includes('exAnim(e)')&&app.includes('drillPattern(d)'),'today/parts/sports anims wired');
+ok(app.includes('IntersectionObserver')&&app.includes('prefers-reduced-motion'),'offscreen pause + reduced motion');
+ok(app.includes('animateChart')&&css.includes('card-in'),'chart + card motion');
+ok(!/count-up|stagger/.test(app+css),'no AI-look stagger/countup');
+
+console.log(n+' tests passed, exercises='+EXERCISES.length+', patterns='+Object.keys(A.PATTERNS).length);

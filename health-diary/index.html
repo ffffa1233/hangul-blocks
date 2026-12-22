@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark light">
 <title>헬스 다이어리</title>
 <script>(function(){var s=null;try{s=localStorage.getItem('health-theme')}catch(e){}var l=s?s==='light':!!(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches);document.documentElement.dataset.theme=l?'light':'dark'})();</script>
-<link rel="stylesheet" href="styles.css?v=healthdiary20261222">
+<link rel="stylesheet" href="styles.css?v=healthdiaryanim20261222">
 </head>
 <body>
 <header>
@@ -23,10 +23,19 @@
     <button data-tab="profile">프로필</button>
   </nav>
 </header>
+<div class="anim-controls" aria-label="애니메이션 조절">
+  <button id="anim-play" type="button">애니메이션 멈추기</button>
+  <label>속도 <select id="anim-speed" aria-label="애니메이션 속도">
+    <option value="0.5">느리게</option><option value="1" selected>보통</option><option value="1.8">빠르게</option>
+  </select></label>
+  <button id="anim-repeat" type="button">반복 켜짐</button>
+  <span class="muted">그림을 누르면 그 동작만 멈춥니다</span>
+</div>
 <main id="view"></main>
 <footer>수치는 일반 기준이며 의학 조언이 아닙니다. 통증이 있으면 중단하고 전문가와 상담하세요.</footer>
-<script src="data.js?v=healthdiary20261222"></script>
-<script src="logic.js?v=healthdiary20261222"></script>
-<script src="app.js?v=healthdiary20261222"></script>
+<script src="data.js?v=healthdiaryanim20261222"></script>
+<script src="anim.js?v=healthdiaryanim20261222"></script>
+<script src="logic.js?v=healthdiaryanim20261222"></script>
+<script src="app.js?v=healthdiaryanim20261222"></script>
 </body>
 </html>
