@@ -1,9 +1,7 @@
 'use strict';
-/* 3D 운동 뷰어. 카드 썸네일은 2D 실루엣, 누르면 이 뷰어에서 3D 사람이 움직인다.
-   몸은 LatheGeometry 프로파일로 만든 해부학 도식: 근육군 메시가 분리돼 있어
-   수축 구간에 주동근이 붉게 빛나고 부풀며, 보조근은 약하게 반응한다.
-   관절 키프레임(73패턴)은 2D와 같은 poseAt를 쓰되, 좌우 관절 분리·그립 IK·
-   핵심 패턴 자세 교정(스쿼트/벤치/데드리프트/풀업)을 3D 층에서 적용한다.
+/* 3D 운동 뷰어. 카드 썸네일은 2D 실루엣, 누르면 실제 리깅 인체 모델(Michelle/X Bot)이
+   움직인다. 관절 키프레임(73패턴)의 3D 목표 좌표로 모델 뼈 방향을 조준해 리타게팅하고,
+   자극 부위는 근육 위치 오버레이+명칭 라벨로 표시한다.
    단위: 1 unit ≈ 0.63m (키 1.75m ≈ 2.8 unit). 소품 치수는 실제 비율 기준. */
 const UNIT_M=0.63;
 const BODY3D={
@@ -195,339 +193,235 @@ function pose3D(pose,pattern,prop,sex){
 const PART_SEGMENT3D={'가슴':['pecs'],'등':['lats'],'어깨':['delts'],'이두':['biceps'],
   '삼두':['triceps'],'복근':['abs'],'대퇴':['quads'],'햄스트링':['hamstrings'],
   '종아리':['calves'],'둔근':['glutes'],'전신':['quads','glutes','lats']};
+/* 실제 리깅 인체 모델: three.js 예제 저장소의 Mixamo 캐릭터를 CDN에서 불러온다.
+   파일을 재배포하지 않고 원본 CDN에서 로드하며, 출처는 README와 뷰어에 표기한다.
+   여성 Michelle(3.3MB), 남성 X Bot(2.9MB). 둘 다 Mixamo 뼈 이름(mixamorig*). */
+const MODEL3D={
+  female:{name:'Michelle',label:'여성 모델 Michelle',
+    url:'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/Michelle.glb',
+    faceRotY:Math.PI/2},
+  male:{name:'X Bot',label:'남성 모델 X Bot',
+    url:'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/Xbot.glb',
+    faceRotY:-Math.PI/2}
+};
+const MODEL_CREDIT='3D 모델: Michelle · X Bot (Mixamo 캐릭터, three.js 예제 저장소 경유 CDN 로드)';
+/* 패턴 관절 목표 -> 모델 뼈. 방향 조준(aim) 리타게팅이라 패턴 73종을 그대로 쓴다. */
+const BONE_MAP={hips:'mixamorigHips',spine:'mixamorigSpine',spine1:'mixamorigSpine1',
+  spine2:'mixamorigSpine2',neck:'mixamorigNeck',head:'mixamorigHead',
+  armL:'mixamorigRightArm',foreL:'mixamorigRightForeArm',handL:'mixamorigRightHand',
+  armR:'mixamorigLeftArm',foreR:'mixamorigLeftForeArm',handR:'mixamorigLeftHand',
+  upLegL:'mixamorigRightUpLeg',legL:'mixamorigRightLeg',footL:'mixamorigRightFoot',
+  upLegR:'mixamorigLeftUpLeg',legR:'mixamorigLeftLeg',footR:'mixamorigLeftFoot'};
 
 if(typeof document!=='undefined'){
-const viewer={renderer:null,scene:null,camera:null,body:null,props:null,open:false,
-  pattern:'squat',prop:'none',part:'전신',az:0.7,pol:1.15,dist:5.6,auto:false,raf:null,last:null,sex:null};
+const viewer={renderer:null,scene:null,camera:null,props:null,open:false,
+  pattern:'squat',prop:'none',part:'전신',az:0.7,pol:1.15,dist:5.6,auto:false,raf:null,last:null,
+  sex:null,models:{},loading:{},labels:{},overlays:null,failed:false};
+let GLTFLoaderCtor=null;
 const MATS={};
 function mat(name,color,rough,extra){
   if(!MATS[name])MATS[name]=new THREE.MeshPhysicalMaterial(Object.assign(
     {color,roughness:rough===undefined?0.7:rough,metalness:0},extra||{}));
   return MATS[name];
 }
-let fiberTex=null;
-function muscleFiberTexture(){
-  if(fiberTex)return fiberTex;
-  const cv=document.createElement('canvas'); cv.width=256; cv.height=256;
-  const g=cv.getContext('2d');
-  g.fillStyle='#8f3b30'; g.fillRect(0,0,256,256);
-  /* 근육 결: 세로 섬유 방향 줄무늬 + 밝은 힘줄 띠 */
-  for(let i=0;i<340;i++){
-    const x=Math.random()*256, w=0.6+Math.random()*2.2;
-    const tone=Math.random();
-    g.strokeStyle=tone<0.5?'rgba(70,20,16,0.35)':(tone<0.85?'rgba(190,90,70,0.32)':'rgba(235,170,140,0.28)');
-    g.lineWidth=w; g.beginPath();
-    g.moveTo(x,-6);
-    g.bezierCurveTo(x+6-Math.random()*12,80,x-6+Math.random()*12,170,x+4-Math.random()*8,262);
-    g.stroke();
-  }
-  for(let i=0;i<26;i++){const y=Math.random()*256;
-    g.strokeStyle='rgba(240,215,190,0.16)';g.lineWidth=1;
-    g.beginPath();g.moveTo(0,y);g.lineTo(256,y+8-Math.random()*16);g.stroke();}
-  fiberTex=new THREE.CanvasTexture(cv);
-  fiberTex.wrapS=fiberTex.wrapT=THREE.RepeatWrapping;
-  fiberTex.repeat.set(3,2); fiberTex.colorSpace=THREE.SRGBColorSpace;
-  return fiberTex;
-}
-const MUSCLE_SHADE={quads:0xa34a3a,hamstrings:0x8f3f34,glutes:0x9c4436,calves:0xa8503e,
-  pecs:0xa34a3a,lats:0x8a3a30,traps:0xb05644,delts:0xaa5040,biceps:0xa84c3c,
-  triceps:0x944236,abs:0xb05644,forearms:0x9c4838,erectors:0x8a3a30,hipflexors:0xa34a3a};
-function muscleMat(name){
-  if(!MATS[name]){const tex=muscleFiberTexture();
-    MATS[name]=new THREE.MeshPhysicalMaterial({color:MUSCLE_SHADE[name.replace('muscle-','')]||0x9c4436,
-      map:tex,bumpMap:tex,bumpScale:0.6,roughness:0.52,
-      emissive:0xc01818,emissiveIntensity:0,sheen:0.5,sheenColor:0xff9977,sheenRoughness:0.55});}
-  return MATS[name];
-}
-function anatomyMat(){
-  if(!MATS.anatomy){const tex=muscleFiberTexture();
-    MATS.anatomy=new THREE.MeshPhysicalMaterial({color:0x7e352c,map:tex,bumpMap:tex,
-      bumpScale:0.5,roughness:0.58,sheen:0.4,sheenColor:0xff9977});}
-  return MATS.anatomy;
-}
-/* Lathe 프로파일: [t(0 아래~1 위), 반지름] 목록 -> 길이 1짜리 몸통 조각 */
-function latheGeo(profile,seg){
-  const pts=profile.map(p=>new THREE.Vector2(Math.max(p[1],0.001),p[0]-0.5));
-  const g=new THREE.LatheGeometry(pts,seg||24);
-  g.computeVertexNormals();
-  return g;
-}
 const GEO={};
 function geo(name,make){ if(!GEO[name])GEO[name]=make(); return GEO[name]; }
-const PROFILES={
-  thigh:[[0,0.62],[0.12,0.78],[0.38,1.0],[0.68,1.04],[0.9,0.98],[1,0.88]],
-  calf:[[0,0.42],[0.15,0.55],[0.45,0.92],[0.72,1.0],[0.92,0.88],[1,0.8]],
-  upperArm:[[0,0.6],[0.2,0.82],[0.5,1.0],[0.8,1.02],[1,0.9]],
-  forearm:[[0,0.55],[0.25,0.9],[0.55,1.0],[0.85,0.9],[1,0.8]],
-  torsoM:[[0,0.86],[0.18,0.8],[0.42,0.88],[0.66,1.04],[0.86,1.08],[1,0.72]],
-  torsoF:[[0,1.02],[0.16,0.78],[0.4,0.8],[0.64,0.98],[0.85,1.0],[1,0.66]],
-  pelvisM:[[0,0.7],[0.35,1.0],[0.7,0.96],[1,0.8]],
-  pelvisF:[[0,0.72],[0.35,1.08],[0.7,1.0],[1,0.78]],
-  neck:[[0,1.15],[0.5,0.92],[1,0.95]],
-  shorts:[[0,1.12],[0.5,1.08],[1,1.0]]
-};
-const UP3=typeof THREE!=='undefined'?new THREE.Vector3(0,1,0):null;
+const UP3=()=>new THREE.Vector3(0,1,0);
 function orient(mesh,a,b){
   const va=new THREE.Vector3(...a),vb=new THREE.Vector3(...b);
   const dir=vb.clone().sub(va),len=Math.max(dir.length(),0.001);
   mesh.position.copy(va.clone().add(vb).multiplyScalar(0.5));
-  mesh.quaternion.setFromUnitVectors(UP3,dir.normalize());
+  mesh.quaternion.setFromUnitVectors(UP3(),dir.normalize());
   return len;
-}
-function segMesh(profile,material){
-  const m=new THREE.Mesh(geo('lathe'+profile,()=>latheGeo(PROFILES[profile])),material);
-  m.castShadow=true;
-  return m;
-}
-function placeSeg(mesh,a,b,r,depthScale){
-  const len=orient(mesh,a,b);
-  mesh.scale.set(r,len,r*(depthScale||0.92));
 }
 function ball(material,sx,sy,sz){
   const m=new THREE.Mesh(geo('sphere',()=>new THREE.SphereGeometry(1,24,18)),material);
   m.scale.set(sx,sy,sz); m.castShadow=true;
   return m;
 }
-/* 근육 메시 등록: seg 구간 t 위치, 앞/뒤 오프셋, 기본 크기 */
-function addMuscle(B,name,mesh,seg,t,side,off,base){
-  mesh.userData.muscle={name,seg,t,side,off,base};
-  B.muscles.push(mesh); B.all.push(mesh); viewer.scene.add(mesh);
-  return mesh;
+/* three.js와 GLTFLoader를 모듈로 불러온다. 실패하면 2D 폴백. */
+async function ensureThree(){
+  if(window.THREE&&GLTFLoaderCtor)return true;
+  const [three,gltf]=await Promise.all([
+    import('three'),
+    import('three/addons/loaders/GLTFLoader.js')]);
+  window.THREE=three;
+  GLTFLoaderCtor=gltf.GLTFLoader;
+  return true;
 }
-function buildBody(sex){
-  if(viewer.body){
-    for(const o of viewer.body.all){viewer.scene.remove(o);}
+function captureRest(root){
+  root.updateMatrixWorld(true);
+  const bones={};
+  root.traverse(o=>{ if(o.isBone)bones[o.name]=o; });
+  for(const bone of Object.values(bones)){
+    const wp=new THREE.Vector3(),wq=new THREE.Quaternion();
+    bone.getWorldPosition(wp); bone.getWorldQuaternion(wq);
+    bone.userData.restWorldQuat=wq.clone();
+    bone.userData.restWorldPos=wp.clone();
+    const child=bone.children.find(c=>c.isBone);
+    if(child){
+      const cp=new THREE.Vector3(); child.getWorldPosition(cp);
+      bone.userData.len=cp.distanceTo(wp);
+      bone.userData.restDir=cp.sub(wp).normalize();
+    }else{bone.userData.restDir=new THREE.Vector3(0,1,0);bone.userData.len=0.3;}
   }
-  const P=body3dParams(sex);
-  const skin=mat('skin'+sex,P.skin,0.58,{sheen:0.5,sheenColor:0xffc9a3,sheenRoughness:0.6});
-  const shirt=mat('shirt',0x4a6f8f,0.85), top=mat('top',0x74384c,0.85);
-  const shortsM=mat('shorts',0x333d47,0.9), leggings=mat('leggings',0x4b3f5c,0.88);
-  const hairM=mat('hair',0x2e2119,0.92), shoe=mat('shoe',0xe8e6e1,0.8), sole=mat('sole',0x2a2c30,0.95);
-  const cloth=P.leggings?top:shirt;
-  const B={all:[],muscles:[],segs:{},sex};
-  const add=(name,mesh)=>{B[name]=mesh;B.all.push(mesh);viewer.scene.add(mesh);return mesh;};
-  const legMat=anatomyMat();
+  return bones;
+}
+async function loadModel(sex){
+  if(viewer.models[sex])return viewer.models[sex];
+  if(viewer.loading[sex])return viewer.loading[sex];
+  const spec=MODEL3D[sex];
+  viewer.loading[sex]=(async()=>{
+    const loader=new GLTFLoaderCtor();
+    const gltf=await loader.loadAsync(spec.url);
+    const root=gltf.scene;
+    root.traverse(o=>{ if(o.isMesh){o.castShadow=true;o.receiveShadow=false;
+      if(o.material){o.material.side=THREE.FrontSide;}} });
+    const wrap=new THREE.Group();
+    wrap.add(root);
+    const holder=new THREE.Group();
+    holder.add(wrap);
+    holder.visible=false;
+    viewer.scene.add(holder);
+    /* 스킨드 메시는 바인드 지오메트리 박스가 실제 키와 달라, 뼈 위치로 잰다 */
+    holder.updateMatrixWorld(true);
+    let topY=-Infinity,botY=Infinity;
+    root.traverse(o=>{ if(o.isBone){
+      const wp=new THREE.Vector3(); o.getWorldPosition(wp);
+      if(/Head/.test(o.name))topY=Math.max(topY,wp.y);
+      if(/Foot|Toe/.test(o.name))botY=Math.min(botY,wp.y);
+    }});
+    const h=Math.max((topY-botY)*1.12,0.001);
+    const s=2.78/h;
+    wrap.scale.setScalar(s);
+    wrap.rotation.y=spec.faceRotY;
+    wrap.position.y=-botY*s;
+    const bones=captureRest(holder);
+    const model={sex,holder,wrap,root,bones,height:h};
+    viewer.models[sex]=model;
+    return model;
+  })();
+  try{ return await viewer.loading[sex]; }
+  finally{ delete viewer.loading[sex]; }
+}
+/* 뼈 방향 조준: rest 방향을 목표 방향으로 돌리는 최소 회전을 rest 자세에 얹는다 */
+let _q1=null,_q2=null,_v1=null;
+function aimBone(bone,targetDir){
+  if(!bone||!targetDir)return;
+  if(!_q1){_q1=new THREE.Quaternion();_q2=new THREE.Quaternion();_v1=new THREE.Vector3();}
+  bone.parent.updateWorldMatrix(true,false);
+  _v1.set(targetDir[0],targetDir[1],targetDir[2]);
+  if(_v1.lengthSq()<1e-6)return;
+  _v1.normalize();
+  _q1.setFromUnitVectors(bone.userData.restDir,_v1);
+  _q2.copy(_q1).multiply(bone.userData.restWorldQuat); /* 목표 월드 회전 */
+  const parentQ=new THREE.Quaternion();
+  bone.parent.getWorldQuaternion(parentQ);
+  bone.quaternion.copy(parentQ.invert().multiply(_q2));
+  bone.updateMatrixWorld(true);
+}
+function dirOf(a,b){ return [b[0]-a[0],b[1]-a[1],b[2]-a[2]]; }
+function poseModel(model,p){
+  const B=model.bones, m=n=>B[BONE_MAP[n]];
+  /* 골반 위치: 목표 월드 좌표로 이동 */
+  const hips=m('hips');
+  if(hips){
+    hips.parent.updateWorldMatrix(true,false);
+    const local=hips.parent.worldToLocal(new THREE.Vector3(p.hipC[0],p.hipC[1],p.hipC[2]));
+    hips.position.copy(local);
+    hips.updateMatrixWorld(true);
+  }
+  aimBone(hips,p.torsoDir);
+  aimBone(m('spine'),p.torsoDir);
+  aimBone(m('spine1'),p.torsoDir);
+  aimBone(m('spine2'),dirOf(p.chestC,p.neck));
+  aimBone(m('neck'),dirOf(p.neck,p.head));
+  aimBone(m('head'),p.torsoDir);
+  const bonePos=b=>{const wp=new THREE.Vector3();b.getWorldPosition(wp);return [wp.x,wp.y,wp.z];};
+  const solveLimb=(upper,fore,endTarget,polePoint)=>{
+    if(!upper||!fore)return;
+    const S=bonePos(upper);
+    const E=elbowIK(S,endTarget,upper.userData.len||0.4,fore.userData.len||0.4,
+      dirOf(S,polePoint));
+    aimBone(upper,dirOf(S,E));
+    aimBone(fore,dirOf(E,endTarget));
+    return E;
+  };
   for(const side of ['L','R']){
-    const s=side==='L'?1:-1;
-    B.segs['thigh'+side]=add('thigh'+side,segMesh('thigh',legMat));
-    B.segs['calf'+side]=add('calf'+side,segMesh('calf',legMat));
-    B.segs['upperArm'+side]=add('upperArm'+side,segMesh('upperArm',anatomyMat()));
-    B.segs['forearm'+side]=add('forearm'+side,segMesh('forearm',anatomyMat()));
-    B.segs['sleeve'+side]=add('sleeve'+side,segMesh('upperArm',anatomyMat()));
-    B.segs['shorts'+side]=add('shorts'+side,segMesh('shorts',shortsM));
-    /* 근육군 */
-    const mm=n=>muscleMat('muscle-'+n);
-    addMuscle(B,'quads',ball(mm('quads'),1,1,1),'thigh'+side,0.42,'front',P.thigh*0.52,
-      [P.thigh*0.78,0.34,P.thigh*0.8]);
-    addMuscle(B,'hamstrings',ball(mm('hamstrings'),1,1,1),'thigh'+side,0.45,'back',P.thigh*0.55,
-      [P.thigh*0.72,0.32,P.thigh*0.74]);
-    addMuscle(B,'calves',ball(mm('calves'),1,1,1),'calf'+side,0.30,'back',P.calf*0.5,
-      [P.calf*0.8,0.20,P.calf*0.82]);
-    addMuscle(B,'glutes',ball(mm('glutes'),1,1,1),'pelvis',0,'back',0,
-      [P.hipD*0.72,P.hipW*0.52,P.hipW*0.5]);
-    addMuscle(B,'delts',ball(muscleMat('muscle-delts'),1,1,1),
-      'upperArm'+side,0.08,'out',0,[P.upperArm*1.18,0.17,P.upperArm*1.18]);
-    addMuscle(B,'biceps',ball(mm('biceps'),1,1,1),'upperArm'+side,0.42,'front',P.upperArm*0.5,
-      [P.upperArm*0.72,0.20,P.upperArm*0.7]);
-    addMuscle(B,'triceps',ball(mm('triceps'),1,1,1),'upperArm'+side,0.40,'back',P.upperArm*0.52,
-      [P.upperArm*0.74,0.22,P.upperArm*0.72]);
-    addMuscle(B,'forearms',ball(mm('forearms'),1,1,1),'forearm'+side,0.30,'front',P.forearm*0.4,
-      [P.forearm*0.7,0.16,P.forearm*0.68]);
-    addMuscle(B,'pecs',ball(muscleMat('muscle-pecs'),1,1,1),
-      'chest',0,'front',0,[P.chestD*0.55,0.20,P.chestW*0.44]);
-    addMuscle(B,'lats',ball(muscleMat('muscle-lats'),1,1,1),
-      'chest',0,'back',0,[P.chestD*0.5,0.34,P.chestW*0.4]);
-    /* 손: 주먹 */
-    B['hand'+side]=add('hand'+side,ball(skin,0.085,0.10,0.08));
-    B['thumb'+side]=add('thumb'+side,ball(skin,0.035,0.06,0.035));
-    /* 발: 신발 */
-    const foot=new THREE.Group();
-    const upper=ball(shoe,0.20,0.075,0.085); upper.position.set(0.05,0.055,0);
-    const toe=ball(shoe,0.11,0.055,0.08); toe.position.set(0.20,0.04,0);
-    const soleM=new THREE.Mesh(geo('solebox',()=>new THREE.BoxGeometry(0.46,0.035,0.17)),sole);
-    soleM.position.set(0.06,0.018,0); soleM.castShadow=true;
-    foot.add(upper,toe,soleM); add('foot'+side,foot);
-  }
-  B.segs.torso=add('torso',segMesh(P.leggings?'torsoF':'torsoM',anatomyMat()));
-  B.segs.pelvis=add('pelvis',segMesh(P.leggings?'pelvisF':'pelvisM',shortsM));
-  B.segs.neck=add('neck',segMesh('neck',skin));
-  /* 복근: 3쌍, 상의 위에 살짝 드러나 자극이 보인다 */
-  B.absCells=[];
-  for(let i=0;i<3;i++)for(const s of [1,-1]){
-    const cell=ball(muscleMat('muscle-abs'),1,1,1);
-    cell.userData.absCell={row:i,side:s};
-    B.absCells.push(cell); B.all.push(cell); viewer.scene.add(cell);
-  }
-  addMuscle(B,'traps',ball(muscleMat('muscle-traps'),1,1,1),
-    'neck',0,'back',0,[0.10,0.16,P.shoulderW*0.85]);
-  addMuscle(B,'erectors',ball(muscleMat('muscle-erectors'),1,1,1),
-    'torso',0.25,'back',0,[0.09,0.30,0.13]);
-  addMuscle(B,'hipflexors',ball(muscleMat('muscle-hipflexors'),1,1,1),
-    'pelvis',0,'front',0,[0.09,0.16,P.hipW*0.6]);
-  if(P.bust>0)B.segs.topBand=add('topBand',segMesh('torsoF',top));
-  buildHead(B,P,skin,hairM);
-  viewer.body=B; viewer.sex=sex;
-  return B;
-}
-function buildHead(B,P,skin,hairM){
-  const head=new THREE.Group(); B.headG=head; B.all.push(head); viewer.scene.add(head);
-  const skull=ball(skin,P.headR*0.92,P.headR*1.08,P.headR*0.84); skull.position.y=0.02;
-  const jaw=ball(skin,P.headR*0.72,P.headR*0.62,P.headR*0.66);
-  jaw.position.set(P.headR*0.18,-P.headR*0.62,0);
-  const nose=new THREE.Mesh(geo('nose',()=>new THREE.ConeGeometry(0.035,0.11,12)),skin);
-  nose.rotation.z=-Math.PI/2-0.25; nose.position.set(P.headR*0.95,-P.headR*0.12,0); nose.castShadow=true;
-  head.add(skull,jaw,nose);
-  const dark=mat('faceDark',0x241a14,0.6);
-  for(const s of [1,-1]){
-    const eye=ball(dark,0.022,0.028,0.02);
-    eye.position.set(P.headR*0.80,P.headR*0.14,s*P.headR*0.34); head.add(eye);
-    const brow=new THREE.Mesh(geo('brow',()=>new THREE.BoxGeometry(0.02,0.018,0.085)),hairM);
-    brow.position.set(P.headR*0.84,P.headR*0.34,s*P.headR*0.34);
-    brow.rotation.x=s*0.12; head.add(brow);
-    const ear=ball(skin,0.035,0.055,0.025);
-    ear.position.set(-P.headR*0.08,-P.headR*0.05,s*P.headR*0.84); head.add(ear);
-  }
-  const lips=ball(mat('lips',0xa85a52,0.6),0.03,0.018,0.055);
-  lips.position.set(P.headR*0.86,-P.headR*0.52,0); head.add(lips);
-  /* 머리: 두피 볼륨을 덮는 캡. 여성은 뒤로 묶은 포니테일 */
-  const capGeo=geo('haircap',()=>new THREE.SphereGeometry(1,28,20,0,Math.PI*2,0,Math.PI*0.62));
-  const cap=new THREE.Mesh(capGeo,hairM); cap.castShadow=true;
-  if(P.hair==='ponytail'){
-    cap.scale.set(P.headR*1.0,P.headR*1.14,P.headR*0.92);
-    cap.position.set(-P.headR*0.04,P.headR*0.12,0); cap.rotation.z=0.16;
-    head.add(cap);
-    const back=ball(hairM,P.headR*0.9,P.headR*1.0,P.headR*0.86);
-    back.position.set(-P.headR*0.42,-P.headR*0.18,0); head.add(back);
-    const tie=new THREE.Mesh(geo('tie',()=>new THREE.TorusGeometry(0.055,0.022,10,20)),
-      mat('tie',0xc94f6d,0.7));
-    tie.position.set(-P.headR*0.92,P.headR*0.52,0); tie.rotation.y=Math.PI/2.4; head.add(tie);
-    B.ponytail=[];
-    for(let i=0;i<6;i++){
-      const seg=ball(hairM,0.095-i*0.010,0.15,0.095-i*0.010);
-      B.ponytail.push(seg); B.all.push(seg); viewer.scene.add(seg);
-    }
-  }else{
-    cap.scale.set(P.headR*0.98,P.headR*1.10,P.headR*0.90);
-    cap.position.set(-P.headR*0.10,P.headR*0.14,0); cap.rotation.z=0.22;
-    head.add(cap);
-    const fringe=ball(hairM,P.headR*0.55,P.headR*0.34,P.headR*0.8);
-    fringe.position.set(P.headR*0.42,P.headR*0.72,0); head.add(fringe);
-    const back=ball(hairM,P.headR*0.82,P.headR*0.78,P.headR*0.82);
-    back.position.set(-P.headR*0.38,P.headR*0.28,0); head.add(back);
+    const E=solveLimb(m('arm'+side),m('fore'+side),p['wr'+side],p['el'+side]);
+    if(E)aimBone(m('hand'+side),dirOf(E,p['wr'+side]));
+    solveLimb(m('upLeg'+side),m('leg'+side),p['an'+side],p['kn'+side]);
+    aimBone(m('foot'+side),dirOf(p['an'+side],p['toe'+side]));
   }
 }
-function segEnds(p,seg){
-  const map={thighL:[p.hipL,p.knL],thighR:[p.hipR,p.knR],calfL:[p.knL,p.anL],calfR:[p.knR,p.anR],
-    upperArmL:[p.shL,p.elL],upperArmR:[p.shR,p.elR],forearmL:[p.elL,p.wrL],forearmR:[p.elR,p.wrR],
-    torso:[p.hipC,p.neck],neck:[p.neck,p.head]};
-  return map[seg];
-}
-function updateBody(pose,sex,phase,pattern,prop,part){
-  if(!viewer.body||viewer.sex!==sex)buildBody(sex);
-  const B=viewer.body,P=body3dParams(sex);
-  const p=pose3D(pose,pattern,prop,sex);
-  const k=phaseK(phase);
-  const act=activationFor(pattern,part,k);
-  for(const side of ['L','R']){
-    placeSeg(B.segs['thigh'+side],p['hip'+side],p['kn'+side],P.thigh,0.95);
-    placeSeg(B.segs['calf'+side],p['kn'+side],p['an'+side],P.calf,0.9);
-    placeSeg(B.segs['upperArm'+side],p['sh'+side],p['el'+side],P.upperArm,0.95);
-    placeSeg(B.segs['forearm'+side],p['el'+side],p['wr'+side],P.forearm,0.9);
-    placeSeg(B.segs['sleeve'+side],p['sh'+side],v3.lerp(p['sh'+side],p['el'+side],0.34),
-      P.upperArm*1.16,0.95);
-    if(B.segs['shorts'+side])
-      placeSeg(B.segs['shorts'+side],v3.lerp(p['hip'+side],p['kn'+side],0.04),
-        v3.lerp(p['hip'+side],p['kn'+side],0.42),P.thigh*1.10,0.98);
-    B['hand'+side].position.set(...p['wr'+side]);
-    const th=v3.add(p['wr'+side],[0.05,-0.03,(side==='L'?-1:1)*0.06]);
-    B['thumb'+side].position.set(...th);
-    const foot=B['foot'+side];
-    foot.position.set(p['an'+side][0]-0.02,0,p['an'+side][2]);
-    const toeDir=Math.atan2(p['toe'+side][2]-p['an'+side][2],p['toe'+side][0]-p['an'+side][0]);
-    foot.rotation.y=-toeDir;
-    if(p['an'+side][1]>0.16)foot.position.y=p['an'+side][1]-0.10;
-  }
-  /* 몸통: 골반->목, 타원 단면(너비 z, 깊이 x) */
-  const torsoLen=orient(B.segs.torso,p.hipC,p.neck);
-  const breath=1+0.025*Math.sin(phase*Math.PI*4);
-  B.segs.torso.scale.set(P.chestD*breath,torsoLen,P.chestW);
-  const pelvisLen=0.42;
-  orient(B.segs.pelvis,v3.add(p.hipC,v3.mul(p.torsoDir,-0.20)),v3.add(p.hipC,v3.mul(p.torsoDir,0.22)));
-  B.segs.pelvis.scale.set(P.hipD,pelvisLen,P.hipW);
-  placeSeg(B.segs.neck,v3.lerp(p.neck,p.hipC,0.06),v3.lerp(p.head,p.neck,0.25),P.neckR,0.92);
-  /* 머리 방향: 몸통 방향 + 앞 */
-  B.headG.position.set(...p.head);
-  const up=new THREE.Vector3(...p.torsoDir);
-  const fwd=new THREE.Vector3(...p.front);
-  const sideV=new THREE.Vector3().crossVectors(up,fwd).normalize();
-  const m4=new THREE.Matrix4().makeBasis(fwd,up,sideV);
-  B.headG.quaternion.setFromRotationMatrix(m4);
-  if(B.ponytail){
-    const root=v3.add(p.head,v3.add(v3.mul(p.front,-P.headR*0.95),
-      v3.mul(p.torsoDir,P.headR*0.55)));
-    const sway=Math.sin(phase*Math.PI*2-1.1)*0.13;
-    for(let i=0;i<B.ponytail.length;i++){
-      const t=i/(B.ponytail.length-1);
-      const pos=v3.add(root,[
-        -0.10*t-0.16*t*t+sway*t*t,
-        -0.72*t+0.10*Math.sin(t*Math.PI),
-        sway*0.55*t]);
-      B.ponytail[i].position.set(...pos);
-      B.ponytail[i].rotation.z=0.35*t+sway*0.8;
+/* 자극 부위 오버레이: 모델 메시가 근육별로 나뉘어 있지 않아, 근육 위치에
+   반투명 붉은 영역을 얹어 활성도를 보여준다. */
+const OVERLAY_DEF=[
+  ['quads','thigh',0.45,'front',[0.17,0.34,0.19]],
+  ['hamstrings','thigh',0.45,'back',[0.15,0.32,0.17]],
+  ['calves','calf',0.30,'back',[0.12,0.20,0.13]],
+  ['glutes','pelvis',0,'back',[0.16,0.22,0.20]],
+  ['pecs','chest',0,'front',[0.13,0.20,0.20]],
+  ['lats','chest',0,'back',[0.12,0.34,0.18]],
+  ['delts','shoulder',0,'out',[0.15,0.16,0.15]],
+  ['biceps','upperArm',0.45,'front',[0.11,0.20,0.11]],
+  ['triceps','upperArm',0.45,'back',[0.11,0.22,0.11]],
+  ['forearms','forearm',0.35,'front',[0.09,0.17,0.09]],
+  ['abs','abs',0,'front',[0.10,0.26,0.17]],
+  ['traps','neck',0,'back',[0.10,0.16,0.24]],
+  ['erectors','torsoLow',0,'back',[0.10,0.30,0.13]],
+  ['hipflexors','pelvis',0,'front',[0.11,0.18,0.16]]
+];
+function buildOverlays(){
+  if(viewer.overlays)return;
+  const g=new THREE.Group(); viewer.overlays=g; viewer.scene.add(g);
+  viewer.overlayMeshes=[];
+  for(const [name,seg,t,side,size] of OVERLAY_DEF){
+    for(const s of [1,-1]){
+      if(name==='abs'&&s<0)continue;
+      const mesh=new THREE.Mesh(geo('sphere',()=>new THREE.SphereGeometry(1,20,14)),
+        new THREE.MeshBasicMaterial({color:0xff2a18,transparent:true,opacity:0,
+          depthWrite:false}));
+      mesh.renderOrder=5;
+      mesh.userData={name,seg,t,side,size,s};
+      g.add(mesh); viewer.overlayMeshes.push(mesh);
     }
   }
-  if(B.segs.topBand){
-    const a=v3.lerp(p.hipC,p.neck,0.60), b=v3.lerp(p.hipC,p.neck,0.97);
-    const l=orient(B.segs.topBand,a,b);
-    B.segs.topBand.scale.set(P.chestD*1.04,l,P.chestW*1.04);
-  }
-  /* 복근 셀: 배 앞면에 3쌍 */
-  for(const cell of B.absCells){
-    const {row,side}=cell.userData.absCell;
-    const c=v3.lerp(p.hipC,p.neck,0.16+row*0.15);
-    const pos=v3.add(c,v3.mul(p.front,P.waistD*0.88));
-    cell.position.set(pos[0],pos[1],side*P.waistW*0.34);
-    const a=act.abs||0, bulge=1+0.22*a;
-    cell.scale.set(0.032*bulge,0.070*bulge,P.waistW*0.26*bulge);
-    cell.quaternion.copy(B.segs.torso.quaternion);
-  }
-  /* 근육 메시 배치 + 자극 활성화(붉은 발광 + 부풀기) */
+}
+function overlayPoint(p,seg,t,side,s){
+  const P=body3dParams(viewer.sex||'male');
+  const segEnds={thigh:[p['hip'+(s>0?'L':'R')],p['kn'+(s>0?'L':'R')]],
+    calf:[p['kn'+(s>0?'L':'R')],p['an'+(s>0?'L':'R')]],
+    upperArm:[p['sh'+(s>0?'L':'R')],p['el'+(s>0?'L':'R')]],
+    forearm:[p['el'+(s>0?'L':'R')],p['wr'+(s>0?'L':'R')]]};
+  let pos;
+  if(segEnds[seg])pos=v3.lerp(segEnds[seg][0],segEnds[seg][1],t);
+  else if(seg==='pelvis')pos=[p.hipC[0],p.hipC[1],s*P.hipW*0.42];
+  else if(seg==='chest')pos=[p.chestC[0],p.chestC[1],s*P.chestW*0.44];
+  else if(seg==='shoulder')pos=p['sh'+(s>0?'L':'R')].slice();
+  else if(seg==='abs')pos=v3.lerp(p.hipC,p.neck,0.30);
+  else if(seg==='neck')pos=v3.lerp(p.neck,p.hipC,0.10);
+  else pos=v3.lerp(p.hipC,p.neck,0.22);
+  const off=side==='front'?0.13:side==='back'?-0.13:0;
+  pos=v3.add(pos,v3.mul(p.front,off));
+  if(side==='out')pos[2]+=s*0.05;
+  return pos;
+}
+function updateOverlays(p,act){
+  buildOverlays();
   const labelPts={};
-  for(const mesh of B.muscles){
-    const u=mesh.userData.muscle;
-    let pos,dir;
-    if(u.seg==='pelvis'){
-      const sgn=mesh===B.muscles.find(x=>x.userData.muscle===u)?1:1;
-      pos=v3.add(p.hipC,v3.mul(p.front,u.side==='back'?-P.hipD*0.78:P.hipD*0.72));
-      pos[2]=(u._sideZ!==undefined?u._sideZ:(u._sideZ=(B.muscles.filter(x=>x.userData.muscle.name===u.name).indexOf(mesh)===0?1:-1)*P.hipW*0.46));
-      dir=p.torsoDir;
-    }else if(u.seg==='chest'){
-      pos=v3.add(p.chestC,v3.mul(p.front,u.side==='back'?-P.chestD*0.80:P.chestD*0.80));
-      pos[2]=(u._sideZ!==undefined?u._sideZ:(u._sideZ=(B.muscles.filter(x=>x.userData.muscle.name===u.name).indexOf(mesh)===0?1:-1)*P.chestW*0.46));
-      dir=p.torsoDir;
-    }else{
-      const ends=segEnds(p,u.seg);
-      pos=v3.lerp(ends[0],ends[1],u.t);
-      dir=v3.norm(v3.sub(ends[1],ends[0]));
-      if(u.side==='front')pos=v3.add(pos,v3.mul(p.front,u.off*0.62));
-      else if(u.side==='back')pos=v3.add(pos,v3.mul(p.front,-u.off*0.62));
-      else if(u.side==='out')pos=v3.add(pos,[0,0.03,(u.seg.endsWith('L')?1:-1)*0.05]);
-    }
-    mesh.position.set(...pos);
-    mesh.quaternion.setFromUnitVectors(UP3,new THREE.Vector3(...dir));
-    const a=act[u.name]||0;
-    const bulge=1+0.13*a;
-    mesh.scale.set(u.base[0]*0.60*bulge,u.base[1]*0.74*(1+0.06*a),u.base[2]*0.62*bulge);
+  for(const mesh of viewer.overlayMeshes){
+    const u=mesh.userData, a=act[u.name]||0;
+    const pos=overlayPoint(p,u.seg,u.t,u.side,u.s);
+    mesh.position.set(pos[0],pos[1],pos[2]);
+    const bulge=1+0.18*a;
+    mesh.scale.set(u.size[0]*0.62*bulge,u.size[1]*0.62*bulge,u.size[2]*0.62*bulge);
+    mesh.material.opacity=a<0.04?0:0.10+0.30*a;
+    mesh.visible=a>=0.04;
     if(!labelPts[u.name])labelPts[u.name]=pos;
   }
-  for(const name of Object.keys(MUSCLE_LABEL)){
-    const mt=MATS['muscle-'+name];
-    if(mt)mt.emissiveIntensity=0.42*(act[name]||0);
-  }
-  updateLabels(labelPts,act,pattern,part);
-  return p;
+  return labelPts;
 }
-/* 주동근 명칭 라벨(스프라이트): 해부도처럼 근육 옆에 이름 표시 */
 function textSprite(text){
   const cv=document.createElement('canvas'); cv.width=320; cv.height=80;
   const g=cv.getContext('2d');
@@ -543,7 +437,6 @@ function textSprite(text){
   return sp;
 }
 function updateLabels(labelPts,act,pattern,part){
-  if(!viewer.labels)viewer.labels={};
   const primary=musclesFor(pattern,part).primary;
   for(const [name,sp] of Object.entries(viewer.labels))
     sp.visible=primary.includes(name);
@@ -558,6 +451,31 @@ function updateLabels(labelPts,act,pattern,part){
     sp.position.set(pos[0],pos[1]+0.42+idx*0.30,pos[2]+(pos[2]>=0?0.72:-0.72));
     sp.material.opacity=0.55+0.45*(act[name]||0);
   });
+}
+function updateModel(pose,sex,phase,pattern,prop,part){
+  const p=pose3D(pose,pattern,prop,sex);
+  const model=viewer.models[sex];
+  for(const [s,mdl] of Object.entries(viewer.models))
+    mdl.holder.visible=(s===sex);
+  if(model){
+    viewer.sex=sex;
+    poseModel(model,p);
+    const handPos=side=>{
+      const b=model.bones[BONE_MAP['hand'+side]];
+      if(!b)return null;
+      const wp=new THREE.Vector3(); b.getWorldPosition(wp);
+      return [wp.x,wp.y,wp.z];
+    };
+    const hl=handPos('L'),hr=handPos('R');
+    if(hl&&hr){
+      if(p.grip)p.bar=[(hl[0]+hr[0])/2,(hl[1]+hr[1])/2,0];
+      p.wrL=hl; p.wrR=hr;
+    }
+  }
+  const act=activationFor(pattern,part,phaseK(phase));
+  const labelPts=updateOverlays(p,act);
+  updateLabels(labelPts,act,pattern,part);
+  return p;
 }
 function clearGroup(g){
   while(g.children.length){
@@ -756,7 +674,7 @@ function initViewer(){
   viewer.scene.background=new THREE.Color(0x1d1f23);
   viewer.scene.fog=new THREE.Fog(0x1d1f23,9,16);
   viewer.camera=new THREE.PerspectiveCamera(40,1,0.1,50);
-  viewer.scene.add(new THREE.HemisphereLight(0xfff2e6,0x2c3038,0.85));
+  viewer.scene.add(new THREE.HemisphereLight(0xfff2e6,0x2c3038,0.9));
   const key=new THREE.DirectionalLight(0xffffff,2.4);
   key.position.set(3.2,5.5,3.6); key.castShadow=true;
   key.shadow.mapSize.set(2048,2048);
@@ -799,8 +717,11 @@ function viewerLoop(ts){
   }
   if(viewer.auto)viewer.az+=dt*0.00035;
   const phase=animState.playing?animPhase:0.35;
+  const sex=animState.sex==='female'?'female':'male';
+  if(!viewer.models[sex]&&!viewer.loading[sex]&&!viewer.failed)
+    loadModel(sex).catch(()=>showFallback());
   const pose=poseAt(viewer.pattern,phase);
-  const p=updateBody(pose,animState.sex,phase,viewer.pattern,viewer.prop,viewer.part);
+  const p=updateModel(pose,sex,phase,viewer.pattern,viewer.prop,viewer.part);
   updateProps(p);
   const canvas=viewer.renderer.domElement;
   const w=canvas.clientWidth||320,h=canvas.clientHeight||320;
@@ -817,24 +738,42 @@ function viewerLoop(ts){
   viewer.renderer.render(viewer.scene,viewer.camera);
   viewer.raf=requestAnimationFrame(viewerLoop);
 }
-function open3D(pattern,prop,part,label){
-  viewer.pattern=pattern; viewer.prop=prop; viewer.part=part||'전신';
+function showFallback(){
+  viewer.failed=true;
+  const canvas=document.querySelector('#view3d-canvas');
+  if(canvas)canvas.hidden=true;
+  const fb=document.querySelector('#view3d-fallback');
+  if(!fb)return;
+  fb.hidden=false;
+  fb.innerHTML='<p class="muted">3D 모델을 불러오지 못해 2D 동작으로 보여드립니다.</p>'
+    +animHtml(viewer.pattern,viewer.prop,viewer.part,viewer.label,'large');
+  initAnims(fb);
+}
+async function open3D(pattern,prop,part,label){
+  viewer.pattern=pattern; viewer.prop=prop; viewer.part=part||'전신'; viewer.label=label;
   const modal=document.querySelector('#view3d');
   document.querySelector('#view3d-title').textContent=label||'운동 동작';
   const ml=document.querySelector('#view3d-muscle');
   if(ml)ml.textContent=muscleLabel(pattern,viewer.part);
+  const credit=document.querySelector('#view3d-credit');
+  if(credit)credit.textContent=MODEL_CREDIT;
   modal.hidden=false; viewer.open=true; viewer.last=null;
-  const ok=initViewer();
-  document.querySelector('#view3d-canvas').hidden=!ok;
-  const fb=document.querySelector('#view3d-fallback');
-  fb.hidden=ok;
-  if(ok){
+  const sex=animState.sex==='female'?'female':'male';
+  const status=document.querySelector('#view3d-status');
+  try{
+    if(status&&!viewer.models[sex])status.textContent=MODEL3D[sex].label+' 불러오는 중…';
+    await ensureThree();
+    if(!viewer.open)return;
+    if(!initViewer())throw new Error('no three');
+    document.querySelector('#view3d-canvas').hidden=false;
+    document.querySelector('#view3d-fallback').hidden=true;
     buildProps(prop,pattern);
     if(!viewer.raf)viewer.raf=requestAnimationFrame(viewerLoop);
-  }else{
-    fb.innerHTML='<p class="muted">3D를 불러오지 못해 2D 동작으로 보여드립니다.</p>'
-      +animHtml(pattern,prop,part,label,'large');
-    initAnims(fb);
+    await loadModel(sex);
+    if(status)status.textContent='';
+  }catch(e){
+    if(status)status.textContent='';
+    showFallback();
   }
 }
 function close3D(){
@@ -861,4 +800,4 @@ window.__viewer3d=viewer;
 }
 if(typeof module!=='undefined')module.exports={BODY3D,body3dParams,jointTo3D,pose3D,
   PART_SEGMENT3D,PART_MUSCLES,PATTERN_MUSCLES,MUSCLE_LABEL,musclesFor,activationFor,
-  muscleLabel,BARBELL,GRIP_W,elbowIK,UNIT_M};
+  muscleLabel,BARBELL,GRIP_W,elbowIK,UNIT_M,MODEL3D,MODEL_CREDIT,BONE_MAP};

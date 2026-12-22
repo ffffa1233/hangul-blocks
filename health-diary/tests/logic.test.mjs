@@ -85,10 +85,10 @@ ok(L.searchExercises('없는운동xyz','전체','모두','전체').length===0,'n
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
 const css=fs.readFileSync(new URL('../styles.css',import.meta.url),'utf8');
-ok(html.includes('healthdiary3d2-20261222')&&!html.includes('healthdiaryanim20261222'),'asset version');
+ok(html.includes('healthdiary3d3-20261222')&&!html.includes('healthdiaryanim20261222'),'asset version');
 ok(!/gradient/.test(css),'no gradients');
 ok(!/https?:\/\//.test(app),'no external resources in app');
-ok((html.match(/https:\/\//g)||[]).length===1&&html.includes('cdnjs.cloudflare.com/ajax/libs/three.js/'),'only three.js CDN external');
+ok((html.match(/https:\/\//g)||[]).length===2&&html.includes('cdn.jsdelivr.net/npm/three@0.160.0/'),'only three.js CDN external');
 ok(html.includes('의학 조언이 아닙니다'),'medical disclaimer');
 
 // --- 전수 점검(2026-12-22) 추가 검사 ---
@@ -195,7 +195,7 @@ ok(A.drillPattern('줄넘기')==='jumprope','drill rope');
 // SVG 생성·화면 연결
 const svg=A.animSvg('squat','barbell-back','대퇴','바벨 스쿼트');
 ok(svg.includes('data-fig="highlight"')&&svg.includes('prop-move'),'svg highlight+prop');
-ok(html.includes('anim.js?v=healthdiary3d2-20261222'),'anim.js loaded');
+ok(html.includes('anim.js?v=healthdiary3d3-20261222'),'anim.js loaded');
 ok(html.includes('id="anim-play"')&&html.includes('id="anim-speed"')&&html.includes('id="anim-repeat"'),'anim controls');
 ok(app.includes('exAnim(e)')&&app.includes('drillPattern(d)'),'today/parts/sports anims wired');
 ok(app.includes('IntersectionObserver')&&app.includes('prefers-reduced-motion'),'offscreen pause + reduced motion');
@@ -277,13 +277,18 @@ ok(KNOWLEDGE.some(k=>k.id==='muscle-map'),'muscle map knowledge');
 ok(KNOWLEDGE.find(k=>k.id==='muscle-map').body.includes('대둔근'),'muscle map names');
 for(const part of PARTS) ok(!!A3.PART_SEGMENT3D[part],'3d highlight segment '+part);
 const anim3d=fs.readFileSync(new URL('../anim3d.js',import.meta.url),'utf8');
-ok(html.includes('anim3d.js?v=healthdiary3d2-20261222'),'anim3d loaded');
+ok(html.includes('anim3d.js?v=healthdiary3d3-20261222'),'anim3d loaded');
 ok(html.includes('id="view3d"')&&html.includes('id="view3d-canvas"'),'3d modal');
 ok(html.includes('id="view3d-front"')&&html.includes('id="view3d-side"')&&html.includes('id="view3d-auto"'),'camera controls');
 ok(app.includes('open3D(')&&app.includes('bindViewer()'),'card click opens 3d');
 ok(anim3d.includes("typeof THREE==='undefined'"),'CDN failure guard');
 ok(anim3d.includes('view3d-fallback')&&anim3d.includes('2D 동작으로'),'2d fallback on CDN failure');
-ok(anim3d.includes('Capsule')||anim3d.includes('CylinderGeometry'),'3d body meshes');
-ok(anim3d.includes('ponytail')&&anim3d.includes('leggings'),'3d sex details');
+ok(anim3d.includes('Michelle.glb')&&anim3d.includes('Xbot.glb'),'real rigged models loaded from CDN');
+ok(anim3d.includes('GLTFLoader')&&anim3d.includes('aimBone'),'bone retargeting');
+ok(A3.MODEL3D.female.name==='Michelle'&&A3.MODEL3D.male.name==='X Bot','male female models');
+ok(A3.MODEL_CREDIT.includes('Mixamo')&&A3.MODEL_CREDIT.includes('three.js'),'model credit');
+ok(Object.keys(A3.BONE_MAP).length>=18,'bone map covers body');
+ok(html.includes('importmap')&&html.includes('view3d-credit'),'importmap and credit in modal');
+ok(!anim3d.includes('LatheGeometry')&&!anim3d.includes('muscleFiberTexture'),'procedural body removed');
 ok(css.includes('#view3d'),'modal style');
 console.log(n+' tests passed, exercises='+EXERCISES.length+', patterns='+Object.keys(A.PATTERNS).length);
