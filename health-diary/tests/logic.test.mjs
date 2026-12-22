@@ -85,9 +85,10 @@ ok(L.searchExercises('없는운동xyz','전체','모두','전체').length===0,'n
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
 const css=fs.readFileSync(new URL('../styles.css',import.meta.url),'utf8');
-ok(html.includes('healthdiaryanim20261222')&&!html.includes('healthdiaryaudit20261222'),'asset version');
+ok(html.includes('healthdiary3d20261222')&&!html.includes('healthdiaryanim20261222'),'asset version');
 ok(!/gradient/.test(css),'no gradients');
-ok(!/https?:\/\//.test(html+app),'no external resources');
+ok(!/https?:\/\//.test(app),'no external resources in app');
+ok((html.match(/https:\/\//g)||[]).length===1&&html.includes('cdnjs.cloudflare.com/ajax/libs/three.js/'),'only three.js CDN external');
 ok(html.includes('의학 조언이 아닙니다'),'medical disclaimer');
 
 // --- 전수 점검(2026-12-22) 추가 검사 ---
@@ -193,12 +194,70 @@ ok(A.drillPattern('메디신볼 던지기')==='throw','drill throw');
 ok(A.drillPattern('줄넘기')==='jumprope','drill rope');
 // SVG 생성·화면 연결
 const svg=A.animSvg('squat','barbell-back','대퇴','바벨 스쿼트');
-ok(svg.includes('data-hl="hip-kn"')&&svg.includes('prop-move'),'svg highlight+prop');
-ok(html.includes('anim.js?v=healthdiaryanim20261222'),'anim.js loaded');
+ok(svg.includes('data-fig="highlight"')&&svg.includes('prop-move'),'svg highlight+prop');
+ok(html.includes('anim.js?v=healthdiary3d20261222'),'anim.js loaded');
 ok(html.includes('id="anim-play"')&&html.includes('id="anim-speed"')&&html.includes('id="anim-repeat"'),'anim controls');
 ok(app.includes('exAnim(e)')&&app.includes('drillPattern(d)'),'today/parts/sports anims wired');
 ok(app.includes('IntersectionObserver')&&app.includes('prefers-reduced-motion'),'offscreen pause + reduced motion');
 ok(app.includes('animateChart')&&css.includes('card-in'),'chart + card motion');
 ok(!/count-up|stagger/.test(app+css),'no AI-look stagger/countup');
 
+// --- 살 붙은 몸 + 남/여 체형 (2D 썸네일) ---
+ok(A.BODY.male.torso.shoulder>A.BODY.female.torso.shoulder,'male shoulders wider');
+ok(A.BODY.female.torso.hip>A.BODY.male.torso.hip,'female hips wider');
+ok(A.BODY.male.upperArm[2]>A.BODY.female.upperArm[2],'male arm volume bigger');
+ok(A.BODY.female.hair==='ponytail'&&A.BODY.male.hair==='short','hair differs');
+ok(A.sexOfProfile('여성')==='female'&&A.sexOfProfile('남성')==='male','profile sex mapping');
+for(const sex of ['male','female']){
+  for(const [name] of Object.entries(A.PATTERNS)){
+    const g=A.figureGeometry(A.poseAt(name,0.3),sex,'대퇴',0.5,0.5);
+    for(const [k,v] of Object.entries(g)){
+      if(typeof v==='string'&&v) ok(!/NaN|Infinity/.test(v),'geometry finite '+sex+' '+name+' '+k);
+    }
+    ok(g.head.r>0&&g.nearHand.r>0,'head/hand sized '+sex+' '+name);
+    ok(g.torso.startsWith('M')&&g.torso.endsWith('Z'),'torso closed '+sex+' '+name);
+  }
+}
+ok(A.figureGeometry(A.poseAt('squat',0),'male','대퇴',0,0).ponytail==='','male no ponytail');
+ok(A.figureGeometry(A.poseAt('squat',0),'female','대퇴',0,0).ponytail.length>10,'female ponytail drawn');
+ok(A.figureGeometry(A.poseAt('squat',0),'female','대퇴',1,0).ponytail
+  !==A.figureGeometry(A.poseAt('squat',0),'female','대퇴',-1,0).ponytail,'ponytail sways');
+// 발 접지: 스쿼트·힌지는 발목이 키프레임 사이에서 움직이지 않는다
+for(const pat of ['squat','hinge']){
+  ok(JSON.stringify(A.PATTERNS[pat].a.an)===JSON.stringify(A.PATTERNS[pat].b.an),pat+' near foot planted');
+  ok(JSON.stringify(A.PATTERNS[pat].a.an2)===JSON.stringify(A.PATTERNS[pat].b.an2),pat+' far foot planted');
+}
+// 타이밍: 수축 구간이 이완보다 느리고 끝에서 멈춘다
+ok(A.phaseK(0)===0&&A.phaseK(0.52)===1,'phase hold at contraction');
+ok(A.phaseK(0.24)<0.6&&A.phaseK(0.78)>0.4,'phase easing asymmetric');
+// 화면 연결: 남/여 토글 + 프로필 연동
+ok(html.includes('id="anim-male"')&&html.includes('id="anim-female"'),'sex toggle buttons');
+ok(app.includes('sexOfProfile(profile.sex)'),'profile sex drives figure');
+ok(app.includes('setAnimSex'),'sex toggle wired');
+ok(css.includes('data-sex="female"'),'female leggings style');
+
+// --- 3D 뷰어 ---
+const A3=require('../anim3d.js');
+ok(A3.BODY3D.male.shoulder>A3.BODY3D.female.shoulder,'3d male shoulders wider');
+ok(A3.BODY3D.female.hipW>A3.BODY3D.male.hipW,'3d female hips wider');
+ok(A3.BODY3D.male.upperArm>A3.BODY3D.female.upperArm,'3d male arm volume');
+ok(A3.BODY3D.female.hair==='ponytail'&&A3.BODY3D.male.hair==='short','3d hair differs');
+for(const [name] of Object.entries(A.PATTERNS)){
+  const p=A3.pose3D(A.poseAt(name,0.3));
+  for(const [j,v] of Object.entries(p))
+    ok(v.every(Number.isFinite),'3d joint finite '+name+' '+j);
+  ok(p.an[1]>=-0.2&&p.an[1]<3.4,'3d ankle height sane '+name);
+}
+ok(A3.jointTo3D([50,92],0)[1]===0,'ground maps to y=0');
+for(const part of PARTS) ok(!!A3.PART_SEGMENT3D[part],'3d highlight segment '+part);
+const anim3d=fs.readFileSync(new URL('../anim3d.js',import.meta.url),'utf8');
+ok(html.includes('anim3d.js?v=healthdiary3d20261222'),'anim3d loaded');
+ok(html.includes('id="view3d"')&&html.includes('id="view3d-canvas"'),'3d modal');
+ok(html.includes('id="view3d-front"')&&html.includes('id="view3d-side"')&&html.includes('id="view3d-auto"'),'camera controls');
+ok(app.includes('open3D(')&&app.includes('bindViewer()'),'card click opens 3d');
+ok(anim3d.includes("typeof THREE==='undefined'"),'CDN failure guard');
+ok(anim3d.includes('view3d-fallback')&&anim3d.includes('2D 동작으로'),'2d fallback on CDN failure');
+ok(anim3d.includes('Capsule')||anim3d.includes('CylinderGeometry'),'3d body meshes');
+ok(anim3d.includes('ponytail')&&anim3d.includes('leggings'),'3d sex details');
+ok(css.includes('#view3d'),'modal style');
 console.log(n+' tests passed, exercises='+EXERCISES.length+', patterns='+Object.keys(A.PATTERNS).length);

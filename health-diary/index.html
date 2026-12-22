@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark light">
 <title>헬스 다이어리</title>
 <script>(function(){var s=null;try{s=localStorage.getItem('health-theme')}catch(e){}var l=s?s==='light':!!(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches);document.documentElement.dataset.theme=l?'light':'dark'})();</script>
-<link rel="stylesheet" href="styles.css?v=healthdiaryanim20261222">
+<link rel="stylesheet" href="styles.css?v=healthdiary3d20261222">
 </head>
 <body>
 <header>
@@ -29,13 +29,32 @@
     <option value="0.5">느리게</option><option value="1" selected>보통</option><option value="1.8">빠르게</option>
   </select></label>
   <button id="anim-repeat" type="button">반복 켜짐</button>
-  <span class="muted">그림을 누르면 그 동작만 멈춥니다</span>
+  <span class="anim-sex" role="group" aria-label="실루엣 성별">
+    <button id="anim-male" type="button">남성</button><button id="anim-female" type="button">여성</button>
+  </span>
+  <span class="muted">그림을 누르면 3D로 크게 봅니다</span>
 </div>
 <main id="view"></main>
 <footer>수치는 일반 기준이며 의학 조언이 아닙니다. 통증이 있으면 중단하고 전문가와 상담하세요.</footer>
-<script src="data.js?v=healthdiaryanim20261222"></script>
-<script src="anim.js?v=healthdiaryanim20261222"></script>
-<script src="logic.js?v=healthdiaryanim20261222"></script>
-<script src="app.js?v=healthdiaryanim20261222"></script>
+<div id="view3d" hidden role="dialog" aria-modal="true" aria-label="3D 운동 뷰어">
+  <div class="view3d-box">
+    <div class="view3d-head"><h2 id="view3d-title">운동 동작</h2>
+      <button id="view3d-close" type="button">닫기</button></div>
+    <canvas id="view3d-canvas" aria-label="3D 운동 동작, 드래그하면 돌아갑니다"></canvas>
+    <div id="view3d-fallback" hidden></div>
+    <div class="view3d-controls">
+      <button id="view3d-front" type="button">정면</button>
+      <button id="view3d-side" type="button">측면</button>
+      <button id="view3d-auto" type="button" aria-pressed="false">자동 회전 꺼짐</button>
+      <span class="muted">드래그로 회전, 휠로 확대</span>
+    </div>
+  </div>
+</div>
+<script src="data.js?v=healthdiary3d20261222"></script>
+<script src="anim.js?v=healthdiary3d20261222"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script src="anim3d.js?v=healthdiary3d20261222"></script>
+<script src="logic.js?v=healthdiary3d20261222"></script>
+<script src="app.js?v=healthdiary3d20261222"></script>
 </body>
 </html>

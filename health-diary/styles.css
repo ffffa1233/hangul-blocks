@@ -56,11 +56,20 @@ svg.chart{width:100%;height:auto;background:var(--surface);border:1px solid var(
 .anim svg{display:block;width:100%;height:auto}
 .anim.small{flex:0 0 76px;width:76px}
 .anim .ground{stroke:var(--border);stroke-width:1.5}
-.anim .fig path{stroke:var(--text);stroke-width:7;stroke-linecap:round;fill:none}
-.anim .fig .torso{stroke-width:10}
-.anim .fig circle{fill:var(--text)}
-.anim .fig.far path{stroke:var(--muted);stroke-width:5.5;opacity:.55}
-.anim .highlight{stroke:var(--accent);stroke-width:9;stroke-linecap:round;fill:none;opacity:.85}
+/* 살 붙은 몸: 피부·상의·하의·머리 색을 나눈다. 먼쪽 팔다리는 어둡게 겹친다. */
+.anim .fig .skin{fill:#d9a077}
+.anim .fig .shirt{fill:#5b84a8}
+.anim .fig .shorts{fill:#3c4a56}
+.anim .fig .hair{fill:#3a2e28}
+.anim .fig .leg{fill:#d9a077}
+.anim[data-sex="female"] .fig .leg{fill:#6a5a7a} /* 여성은 레깅스 */
+.anim .fig.far path,.anim .fig.far circle{opacity:.68}
+.anim .fig path{stroke:rgba(0,0,0,.18);stroke-width:.6;stroke-linejoin:round}
+.anim .highlight{stroke:var(--accent);stroke-width:8;stroke-linecap:round;fill:none;opacity:.62}
+.anim-sex{display:flex;gap:0}
+.anim-sex button{border-radius:0;min-height:40px;padding:6px 14px}
+.anim-sex button:first-child{border-radius:6px 0 0 6px}
+.anim-sex button:last-child{border-radius:0 6px 6px 0;border-left:none}
 .anim .prop{stroke:var(--muted);stroke-width:3;stroke-linecap:round;fill:none}
 .anim .prop-fill{fill:var(--muted)}
 .anim.paused{outline:2px dashed var(--muted);outline-offset:-2px}
@@ -74,3 +83,14 @@ main .card{animation:card-in .25s ease}
 @keyframes card-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media (max-width:560px){.anim{flex-basis:104px;width:104px}.anim.small{flex-basis:64px;width:64px}.ex-head{gap:10px}}
 @media (prefers-reduced-motion:reduce){main .card{animation:none}.check input{transition:none}}
+
+/* 3D 뷰어 모달: 렌더러 하나를 재사용한다 */
+#view3d{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:20;display:flex;align-items:center;justify-content:center;padding:14px}
+#view3d[hidden]{display:none}
+.view3d-box{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;width:min(640px,100%)}
+.view3d-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.view3d-head h2{margin:0;font-size:19px}
+#view3d-canvas{display:block;width:100%;height:min(62vh,520px);border-radius:8px;touch-action:none;cursor:grab;background:#222428}
+.view3d-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.view3d-controls button{min-height:40px;padding:6px 12px}
+.anim.large{width:min(420px,100%);flex:none;margin:0 auto}

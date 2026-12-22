@@ -236,7 +236,7 @@ function bind(){
       try{
         const data=parseImport(text);
         records=mergeRecords(records,data.records);
-        if(data.profile) profile=data.profile;
+        if(data.profile){ profile=data.profile; animState.sex=sexOfProfile(profile.sex); syncAnimControls(); }
         save(); render();
         const m=$('#import-msg');
         if(m) m.textContent='기록 '+data.records.length+'개를 가져왔어요. 지금 기록은 모두 '+records.length+'개입니다.';
@@ -258,6 +258,7 @@ function bind(){
       return bad($('#p-age'),'나이는 5~120 사이 숫자로 적어 주세요.');
     profile={sex:$('#p-sex').value,weight,height,age,
       goal:$('#p-goal').value,level:$('#p-level').value,equip:$('#p-equip').value};
+    setAnimSex(sexOfProfile(profile.sex));
     $('#p-msg').textContent=save()?'저장했어요. 오늘 추천운동에 반영됩니다.':'이 기기에 저장하지 못했어요.';
   };
 }
@@ -271,25 +272,31 @@ function setTheme(light,saveIt){
 $('#theme').onclick=()=>setTheme(document.documentElement.dataset.theme!=='light',true);
 setTheme(document.documentElement.dataset.theme==='light',false);
 /* --- 실루엣 애니메이션 엔진: 보이는 것만, 한 개의 rAF로 --- */
-const animState={playing:!window.matchMedia('(prefers-reduced-motion: reduce)').matches,speed:1,repeat:true};
+const animState={playing:!window.matchMedia('(prefers-reduced-motion: reduce)').matches,speed:1,repeat:true,
+  sex:sexOfProfile(profile.sex)};
 let animEls=[],animObserver=null,animRaf=null,animStart=null,animPhase=0,animLast=null;
 function drawAnim(el,phase){
   const pose=poseAt(el.dataset.pattern,phase);
-  el.querySelectorAll('[data-seg]').forEach(p=>{
-    const [a,b]=p.dataset.seg.split('-');
-    p.setAttribute('d',`M${pose[a][0].toFixed(1)} ${pose[a][1].toFixed(1)} L${pose[b][0].toFixed(1)} ${pose[b][1].toFixed(1)}`);
+  /* 포니테일 흔들림과 호흡은 주기에 맞춰 미세하게 */
+  const sway=Math.sin(phase*Math.PI*2-0.9);
+  const breath=Math.sin(phase*Math.PI*4);
+  const geo=figureGeometry(pose,animState.sex,el.dataset.part,sway,breath);
+  el.dataset.sex=animState.sex;
+  el.querySelectorAll('[data-fig]').forEach(p=>{
+    const d=geo[p.dataset.fig];
+    if(typeof d==='string') p.setAttribute('d',d);
   });
-  const head=el.querySelector('[data-joint="head"]');
-  if(head){head.setAttribute('cx',pose.head[0]);head.setAttribute('cy',pose.head[1]);}
-  const hl=el.querySelector('[data-hl]');
-  if(hl){const [a,b]=hl.dataset.hl.split('-');
-    hl.setAttribute('d',`M${pose[a][0]} ${pose[a][1]} L${pose[b][0]} ${pose[b][1]}`);}
+  el.querySelectorAll('[data-figc]').forEach(c=>{
+    const g=geo[c.dataset.figc];
+    if(g){c.setAttribute('cx',g.cx);c.setAttribute('cy',g.cy);c.setAttribute('r',g.r);}
+  });
   const mv=el.querySelector('.prop-move');
   if(mv){const anchor=el.dataset.prop==='barbell-back'?pose.neck:pose.wr;
     mv.setAttribute('transform',`translate(${anchor[0]} ${anchor[1]})`);}
   const cable=el.querySelector('.cable-line');
   if(cable) cable.setAttribute('d',`M90 10 L${pose.wr[0]} ${pose.wr[1]}`);
 }
+function redrawAllAnims(){ for(const el of animEls) drawAnim(el,animState.playing?animPhase:0.35); }
 function animLoop(ts){
   animRaf=null;
   if(animLast===null)animLast=ts;
@@ -314,8 +321,13 @@ function initAnims(root){
   for(const el of animEls){
     el._visible=false; el._paused=false;
     drawAnim(el,animState.playing?animPhase:0.35);
-    el.onclick=()=>{el._paused=!el._paused;el.classList.toggle('paused',el._paused);
-      if(!el._paused){drawAnim(el,animPhase);kickAnims();}};
+    el.title='눌러서 3D로 보기';
+    el.onclick=()=>{
+      if(el.closest('#view3d'))return; /* 폴백 2D는 다시 열지 않는다 */
+      const label=(el.querySelector('svg')||{}).getAttribute
+        ? el.querySelector('svg').getAttribute('aria-label').replace(/ 애니메이션$/,'') : '운동 동작';
+      open3D(el.dataset.pattern,el.dataset.prop,el.dataset.part,label);
+    };
     animObserver.observe(el);
   }
   kickAnims();
@@ -332,6 +344,17 @@ function syncAnimControls(){
   b.textContent=animState.playing?'애니메이션 멈추기':'애니메이션 재생';
   b.setAttribute('aria-pressed',animState.playing?'true':'false');
   $('#anim-repeat').textContent=animState.repeat?'반복 켜짐':'반복 꺼짐';
+  const male=$('#anim-male'), female=$('#anim-female');
+  if(male&&female){
+    male.classList.toggle('on',animState.sex==='male');
+    female.classList.toggle('on',animState.sex==='female');
+    male.setAttribute('aria-pressed',animState.sex==='male'?'true':'false');
+    female.setAttribute('aria-pressed',animState.sex==='female'?'true':'false');
+  }
+}
+function setAnimSex(sex){
+  animState.sex=sex==='female'?'female':'male';
+  syncAnimControls(); redrawAllAnims();
 }
 function bindAnimControls(){
   const b=$('#anim-play'); if(!b)return;
@@ -341,8 +364,12 @@ function bindAnimControls(){
     if(!animState.playing)for(const el of animEls)drawAnim(el,animPhase);};
   $('#anim-speed').onchange=e=>{animState.speed=parseFloat(e.target.value)||1;kickAnims();};
   $('#anim-repeat').onclick=()=>{animState.repeat=!animState.repeat;syncAnimControls();};
+  const male=$('#anim-male'), female=$('#anim-female');
+  if(male) male.onclick=()=>setAnimSex('male');
+  if(female) female.onclick=()=>setAnimSex('female');
   syncAnimControls();
 }
 
 bindAnimControls();
+bindViewer();
 render();

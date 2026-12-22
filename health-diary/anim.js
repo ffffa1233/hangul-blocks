@@ -9,7 +9,7 @@ function P(o){
 }
 const STAND=P();
 const PATTERNS={
-  squat:{a:STAND,b:P({hip:[42,64],neck:[52,42],head:[54,34],sh:[52,44],el:[62,50],wr:[72,48],el2:[64,54],wr2:[74,53],kn:[58,74],an:[52,90],kn2:[62,74],an2:[58,90]})},
+  squat:{a:P({kn:[52,72],an:[52,90],kn2:[58,72],an2:[58,90]}),b:P({hip:[42,64],neck:[52,42],head:[54,34],sh:[52,44],el:[62,50],wr:[72,48],el2:[64,54],wr2:[74,53],kn:[58,74],an:[52,90],kn2:[62,74],an2:[58,90]})},
   hinge:{a:P({el:[50,46],wr:[52,60],el2:[55,46],wr2:[57,60]}),b:P({hip:[40,54],neck:[60,40],head:[66,36],sh:[60,42],el:[62,56],wr:[62,72],el2:[66,56],wr2:[66,72],kn:[48,72],an:[50,90],kn2:[53,72],an2:[56,90]})},
   benchpress:{a:P({head:[24,58],neck:[32,60],hip:[58,62],sh:[34,58],el:[36,44],wr:[36,30],el2:[40,44],wr2:[40,30],kn:[72,74],an:[72,90],kn2:[76,74],an2:[76,90]}),
               b:P({head:[24,58],neck:[32,60],hip:[58,62],sh:[34,58],el:[26,52],wr:[36,44],el2:[30,54],wr2:[40,44],kn:[72,74],an:[72,90],kn2:[76,74],an2:[76,90]})},
@@ -210,12 +210,168 @@ function drillPattern(text){
   if(/악력|전완/.test(t))return'grip';
   return'run';
 }
+/* 동작 타이밍: 수축(b로 가는 구간)은 천천히, 끝에서 잠깐 멈추고, 이완은 조금 빠르게.
+   한 주기 t 0~1 중 0~0.48 수축, 0.48~0.56 정지, 0.56~1 이완. */
+function easeInOut(u){ return u<0.5 ? 2*u*u : 1-Math.pow(-2*u+2,2)/2; }
+function phaseK(t){
+  const u=((t%1)+1)%1;
+  if(u<0.48) return easeInOut(u/0.48);
+  if(u<0.56) return 1;
+  return 1-easeInOut((u-0.56)/0.44);
+}
 function poseAt(pattern,t){
   const p=PATTERNS[pattern]||PATTERNS.squat;
-  const k=(1-Math.cos(t*Math.PI*2))/2; /* 0→1→0 부드러운 왕복 */
+  const k=phaseK(t);
   const out={};
   for(const j of JOINTS) out[j]=[p.a[j][0]+(p.b[j][0]-p.a[j][0])*k, p.a[j][1]+(p.b[j][1]-p.a[j][1])*k];
   return out;
+}
+
+/* --- 체형: 같은 관절 각도를 공유하고 몸 비율·볼륨만 남/여로 바꾼다 ---
+   너비는 관절 중심에서 한쪽으로의 반너비(좌표계 0~100 기준). */
+const BODY={
+  male:{label:'남성',headR:6.6,neckW:2.7,
+    torso:{shoulder:7.4,chest:6.8,waist:5.1,hip:5.5,chestBump:0},
+    upperArm:[3.5,2.6,4.0],forearm:[2.7,1.7,3.0],thigh:[4.7,3.0,5.1],calf:[3.1,1.6,3.5],
+    hair:'short',leggings:false},
+  female:{label:'여성',headR:6.1,neckW:2.2,
+    torso:{shoulder:5.7,chest:5.7,waist:4.0,hip:6.7,chestBump:1.6},
+    upperArm:[2.7,2.0,3.0],forearm:[2.1,1.4,2.3],thigh:[4.5,2.8,4.9],calf:[2.8,1.4,3.1],
+    hair:'ponytail',leggings:true}
+};
+function bodyParams(sex){ return BODY[sex==='female'?'female':'male']; }
+function sexOfProfile(profileSex){ return profileSex==='여성'?'female':'male'; }
+
+const vsub=(a,b)=>[a[0]-b[0],a[1]-b[1]];
+const vadd=(a,b)=>[a[0]+b[0],a[1]+b[1]];
+const vmul=(a,s)=>[a[0]*s,a[1]*s];
+const vlen=a=>Math.hypot(a[0],a[1])||1;
+const vnorm=a=>vmul(a,1/vlen(a));
+const vperp=a=>[-a[1],a[0]]; /* 진행 방향의 왼쪽 법선 */
+const vlerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+const f1=n=>Math.round(n*10)/10;
+const pt=p=>f1(p[0])+' '+f1(p[1]);
+
+/* 관절 a→b를 잇는 살 붙은 팔다리: 양끝 너비가 다르고 중간에 근육 볼륨이 부푼다.
+   bulgeT는 볼륨이 가장 큰 위치(이두·종아리는 위쪽, 대퇴는 가운데). */
+function limbPath(a,b,w0,w1,wMid,bulgeT){
+  const d=vnorm(vsub(b,a)), n=vperp(d);
+  const m=vlerp(a,b,bulgeT===undefined?0.4:bulgeT);
+  const a1=vadd(a,vmul(n,w0)), m1=vadd(m,vmul(n,wMid)), b1=vadd(b,vmul(n,w1));
+  const b2=vadd(b,vmul(n,-w1)), m2=vadd(m,vmul(n,-wMid)), a2=vadd(a,vmul(n,-w0));
+  const capB=vadd(b,vmul(d,w1*0.9)), capA=vadd(a,vmul(d,-w0*0.9));
+  return `M${pt(a1)} Q${pt(m1)} ${pt(b1)} Q${pt(capB)} ${pt(b2)} Q${pt(m2)} ${pt(a2)} Q${pt(capA)} ${pt(a1)} Z`;
+}
+/* 몸통 앞쪽 방향: 목→골반 축을 -90도 돌린 쪽이 기본(서면 앞, 누우면 위).
+   푸시업처럼 가슴이 바닥을 향하면 팔이 뻗은 쪽으로 뒤집는다. */
+function torsoFront(pose){
+  const axis=vnorm(vsub(pose.hip,pose.neck));
+  let front=[axis[1],-axis[0]];
+  const arm=vsub(pose.el,pose.sh);
+  const dot=arm[0]*front[0]+arm[1]*front[1];
+  if(dot<-6) front=vmul(front,-1);
+  return front;
+}
+/* 몸통: 어깨→가슴→허리→골반으로 너비가 변하는 테이퍼 도형.
+   breath(-1~1)로 가슴 너비가 미세하게 오르내린다. */
+function torsoPath(pose,body,breath){
+  const top=pose.neck, hip=pose.hip;
+  const axis=vnorm(vsub(hip,top)), front=torsoFront(pose), back=vmul(front,-1);
+  const T=body.torso, br=1+0.035*(breath||0);
+  const rows=[
+    [0,T.shoulder,T.shoulder*0.92],
+    [0.28,(T.chest+T.chestBump)*br,T.chest*0.94],
+    [0.58,T.waist,T.waist*1.02],
+    [1,T.hip,T.hip]
+  ].map(([t,wf,wb])=>{
+    const c=vlerp(top,hip,t);
+    return [vadd(c,vmul(front,wf)),vadd(c,vmul(back,wb))];
+  });
+  const topCap=vadd(top,vmul(axis,-2.2)), hipCap=vadd(hip,vmul(axis,3.4));
+  let d=`M${pt(rows[0][0])}`;
+  for(let i=1;i<rows.length;i++) d+=` Q${pt(vlerp(rows[i-1][0],rows[i][0],0.5))} ${pt(rows[i][0])}`;
+  d+=` Q${pt(hipCap)} ${pt(rows[3][1])}`;
+  for(let i=rows.length-2;i>=0;i--) d+=` Q${pt(vlerp(rows[i+1][1],rows[i][1],0.5))} ${pt(rows[i][1])}`;
+  d+=` Q${pt(topCap)} ${pt(rows[0][0])} Z`;
+  return d;
+}
+/* 반바지/레깅스 상단: 골반에서 허벅지 45% 지점까지 덮는다. */
+function shortsPath(pose,body){
+  const front=torsoFront(pose), back=vmul(front,-1);
+  const hipW=body.torso.hip+0.7;
+  /* 골반 띠 + 허벅지 윗부분 두 조각을 겹쳐 반바지로 읽히게 한다 */
+  const band=limbPath(vadd(pose.hip,vmul(front,hipW)),vadd(pose.hip,vmul(back,hipW)),4.6,4.6,5.2,0.5);
+  const w=body.thigh[2]+0.9;
+  const leg1=limbPath(pose.hip,vlerp(pose.hip,pose.kn,0.5),w,w*0.92,w,0.4);
+  const leg2=limbPath(pose.hip,vlerp(pose.hip,pose.kn2,0.5),w*0.94,w*0.86,w*0.94,0.4);
+  return band+' '+leg2+' '+leg1;
+}
+/* 머리: 얼굴 원 + 머리 모양. 남성은 짧은 머리 캡, 여성은 캡+포니테일(흔들림 sway -1~1). */
+function hairPaths(pose,body,sway){
+  const c=pose.head, r=body.headR;
+  const front=torsoFront(pose);
+  const up=vnorm(vadd(vmul(vnorm(vsub(pose.neck,pose.hip)),1),[0,-0.35]));
+  const back=vmul(front,-1);
+  /* 이마 쪽에서 뒤통수 쪽으로 덮는 캡 */
+  const p1=vadd(c,vadd(vmul(front,r*0.78),vmul(up,r*0.42)));
+  const p2=vadd(c,vadd(vmul(back,r*0.92),vmul(up,-r*0.18)));
+  const top=vadd(c,vadd(vmul(up,r*1.14),vmul(back,r*0.18)));
+  const cap=`M${pt(p1)} Q${pt(top)} ${pt(p2)} Q${pt(vadd(c,vadd(vmul(back,r*0.35),vmul(up,r*0.12))))} ${pt(vadd(c,vmul(up,r*0.34)))} Q${pt(vadd(c,vadd(vmul(front,r*0.42),vmul(up,r*0.5))))} ${pt(p1)} Z`;
+  let ponytail='';
+  if(body.hair==='ponytail'){
+    const root=vadd(c,vadd(vmul(back,r*0.85),vmul(up,r*0.45)));
+    const swing=(sway||0)*5;
+    const mid=vadd(root,vadd(vmul(back,4.5),[swing*0.4,7]));
+    const tip=vadd(root,vadd(vmul(back,5.5),[swing,15]));
+    const side=vperp(vnorm(vsub(tip,root)));
+    ponytail=`M${pt(vadd(root,vmul(side,2.2)))} Q${pt(vadd(mid,vmul(side,2.6)))} ${pt(tip)} Q${pt(vadd(mid,vmul(side,-2.6)))} ${pt(vadd(root,vmul(side,-2.2)))} Z`;
+  }
+  return {cap,ponytail};
+}
+/* 발: 발목에서 앞쪽으로 뻗은 발 모양. 앞 방향은 몸통 앞쪽의 수평 성분 기준. */
+function footPath(ankle,pose){
+  const front=torsoFront(pose);
+  const toeDir=vnorm([front[0]>=0?1:-1,0.12]);
+  const heel=vadd(ankle,vmul(toeDir,-2.2));
+  const toe=vadd(ankle,vadd(vmul(toeDir,6.4),[0,1.6]));
+  const top=vadd(ankle,[0,-1.8]);
+  return `M${pt(vadd(heel,[0,2.4]))} L${pt(top)} Q${pt(vadd(ankle,vmul(toeDir,3.4)))} ${pt(toe)} L${pt(vadd(toe,[0,1.8]))} Z`;
+}
+/* 한 프레임의 몸 도형을 전부 만든다. 반환값은 data-fig 이름 -> path d.
+   part는 목표 부위(강조 구간), sway는 포니테일 흔들림, breath는 호흡. */
+function figureGeometry(pose,sex,part,sway,breath){
+  const body=bodyParams(sex);
+  const far=0.86; /* 먼쪽 팔다리는 조금 가늘게 */
+  const limb=(a,b,spec,scale)=>limbPath(a,b,spec[0]*scale,spec[1]*scale,spec[2]*scale,
+    spec===body.calf?0.28:0.38);
+  const hair=hairPaths(pose,body,sway);
+  const seg=PART_SEGMENT[part]||['neck','hip'];
+  const segA=pose[seg[0]], segB=pose[seg[1]];
+  const sleeveEnd=vlerp(pose.sh,pose.el,0.45);
+  const sleeveEnd2=vlerp(pose.sh,pose.el2,0.45);
+  return {
+    farUpperArm:limb(pose.sh,pose.el2,body.upperArm,far),
+    farForearm:limb(pose.el2,pose.wr2,body.forearm,far),
+    farThigh:limb(pose.hip,pose.kn2,body.thigh,far),
+    farCalf:limb(pose.kn2,pose.an2,body.calf,far),
+    farSleeve:limbPath(pose.sh,sleeveEnd2,body.upperArm[0]*far+0.5,body.upperArm[2]*far+0.4,body.upperArm[2]*far+0.6,0.4),
+    farFoot:footPath(pose.an2,pose),
+    torso:torsoPath(pose,body,breath),
+    shorts:shortsPath(pose,body),
+    nearThigh:limb(pose.hip,pose.kn,body.thigh,1),
+    nearCalf:limb(pose.kn,pose.an,body.calf,1),
+    nearFoot:footPath(pose.an,pose),
+    neck:limbPath(vlerp(pose.neck,pose.hip,0.12),vlerp(pose.head,pose.neck,0.35),body.neckW,body.neckW*0.92,body.neckW,0.5),
+    nearUpperArm:limb(pose.sh,pose.el,body.upperArm,1),
+    nearForearm:limb(pose.el,pose.wr,body.forearm,1),
+    nearSleeve:limbPath(pose.sh,sleeveEnd,body.upperArm[0]+0.6,body.upperArm[2]+0.5,body.upperArm[2]+0.7,0.4),
+    hair:hair.cap,
+    ponytail:hair.ponytail,
+    highlight:`M${pt(segA)} L${pt(segB)}`,
+    head:{cx:f1(pose.head[0]),cy:f1(pose.head[1]),r:body.headR},
+    nearHand:{cx:f1(pose.wr[0]),cy:f1(pose.wr[1]),r:2.3},
+    farHand:{cx:f1(pose.wr2[0]),cy:f1(pose.wr2[1]),r:2.1}
+  };
 }
 function staticProp(prop){
   const s='class="prop"';
@@ -238,15 +394,26 @@ function movingProp(prop){
   return '';
 }
 function animSvg(pattern,prop,part,label){
-  const seg=PART_SEGMENT[part]||['neck','hip'];
   return `<svg viewBox="0 0 100 96" role="img" aria-label="${label||'운동 동작'} 애니메이션">
   <line class="ground" x1="4" y1="92" x2="96" y2="92"/>${staticProp(prop)}
-  <g class="fig far"><path data-seg="sh-el2"/><path data-seg="el2-wr2"/><path data-seg="hip-kn2"/><path data-seg="kn2-an2"/></g>
-  <g class="fig"><path data-seg="neck-hip" class="torso"/><path data-seg="sh-el"/><path data-seg="el-wr"/>
-  <path data-seg="hip-kn"/><path data-seg="kn-an"/><circle data-joint="head" r="6.5"/></g>
-  <path class="highlight" data-hl="${seg[0]}-${seg[1]}"/>${movingProp(prop)}</svg>`;
+  <g class="fig far">
+    <path data-fig="farThigh" class="leg"/><path data-fig="farCalf" class="leg"/>
+    <path data-fig="farFoot" class="skin"/><path data-fig="farUpperArm" class="skin"/>
+    <path data-fig="farSleeve" class="shirt"/><path data-fig="farForearm" class="skin"/>
+    <circle data-figc="farHand" class="skin"/>
+  </g>
+  <g class="fig">
+    <path data-fig="nearThigh" class="leg"/><path data-fig="nearCalf" class="leg"/>
+    <path data-fig="nearFoot" class="skin"/><path data-fig="torso" class="shirt"/>
+    <path data-fig="shorts" class="shorts"/><path data-fig="neck" class="skin"/>
+    <circle data-figc="head" class="skin"/><path data-fig="ponytail" class="hair"/>
+    <path data-fig="hair" class="hair"/>
+    <path data-fig="nearUpperArm" class="skin"/><path data-fig="nearSleeve" class="shirt"/>
+    <path data-fig="nearForearm" class="skin"/><circle data-figc="nearHand" class="skin"/>
+  </g>
+  <path class="highlight" data-fig="highlight"/>${movingProp(prop)}</svg>`;
 }
 function animHtml(pattern,prop,part,label,cls){
-  return `<div class="anim ${cls||''}" data-pattern="${pattern}" data-prop="${prop}" data-part="${part||''}" title="눌러서 멈추기/재생">${animSvg(pattern,prop,part,label)}</div>`;
+  return `<div class="anim ${cls||''}" data-pattern="${pattern}" data-prop="${prop}" data-part="${part||''}" title="눌러서 3D로 보기">${animSvg(pattern,prop,part,label)}</div>`;
 }
-if(typeof module!=='undefined')module.exports={PATTERNS,EXERCISE_ANIM,PART_SEGMENT,JOINTS,poseAt,drillPattern,animSvg,animHtml};
+if(typeof module!=='undefined')module.exports={PATTERNS,EXERCISE_ANIM,PART_SEGMENT,JOINTS,poseAt,phaseK,drillPattern,animSvg,animHtml,BODY,bodyParams,sexOfProfile,figureGeometry,limbPath,torsoPath,torsoFront};
