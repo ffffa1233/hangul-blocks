@@ -7,29 +7,29 @@ const { APPS, ICONS, CATEGORIES, appsInCategory, appByName, LAYOUTS, LAYOUT_UNIT
   textWidthPx, fontSizes, cellGeometry, innerHexWidth, cellTextFit } = require('../app.js');
 let n=0; const ok=(c,m)=>{assert.ok(c,m);n++;};
 
-const expected=['../','../roleplay.html','../gwanghwamun/web/app.html','../subscription-renewal-manager/','../baduk-learning/','../infinite-buying-dongpa-lab/','../aviation-museum/','../sudoku-duel/','../maze-escape/','../tarot/','../pronunciation-shadowing/','../janggi-learning/','../chess-learning/','../recipe-by-ingredients/','../ar-home-battle/','../seoul-parking/','../spot-difference/','../backend-artifacts/','../kids-phone/','../cloth-sim/'];
-ok(APPS.length===20,'20 apps');
+const expected=['../','../roleplay.html','../gwanghwamun/web/app.html','../subscription-renewal-manager/','../baduk-learning/','../infinite-buying-dongpa-lab/','../aviation-museum/','../sudoku-duel/','../maze-escape/','../tarot/','../pronunciation-shadowing/','../janggi-learning/','../chess-learning/','../recipe-by-ingredients/','../ar-home-battle/','../seoul-parking/','../spot-difference/','../backend-artifacts/','../kids-phone/'];
+ok(APPS.length===19,'19 apps');
 ok(JSON.stringify(APPS.map(a=>a.href))===JSON.stringify(expected),'links exact, each once');
 ok(APPS.every(a=>a.name&&a.desc&&ICONS[a.icon]),'name desc icon');
-ok(new Set(APPS.map(a=>a.icon)).size===20,'icons distinct');
+ok(new Set(APPS.map(a=>a.icon)).size===19,'icons distinct');
 ok(CATEGORIES.length===4,'4 categories');
-ok(CATEGORIES.map(c=>appsInCategory(c.id).length).join(',')==='7,7,3,3','category counts game7 play7 life3 study3');
+ok(CATEGORIES.map(c=>appsInCategory(c.id).length).join(',')==='7,6,3,3','category counts game7 play6 life3 study3');
 ok(APPS.every(a=>CATEGORIES.some(c=>c.id===a.cat)),'every app in a known category');
 const game=appsInCategory('game').map(a=>a.name);
 ok(['바둑 학습','장기 학습','체스 학습'].every(x=>game.includes(x)),'baduk janggi chess in game');
 
-// 하나의 벌집: 앱 20칸 + 카테고리 제목 4칸 = 24칸, 빈 칸 없음
+// 하나의 벌집: 앱 19칸 + 카테고리 제목 4칸 = 23칸, 빈 칸 없음
 for(const layoutName of ['wide','tall']){
   const cells=LAYOUTS[layoutName];
-  ok(cells.length===24,layoutName+' 24 cells');
-  ok(cells.filter(c=>c.kind==='app').length===20,layoutName+' 20 app cells');
+  ok(cells.length===23,layoutName+' 23 cells');
+  ok(cells.filter(c=>c.kind==='app').length===19,layoutName+' 19 app cells');
   ok(cells.filter(c=>c.kind==='cat').length===4,layoutName+' 4 category title cells');
   ok(JSON.stringify(cells.filter(c=>c.kind==='app').map(c=>c.name).sort())===
      JSON.stringify(APPS.map(a=>a.name).sort()),layoutName+' every app exactly once');
   ok(JSON.stringify(cells.filter(c=>c.kind==='cat').map(c=>c.cat).sort())===
      JSON.stringify(CATEGORIES.map(c=>c.id).sort()),layoutName+' every category title once');
   ok(cells.every(c=>c.kind!=='app'||appByName(c.name).cat===c.cat),layoutName+' cell cat matches app cat');
-  ok(new Set(cells.map(c=>c.col+','+c.row)).size===24,layoutName+' no overlapping cells');
+  ok(new Set(cells.map(c=>c.col+','+c.row)).size===23,layoutName+' no overlapping cells');
   // 전체가 한 덩어리: 이웃 칸만 따라가며 23칸 전부 닿는다
   const key=c=>c.col+','+c.row;
   const byKey=new Map(cells.map(c=>[key(c),c]));
@@ -44,7 +44,7 @@ for(const layoutName of ['wide','tall']){
     }
     return seen.size;
   };
-  ok(reach(cells)===24,layoutName+' one connected honeycomb');
+  ok(reach(cells)===23,layoutName+' one connected honeycomb');
   // 카테고리끼리 모임: 제목 칸 포함 카테고리 칸들이 서로 붙어 한 덩어리
   for(const cat of CATEGORIES){
     const sub=cells.filter(c=>c.cat===cat.id);

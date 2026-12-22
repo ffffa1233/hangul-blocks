@@ -1,65 +1,13 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>천 시뮬레이션 — 당기고 찢어보기</title>
-<meta name="description" content="레이스·새틴·나일론·데님 천을 당기고, 바람을 불고, 찢어 보는 물리 시뮬레이션">
-<link rel="stylesheet" href="styles.css?v=clothsim20261222">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>앱 대문으로 이동</title>
+<meta http-equiv="refresh" content="0; url=../home/">
+<script>location.replace('../home/');</script>
 </head>
 <body>
-<header>
-  <div>
-    <h1>천 시뮬레이션</h1>
-    <p id="fabricDesc">광택이 흐르는 중간 강도</p>
-  </div>
-  <div class="stats" aria-label="상태">
-    <span>찢어진 연결 <b id="torn">0</b></span>
-    <span><b id="fps">60</b> FPS</span>
-  </div>
-</header>
-<main>
-  <section class="stage" id="stage">
-    <canvas id="cloth" aria-label="천 시뮬레이션 화면. 천을 눌러 당기거나 자르기 모드로 그어 보세요"></canvas>
-    <p class="hint" id="hint">천을 잡아당겨 보세요 · 세게 당기면 찢어져요</p>
-  </section>
-  <aside class="panel">
-    <div class="group">
-      <span class="label">천 종류</span>
-      <div class="row" id="fabrics" role="group" aria-label="천 종류">
-        <button data-fabric="lace">레이스</button>
-        <button data-fabric="satin" class="on">새틴</button>
-        <button data-fabric="nylon">나일론</button>
-        <button data-fabric="denim">데님</button>
-      </div>
-    </div>
-    <div class="group">
-      <span class="label">손</span>
-      <div class="row" id="modes" role="group" aria-label="손 모드">
-        <button data-mode="pull" class="on">당기기</button>
-        <button data-mode="cut">자르기</button>
-      </div>
-    </div>
-    <label class="slider">바람 <input id="wind" type="range" min="-60" max="60" value="8" step="1"><span id="windVal">8</span></label>
-    <label class="slider">중력 <input id="gravity" type="range" min="0" max="1800" value="900" step="30"><span id="gravityVal">900</span></label>
-    <div class="group">
-      <span class="label">위쪽 핀</span>
-      <div class="row" id="pins" role="group" aria-label="핀 방식">
-        <button data-pin="all" class="on">전체</button>
-        <button data-pin="ends">양끝</button>
-        <button data-pin="none">없음</button>
-      </div>
-    </div>
-    <div class="row actions">
-      <button id="gust">돌풍</button>
-      <button id="pause" aria-pressed="false">일시정지</button>
-      <button id="theme">밝게</button>
-      <button id="reset" class="primary">새 천</button>
-    </div>
-    <p class="note">오른쪽 버튼 드래그로도 자를 수 있어요. 레이스는 약해서 잘 찢어지고, 나일론은 탄성이 강해 잘 안 찢어집니다.</p>
-  </aside>
-</main>
-<script src="logic.js?v=clothsim20261222"></script>
-<script src="app.js?v=clothsim20261222"></script>
+<p>이 페이지는 없어졌어요. <a href="../home/">앱 대문으로 가기</a></p>
 </body>
 </html>
