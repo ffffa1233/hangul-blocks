@@ -1,9 +1,9 @@
 {
- "method": "analytic estimate (no SVG rasteriser in env): visibility = sqrt(changed area % of board) x mean abs RGB colour distance / 4, approximate element bounding boxes and fill ratios; ranks differences, not a pixel measurement",
- "thresholdVisibility": 3,
+ "method": "rasterised SVG (cairosvg, 800x600), original vs modified board; visibility = sqrt(changed area % of board) x mean absolute RGB distance over changed pixels / 4; changed pixels assigned to the nearest difference centre; tapMiss/tapWrong from isolated single-difference renders tapped on every changed pixel",
  "n": 60,
- "visibilityMin": 3.72,
- "visibilityMedian": 11.01,
+ "visibilityMin": 4.73,
+ "visibilityMedian": 9.8,
+ "stageMediansStrictlyDecreasing": true,
  "bands": [
   {
    "band": 1,
@@ -12,9 +12,9 @@
    "scale": 1.35,
    "mix": 1,
    "camo": 0,
-   "median": 26.95,
-   "min": 9.02,
-   "max": 47.91
+   "median": 17.84,
+   "min": 15.94,
+   "max": 20.08
   },
   {
    "band": 2,
@@ -23,9 +23,9 @@
    "scale": 0.95,
    "mix": 0.68,
    "camo": 0.16,
-   "median": 17.55,
-   "min": 9.2,
-   "max": 32.69
+   "median": 13.21,
+   "min": 10.75,
+   "max": 14.83
   },
   {
    "band": 3,
@@ -34,9 +34,9 @@
    "scale": 0.78,
    "mix": 0.5,
    "camo": 0.26,
-   "median": 10.6,
-   "min": 6.41,
-   "max": 17.78
+   "median": 9.8,
+   "min": 8.74,
+   "max": 11.0
   },
   {
    "band": 4,
@@ -45,9 +45,9 @@
    "scale": 0.6,
    "mix": 0.35,
    "camo": 0.38,
-   "median": 7.84,
-   "min": 4.11,
-   "max": 14.88
+   "median": 7.26,
+   "min": 6.43,
+   "max": 8.13
   },
   {
    "band": 5,
@@ -56,693 +56,1513 @@
    "scale": 0.48,
    "mix": 0.24,
    "camo": 0.48,
-   "median": 5.53,
-   "min": 3.72,
-   "max": 10.27
+   "median": 5.37,
+   "min": 4.73,
+   "max": 6.04
   }
  ],
- "weakest": [
+ "stages": [
   {
-   "stage": "bakery",
-   "stageNo": 18,
-   "band": "가장 어려움",
-   "op": "remove",
-   "label": "컵케이크가 사라졌어요",
-   "areaPct": 0.63,
-   "colorDist": 18.7,
-   "visibility": 3.72
+   "stage": 1,
+   "stageId": "picnic",
+   "title": "공원 소풍",
+   "band": "아주 쉬움",
+   "target": 20.0,
+   "median": 20.0,
+   "min": 19.96,
+   "max": 20.08,
+   "hitDiscCoveragePct": 9.0,
+   "changedComponents": 3
   },
   {
-   "stage": "train",
-   "stageNo": 14,
+   "stage": 2,
+   "stageId": "playground",
+   "title": "놀이터",
+   "band": "아주 쉬움",
+   "target": 18.55,
+   "median": 18.57,
+   "min": 18.49,
+   "max": 18.64,
+   "hitDiscCoveragePct": 13.2,
+   "changedComponents": 8
+  },
+  {
+   "stage": 3,
+   "stageId": "beach",
+   "title": "바닷가",
+   "band": "아주 쉬움",
+   "target": 17.21,
+   "median": 17.14,
+   "min": 16.82,
+   "max": 17.2,
+   "hitDiscCoveragePct": 8.2,
+   "changedComponents": 3
+  },
+  {
+   "stage": 4,
+   "stageId": "zoo",
+   "title": "동물원",
+   "band": "아주 쉬움",
+   "target": 15.96,
+   "median": 16.0,
+   "min": 15.94,
+   "max": 16.02,
+   "hitDiscCoveragePct": 10.6,
+   "changedComponents": 3
+  },
+  {
+   "stage": 5,
+   "stageId": "birthday",
+   "title": "생일파티",
+   "band": "쉬움",
+   "target": 14.81,
+   "median": 14.8,
+   "min": 14.73,
+   "max": 14.83,
+   "hitDiscCoveragePct": 7.7,
+   "changedComponents": 3
+  },
+  {
+   "stage": 6,
+   "stageId": "snow",
+   "title": "눈놀이",
+   "band": "쉬움",
+   "target": 13.74,
+   "median": 13.73,
+   "min": 13.66,
+   "max": 13.74,
+   "hitDiscCoveragePct": 10.3,
+   "changedComponents": 5
+  },
+  {
+   "stage": 7,
+   "stageId": "market",
+   "title": "시장 구경",
+   "band": "쉬움",
+   "target": 12.74,
+   "median": 12.76,
+   "min": 12.73,
+   "max": 12.77,
+   "hitDiscCoveragePct": 8.5,
+   "changedComponents": 3
+  },
+  {
+   "stage": 8,
+   "stageId": "camping",
+   "title": "캠핑",
+   "band": "쉬움",
+   "target": 11.82,
+   "median": 11.77,
+   "min": 10.75,
+   "max": 11.89,
+   "hitDiscCoveragePct": 13.5,
+   "changedComponents": 3
+  },
+  {
+   "stage": 9,
+   "stageId": "pool",
+   "title": "수영장",
+   "band": "보통",
+   "target": 10.97,
+   "median": 10.94,
+   "min": 10.94,
+   "max": 11.0,
+   "hitDiscCoveragePct": 7.6,
+   "changedComponents": 3
+  },
+  {
+   "stage": 10,
+   "stageId": "classroom",
+   "title": "유치원 교실",
+   "band": "보통",
+   "target": 10.17,
+   "median": 10.16,
+   "min": 10.12,
+   "max": 10.23,
+   "hitDiscCoveragePct": 8.5,
+   "changedComponents": 3
+  },
+  {
+   "stage": 11,
+   "stageId": "farm",
+   "title": "농장",
+   "band": "보통",
+   "target": 9.44,
+   "median": 9.47,
+   "min": 9.42,
+   "max": 9.48,
+   "hitDiscCoveragePct": 8.6,
+   "changedComponents": 3
+  },
+  {
+   "stage": 12,
+   "stageId": "autumn",
+   "title": "가을 숲",
+   "band": "보통",
+   "target": 8.75,
+   "median": 8.78,
+   "min": 8.74,
+   "max": 8.81,
+   "hitDiscCoveragePct": 13.3,
+   "changedComponents": 3
+  },
+  {
+   "stage": 13,
+   "stageId": "rain",
+   "title": "비 오는 날",
    "band": "어려움",
-   "op": "remove",
-   "label": "꽃이 사라졌어요",
-   "areaPct": 0.12,
-   "colorDist": 48.3,
-   "visibility": 4.11
+   "target": 8.12,
+   "median": 8.11,
+   "min": 8.07,
+   "max": 8.13,
+   "hitDiscCoveragePct": 7.5,
+   "changedComponents": 3
   },
   {
-   "stage": "library",
-   "stageNo": 17,
-   "band": "가장 어려움",
-   "op": "remove",
-   "label": "풍선이 사라졌어요",
-   "areaPct": 0.16,
-   "colorDist": 42.7,
-   "visibility": 4.26
-  },
-  {
-   "stage": "bakery",
-   "stageNo": 18,
-   "band": "가장 어려움",
-   "op": "add",
-   "label": "풍선이 생겼어요",
-   "areaPct": 0.2,
-   "colorDist": 39.3,
-   "visibility": 4.36
-  },
-  {
-   "stage": "skating",
-   "stageNo": 19,
-   "band": "가장 어려움",
-   "op": "remove",
-   "label": "별이 사라졌어요",
-   "areaPct": 0.16,
-   "colorDist": 45.7,
-   "visibility": 4.61
-  },
-  {
-   "stage": "bakery",
-   "stageNo": 18,
-   "band": "가장 어려움",
-   "op": "recolor",
-   "label": "고양이 옷 색이 바뀌었어요",
-   "areaPct": 0.67,
-   "colorDist": 22.7,
-   "visibility": 4.63
-  },
-  {
-   "stage": "train",
-   "stageNo": 14,
+   "stage": 14,
+   "stageId": "train",
+   "title": "기차 여행",
    "band": "어려움",
-   "op": "add",
-   "label": "풍선이 생겼어요",
-   "areaPct": 0.31,
-   "colorDist": 33.7,
-   "visibility": 4.66
+   "target": 7.53,
+   "median": 7.53,
+   "min": 7.52,
+   "max": 7.55,
+   "hitDiscCoveragePct": 14.7,
+   "changedComponents": 3
   },
   {
-   "stage": "rain",
-   "stageNo": 13,
+   "stage": 15,
+   "stageId": "garden",
+   "title": "정원 가꾸기",
    "band": "어려움",
-   "op": "remove",
-   "label": "물웅덩이가 사라졌어요",
-   "areaPct": 0.43,
-   "colorDist": 32.3,
-   "visibility": 5.3
+   "target": 6.99,
+   "median": 7.0,
+   "min": 6.94,
+   "max": 7.0,
+   "hitDiscCoveragePct": 7.3,
+   "changedComponents": 3
+  },
+  {
+   "stage": 16,
+   "stageId": "sports",
+   "title": "운동회",
+   "band": "어려움",
+   "target": 6.48,
+   "median": 6.5,
+   "min": 6.43,
+   "max": 6.51,
+   "hitDiscCoveragePct": 7.6,
+   "changedComponents": 3
+  },
+  {
+   "stage": 17,
+   "stageId": "library",
+   "title": "책 읽는 시간",
+   "band": "가장 어려움",
+   "target": 6.01,
+   "median": 6.04,
+   "min": 5.99,
+   "max": 6.04,
+   "hitDiscCoveragePct": 7.6,
+   "changedComponents": 3
+  },
+  {
+   "stage": 18,
+   "stageId": "bakery",
+   "title": "빵집 놀이",
+   "band": "가장 어려움",
+   "target": 5.58,
+   "median": 5.57,
+   "min": 5.56,
+   "max": 5.59,
+   "hitDiscCoveragePct": 7.6,
+   "changedComponents": 3
+  },
+  {
+   "stage": 19,
+   "stageId": "skating",
+   "title": "스케이트장",
+   "band": "가장 어려움",
+   "target": 5.17,
+   "median": 5.16,
+   "min": 5.13,
+   "max": 5.18,
+   "hitDiscCoveragePct": 6.0,
+   "changedComponents": 3
+  },
+  {
+   "stage": 20,
+   "stageId": "space",
+   "title": "우주 놀이",
+   "band": "가장 어려움",
+   "target": 4.8,
+   "median": 4.8,
+   "min": 4.73,
+   "max": 4.81,
+   "hitDiscCoveragePct": 7.4,
+   "changedComponents": 4
   }
  ],
  "rows": [
   {
-   "stage": "picnic",
-   "stageNo": 1,
+   "stage": 1,
+   "stageId": "picnic",
    "band": "아주 쉬움",
    "op": "add",
    "label": "하늘에 나비가 생겼어요",
-   "areaPct": 1.88,
-   "colorDist": 66.3,
-   "visibility": 22.73
+   "k": 0.84,
+   "center": [
+    65,
+    30
+   ],
+   "radius": [
+    9.1,
+    9.7
+   ],
+   "areaPct": 1.156,
+   "colorDist": 74.7,
+   "visibility": 20.08,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "picnic",
-   "stageNo": 1,
+   "stage": 1,
+   "stageId": "picnic",
    "band": "아주 쉬움",
    "op": "remove",
    "label": "공이 사라졌어요",
-   "areaPct": 1.07,
-   "colorDist": 85.7,
-   "visibility": 22.11
+   "k": 0.96,
+   "center": [
+    22.5,
+    90
+   ],
+   "radius": [
+    8,
+    8
+   ],
+   "areaPct": 1.095,
+   "colorDist": 76.4,
+   "visibility": 20.0,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "picnic",
-   "stageNo": 1,
+   "stage": 1,
+   "stageId": "picnic",
    "band": "아주 쉬움",
    "op": "recolor",
    "label": "곰돌이 옷 색이 바뀌었어요",
-   "areaPct": 0.81,
-   "colorDist": 124.7,
-   "visibility": 27.99
+   "k": 0.92,
+   "center": [
+    58.8,
+    80.3
+   ],
+   "radius": [
+    11.9,
+    11.2
+   ],
+   "areaPct": 0.567,
+   "colorDist": 106.0,
+   "visibility": 19.96,
+   "tapMissPct": 0.3,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "playground",
-   "stageNo": 2,
+   "stage": 2,
+   "stageId": "playground",
    "band": "아주 쉬움",
    "op": "add",
    "label": "연이 생겼어요",
-   "areaPct": 3.05,
-   "colorDist": 107,
-   "visibility": 46.74
+   "k": 0.52,
+   "center": [
+    53.8,
+    27
+   ],
+   "radius": [
+    8,
+    11.5
+   ],
+   "areaPct": 0.721,
+   "colorDist": 87.1,
+   "visibility": 18.49,
+   "tapMissPct": 1.9,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "playground",
-   "stageNo": 2,
+   "stage": 2,
+   "stageId": "playground",
    "band": "아주 쉬움",
    "op": "remove",
-   "label": "꽃이 사라졌어요",
-   "areaPct": 0.67,
-   "colorDist": 44,
-   "visibility": 9.02
+   "label": "공이 사라졌어요",
+   "k": 0.98,
+   "center": [
+    85,
+    90
+   ],
+   "radius": [
+    8,
+    8
+   ],
+   "areaPct": 0.994,
+   "colorDist": 74.5,
+   "visibility": 18.57,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "playground",
-   "stageNo": 2,
+   "stage": 2,
+   "stageId": "playground",
    "band": "아주 쉬움",
    "op": "recolor",
    "label": "미끄럼틀 색이 바뀌었어요",
-   "areaPct": 2.24,
-   "colorDist": 128,
-   "visibility": 47.91
+   "k": 0.31,
+   "center": [
+    23.1,
+    63.3
+   ],
+   "radius": [
+    15.1,
+    17.6
+   ],
+   "areaPct": 3.819,
+   "colorDist": 38.1,
+   "visibility": 18.64,
+   "tapMissPct": 0.2,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "beach",
-   "stageNo": 3,
+   "stage": 3,
+   "stageId": "beach",
    "band": "아주 쉬움",
    "op": "add",
    "label": "물고기가 생겼어요",
-   "areaPct": 2.21,
-   "colorDist": 69.7,
-   "visibility": 25.92
+   "k": 0.46,
+   "center": [
+    41.3,
+    55
+   ],
+   "radius": [
+    8,
+    8
+   ],
+   "areaPct": 0.363,
+   "colorDist": 113.8,
+   "visibility": 17.14,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "beach",
-   "stageNo": 3,
+   "stage": 3,
+   "stageId": "beach",
    "band": "아주 쉬움",
    "op": "remove",
-   "label": "모래성이 사라졌어요",
-   "areaPct": 5.12,
-   "colorDist": 53.3,
-   "visibility": 30.16
+   "label": "배가 사라졌어요",
+   "k": 0.42,
+   "center": [
+    75,
+    49.6
+   ],
+   "radius": [
+    8,
+    8.2
+   ],
+   "areaPct": 0.62,
+   "colorDist": 85.5,
+   "visibility": 16.82,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "beach",
-   "stageNo": 3,
+   "stage": 3,
+   "stageId": "beach",
    "band": "아주 쉬움",
    "op": "recolor",
    "label": "파라솔 색이 바뀌었어요",
-   "areaPct": 1.91,
-   "colorDist": 102,
-   "visibility": 35.2
+   "k": 0.72,
+   "center": [
+    22.5,
+    59.4
+   ],
+   "radius": [
+    14.2,
+    9.5
+   ],
+   "areaPct": 2.023,
+   "colorDist": 48.4,
+   "visibility": 17.2,
+   "tapMissPct": 0.1,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "zoo",
-   "stageNo": 4,
+   "stage": 4,
+   "stageId": "zoo",
    "band": "아주 쉬움",
    "op": "add",
    "label": "새가 생겼어요",
-   "areaPct": 2.44,
-   "colorDist": 60,
-   "visibility": 23.45
+   "k": 0.81,
+   "center": [
+    58.8,
+    24.3
+   ],
+   "radius": [
+    10.1,
+    9.5
+   ],
+   "areaPct": 1.017,
+   "colorDist": 63.2,
+   "visibility": 15.94,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "zoo",
-   "stageNo": 4,
+   "stage": 4,
+   "stageId": "zoo",
    "band": "아주 쉬움",
    "op": "remove",
    "label": "풍선이 사라졌어요",
-   "areaPct": 1.26,
-   "colorDist": 102,
-   "visibility": 28.62
+   "k": 0.64,
+   "center": [
+    16.3,
+    29.3
+   ],
+   "radius": [
+    8,
+    9.7
+   ],
+   "areaPct": 0.481,
+   "colorDist": 92.3,
+   "visibility": 16.0,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "zoo",
-   "stageNo": 4,
+   "stage": 4,
+   "stageId": "zoo",
    "band": "아주 쉬움",
    "op": "recolor",
-   "label": "사자 옷 색이 바뀌었어요",
-   "areaPct": 0.81,
-   "colorDist": 102,
-   "visibility": 22.9
+   "label": "코끼리 옷 색이 바뀌었어요",
+   "k": 0.64,
+   "center": [
+    31.3,
+    83.8
+   ],
+   "radius": [
+    13.2,
+    12.3
+   ],
+   "areaPct": 0.482,
+   "colorDist": 92.3,
+   "visibility": 16.02,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "birthday",
-   "stageNo": 5,
+   "stage": 5,
+   "stageId": "birthday",
    "band": "쉬움",
    "op": "add",
    "label": "별 풍선이 생겼어요",
-   "areaPct": 1.14,
-   "colorDist": 51.7,
-   "visibility": 13.78
+   "k": 1.21,
+   "center": [
+    50,
+    31.7
+   ],
+   "radius": [
+    9.2,
+    11.5
+   ],
+   "areaPct": 1.075,
+   "colorDist": 57.1,
+   "visibility": 14.8,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "birthday",
-   "stageNo": 5,
+   "stage": 5,
+   "stageId": "birthday",
    "band": "쉬움",
    "op": "remove",
    "label": "선물이 사라졌어요",
-   "areaPct": 0.92,
-   "colorDist": 60.3,
-   "visibility": 14.44
+   "k": 1.13,
+   "center": [
+    37.5,
+    90.4
+   ],
+   "radius": [
+    8,
+    9
+   ],
+   "areaPct": 1.228,
+   "colorDist": 53.6,
+   "visibility": 14.83,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "birthday",
-   "stageNo": 5,
+   "stage": 5,
+   "stageId": "birthday",
    "band": "쉬움",
    "op": "recolor",
    "label": "케이크 크림 색이 바뀌었어요",
-   "areaPct": 1.65,
-   "colorDist": 87,
-   "visibility": 27.97
+   "k": 1.12,
+   "center": [
+    50,
+    75
+   ],
+   "radius": [
+    8.5,
+    8
+   ],
+   "areaPct": 0.396,
+   "colorDist": 93.6,
+   "visibility": 14.73,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "snow",
-   "stageNo": 6,
+   "stage": 6,
+   "stageId": "snow",
    "band": "쉬움",
    "op": "add",
    "label": "눈꽃이 하나 더 생겼어요",
-   "areaPct": 1.03,
-   "colorDist": 72,
-   "visibility": 18.25
+   "k": 0.92,
+   "center": [
+    77.5,
+    23.3
+   ],
+   "radius": [
+    8.3,
+    10.2
+   ],
+   "areaPct": 0.628,
+   "colorDist": 69.0,
+   "visibility": 13.66,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "snow",
-   "stageNo": 6,
+   "stage": 6,
+   "stageId": "snow",
    "band": "쉬움",
    "op": "remove",
    "label": "눈사람이 사라졌어요",
-   "areaPct": 2.91,
-   "colorDist": 76.7,
-   "visibility": 32.69
+   "k": 0.84,
+   "center": [
+    70,
+    77.7
+   ],
+   "radius": [
+    9.8,
+    12.3
+   ],
+   "areaPct": 0.533,
+   "colorDist": 75.2,
+   "visibility": 13.73,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "snow",
-   "stageNo": 6,
+   "stage": 6,
+   "stageId": "snow",
    "band": "쉬움",
    "op": "recolor",
    "label": "펭귄 옷 색이 바뀌었어요",
-   "areaPct": 0.73,
-   "colorDist": 78.7,
-   "visibility": 16.86
+   "k": 1.01,
+   "center": [
+    33.8,
+    84.8
+   ],
+   "radius": [
+    11.5,
+    10.8
+   ],
+   "areaPct": 0.542,
+   "colorDist": 74.7,
+   "visibility": 13.74,
+   "tapMissPct": 0.2,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "market",
-   "stageNo": 7,
+   "stage": 7,
+   "stageId": "market",
    "band": "쉬움",
    "op": "add",
    "label": "풍선이 생겼어요",
-   "areaPct": 0.77,
-   "colorDist": 59.3,
-   "visibility": 13.02
+   "k": 1.04,
+   "center": [
+    50,
+    27
+   ],
+   "radius": [
+    8,
+    11.6
+   ],
+   "areaPct": 0.761,
+   "colorDist": 58.5,
+   "visibility": 12.77,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "market",
-   "stageNo": 7,
+   "stage": 7,
+   "stageId": "market",
    "band": "쉬움",
    "op": "remove",
    "label": "호박이 사라졌어요",
-   "areaPct": 1.12,
-   "colorDist": 51.7,
-   "visibility": 13.67
+   "k": 0.87,
+   "center": [
+    90,
+    91.7
+   ],
+   "radius": [
+    8,
+    8
+   ],
+   "areaPct": 0.841,
+   "colorDist": 55.7,
+   "visibility": 12.76,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "market",
-   "stageNo": 7,
+   "stage": 7,
+   "stageId": "market",
    "band": "쉬움",
    "op": "recolor",
    "label": "왼쪽 가게 지붕 색이 바뀌었어요",
-   "areaPct": 2.86,
-   "colorDist": 74,
-   "visibility": 31.28
+   "k": 0.57,
+   "center": [
+    22.5,
+    53.9
+   ],
+   "radius": [
+    14.1,
+    8
+   ],
+   "areaPct": 1.527,
+   "colorDist": 41.2,
+   "visibility": 12.73,
+   "tapMissPct": 0.2,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "camping",
-   "stageNo": 8,
+   "stage": 8,
+   "stageId": "camping",
    "band": "쉬움",
    "op": "add",
    "label": "별이 하나 더 생겼어요",
-   "areaPct": 0.92,
-   "colorDist": 118.3,
-   "visibility": 28.4
+   "k": 0.54,
+   "center": [
+    67.5,
+    30
+   ],
+   "radius": [
+    8,
+    8
+   ],
+   "areaPct": 0.185,
+   "colorDist": 110.6,
+   "visibility": 11.89,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "camping",
-   "stageNo": 8,
+   "stage": 8,
+   "stageId": "camping",
    "band": "쉬움",
    "op": "remove",
    "label": "모닥불이 사라졌어요",
-   "areaPct": 1.13,
-   "colorDist": 94,
-   "visibility": 24.96
+   "k": 0.71,
+   "center": [
+    65,
+    85.8
+   ],
+   "radius": [
+    8,
+    8.2
+   ],
+   "areaPct": 0.496,
+   "colorDist": 66.9,
+   "visibility": 11.77,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "camping",
-   "stageNo": 8,
+   "stage": 8,
+   "stageId": "camping",
    "band": "쉬움",
    "op": "recolor",
    "label": "텐트 색이 바뀌었어요",
-   "areaPct": 3.27,
-   "colorDist": 20.3,
-   "visibility": 9.2
+   "k": 1.47,
+   "center": [
+    31.3,
+    71.5
+   ],
+   "radius": [
+    15.9,
+    18.8
+   ],
+   "areaPct": 2.739,
+   "colorDist": 26.0,
+   "visibility": 10.75,
+   "tapMissPct": 0.2,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "pool",
-   "stageNo": 9,
+   "stage": 9,
+   "stageId": "pool",
    "band": "보통",
    "op": "add",
    "label": "공이 하나 더 생겼어요",
-   "areaPct": 0.36,
-   "colorDist": 43,
-   "visibility": 6.41
+   "k": 1.43,
+   "center": [
+    67.5,
+    65
+   ],
+   "radius": [
+    8,
+    8
+   ],
+   "areaPct": 0.81,
+   "colorDist": 48.9,
+   "visibility": 11.0,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "pool",
-   "stageNo": 9,
+   "stage": 9,
+   "stageId": "pool",
    "band": "보통",
    "op": "remove",
    "label": "튜브가 사라졌어요",
-   "areaPct": 0.63,
-   "colorDist": 89.7,
-   "visibility": 17.78
+   "k": 0.77,
+   "center": [
+    47.5,
+    90.8
+   ],
+   "radius": [
+    8,
+    8
+   ],
+   "areaPct": 0.452,
+   "colorDist": 65.1,
+   "visibility": 10.94,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "pool",
-   "stageNo": 9,
+   "stage": 9,
+   "stageId": "pool",
    "band": "보통",
    "op": "recolor",
    "label": "개구리 옷 색이 바뀌었어요",
-   "areaPct": 0.67,
-   "colorDist": 50.3,
-   "visibility": 10.27
+   "k": 1.34,
+   "center": [
+    33.8,
+    78.3
+   ],
+   "radius": [
+    11,
+    10.4
+   ],
+   "areaPct": 0.492,
+   "colorDist": 62.4,
+   "visibility": 10.94,
+   "tapMissPct": 0.1,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "classroom",
-   "stageNo": 10,
+   "stage": 10,
+   "stageId": "classroom",
    "band": "보통",
    "op": "add",
    "label": "풍선이 생겼어요",
-   "areaPct": 0.52,
-   "colorDist": 54.7,
-   "visibility": 9.85
+   "k": 1.08,
+   "center": [
+    45,
+    34.5
+   ],
+   "radius": [
+    8,
+    10.3
+   ],
+   "areaPct": 0.557,
+   "colorDist": 54.2,
+   "visibility": 10.12,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "classroom",
-   "stageNo": 10,
+   "stage": 10,
+   "stageId": "classroom",
    "band": "보통",
    "op": "remove",
    "label": "책이 사라졌어요",
-   "areaPct": 1.38,
-   "colorDist": 46.7,
-   "visibility": 13.7
+   "k": 0.84,
+   "center": [
+    87.5,
+    90
+   ],
+   "radius": [
+    8,
+    8
+   ],
+   "areaPct": 0.828,
+   "colorDist": 45.0,
+   "visibility": 10.23,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "classroom",
-   "stageNo": 10,
+   "stage": 10,
+   "stageId": "classroom",
    "band": "보통",
    "op": "recolor",
    "label": "곰돌이 옷 색이 바뀌었어요",
-   "areaPct": 0.73,
-   "colorDist": 51,
-   "visibility": 10.93
+   "k": 1.16,
+   "center": [
+    52.5,
+    85.6
+   ],
+   "radius": [
+    11.5,
+    10.8
+   ],
+   "areaPct": 0.538,
+   "colorDist": 55.4,
+   "visibility": 10.16,
+   "tapMissPct": 0.2,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "farm",
-   "stageNo": 11,
+   "stage": 11,
+   "stageId": "farm",
    "band": "보통",
    "op": "add",
    "label": "나비가 생겼어요",
-   "areaPct": 0.63,
-   "colorDist": 60,
-   "visibility": 11.88
+   "k": 0.76,
+   "center": [
+    52.5,
+    31.7
+   ],
+   "radius": [
+    8,
+    8
+   ],
+   "areaPct": 0.324,
+   "colorDist": 66.2,
+   "visibility": 9.42,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "farm",
-   "stageNo": 11,
+   "stage": 11,
+   "stageId": "farm",
    "band": "보통",
    "op": "remove",
    "label": "당근이 사라졌어요",
-   "areaPct": 0.48,
-   "colorDist": 59,
-   "visibility": 10.22
+   "k": 1.21,
+   "center": [
+    15,
+    91.7
+   ],
+   "radius": [
+    8,
+    10.3
+   ],
+   "areaPct": 0.503,
+   "colorDist": 53.4,
+   "visibility": 9.47,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "farm",
-   "stageNo": 11,
+   "stage": 11,
+   "stageId": "farm",
    "band": "보통",
    "op": "recolor",
    "label": "집 지붕 색이 바뀌었어요",
-   "areaPct": 3.15,
-   "colorDist": 32,
-   "visibility": 14.19
+   "k": 1.01,
+   "center": [
+    81.3,
+    46.2
+   ],
+   "radius": [
+    13.5,
+    9.8
+   ],
+   "areaPct": 1.438,
+   "colorDist": 31.6,
+   "visibility": 9.48,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "autumn",
-   "stageNo": 12,
+   "stage": 12,
+   "stageId": "autumn",
    "band": "보통",
    "op": "add",
    "label": "새가 생겼어요",
-   "areaPct": 0.82,
-   "colorDist": 52,
-   "visibility": 11.74
+   "k": 0.87,
+   "center": [
+    37.5,
+    26.2
+   ],
+   "radius": [
+    8,
+    8
+   ],
+   "areaPct": 0.466,
+   "colorDist": 51.4,
+   "visibility": 8.78,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "autumn",
-   "stageNo": 12,
+   "stage": 12,
+   "stageId": "autumn",
    "band": "보통",
    "op": "remove",
    "label": "버섯이 사라졌어요",
-   "areaPct": 0.91,
-   "colorDist": 36.7,
-   "visibility": 8.73
+   "k": 0.9,
+   "center": [
+    22.5,
+    89.9
+   ],
+   "radius": [
+    8,
+    8
+   ],
+   "areaPct": 0.566,
+   "colorDist": 46.8,
+   "visibility": 8.81,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "autumn",
-   "stageNo": 12,
+   "stage": 12,
+   "stageId": "autumn",
    "band": "보통",
    "op": "recolor",
    "label": "왼쪽 나무 잎 색이 바뀌었어요",
-   "areaPct": 3.61,
-   "colorDist": 19.3,
-   "visibility": 9.19
+   "k": 0.9,
+   "center": [
+    16.3,
+    48.9
+   ],
+   "radius": [
+    15.6,
+    19
+   ],
+   "areaPct": 4.271,
+   "colorDist": 16.9,
+   "visibility": 8.74,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "rain",
-   "stageNo": 13,
+   "stage": 13,
+   "stageId": "rain",
    "band": "어려움",
    "op": "add",
    "label": "무지개가 생겼어요",
-   "areaPct": 0.97,
-   "colorDist": 42.3,
-   "visibility": 10.44
+   "k": 0.42,
+   "center": [
+    50,
+    39.8
+   ],
+   "radius": [
+    8,
+    8
+   ],
+   "areaPct": 0.312,
+   "colorDist": 57.8,
+   "visibility": 8.07,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "rain",
-   "stageNo": 13,
+   "stage": 13,
+   "stageId": "rain",
    "band": "어려움",
    "op": "remove",
    "label": "물웅덩이가 사라졌어요",
-   "areaPct": 0.43,
-   "colorDist": 32.3,
-   "visibility": 5.3
+   "k": 1.36,
+   "center": [
+    21.3,
+    93.3
+   ],
+   "radius": [
+    9,
+    8
+   ],
+   "areaPct": 0.659,
+   "colorDist": 39.9,
+   "visibility": 8.11,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "rain",
-   "stageNo": 13,
+   "stage": 13,
+   "stageId": "rain",
    "band": "어려움",
    "op": "recolor",
    "label": "고양이 옷 색이 바뀌었어요",
-   "areaPct": 0.6,
-   "colorDist": 35.7,
-   "visibility": 6.92
+   "k": 1.47,
+   "center": [
+    67.5,
+    86.1
+   ],
+   "radius": [
+    10.6,
+    10
+   ],
+   "areaPct": 0.442,
+   "colorDist": 48.9,
+   "visibility": 8.13,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "train",
-   "stageNo": 14,
+   "stage": 14,
+   "stageId": "train",
    "band": "어려움",
    "op": "add",
    "label": "풍선이 생겼어요",
-   "areaPct": 0.31,
-   "colorDist": 33.7,
-   "visibility": 4.66
+   "k": 1.53,
+   "center": [
+    65,
+    28.9
+   ],
+   "radius": [
+    8,
+    11
+   ],
+   "areaPct": 0.601,
+   "colorDist": 38.8,
+   "visibility": 7.52,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "train",
-   "stageNo": 14,
+   "stage": 14,
+   "stageId": "train",
    "band": "어려움",
    "op": "remove",
    "label": "꽃이 사라졌어요",
-   "areaPct": 0.12,
-   "colorDist": 48.3,
-   "visibility": 4.11
+   "k": 1.8,
+   "center": [
+    33.8,
+    93.2
+   ],
+   "radius": [
+    8,
+    8
+   ],
+   "areaPct": 0.376,
+   "colorDist": 49.1,
+   "visibility": 7.53,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "train",
-   "stageNo": 14,
+   "stage": 14,
+   "stageId": "train",
    "band": "어려움",
    "op": "recolor",
    "label": "기차 색이 바뀌었어요",
-   "areaPct": 5.54,
-   "colorDist": 21,
-   "visibility": 12.35
+   "k": 0.7,
+   "center": [
+    45,
+    69
+   ],
+   "radius": [
+    19,
+    16.8
+   ],
+   "areaPct": 4.301,
+   "colorDist": 14.6,
+   "visibility": 7.55,
+   "tapMissPct": 0.6,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "garden",
-   "stageNo": 15,
+   "stage": 15,
+   "stageId": "garden",
    "band": "어려움",
    "op": "add",
    "label": "나비가 생겼어요",
-   "areaPct": 0.37,
-   "colorDist": 57.7,
-   "visibility": 8.78
+   "k": 0.76,
+   "center": [
+    53.8,
+    30
+   ],
+   "radius": [
+    8,
+    8
+   ],
+   "areaPct": 0.194,
+   "colorDist": 63.5,
+   "visibility": 7.0,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "garden",
-   "stageNo": 15,
+   "stage": 15,
+   "stageId": "garden",
    "band": "어려움",
    "op": "remove",
    "label": "물뿌리개가 사라졌어요",
-   "areaPct": 0.57,
-   "colorDist": 41.7,
-   "visibility": 7.86
+   "k": 0.92,
+   "center": [
+    51.2,
+    90.8
+   ],
+   "radius": [
+    8,
+    8
+   ],
+   "areaPct": 0.384,
+   "colorDist": 45.2,
+   "visibility": 7.0,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "garden",
-   "stageNo": 15,
+   "stage": 15,
+   "stageId": "garden",
    "band": "어려움",
    "op": "recolor",
    "label": "토끼 옷 색이 바뀌었어요",
-   "areaPct": 0.67,
-   "colorDist": 54.3,
-   "visibility": 11.09
+   "k": 0.78,
+   "center": [
+    37.5,
+    85
+   ],
+   "radius": [
+    11,
+    10.4
+   ],
+   "areaPct": 0.486,
+   "colorDist": 39.8,
+   "visibility": 6.94,
+   "tapMissPct": 0.1,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "sports",
-   "stageNo": 16,
+   "stage": 16,
+   "stageId": "sports",
    "band": "어려움",
    "op": "add",
    "label": "연이 생겼어요",
-   "areaPct": 0.6,
-   "colorDist": 76.7,
-   "visibility": 14.88
+   "k": 0.53,
+   "center": [
+    62.5,
+    29.2
+   ],
+   "radius": [
+    8,
+    8
+   ],
+   "areaPct": 0.155,
+   "colorDist": 65.4,
+   "visibility": 6.43,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "sports",
-   "stageNo": 16,
+   "stage": 16,
+   "stageId": "sports",
    "band": "어려움",
    "op": "remove",
    "label": "트로피가 사라졌어요",
-   "areaPct": 0.68,
-   "colorDist": 27.3,
-   "visibility": 5.65
+   "k": 0.91,
+   "center": [
+    88.8,
+    82.1
+   ],
+   "radius": [
+    8,
+    8
+   ],
+   "areaPct": 0.59,
+   "colorDist": 33.9,
+   "visibility": 6.51,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "sports",
-   "stageNo": 16,
+   "stage": 16,
+   "stageId": "sports",
    "band": "어려움",
    "op": "recolor",
    "label": "강아지 옷 색이 바뀌었어요",
-   "areaPct": 0.67,
-   "colorDist": 38.3,
-   "visibility": 7.82
+   "k": 1.21,
+   "center": [
+    31.3,
+    83.3
+   ],
+   "radius": [
+    11,
+    10.4
+   ],
+   "areaPct": 0.373,
+   "colorDist": 42.6,
+   "visibility": 6.5,
+   "tapMissPct": 0.1,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "library",
-   "stageNo": 17,
+   "stage": 17,
+   "stageId": "library",
    "band": "가장 어려움",
    "op": "add",
    "label": "별이 생겼어요",
-   "areaPct": 0.29,
-   "colorDist": 42.7,
-   "visibility": 5.75
+   "k": 1.06,
+   "center": [
+    70,
+    36.7
+   ],
+   "radius": [
+    8,
+    8
+   ],
+   "areaPct": 0.217,
+   "colorDist": 51.4,
+   "visibility": 5.99,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "library",
-   "stageNo": 17,
+   "stage": 17,
+   "stageId": "library",
    "band": "가장 어려움",
    "op": "remove",
    "label": "풍선이 사라졌어요",
-   "areaPct": 0.16,
-   "colorDist": 42.7,
-   "visibility": 4.26
+   "k": 1.31,
+   "center": [
+    13.8,
+    41.6
+   ],
+   "radius": [
+    8,
+    8
+   ],
+   "areaPct": 0.254,
+   "colorDist": 47.9,
+   "visibility": 6.04,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "library",
-   "stageNo": 17,
+   "stage": 17,
+   "stageId": "library",
    "band": "가장 어려움",
    "op": "recolor",
    "label": "부엉이 옷 색이 바뀌었어요",
-   "areaPct": 0.67,
-   "colorDist": 26.3,
-   "visibility": 5.38
+   "k": 1.45,
+   "center": [
+    30,
+    83.3
+   ],
+   "radius": [
+    11,
+    10.4
+   ],
+   "areaPct": 0.447,
+   "colorDist": 36.2,
+   "visibility": 6.04,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "bakery",
-   "stageNo": 18,
+   "stage": 18,
+   "stageId": "bakery",
    "band": "가장 어려움",
    "op": "add",
    "label": "풍선이 생겼어요",
-   "areaPct": 0.2,
-   "colorDist": 39.3,
-   "visibility": 4.36
+   "k": 1.18,
+   "center": [
+    50,
+    38.3
+   ],
+   "radius": [
+    8,
+    8
+   ],
+   "areaPct": 0.253,
+   "colorDist": 44.2,
+   "visibility": 5.56,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "bakery",
-   "stageNo": 18,
+   "stage": 18,
+   "stageId": "bakery",
    "band": "가장 어려움",
    "op": "remove",
    "label": "컵케이크가 사라졌어요",
-   "areaPct": 0.63,
-   "colorDist": 18.7,
-   "visibility": 3.72
+   "k": 0.68,
+   "center": [
+    72.5,
+    90
+   ],
+   "radius": [
+    8,
+    8
+   ],
+   "areaPct": 0.319,
+   "colorDist": 39.4,
+   "visibility": 5.57,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "bakery",
-   "stageNo": 18,
+   "stage": 18,
+   "stageId": "bakery",
    "band": "가장 어려움",
    "op": "recolor",
    "label": "고양이 옷 색이 바뀌었어요",
-   "areaPct": 0.67,
-   "colorDist": 22.7,
-   "visibility": 4.63
+   "k": 1.5,
+   "center": [
+    28.7,
+    84.2
+   ],
+   "radius": [
+    11,
+    10.4
+   ],
+   "areaPct": 0.48,
+   "colorDist": 32.3,
+   "visibility": 5.59,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "skating",
-   "stageNo": 19,
+   "stage": 19,
+   "stageId": "skating",
    "band": "가장 어려움",
    "op": "add",
    "label": "눈꽃이 하나 더 생겼어요",
-   "areaPct": 0.26,
-   "colorDist": 44.3,
-   "visibility": 5.68
+   "k": 0.98,
+   "center": [
+    28.7,
+    28.3
+   ],
+   "radius": [
+    8,
+    8
+   ],
+   "areaPct": 0.194,
+   "colorDist": 46.6,
+   "visibility": 5.13,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "skating",
-   "stageNo": 19,
+   "stage": 19,
+   "stageId": "skating",
    "band": "가장 어려움",
    "op": "remove",
    "label": "별이 사라졌어요",
-   "areaPct": 0.16,
-   "colorDist": 45.7,
-   "visibility": 4.61
+   "k": 1.16,
+   "center": [
+    70,
+    25
+   ],
+   "radius": [
+    8,
+    8
+   ],
+   "areaPct": 0.15,
+   "colorDist": 53.2,
+   "visibility": 5.16,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "skating",
-   "stageNo": 19,
+   "stage": 19,
+   "stageId": "skating",
    "band": "가장 어려움",
    "op": "recolor",
    "label": "눈사람 목도리 색이 바뀌었어요",
-   "areaPct": 1.46,
-   "colorDist": 30.7,
-   "visibility": 9.27
+   "k": 1.92,
+   "center": [
+    81.3,
+    77.3
+   ],
+   "radius": [
+    8,
+    8
+   ],
+   "areaPct": 0.141,
+   "colorDist": 55.2,
+   "visibility": 5.18,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "space",
-   "stageNo": 20,
+   "stage": 20,
+   "stageId": "space",
    "band": "가장 어려움",
    "op": "add",
    "label": "별이 하나 더 생겼어요",
-   "areaPct": 0.26,
-   "colorDist": 71.3,
-   "visibility": 9.13
+   "k": 0.59,
+   "center": [
+    62.5,
+    43.3
+   ],
+   "radius": [
+    8,
+    8
+   ],
+   "areaPct": 0.066,
+   "colorDist": 73.6,
+   "visibility": 4.73,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "space",
-   "stageNo": 20,
+   "stage": 20,
+   "stageId": "space",
    "band": "가장 어려움",
    "op": "remove",
    "label": "행성이 사라졌어요",
-   "areaPct": 0.45,
-   "colorDist": 61.3,
-   "visibility": 10.27
+   "k": 0.42,
+   "center": [
+    17.5,
+    25
+   ],
+   "radius": [
+    8,
+    8
+   ],
+   "areaPct": 0.074,
+   "colorDist": 70.7,
+   "visibility": 4.8,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   },
   {
-   "stage": "space",
-   "stageNo": 20,
+   "stage": 20,
+   "stageId": "space",
    "band": "가장 어려움",
    "op": "recolor",
    "label": "로켓 날개 색이 바뀌었어요",
-   "areaPct": 1.74,
-   "colorDist": 30.7,
-   "visibility": 10.1
+   "k": 0.9,
+   "center": [
+    77.5,
+    73
+   ],
+   "radius": [
+    10.9,
+    9.9
+   ],
+   "areaPct": 0.514,
+   "colorDist": 26.8,
+   "visibility": 4.81,
+   "tapMissPct": 0.0,
+   "tapWrongPct": 0.0
   }
  ]
 }

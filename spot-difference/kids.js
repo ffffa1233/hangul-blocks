@@ -7,7 +7,10 @@
 // at all. Difficulty rises with the stage number in five bands of four:
 // added/removed elements shrink and blend toward the background, and colour
 // changes get closer to the original colour, so later stages take a longer
-// look while staying findable side by side.
+// look while staying findable side by side. Each difference also carries a
+// strength factor k (default 1) tuned from rasterised pixel measurements
+// (tests/measure-kids.py) so every stage's median visibility is lower than
+// the stage before it, not just every band's.
 const W=800,H=600;
 function C(id,x,y,s,species,shirt,prop,flip){return{id,kind:'char',x,y,s,species,shirt,prop:prop||null,flip:flip?-1:1};}
 function P(id,type,x,y,s,color){return{id,kind:'prop',type,x,y,s:s||1,color:color||'#ff8fab'};}
@@ -114,7 +117,7 @@ function prop(e,colorOverride){
     rocket:`<path d="M0 -96 Q42 -44 38 34 L-38 34 Q-42 -44 0 -96Z" fill="#f4f6fb"/><circle cx="0" cy="-26" r="19" fill="#4cc9f0"/><circle cx="0" cy="-26" r="19" fill="none" stroke="#c9d4e8" stroke-width="7"/><path d="M-38 6 Q-72 34 -64 70 L-36 48Z" fill="${c}"/><path d="M38 6 Q72 34 64 70 L36 48Z" fill="${c}"/><path d="M-20 40 Q0 92 20 40 Q0 54 -20 40Z" fill="#ffb703"/>`,
     planet:`<circle r="42" fill="${c}"/><circle cx="-14" cy="-12" r="10" fill="#ffffff55"/><circle cx="16" cy="14" r="8" fill="#ffffff55"/><ellipse cx="0" cy="8" rx="78" ry="19" fill="none" stroke="#ffd93d" stroke-width="11" transform="rotate(-14)"/>`,
     ring:`<circle r="46" fill="${c}"/><circle r="27" fill="#bdeffc"/><path d="M-46 0 A46 46 0 0 1 0 -46 L0 -27 A27 27 0 0 0 -27 0Z" fill="#ffffff"/><path d="M46 0 A46 46 0 0 1 0 46 L0 27 A27 27 0 0 0 27 0Z" fill="#ffffff"/>`,
-    slide:`<path d="M-58 58 L-58 -62 M-22 58 L-22 -62" stroke="#8a9bb5" stroke-width="10" stroke-linecap="round"/><path d="M-58 -34 H-22 M-58 -6 H-22 M-58 22 H-22" stroke="#8a9bb5" stroke-width="7"/><path d="M-64 -62 H70 Q92 -62 88 -34 Q84 -2 40 22 Q-2 44 -30 58 L-64 58Z" fill="${c}"/>`,
+    slide:`<path d="M-64 -62 H70 Q92 -62 88 -34 Q84 -2 40 22 Q-2 44 -30 58 L-64 58Z" fill="${c}"/><path d="M-58 58 L-58 -62 M-22 58 L-22 -62" stroke="#8a9bb5" stroke-width="10" stroke-linecap="round"/><path d="M-58 -34 H-22 M-58 -6 H-22 M-58 22 H-22" stroke="#8a9bb5" stroke-width="7"/>`,
     swing:`<path d="M-72 66 L0 -78 L72 66 M-46 -40 H46" stroke="#8a5a33" stroke-width="11" fill="none" stroke-linecap="round"/><path d="M-26 -52 L-26 18 M26 -52 L26 18" stroke="#666" stroke-width="5"/><rect x="-42" y="18" width="84" height="14" rx="7" fill="${c}"/>`,
     house:`<rect x="-62" y="-16" width="124" height="88" rx="8" fill="#fff3d6"/><path d="M-76 -14 L0 -82 L76 -14Z" fill="${c}"/><rect x="-17" y="18" width="34" height="54" rx="14" fill="#8a5a33"/><circle cx="9" cy="46" r="4" fill="#ffd93d"/><rect x="-50" y="2" width="26" height="26" rx="5" fill="#bdeffc"/><rect x="24" y="2" width="26" height="26" rx="5" fill="#bdeffc"/>`,
     stall:`<rect x="-78" y="-6" width="156" height="14" rx="6" fill="#8a5a33"/><rect x="-68" y="8" width="136" height="58" rx="6" fill="#c98d54"/><path d="M-88 -8 L-70 -58 H70 L88 -8 Q66 -24 44 -8 Q22 -24 0 -8 Q-22 -24 -44 -8 Q-66 -24 -88 -8Z" fill="${c}"/><circle cx="-44" cy="-18" r="13" fill="#ef476f"/><circle cx="-14" cy="-18" r="13" fill="#ffd93d"/><circle cx="16" cy="-18" r="13" fill="#57cc5e"/><circle cx="46" cy="-18" r="13" fill="#f4842c"/>`,
@@ -166,147 +169,152 @@ const STAGES=[
  P('sun','sun',96,92,.9),P('cloud','cloud',640,84,.9),P('tree','tree',118,330,1.25,'#57cc5e'),P('tree2','tree',700,320,1.05,'#3d9b4f'),
  C('rabbit',300,500,1.05,'rabbit','#ff8fab','flower'),C('bear',470,515,1.1,'bear','#4cc9f0'),C('chick',600,500,.85,'chick','#ff9f1c'),
  P('cake','cake',392,520,.8,'#ff5d8f'),P('ball','ball',180,540,.75,'#ff5d8f'),P('flower1','flower',660,545,.8,'#ff8fab'),P('flower2','flower',90,560,.7,'#9b7ec8')],
- diffs:[{op:'add',label:'하늘에 나비가 생겼어요',el:P('bf','butterfly',520,180,1,'#9b7ec8')},
- {op:'remove',label:'공이 사라졌어요',target:'ball'},
- {op:'recolor',label:'곰돌이 옷 색이 바뀌었어요',target:'bear',color:'#ffd93d'}]},
+ diffs:[{op:'add',k:0.84,label:'하늘에 나비가 생겼어요',el:P('bf','butterfly',520,180,1,'#9b7ec8')},
+ {op:'remove',k:0.96,label:'공이 사라졌어요',target:'ball'},
+ {op:'recolor',k:0.92,label:'곰돌이 옷 색이 바뀌었어요',target:'bear',color:'#ffd93d'}]},
 {id:'playground',title:'놀이터',bg:B('park','#bdeffc','#a8e063'),els:[
  P('sun','sun',710,88,.85),P('cloud','cloud',150,80,.85),P('slide','slide',170,380,1.25,'#ff5d8f'),P('swing','swing',620,370,1.2,'#ffd93d'),
  C('cat',380,510,1,'cat','#57cc5e','balloon'),C('dog',500,525,1,'dog','#4cc9f0'),C('pig',270,530,.9,'pig','#9b7ec8'),
  P('ball','ball',680,540,.7,'#4cc9f0'),P('flower','flower',80,555,.75,'#ffd93d')],
- diffs:[{op:'add',label:'연이 생겼어요',el:P('kite','kite',430,150,.95,'#ff5d8f')},
- {op:'remove',label:'꽃이 사라졌어요',target:'flower'},
- {op:'recolor',label:'미끄럼틀 색이 바뀌었어요',target:'slide',color:'#4cc9f0'}]},
+ diffs:[{op:'add',k:0.52,label:'연이 생겼어요',el:P('kite','kite',430,150,.95,'#ff5d8f')},
+ {op:'remove',k:0.98,label:'공이 사라졌어요',target:'ball'},
+ {op:'recolor',k:0.31,label:'미끄럼틀 색이 바뀌었어요',target:'slide',color:'#4cc9f0'}]},
 {id:'beach',title:'바닷가',bg:B('beach','#bdeffc','#f7e3a1'),els:[
  P('sun','sun',100,90,.9),P('cloud','cloud',620,78,.85),P('boat','boat',600,300,.95,'#ff5d8f'),P('umbrella','umbrella',180,420,1.1,'#ff8fab'),
  C('penguin',360,540,1,'penguin','#ffd93d','bucket'),C('frog',510,555,.95,'frog','#ff9f1c'),C('rabbit',660,545,.9,'rabbit','#4cc9f0'),
- P('castle','sandcastle',250,528,.9,'#ff5d8f'),P('ball','ball',90,560,.65,'#ffd93d')],
- diffs:[{op:'add',label:'물고기가 생겼어요',el:P('fish','fish',330,330,.9,'#ff9f1c')},
- {op:'remove',label:'모래성이 사라졌어요',target:'castle'},
- {op:'recolor',label:'파라솔 색이 바뀌었어요',target:'umbrella',color:'#57cc5e'}]},
+ P('castle','sandcastle',228,528,.9,'#ff5d8f'),P('ball','ball',90,560,.65,'#ffd93d')],
+ diffs:[{op:'add',k:0.46,label:'물고기가 생겼어요',el:P('fish','fish',330,330,.9,'#ff9f1c')},
+ {op:'remove',k:0.42,label:'배가 사라졌어요',target:'boat'},
+ {op:'recolor',k:0.72,label:'파라솔 색이 바뀌었어요',target:'umbrella',color:'#57cc5e'}]},
 {id:'zoo',title:'동물원',bg:B('park','#cdeffd','#8fd97a'),els:[
  P('sun','sun',96,88,.85),P('tree','tree',90,330,1.15,'#3d9b4f'),P('tree2','tree',716,325,1.1,'#57cc5e'),P('fence','fence',400,452,1.5),
  C('elephant',250,540,1.25,'elephant','#ffd93d'),C('lion',520,545,1.1,'lion','#ff8fab'),C('monkey',665,530,.95,'monkey','#57cc5e','apple'),
  P('balloon','balloon',130,190,.9,'#ff5d8f'),P('flower','flower',600,565,.7,'#ff8fab')],
- diffs:[{op:'add',label:'새가 생겼어요',el:P('bird','bird',470,150,1,'#4cc9f0')},
- {op:'remove',label:'풍선이 사라졌어요',target:'balloon'},
- {op:'recolor',label:'사자 옷 색이 바뀌었어요',target:'lion',color:'#4cc9f0'}]},
+ diffs:[{op:'add',k:0.81,label:'새가 생겼어요',el:P('bird','bird',470,150,1,'#4cc9f0')},
+ {op:'remove',k:0.64,label:'풍선이 사라졌어요',target:'balloon'},
+ {op:'recolor',k:0.64,label:'코끼리 옷 색이 바뀌었어요',target:'elephant',color:'#1971c2'}]},
 {id:'birthday',title:'생일파티',bg:B('indoor','#ffe3ec','#f2d492'),els:[
  C('rabbit',210,520,1,'rabbit','#ff8fab'),C('bear',590,520,1.05,'bear','#4cc9f0','gift'),C('cat',700,535,.9,'cat','#ffd93d'),
  P('cake','cake',400,500,1.25,'#ff5d8f'),P('balloon1','balloon',96,240,1,'#4cc9f0'),P('balloon2','balloon',706,230,1,'#ffd93d'),
  P('gift','gift',300,555,.85,'#57cc5e')],
- diffs:[{op:'add',label:'별 풍선이 생겼어요',el:P('star','star',400,190,1,'#ffd93d')},
- {op:'remove',label:'선물이 사라졌어요',target:'gift'},
- {op:'recolor',label:'케이크 크림 색이 바뀌었어요',target:'cake',color:'#4cc9f0'}]},
+ diffs:[{op:'add',k:1.21,label:'별 풍선이 생겼어요',el:P('star','star',400,190,1,'#ffd93d')},
+ {op:'remove',k:1.13,label:'선물이 사라졌어요',target:'gift'},
+ {op:'recolor',k:1.12,label:'케이크 크림 색이 바뀌었어요',target:'cake',color:'#4cc9f0'}]},
 {id:'snow',title:'눈놀이',bg:B('snow','#cdeffd','#ffffff'),els:[
  P('pine1','pine',110,360,1.2,'#2f8f5b'),P('pine2','pine',700,350,1.1,'#2f8f5b'),P('snowman','snowman',560,470,1.15,'#ff5d8f'),
  C('penguin',270,540,1.05,'penguin','#ff5d8f'),C('rabbit',410,555,.95,'rabbit','#4cc9f0'),C('fox',150,555,.9,'fox','#57cc5e'),
  P('flake','snowflake',400,130,.9,'#ffffff'),P('ball','ball',680,560,.6,'#ffffff')],
- diffs:[{op:'add',label:'눈꽃이 하나 더 생겼어요',el:P('flake2','snowflake',620,140,1.25,'#3aa7d6')},
- {op:'remove',label:'눈사람이 사라졌어요',target:'snowman'},
- {op:'recolor',label:'펭귄 옷 색이 바뀌었어요',target:'penguin',color:'#2f9e44'}]},
+ diffs:[{op:'add',k:0.92,label:'눈꽃이 하나 더 생겼어요',el:P('flake2','snowflake',620,140,1.25,'#3aa7d6')},
+ {op:'remove',k:0.84,label:'눈사람이 사라졌어요',target:'snowman'},
+ {op:'recolor',k:1.01,label:'펭귄 옷 색이 바뀌었어요',target:'penguin',color:'#2f9e44'}]},
 {id:'market',title:'시장 구경',bg:B('park','#ffe8c2','#f2d492'),els:[
  P('sun','sun',716,86,.8),P('stall1','stall',180,360,1.15,'#ff5d8f'),P('stall2','stall',620,360,1.15,'#4cc9f0'),
  C('pig',340,540,1,'pig','#57cc5e','apple'),C('cat',480,550,.95,'cat','#ff8fab'),C('dog',610,540,.9,'dog','#ffd93d'),
  P('carrot','carrot',120,545,.9),P('pumpkin','pumpkin',720,550,.85,'#f4842c')],
- diffs:[{op:'add',label:'풍선이 생겼어요',el:P('balloon','balloon',400,180,1,'#9b7ec8')},
- {op:'remove',label:'호박이 사라졌어요',target:'pumpkin'},
- {op:'recolor',label:'왼쪽 가게 지붕 색이 바뀌었어요',target:'stall1',color:'#57cc5e'}]},
+ diffs:[{op:'add',k:1.04,label:'풍선이 생겼어요',el:P('balloon','balloon',400,180,1,'#9b7ec8')},
+ {op:'remove',k:0.87,label:'호박이 사라졌어요',target:'pumpkin'},
+ {op:'recolor',k:0.57,label:'왼쪽 가게 지붕 색이 바뀌었어요',target:'stall1',color:'#57cc5e'}]},
 {id:'camping',title:'캠핑',bg:B('night','#22315e','#2f6b4f'),els:[
  P('moon','moon',690,105,.95,'#ffe9a8'),P('pine1','pine',100,380,1.25,'#1f6b45'),P('pine2','pine',716,390,1.15,'#1f6b45'),
  P('tent','tent',250,450,1.15,'#ff9f1c'),P('fire','campfire',520,520,1),
  C('bear',390,555,.95,'bear','#57cc5e'),C('owl',640,545,.9,'owl','#ffd93d'),C('rabbit',140,560,.85,'rabbit','#ff8fab'),
  P('star','star',400,120,.8,'#ffd93d')],
- diffs:[{op:'add',label:'별이 하나 더 생겼어요',el:P('star2','star',540,180,.9,'#ffd93d')},
- {op:'remove',label:'모닥불이 사라졌어요',target:'fire'},
- {op:'recolor',label:'텐트 색이 바뀌었어요',target:'tent',color:'#ffd93d'}]},
+ diffs:[{op:'add',k:0.54,label:'별이 하나 더 생겼어요',el:P('star2','star',540,180,.9,'#ffd93d')},
+ {op:'remove',k:0.71,label:'모닥불이 사라졌어요',target:'fire'},
+ {op:'recolor',k:1.47,label:'텐트 색이 바뀌었어요',target:'tent',color:'#ffd93d'}]},
 {id:'pool',title:'수영장',bg:B('pool','#bdeffc','#57c8e8'),els:[
  P('sun','sun',100,88,.85),P('cloud','cloud',640,80,.85),P('umbrella','umbrella',690,300,1,'#ffd93d'),
  C('frog',270,500,1,'frog','#ff5d8f'),C('penguin',470,520,1,'penguin','#57cc5e'),C('pig',630,505,.9,'pig','#4cc9f0'),
  P('ring','ring',380,545,.95,'#ff5d8f'),P('ball','ball',150,545,.7,'#ffd93d'),P('fish','fish',700,520,.8,'#ff9f1c')],
- diffs:[{op:'add',label:'공이 하나 더 생겼어요',el:P('ball2','ball',540,390,.75,'#9b7ec8')},
- {op:'remove',label:'튜브가 사라졌어요',target:'ring'},
- {op:'recolor',label:'개구리 옷 색이 바뀌었어요',target:'frog',color:'#1971c2'}]},
-{id:'classroom',title:'유치원 교실',bg:B('classroom','#fff3d6','#e8c39e'),els:[
+ diffs:[{op:'add',k:1.43,label:'공이 하나 더 생겼어요',el:P('ball2','ball',540,390,.75,'#9b7ec8')},
+ {op:'remove',k:0.77,label:'튜브가 사라졌어요',target:'ring'},
+ {op:'recolor',k:1.34,label:'개구리 옷 색이 바뀌었어요',target:'frog',color:'#1971c2'}]},
+{id:'classroom',title:'유치원 교실',bg:B('classroom','#fff3d6','#e8c39e','<rect x="656" y="359" width="128" height="12" rx="6" fill="#c98d54"/>'),els:[
  C('rabbit',220,535,1,'rabbit','#ff8fab','book'),C('bear',420,545,1.05,'bear','#57cc5e'),C('chick',590,535,.85,'chick','#4cc9f0'),
  P('ball','ball',110,555,.7,'#ff5d8f'),P('book','book',700,540,.9,'#ff9f1c'),P('flower','flower',320,560,.7,'#9b7ec8'),P('gift','gift',720,330,.8,'#57cc5e'),P('star','star',300,300,.7,'#ffd93d')],
- diffs:[{op:'add',label:'풍선이 생겼어요',el:P('balloon','balloon',330,250,1,'#ff5d8f')},
- {op:'remove',label:'책이 사라졌어요',target:'book'},
- {op:'recolor',label:'곰돌이 옷 색이 바뀌었어요',target:'bear',color:'#ff8fab'}]},
+ diffs:[{op:'add',k:1.08,label:'풍선이 생겼어요',el:P('balloon','balloon',360,222,1,'#ff5d8f')},
+ {op:'remove',k:0.84,label:'책이 사라졌어요',target:'book'},
+ {op:'recolor',k:1.16,label:'곰돌이 옷 색이 바뀌었어요',target:'bear',color:'#ff8fab'}]},
 
 {id:'farm',title:'농장',bg:B('park','#bdeffc','#a8e063'),els:[
  P('sun','sun',96,90,.85),P('house','house',650,330,1.15,'#ff5d8f'),P('fence','fence',260,450,1.3),
  C('pig',250,550,1.05,'pig','#4cc9f0','carrot'),C('chick',430,545,.9,'chick','#ff9f1c'),C('dog',580,555,.95,'dog','#57cc5e'),
  P('carrot','carrot',120,555,.9),P('pumpkin','pumpkin',720,555,.85,'#f4842c'),P('tree','tree',110,330,1.05,'#57cc5e')],
- diffs:[{op:'add',label:'나비가 생겼어요',el:P('bf','butterfly',420,190,1,'#ff8fab')},
- {op:'remove',label:'당근이 사라졌어요',target:'carrot'},
- {op:'recolor',label:'집 지붕 색이 바뀌었어요',target:'house',color:'#9b7ec8'}]},
+ diffs:[{op:'add',k:0.76,label:'나비가 생겼어요',el:P('bf','butterfly',420,190,1,'#ff8fab')},
+ {op:'remove',k:1.21,label:'당근이 사라졌어요',target:'carrot'},
+ {op:'recolor',k:1.01,label:'집 지붕 색이 바뀌었어요',target:'house',color:'#9b7ec8'}]},
 {id:'autumn',title:'가을 숲',bg:B('park','#ffe8c2','#e8b04b'),els:[
  P('sun','sun',706,88,.8),P('tree','tree',130,340,1.3,'#f4842c'),P('tree2','tree',680,335,1.15,'#e07b2a'),
  C('fox',320,530,1,'fox','#57cc5e'),C('bear',500,545,1.05,'bear','#ff8fab'),C('rabbit',630,535,.9,'rabbit','#4cc9f0','flower'),
  P('mushroom','mushroom',180,545,.95,'#ef476f'),P('pumpkin','pumpkin',720,560,.8,'#f4842c'),P('leaf','leaf',430,200,.8,'#f4842c')],
- diffs:[{op:'add',label:'새가 생겼어요',el:P('bird','bird',300,160,1,'#9b7ec8')},
- {op:'remove',label:'버섯이 사라졌어요',target:'mushroom'},
- {op:'recolor',label:'왼쪽 나무 잎 색이 바뀌었어요',target:'tree',color:'#ffd93d'}]},
+ diffs:[{op:'add',k:0.87,label:'새가 생겼어요',el:P('bird','bird',300,160,1,'#9b7ec8')},
+ {op:'remove',k:0.90,label:'버섯이 사라졌어요',target:'mushroom'},
+ {op:'recolor',k:0.90,label:'왼쪽 나무 잎 색이 바뀌었어요',target:'tree',color:'#ffd93d'}]},
 {id:'rain',title:'비 오는 날',bg:B('rain','#a8c8e8','#7bc96f'),els:[
  P('cloud1','cloud',180,95,1.1),P('cloud2','cloud',600,85,1),
  C('frog',300,530,1,'frog','#ffd93d','umbrella'),C('cat',540,545,.95,'cat','#ff8fab'),C('dog',680,535,.9,'dog','#4cc9f0'),
  P('puddle1','puddle',170,560,1,'#7fdcf5'),P('puddle2','puddle',620,575,.85,'#7fdcf5'),P('flower','flower',90,500,.75,'#ff8fab')],
- diffs:[{op:'add',label:'무지개가 생겼어요',el:P('rainbow','rainbow',400,250,1.05)},
- {op:'remove',label:'물웅덩이가 사라졌어요',target:'puddle1'},
- {op:'recolor',label:'고양이 옷 색이 바뀌었어요',target:'cat',color:'#57cc5e'}]},
+ diffs:[{op:'add',k:0.42,label:'무지개가 생겼어요',el:P('rainbow','rainbow',400,250,1.05)},
+ {op:'remove',k:1.36,label:'물웅덩이가 사라졌어요',target:'puddle1'},
+ {op:'recolor',k:1.47,label:'고양이 옷 색이 바뀌었어요',target:'cat',color:'#57cc5e'}]},
 {id:'train',title:'기차 여행',bg:B('park','#bdeffc','#8fd97a'),els:[
  P('sun','sun',100,88,.85),P('cloud','cloud',620,80,.85),P('tree','tree',716,330,1.05,'#57cc5e'),P('train','train',360,430,1.35,'#ff5d8f'),
  C('rabbit',150,560,.9,'rabbit','#4cc9f0'),C('bear',620,560,.95,'bear','#ffd93d','flag'),C('chick',720,550,.8,'chick','#57cc5e'),
  P('flower','flower',270,565,.7,'#ff8fab')],
- diffs:[{op:'add',label:'풍선이 생겼어요',el:P('balloon','balloon',520,190,1,'#4cc9f0')},
- {op:'remove',label:'꽃이 사라졌어요',target:'flower'},
- {op:'recolor',label:'기차 색이 바뀌었어요',target:'train',color:'#ff9f1c'}]},
+ diffs:[{op:'add',k:1.53,label:'풍선이 생겼어요',el:P('balloon','balloon',520,190,1,'#4cc9f0')},
+ {op:'remove',k:1.80,label:'꽃이 사라졌어요',target:'flower'},
+ {op:'recolor',k:0.70,label:'기차 색이 바뀌었어요',target:'train',color:'#ff9f1c'}]},
 {id:'garden',title:'정원 가꾸기',bg:B('park','#bdeffc','#8fd97a'),els:[
  P('sun','sun',706,88,.85),P('tree','tree',110,330,1.15,'#57cc5e'),P('fence','fence',560,440,1.2),
  C('rabbit',300,540,1,'rabbit','#ffd93d'),C('cat',500,550,.95,'cat','#ff8fab'),C('frog',650,540,.9,'frog','#4cc9f0'),
  P('watering','watering',410,545,.95,'#4cc9f0'),P('flower1','flower',170,555,.85,'#ff5d8f'),P('flower2','flower',730,560,.8,'#9b7ec8'),P('carrot','carrot',600,565,.8)],
- diffs:[{op:'add',label:'나비가 생겼어요',el:P('bf','butterfly',430,180,1,'#ffd93d')},
- {op:'remove',label:'물뿌리개가 사라졌어요',target:'watering'},
- {op:'recolor',label:'토끼 옷 색이 바뀌었어요',target:'rabbit',color:'#1971c2'}]},
+ diffs:[{op:'add',k:0.76,label:'나비가 생겼어요',el:P('bf','butterfly',430,180,1,'#ffd93d')},
+ {op:'remove',k:0.92,label:'물뿌리개가 사라졌어요',target:'watering'},
+ {op:'recolor',k:0.78,label:'토끼 옷 색이 바뀌었어요',target:'rabbit',color:'#1971c2'}]},
 {id:'sports',title:'운동회',bg:B('park','#bdeffc','#a8e063'),els:[
  P('sun','sun',96,88,.85),P('cloud','cloud',640,82,.85),
  C('dog',250,530,1,'dog','#ff5d8f','flag'),C('cat',430,545,.95,'cat','#4cc9f0'),C('pig',590,535,.95,'pig','#ffd93d'),
  P('ball','ball',350,560,.8,'#ffffff'),P('trophy','trophy',710,500,1,'#ffd93d'),P('flag','flag',120,470,.9,'#57cc5e')],
- diffs:[{op:'add',label:'연이 생겼어요',el:P('kite','kite',500,170,.95,'#ff9f1c')},
- {op:'remove',label:'트로피가 사라졌어요',target:'trophy'},
- {op:'recolor',label:'강아지 옷 색이 바뀌었어요',target:'dog',color:'#57cc5e'}]},
-{id:'library',title:'책 읽는 시간',bg:B('indoor','#e3f2fd','#c98d54'),els:[
+ diffs:[{op:'add',k:0.53,label:'연이 생겼어요',el:P('kite','kite',500,170,.95,'#ff9f1c')},
+ {op:'remove',k:0.91,label:'트로피가 사라졌어요',target:'trophy'},
+ {op:'recolor',k:1.21,label:'강아지 옷 색이 바뀌었어요',target:'dog',color:'#57cc5e'}]},
+{id:'library',title:'책 읽는 시간',bg:B('indoor','#e3f2fd','#c98d54','<rect x="238" y="362" width="140" height="12" rx="6" fill="#c98d54"/><rect x="540" y="339" width="160" height="12" rx="6" fill="#c98d54"/>'),els:[
  C('owl',240,530,1,'owl','#9b7ec8','book'),C('rabbit',460,545,.95,'rabbit','#ff8fab'),C('koala',640,535,.95,'koala','#57cc5e','book'),
  P('book','book',350,560,.9,'#ff5d8f'),P('balloon','balloon',110,260,.9,'#ffd93d'),P('flower','flower',730,560,.75,'#ff8fab'),P('book2','book',620,300,.85,'#57cc5e'),P('cupcake','cupcake',300,320,.8,'#4cc9f0')],
- diffs:[{op:'add',label:'별이 생겼어요',el:P('star','star',560,220,1,'#ffd93d')},
- {op:'remove',label:'풍선이 사라졌어요',target:'balloon'},
- {op:'recolor',label:'부엉이 옷 색이 바뀌었어요',target:'owl',color:'#ffd93d'}]},
+ diffs:[{op:'add',k:1.06,label:'별이 생겼어요',el:P('star','star',560,220,1,'#ffd93d')},
+ {op:'remove',k:1.31,label:'풍선이 사라졌어요',target:'balloon'},
+ {op:'recolor',k:1.45,label:'부엉이 옷 색이 바뀌었어요',target:'owl',color:'#ffd93d'}]},
 {id:'bakery',title:'빵집 놀이',bg:B('bakery','#ffe3ec','#f2d492'),els:[
  C('cat',230,535,1,'cat','#ff8fab'),C('bear',470,545,1.05,'bear','#57cc5e'),C('pig',650,535,.95,'pig','#4cc9f0'),
- P('cake','cake',350,540,.95,'#9b7ec8'),P('cupcake','cupcake',580,545,1.25,'#ff8fab'),P('gift','gift',120,555,.8,'#ffd93d'),P('cupcake2','cupcake',560,150,.8,'#ffd93d'),P('cake2','cake',660,150,.7,'#57cc5e')],
- diffs:[{op:'add',label:'풍선이 생겼어요',el:P('balloon','balloon',400,240,1,'#ff5d8f')},
- {op:'remove',label:'컵케이크가 사라졌어요',target:'cupcake'},
- {op:'recolor',label:'고양이 옷 색이 바뀌었어요',target:'cat',color:'#1971c2'}]},
+ P('cake','cake',350,540,.95,'#9b7ec8'),P('cupcake','cupcake',580,545,1.25,'#ff8fab'),P('gift','gift',120,555,.8,'#ffd93d'),P('cupcake2','cupcake',560,156,.65,'#ffd93d'),P('cake2','cake',660,162,.7,'#57cc5e')],
+ diffs:[{op:'add',k:1.18,label:'풍선이 생겼어요',el:P('balloon','balloon',400,240,1,'#ff5d8f')},
+ {op:'remove',k:0.68,label:'컵케이크가 사라졌어요',target:'cupcake'},
+ {op:'recolor',k:1.50,label:'고양이 옷 색이 바뀌었어요',target:'cat',color:'#1971c2'}]},
 {id:'skating',title:'스케이트장',bg:B('snow','#cdeffd','#eaf6ff'),els:[
  P('pine1','pine',100,360,1.15,'#2f8f5b'),P('pine2','pine',706,355,1.1,'#2f8f5b'),P('snowman','snowman',650,480,1,'#4cc9f0'),
  C('penguin',280,545,1.05,'penguin','#ff5d8f'),C('rabbit',450,555,.95,'rabbit','#ffd93d'),C('fox',150,555,.9,'fox','#57cc5e'),
  P('flake','snowflake',400,130,.9,'#ffffff'),P('star','star',560,150,.75,'#ffd93d')],
- diffs:[{op:'add',label:'눈꽃이 하나 더 생겼어요',el:P('flake2','snowflake',230,170,1.25,'#3aa7d6')},
- {op:'remove',label:'별이 사라졌어요',target:'star'},
- {op:'recolor',label:'눈사람 목도리 색이 바뀌었어요',target:'snowman',color:'#ff5d8f'}]},
+ diffs:[{op:'add',k:0.98,label:'눈꽃이 하나 더 생겼어요',el:P('flake2','snowflake',230,170,1.25,'#3aa7d6')},
+ {op:'remove',k:1.16,label:'별이 사라졌어요',target:'star'},
+ {op:'recolor',k:1.92,label:'눈사람 목도리 색이 바뀌었어요',target:'snowman',color:'#ff5d8f'}]},
 {id:'space',title:'우주 놀이',bg:B('space','#1d2440','#3b4a6b'),els:[
  P('planet','planet',140,150,1,'#9b7ec8'),P('moon','moon',680,120,.9,'#ffe9a8'),P('rocket','rocket',620,400,1.05,'#ff5d8f'),
  C('rabbit',280,545,1,'rabbit','#ffffff','wand'),C('cat',450,555,.95,'cat','#ffd93d'),C('frog',140,555,.9,'frog','#57cc5e'),
  P('star1','star',360,160,.85,'#ffd93d'),P('ball','ball',540,560,.65,'#4cc9f0')],
- diffs:[{op:'add',label:'별이 하나 더 생겼어요',el:P('star2','star',500,260,.95,'#ffd93d')},
- {op:'remove',label:'행성이 사라졌어요',target:'planet'},
- {op:'recolor',label:'로켓 날개 색이 바뀌었어요',target:'rocket',color:'#4cc9f0'}]}
+ diffs:[{op:'add',k:0.59,label:'별이 하나 더 생겼어요',el:P('star2','star',500,260,.95,'#ffd93d')},
+ {op:'remove',k:0.42,label:'행성이 사라졌어요',target:'planet'},
+ {op:'recolor',k:0.90,label:'로켓 날개 색이 바뀌었어요',target:'rocket',color:'#4cc9f0'}]}
 ];
 
 // Difficulty bands by stage (1-4, 5-8, 9-12, 13-16, 17-20).
 // scale: size of the added/removed element, mix: how far a recolour moves
-// from the original colour, camo: how far an added/removed element's main
-// colour blends toward the background behind it.
+// from the original colour, camo: how far an added/removed element fades
+// into the background (group opacity 1-camo*0.75, so every colour of the
+// element blends, not just its main colour -- a rainbow or campfire whose
+// colours are hard-coded in its template camouflages too).
+// A difference may carry k, a strength factor tuned per difference from
+// rasterised measurements so the visibility curve falls stage by stage:
+// add/remove scale *= k, recolour mix = min(1, mix*k).
 const BANDS=[
  {label:'아주 쉬움',stars:1,scale:1.35,mix:1.00,camo:0.00},
  {label:'쉬움',stars:2,scale:0.95,mix:0.68,camo:0.16},
@@ -317,70 +325,165 @@ const BANDS=[
 function difficulty(stageIndex){return BANDS[Math.min(4,Math.max(0,Math.floor(stageIndex/4)))];}
 function hexRgb(h){h=String(h).replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16));}
 function blend(a,b,t){const A=hexRgb(a),B=hexRgb(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('');}
-function colorDist(a,b){const A=hexRgb(a),B=hexRgb(b);return A.reduce((sum,v,i)=>sum+Math.abs(v-B[i]),0)/3;}
-function bgBehind(stage,e){return centerOf(e).y<330?stage.bg.sky:stage.bg.ground;}
 
-
-function centerOf(e){
-  if(e.kind==='char')return{x:e.x,y:e.y-62*e.s};
-  const dy={tree:-30,pine:-30,slide:0,swing:0,house:0,stall:-6,train:-8,tent:-16,boat:-6,umbrella:-30,snowman:-6,sandcastle:0,rocket:-10,rainbow:-20,balloon:-20,cake:-14,gift:-16,trophy:-14,book:0,watering:0,fence:0,cloud:0,sun:0}[e.type]||0;
-  return{x:e.x,y:e.y+dy*e.s};
+// Approximate element bounding boxes [w,h] at scale 1, for tap radius.
+const SIZE={sun:[120,120],cloud:[150,70],tree:[150,190],pine:[110,180],flower:[70,90],balloon:[70,130],butterfly:[110,90],ball:[80,80],cake:[110,130],gift:[90,100],tent:[200,180],campfire:[100,120],snowman:[150,150],sandcastle:[160,160],umbrella:[180,140],boat:[160,150],fish:[150,80],bird:[130,90],kite:[110,190],rainbow:[240,140],mushroom:[120,110],carrot:[80,130],pumpkin:[110,100],star:[110,110],moon:[110,120],rocket:[150,200],planet:[170,110],ring:[100,100],slide:[170,150],swing:[160,160],house:[160,170],stall:[190,140],train:[220,170],book:[140,120],trophy:[130,140],cupcake:[100,140],snowflake:[100,100],leaf:[110,130],puddle:[150,45],fence:[180,110],watering:[170,110],guitar:[140,160]};
+// Centre of the part that actually changes, as [dx,dy] at scale 1.
+// Recolours often change only part of an element (rocket fins, snowman
+// scarf, cake icing, house roof...), and a character recolour changes the
+// shirt, not the head, so the tap centre follows the changed part.
+const CENTER={
+ add:{balloon:[0,-18],butterfly:[0,0],kite:[0,18],fish:[0,0],bird:[0,-4],star:[0,0],
+   snowflake:[0,0],rainbow:[0,-42],ball:[0,0]},
+ remove:{ball:[0,0],boat:[0,-4],balloon:[0,-18],gift:[0,-14],snowman:[0,-4],pumpkin:[0,0],
+   campfire:[0,-8],ring:[0,0],book:[0,0],carrot:[0,-6],mushroom:[0,-8],puddle:[0,0],
+   watering:[0,0],trophy:[0,-14],cupcake:[0,-12],star:[0,0],planet:[0,0],flower:[0,-8]},
+ recolor:{slide:[12,0],umbrella:[0,-58],cake:[0,-40],stall:[0,-32],tent:[0,-18],
+   train:[0,-12],tree:[0,-36],house:[0,-46],snowman:[0,-16],rocket:[0,36]}
+};
+// Changed-part size for recolours that touch only part of an element.
+const RECOLOR_SIZE={rocket:[150,100],snowman:[90,30],cake:[90,50],house:[180,90],
+  stall:[190,60],umbrella:[200,90],train:[240,150],tree:[190,190],slide:[190,170],tent:[220,200]};
+function diffElement(stage,d){return d.op==='add'?d.el:stage.els.find(v=>v.id===d.target);}
+function effScale(stageIndex,d){
+  const el=diffElement(STAGES[stageIndex],d),band=difficulty(stageIndex);
+  return d.op==='recolor'?el.s:el.s*band.scale*(d.k||1);
 }
 function diffCenter(stage,d){
-  const e=d.op==='add'?d.el:stage.els.find(v=>v.id===d.target);
-  const c=centerOf(e);
-  return{x:+(c.x/W*100).toFixed(1),y:+(c.y/H*100).toFixed(1),label:d.label,op:d.op};
+  const i=STAGES.indexOf(stage),el=diffElement(stage,d),eff=effScale(i,d);
+  let cx,cy,rx,ry;
+  const clampR=v=>+Math.min(19,Math.max(8,v)).toFixed(1);
+  if(el.kind==='char'){ // shirt and arms, below the head
+    cx=el.x;cy=el.y-30*el.s;
+    rx=clampR(1.05*(130*el.s/2/8)+2.5);ry=clampR(1.05*(90*el.s/2/6)+2.5);
+  }else{
+    const[dx,dy]=(CENTER[d.op]&&CENTER[d.op][el.type])||[0,0];
+    cx=el.x+dx*eff;cy=el.y+dy*eff;
+    const[w,h]=(d.op==='recolor'&&RECOLOR_SIZE[el.type])||SIZE[el.type]||[100,100];
+    rx=clampR(0.85*(w*eff/2/8)+2.5);ry=clampR(0.85*(h*eff/2/6)+2.5);
+  }
+  return{x:+(cx/W*100).toFixed(1),y:+(cy/H*100).toFixed(1),rx,ry,label:d.label,op:d.op};
 }
-function render(stage,modified){
+// Tap test in percent coordinates: a tap counts for the difference whose
+// centre it is closest to relative to that difference's radius, so a big
+// element (train, slide) accepts taps along its whole changed part without
+// stealing taps meant for a smaller neighbour.
+function nearest(diffs,x,y,found){
+  let best=-1,bd=1e9;
+  diffs.forEach((d,i)=>{if(found.has(i))return;
+    const dist=Math.hypot((d.x-x)/(d.rx||11),(d.y-y)/(d.ry||11));
+    if(dist<=1&&dist<bd){bd=dist;best=i;}});
+  return best;
+}
+function render(stage,modified,onlyOp){
   const band=difficulty(STAGES.indexOf(stage));
-  const removed=new Set(),recolor={},scaled={};
-  stage.diffs.forEach(d=>{
-    if(d.op==='remove'){scaled[d.target]=band;if(modified)removed.add(d.target);}
+  const removed=new Set(),recolor={},faded={};
+  // onlyOp renders one difference in isolation (measurement); the faded
+  // remove element stays as the baseline in both boards either way.
+  const active=onlyOp?stage.diffs.filter(d=>d.op===onlyOp):stage.diffs;
+  stage.diffs.forEach(d=>{if(d.op==='remove')faded[d.target]=d;});
+  active.forEach(d=>{
+    if(d.op==='remove'&&modified)removed.add(d.target);
     if(d.op==='recolor'&&modified){
       const el=stage.els.find(v=>v.id===d.target);
       const orig=el.kind==='char'?el.shirt:el.color;
-      recolor[d.target]=blend(orig,d.color,band.mix);
+      recolor[d.target]=blend(orig,d.color,Math.min(1,band.mix*(d.k||1)));
     }
   });
   let body=background(stage.bg);
-  const draw=(e,bandForEl)=>{
-    let el=e,color=recolor[e.id];
-    if(bandForEl){
-      el=Object.assign({},e,{s:+(e.s*bandForEl.scale).toFixed(3)});
-      if(e.kind==='prop')color=blend(e.color,bgBehind(stage,e),bandForEl.camo);
-    }
-    return el.kind==='char'?character(el,color):prop(el,color);
+  const draw=(e,diff)=>{
+    let el=e;const color=recolor[e.id];
+    let svg;
+    if(diff){ // added/removed element: shrunk and faded into the background
+      el=Object.assign({},e,{s:+(e.s*band.scale*(diff.k||1)).toFixed(3)});
+      svg=el.kind==='char'?character(el,color):prop(el,color);
+      const opacity=+(1-band.camo*0.75).toFixed(3);
+      if(opacity<1)svg=`<g opacity="${opacity}">${svg}</g>`;
+    }else svg=el.kind==='char'?character(el,color):prop(el,color);
+    return svg;
   };
-  stage.els.forEach(e=>{if(!removed.has(e.id))body+=draw(e,scaled[e.id]);});
-  if(modified)stage.diffs.forEach(d=>{if(d.op==='add')body+=draw(d.el,band);});
+  stage.els.forEach(e=>{if(!removed.has(e.id))body+=draw(e,faded[e.id]);});
+  if(modified)active.forEach(d=>{if(d.op==='add')body+=draw(d.el,d);});
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${stage.title} 그림" preserveAspectRatio="xMidYMid meet">${body}</svg>`;
 }
-// Analytic visibility estimate per difference (no SVG rasteriser in the
-// test environment): sqrt(changed area %) x mean absolute RGB colour
-// distance / 4, using approximate element bounding boxes and fill ratios.
-// It ranks differences; it is not a pixel measurement.
-const SIZE={sun:[120,120,.55],cloud:[150,70,.8],tree:[150,190,.6],pine:[110,180,.55],flower:[70,90,.5],balloon:[70,130,.45],butterfly:[110,90,.5],ball:[80,80,.78],cake:[110,110,.7],gift:[90,100,.75],tent:[200,180,.55],campfire:[100,120,.5],snowman:[130,150,.6],sandcastle:[160,160,.65],umbrella:[180,140,.5],boat:[160,150,.5],fish:[150,80,.6],bird:[130,90,.55],kite:[110,180,.45],rainbow:[240,140,.35],mushroom:[120,110,.6],carrot:[80,130,.45],pumpkin:[110,100,.75],star:[110,110,.5],moon:[110,120,.45],rocket:[140,200,.45],planet:[170,110,.5],ring:[100,100,.55],slide:[170,150,.45],swing:[160,160,.3],house:[160,170,.7],stall:[190,140,.65],train:[220,170,.65],book:[140,120,.8],trophy:[130,140,.5],cupcake:[100,130,.65],snowflake:[100,100,.35],leaf:[110,130,.6],puddle:[150,45,.85],fence:[180,110,.6],watering:[170,110,.45],guitar:[140,160,.5]};
+// Measured visibility per difference, rasterised from the real SVG at
+// 800x600 (tests/measure-kids.py; data in tests/kids-perceptibility.json):
+// sqrt(changed area % of board) x mean absolute RGB distance over the
+// changed pixels / 4. Regenerate after changing a scene, band or k.
+// rows: [stageNo, op, areaPct, colorDist, visibility]
+/*MEASURED-BEGIN*/
+const MEASURED=[
+ [1,'add',1.156,74.7,20.08],
+ [1,'remove',1.095,76.4,20.0],
+ [1,'recolor',0.567,106.0,19.96],
+ [2,'add',0.721,87.1,18.49],
+ [2,'remove',0.994,74.5,18.57],
+ [2,'recolor',3.819,38.1,18.64],
+ [3,'add',0.363,113.8,17.14],
+ [3,'remove',0.62,85.5,16.82],
+ [3,'recolor',2.023,48.4,17.2],
+ [4,'add',1.017,63.2,15.94],
+ [4,'remove',0.481,92.3,16.0],
+ [4,'recolor',0.482,92.3,16.02],
+ [5,'add',1.075,57.1,14.8],
+ [5,'remove',1.228,53.6,14.83],
+ [5,'recolor',0.396,93.6,14.73],
+ [6,'add',0.628,69.0,13.66],
+ [6,'remove',0.533,75.2,13.73],
+ [6,'recolor',0.542,74.7,13.74],
+ [7,'add',0.761,58.5,12.77],
+ [7,'remove',0.841,55.7,12.76],
+ [7,'recolor',1.527,41.2,12.73],
+ [8,'add',0.185,110.6,11.89],
+ [8,'remove',0.496,66.9,11.77],
+ [8,'recolor',2.739,26.0,10.75],
+ [9,'add',0.81,48.9,11.0],
+ [9,'remove',0.452,65.1,10.94],
+ [9,'recolor',0.492,62.4,10.94],
+ [10,'add',0.557,54.2,10.12],
+ [10,'remove',0.828,45.0,10.23],
+ [10,'recolor',0.538,55.4,10.16],
+ [11,'add',0.324,66.2,9.42],
+ [11,'remove',0.503,53.4,9.47],
+ [11,'recolor',1.438,31.6,9.48],
+ [12,'add',0.466,51.4,8.78],
+ [12,'remove',0.566,46.8,8.81],
+ [12,'recolor',4.271,16.9,8.74],
+ [13,'add',0.312,57.8,8.07],
+ [13,'remove',0.659,39.9,8.11],
+ [13,'recolor',0.442,48.9,8.13],
+ [14,'add',0.601,38.8,7.52],
+ [14,'remove',0.376,49.1,7.53],
+ [14,'recolor',4.301,14.6,7.55],
+ [15,'add',0.194,63.5,7.0],
+ [15,'remove',0.384,45.2,7.0],
+ [15,'recolor',0.486,39.8,6.94],
+ [16,'add',0.155,65.4,6.43],
+ [16,'remove',0.59,33.9,6.51],
+ [16,'recolor',0.373,42.6,6.5],
+ [17,'add',0.217,51.4,5.99],
+ [17,'remove',0.254,47.9,6.04],
+ [17,'recolor',0.447,36.2,6.04],
+ [18,'add',0.253,44.2,5.56],
+ [18,'remove',0.319,39.4,5.57],
+ [18,'recolor',0.48,32.3,5.59],
+ [19,'add',0.194,46.6,5.13],
+ [19,'remove',0.15,53.2,5.16],
+ [19,'recolor',0.141,55.2,5.18],
+ [20,'add',0.066,73.6,4.73],
+ [20,'remove',0.074,70.7,4.8],
+ [20,'recolor',0.514,26.8,4.81]
+];
+/*MEASURED-END*/
 function visibility(stageIndex){
-  const stage=STAGES[stageIndex],band=difficulty(stageIndex);
+  const stage=STAGES[stageIndex];
   return stage.diffs.map(d=>{
-    const el=d.op==='add'?d.el:stage.els.find(v=>v.id===d.target);
-    let area,dist;
-    if(d.op==='recolor'){
-      const orig=el.kind==='char'?el.shirt:el.color;
-      dist=colorDist(orig,blend(orig,d.color,band.mix));
-      area=el.kind==='char'?3200*el.s*el.s
-        :SIZE[el.type][0]*SIZE[el.type][1]*SIZE[el.type][2]*0.6*el.s*el.s;
-    }else{
-      const eff=el.s*band.scale,[w,h,f]=SIZE[el.type]||[100,100,.5];
-      area=w*h*f*eff*eff;
-      dist=colorDist(blend(el.color,bgBehind(stage,el),band.camo),bgBehind(stage,el));
-    }
-    const areaPct=area/(W*H)*100;
-    return{op:d.op,label:d.label,areaPct:+areaPct.toFixed(2),
-      colorDist:+dist.toFixed(1),visibility:+(Math.sqrt(areaPct)*dist/4).toFixed(2)};
+    const row=MEASURED.find(m=>m[0]===stageIndex+1&&m[1]===d.op);
+    return{op:d.op,label:d.label,areaPct:row?row[2]:0,colorDist:row?row[3]:0,
+      visibility:row?row[4]:0};
   });
 }
-const api={STAGES,render,diffCenter,W,H,BANDS,difficulty,visibility,blend};
+const api={STAGES,render,diffCenter,nearest,W,H,BANDS,difficulty,visibility,MEASURED,blend};
 if(typeof module!=='undefined')module.exports=api;
 root.SpotKids=api;
 })(typeof window!=='undefined'?window:globalThis);

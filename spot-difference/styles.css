@@ -1,24 +1,25 @@
 :root{color-scheme:light dark;--bg:#17130f;--panel:#241c14;--text:#fff7e8;--muted:#d8c7a8;--gold:#e9c46a;--accent:#2a9d8f}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Malgun Gothic',sans-serif;background:var(--bg);color:var(--text)}
-header{display:flex;align-items:center;gap:12px;padding:10px 14px;background:#0f0c09}header h1{font-size:20px;margin:0;flex:1}#record{color:var(--muted);font-size:13px}
+[hidden]{display:none!important}
+header{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:10px 14px;background:#0f0c09}header h1{font-size:20px;margin:0;flex:1}#record{color:var(--muted);font-size:13px}
 button{font:inherit;border:0;border-radius:12px;padding:11px 16px;background:var(--panel);color:var(--text);cursor:pointer;border:1px solid #4a3a26}
 button:active{transform:scale(.98)}main{max-width:1200px;margin:auto;padding:14px}
 .lead{font-size:18px}.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
 .mode{font-size:24px;font-weight:800;padding:24px;text-align:left}.mode small{display:block;font-size:14px;font-weight:400;margin-top:8px;color:var(--muted)}
 .mode.kids{background:#14532d}.mode.adult{background:#312e81}.mode.selected{outline:3px solid var(--gold);outline-offset:2px}
-#stageGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+#stageGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
 .stageBtn{text-align:left;line-height:1.35}.stageBtn b{color:var(--gold)}.stageBtn.done{outline:2px solid var(--accent)}
 .credit{color:var(--muted);font-size:13px}
 .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:var(--panel);padding:10px 12px;border-radius:12px;margin-bottom:10px}
 .boards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .board{position:relative;background:#000;border:4px solid #6b4f2a;border-radius:8px;overflow:hidden;touch-action:manipulation;margin:0 auto;width:100%}
 .board canvas{display:block;width:100%;height:100%;background:#111}
-.mark{position:absolute;width:11%;aspect-ratio:1;border:4px solid #22c55e;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 0 2px #fff inset}
-.hintMark{position:absolute;width:14%;aspect-ratio:1;border:4px dashed #facc15;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;animation:pulse .6s 3}
+.mark{position:absolute;width:11%;aspect-ratio:1;border:4px solid #22c55e;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 0 2px #fff inset}
+.hintMark{position:absolute;width:14%;aspect-ratio:1;border:4px dashed #facc15;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;animation:pulse .6s 3;box-shadow:0 0 0 2px rgba(0,0,0,.45)}
 @keyframes pulse{50%{transform:translate(-50%,-50%) scale(1.25)}}
-.controls{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}#nextBtn{background:var(--accent);color:white;font-weight:800}
-#msg{font-size:18px;min-height:28px}
-@media(orientation:portrait){.boards{grid-template-columns:1fr}.modes{grid-template-columns:1fr}.board{width:min(100%,calc(35dvh*var(--ar,1.33)))}}
+.controls{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}#nextBtn{background:#1f7a6d;color:white;font-weight:800;order:-1}
+#msg{font-size:18px;min-height:28px;margin:8px 0}
+@media(orientation:portrait){.boards{grid-template-columns:1fr}.modes{grid-template-columns:1fr}.board{width:min(100%,calc((100dvh - 280px)/2*var(--ar,1.33)))}}
 @media(orientation:landscape){.board{width:min(100%,calc((100dvh - 215px)*var(--ar,1.33)))}}
 
 .board svg{display:block;width:100%;height:100%}
@@ -28,3 +29,26 @@ button:active{transform:scale(.98)}main{max-width:1200px;margin:auto;padding:14p
 .mode{min-height:96px}
 .controls button{min-height:52px;font-size:18px;padding:12px 20px}
 .levelLabel{display:block;color:var(--gold);font-size:14px;margin-top:4px;letter-spacing:1px}
+
+@media(max-width:360px){header h1{font-size:18px}#record{font-size:12px}.controls button{padding:12px 13px;font-size:17px}}
+/* short landscape (phones): controls beside the boards so the pictures
+   get the height instead of the chrome */
+@media(orientation:landscape) and (max-height:500px){
+ header{padding:6px 14px}header button{padding:7px 12px}main{padding:10px 14px}
+ #game{display:grid;grid-template-columns:1fr 148px;column-gap:12px;
+  grid-template-areas:"bar bar" "boards controls" "boards msg";align-items:start}
+ .bar{grid-area:bar;padding:7px 12px;margin-bottom:8px}
+ .boards{grid-area:boards}
+ .board{width:min(100%,calc((100dvh - 128px)*var(--ar,1.33)))}
+ .controls{grid-area:controls;flex-direction:column;flex-wrap:nowrap;margin-top:0}
+ .controls button{width:100%}
+ .controls button{padding:12px 8px;font-size:16px}
+ #msg{grid-area:msg;font-size:16px;min-height:24px;margin:4px 0 0}
+}
+
+@media(orientation:portrait) and (max-width:600px){
+ header{padding:6px 14px}main{padding:10px 14px}
+ .bar{padding:8px 12px;margin-bottom:8px}
+ .controls{margin-top:8px}#msg{font-size:16px;min-height:24px;margin:6px 0}
+ .board{width:min(100%,calc((100dvh - 240px)/2*var(--ar,1.33)))}
+}

@@ -114,25 +114,40 @@ for(const s of K.STAGES){
   assert(s.els.filter(e=>e.kind==='char').length>=3,s.id+' characters');
   const ids=new Set(s.els.map(e=>e.id));assert.equal(ids.size,s.els.length,s.id+' el ids');
   const centers=s.diffs.map(d=>K.diffCenter(s,d));
-  for(const c of centers)assert(c.x>=4&&c.x<=96&&c.y>=4&&c.y<=97,s.id+' center in scene '+c.label);
+  for(const c of centers){
+    assert(c.x>=4&&c.x<=96&&c.y>=4&&c.y<=97,s.id+' center in scene '+c.label);
+    assert(c.rx>=8&&c.rx<=19&&c.ry>=8&&c.ry<=19,s.id+' tap radius '+c.label);
+  }
   for(let i=0;i<3;i++)for(let j=i+1;j<3;j++)
     assert(Math.hypot(centers[i].x-centers[j].x,centers[i].y-centers[j].y)>=14,s.id+' diffs apart');
-  for(const d of s.diffs)if(d.op!=='add')assert(ids.has(d.target),s.id+' target exists '+d.label);
+  for(const d of s.diffs){
+    if(d.op!=='add')assert(ids.has(d.target),s.id+' target exists '+d.label);
+    assert(d.k>=0.3&&d.k<=1.95,s.id+' strength factor tuned '+d.label+' k='+d.k);
+  }
   const a=K.render(s,false),b=K.render(s,true);
   assert(a.startsWith('<svg')&&b.startsWith('<svg')&&a!==b,s.id+' renders differ');
   assert(!/NaN|undefined/.test(a+b),s.id+' no broken coords');
+  // isolated single-difference renders (measurement) each differ from original
+  for(const d of s.diffs)assert(K.render(s,true,d.op)!==a,s.id+' isolated '+d.op);
 }
-const kperc=JSON.parse(fs.readFileSync(new URL('./kids-perceptibility.json',import.meta.url),'utf8'));
-assert(kperc.n===60&&kperc.visibilityMin>=kperc.thresholdVisibility,'kids hardest diff still findable: '+kperc.visibilityMin);
-assert(kperc.visibilityMin>=perc.modes.adult.madMin,'kids hardest not below adult floor');
 const idx=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
-assert(idx.includes('kids.js?v=spotkidsdiff20261222'),'kids script + version');
+assert(idx.includes('kids.js?v=spotkidsdiffaudit20261222'),'kids script + version');
+assert(app.includes('spotkidsdiffaudit20261222'),'painting loader version');
 assert(app.includes('SpotKids.render'),'kids boards use character scenes');
 assert(app.includes("mode!=='kids'"),'kids mode skips painting load');
-console.log('kids ok',kperc.visibilityMin,kperc.visibilityMedian);
+assert(app.includes('SpotKids.nearest'),'kids tap uses per-difference radius');
+assert(app.includes('이미 찾은 곳이에요'),'found tap no penalty (kids too)');
+assert(app.includes('괜찮아요, 다른 곳을 천천히 봐요'),'kids wrong tap has no penalty');
+assert(app.includes("localStorage.getItem('spot-difference')"),'save key unchanged, old records carry over');
+// stage-select thumbnail is the original board, never the modified one
+for(const st of K.STAGES)assert(K.render(st,false)!==K.render(st,true),st.id+' thumb is original');
+assert(app.includes('SpotKids.render(s,false)'),'thumbnail/left board original');
+console.log('kids ok');
 
-// kids difficulty progression (2026-12-22): five bands of four stages,
-// parameters and measured visibility both strictly graded
+// kids difficulty progression (2026-12-22, audited): five bands of four
+// stages plus a per-difference strength factor k, tuned from rasterised
+// pixel measurements (tests/measure-kids.py) so that every stage -- not
+// just every band -- is harder than the one before it.
 assert.equal(K.BANDS.length,5,'difficulty bands');
 for(let i=1;i<5;i++){
   assert(K.BANDS[i].scale<K.BANDS[i-1].scale,'band scale shrinks '+i);
@@ -141,17 +156,47 @@ for(let i=1;i<5;i++){
   assert(K.BANDS[i].stars===K.BANDS[i-1].stars+1,'band stars '+i);
 }
 assert.equal(K.difficulty(0).label,'아주 쉬움');assert.equal(K.difficulty(19).label,'가장 어려움');
-// estimator in kids.js reproduces the recorded audit file
+// camouflage fades the whole element (opacity), so hard-coded colours
+// (rainbow arcs, campfire flames) blend too; band 1 stays fully opaque
+assert(!K.render(K.STAGES[0],true).includes('opacity="0.'),'band1 no fade');
+assert(K.render(K.STAGES[19],true).includes('opacity="0.64"'),'band5 fade');
+// slide ladder drawn over the chute so it reads as a slide
+const kidsSrc=fs.readFileSync(new URL('../kids.js',import.meta.url),'utf8');
+const slide=kidsSrc.slice(kidsSrc.indexOf('slide:`'),kidsSrc.indexOf('swing:`'));
+assert(slide.indexOf('fill="${c}"')<slide.indexOf('#8a9bb5'),'slide ladder on top');
+// tap test: ellipse radius, normalised nearest, found spots skipped
+const td=[{x:50,y:50,rx:10,ry:8},{x:75,y:50,rx:8,ry:8}];
+assert.equal(K.nearest(td,59,50,new Set()),0,'tap along wide element');
+assert.equal(K.nearest(td,50,59,new Set()),-1,'tap below ellipse misses');
+assert.equal(K.nearest(td,50,50,new Set([0])),-1,'found spot skipped');
+assert.equal(K.nearest(td,68,50,new Set()),1,'closer normalised centre wins');
+// measured visibility table (kids.js MEASURED) matches the audit file,
+// stage medians strictly decrease, and the hardest difference stays
+// clearly findable side by side (floor 4.5 in measured units)
+const kperc=JSON.parse(fs.readFileSync(new URL('./kids-perceptibility.json',import.meta.url),'utf8'));
+assert.equal(kperc.n,60,'measured rows');
+assert(kperc.stageMediansStrictlyDecreasing,'stage medians strictly decrease');
+assert(kperc.visibilityMin>=4.5,'hardest kids diff still findable: '+kperc.visibilityMin);
+for(let i=1;i<20;i++)
+  assert(kperc.stages[i].median<kperc.stages[i-1].median,
+    'stage '+(i+1)+' harder than stage '+i+': '+kperc.stages[i-1].median+' -> '+kperc.stages[i].median);
+for(let i=1;i<5;i++)
+  assert(kperc.bands[i].median<kperc.bands[i-1].median,'band median decreases '+i);
+// no stage's hardest difference is harder than a later stage's easiest by
+// more than the curve allows: every diff within 0.62x-1.25x of its target
+for(const r of kperc.rows){
+  const target=kperc.stages[r.stage-1].target;
+  assert(r.visibility>=target*0.62&&r.visibility<=target*1.25,
+    'diff on curve stage '+r.stage+' '+r.label+' '+r.visibility+' vs target '+target);
+  assert(r.tapMissPct<=2.5,'tap on diff registers stage '+r.stage+' '+r.label+' miss '+r.tapMissPct+'%');
+  assert(r.tapWrongPct<=0.5,'tap on diff not stolen stage '+r.stage+' '+r.label);
+}
 const rows=[];K.STAGES.forEach((s,i)=>K.visibility(i).forEach(v=>rows.push({stage:s.id,stageNo:i+1,...v})));
 assert.equal(rows.length,60);
 for(const r of rows){
-  const rec=kperc.rows.find(x=>x.stage===r.stage&&x.op===r.op);
-  assert(rec&&Math.abs(rec.visibility-r.visibility)<0.011,'audit row '+r.stage+' '+r.op);
+  const rec=kperc.rows.find(x=>x.stage===r.stageNo&&x.op===r.op);
+  assert(rec&&Math.abs(rec.visibility-r.visibility)<0.011,'measured row '+r.stage+' '+r.op);
 }
-assert.equal(kperc.bands.length,5);
-for(let i=1;i<5;i++)
-  assert(kperc.bands[i].median<kperc.bands[i-1].median,
-    'band median visibility decreases: '+kperc.bands[i-1].label+' '+kperc.bands[i-1].median+' -> '+kperc.bands[i].label+' '+kperc.bands[i].median);
-assert(kperc.bands[4].min>=3,'hardest band floor '+kperc.bands[4].min);
 assert(app.includes('levelLabel')&&app.includes('SpotKids.difficulty'),'stage select shows difficulty');
-console.log('kids difficulty ok',kperc.bands.map(b=>b.median).join(' > '));
+console.log('kids difficulty ok',
+  kperc.stages.map(s=>s.median).join(' > '));

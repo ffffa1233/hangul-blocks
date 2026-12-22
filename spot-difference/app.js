@@ -4,7 +4,7 @@ let save={};try{save=JSON.parse(localStorage.getItem('spot-difference')||'{}')}c
 if(!save||typeof save!=='object'||Array.isArray(save))save={};
 for(const m of['kids','adult'])if(!save[m]||typeof save[m]!=='object'||Array.isArray(save[m]))save[m]={};
 function persist(){try{localStorage.setItem('spot-difference',JSON.stringify(save))}catch(e){}}
-function loadPaintings(n){const file=n<=7?1:n<=14?2:3;if(loaded.has(file))return Promise.resolve();loaded.add(file);return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=`paintings${file}.js?v=spotkidsdiff20261222`;sc.onload=res;sc.onerror=()=>{loaded.delete(file);sc.remove();rej(new Error('load'))};document.head.appendChild(sc)})}
+function loadPaintings(n){const file=n<=7?1:n<=14?2:3;if(loaded.has(file))return Promise.resolve();loaded.add(file);return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=`paintings${file}.js?v=spotkidsdiffaudit20261222`;sc.onload=res;sc.onerror=()=>{loaded.delete(file);sc.remove();rej(new Error('load'))};document.head.appendChild(sc)})}
 function renderHome(){gen++;$('home').hidden=false;$('game').hidden=true;clearInterval(timer);boardKey='';
 $('record').textContent=`유아 ${Object.keys(save.kids).length}/20 · 어른 ${Object.keys(save.adult).length}/20 완료`;
 $('kidsBtn').classList.toggle('selected',mode==='kids');$('adultBtn').classList.toggle('selected',mode==='adult');
@@ -22,13 +22,13 @@ $('msg').textContent='두 그림에서 다른 곳을 찾아 눌러보세요.';re
 function diffs(){return mode==='kids'?SpotKids.STAGES[stage-1].diffs.map(d=>SpotKids.diffCenter(SpotKids.STAGES[stage-1],d)):SpotLogic.STAGES[stage-1].diffs.slice(0,SpotLogic.diffCount(mode,stage))}
 function render(){renderHud();renderBoards();}
 function renderHud(){const s=mode==='kids'?SpotKids.STAGES[stage-1]:SpotLogic.STAGES[stage-1];
-$('stageTitle').textContent=mode==='kids'?`유아용 스테이지 ${stage} · ${s.title} · ${SpotKids.difficulty(stage-1).label}`:`어른용 스테이지 ${stage} · ${s.title} (${s.artist})`;
+$('stageTitle').textContent=mode==='kids'?`유아용 스테이지 ${stage} · ${s.title} · ${'★'.repeat(SpotKids.difficulty(stage-1).stars)} ${SpotKids.difficulty(stage-1).label}`:`어른용 스테이지 ${stage} · ${s.title} (${s.artist})`;
 $('found').textContent=`찾음 ${found.size}/${diffs().length}`;$('lives').textContent=mode==='kids'?'':'목숨 '+'❤️'.repeat(Math.max(0,lives));
 $('score').textContent=mode==='kids'?'':`점수 ${score}`;$('timer').textContent=mode==='kids'?'천천히 찾아요':`시간 ${Math.floor(timeLeft/60)}:${String(timeLeft%60).padStart(2,'0')}`;
 $('nextBtn').hidden=!(found.size===diffs().length&&stage<20);}
 function renderBoards(){const key=stage+'-'+mode;
 if(mode==='kids'){const s=SpotKids.STAGES[stage-1];
-const marks=[...found].map(i=>`<span class="mark" style="left:${diffs()[i].x}%;top:${diffs()[i].y}%"></span>`).join('');
+const marks=[...found].map(i=>{const d=diffs()[i];return `<span class="mark" style="left:${d.x}%;top:${d.y}%;width:${Math.min(30,d.rx*2)}%;aspect-ratio:${(d.rx/d.ry*4/3).toFixed(2)}"></span>`}).join('');
 if(key!==boardKey){boardKey=key;
 $('boardL').innerHTML=SpotKids.render(s,false);$('boardR').innerHTML=SpotKids.render(s,true);
 [$('boardL'),$('boardR')].forEach(b=>{b.style.aspectRatio='4/3';b.style.setProperty('--ar',4/3)});}
@@ -50,11 +50,11 @@ img.src=src;}
 [$('boardL'),$('boardR')].forEach(b=>{b.querySelectorAll('.mark').forEach(m=>m.remove());
 b.insertAdjacentHTML('beforeend',marks);b.onclick=e=>tap(e,b);});}
 function tap(e,board){if(over)return;const r=board.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;
-const radius=mode==='kids'?11:7;
-const idx=SpotLogic.nearest(diffs(),x,y,radius,found);
+const hitIdx=f=>mode==='kids'?SpotKids.nearest(diffs(),x,y,f):SpotLogic.nearest(diffs(),x,y,7,f);
+const idx=hitIdx(found);
 if(idx>=0){found.add(idx);score+=100;$('msg').textContent=(mode==='kids'?'잘했어요! ':'찾았습니다! ')+diffs()[idx].label;
 if(found.size===diffs().length)clearStage();render();return;}
-if(SpotLogic.nearest(diffs(),x,y,radius,new Set())>=0){$('msg').textContent='이미 찾은 곳이에요. 다른 곳을 봐요.';return;}
+if(hitIdx(new Set())>=0){$('msg').textContent='이미 찾은 곳이에요. 다른 곳을 봐요.';return;}
 if(mode==='kids'){$('msg').textContent='괜찮아요, 다른 곳을 천천히 봐요.'}
 else{lives--;timeLeft=Math.max(0,timeLeft-10);$('msg').textContent='틀렸어요. 목숨 -1, 시간 -10초';
 if(lives<=0)gameOver('목숨이 다 떨어졌어요. 다시 해보세요.');
@@ -71,6 +71,6 @@ $('restartBtn').onclick=()=>start(stage);
 $('nextBtn').onclick=()=>start(stage+1);
 $('hintBtn').onclick=()=>{if(over)return;const rest=diffs().map((d,i)=>i).filter(i=>!found.has(i));if(!rest.length)return;const d=diffs()[rest[0]];
 document.querySelectorAll('.hintMark').forEach(m=>m.remove());
-[$('boardL'),$('boardR')].forEach(b=>{const m=document.createElement('span');m.className='hintMark';m.style.left=d.x+'%';m.style.top=d.y+'%';b.appendChild(m);setTimeout(()=>m.remove(),1900)});
+[$('boardL'),$('boardR')].forEach(b=>{const m=document.createElement('span');m.className='hintMark';m.style.left=d.x+'%';m.style.top=d.y+'%';if(d.rx){m.style.width=Math.min(32,Math.max(14,d.rx*2.2))+'%';m.style.aspectRatio=(d.rx/d.ry*4/3).toFixed(2)}b.appendChild(m);setTimeout(()=>m.remove(),1900)});
 if(mode==='adult')score=Math.max(0,score-30);$('msg').textContent=`힌트: ${d.label} 쪽을 보세요.`;renderHud();};
 renderHome();
