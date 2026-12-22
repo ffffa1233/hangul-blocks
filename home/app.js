@@ -28,71 +28,155 @@ const CATEGORIES = [
 const APPS = [
   {name:'가나다 블록', desc:'한글 블록 놀이', href:'../', icon:'blocks', cat:'play'},
   {name:'롤플레이', desc:'역할극 놀이', href:'../roleplay.html', icon:'masks', cat:'play'},
-  {name:'광화문 조립대', desc:'광화문 조립하기', href:'../gwanghwamun/web/app.html', icon:'gate', cat:'play'},
-  {name:'구독 갱신일 관리', desc:'갱신일 놓치지 않기', href:'../subscription-renewal-manager/', icon:'calendar', cat:'life'},
-  {name:'바둑 학습', desc:'단계별 바둑 공부', href:'../baduk-learning/', icon:'go', cat:'game'},
+  {name:'광화문 조립대', desc:'광화문 조립', href:'../gwanghwamun/web/app.html', icon:'gate', cat:'play'},
+  {name:'구독 갱신일 관리', desc:'갱신일 챙기기', href:'../subscription-renewal-manager/', icon:'calendar', cat:'life'},
+  {name:'바둑 학습', desc:'단계별 공부', href:'../baduk-learning/', icon:'go', cat:'game'},
   {name:'무한매수법·동파법 비교', desc:'투자 전략 비교', href:'../infinite-buying-dongpa-lab/', icon:'chart', cat:'study'},
-  {name:'하늘박물관', desc:'항공 박물관 체험', href:'../aviation-museum/', icon:'plane', cat:'play'},
+  {name:'하늘박물관', desc:'항공 박물관', href:'../aviation-museum/', icon:'plane', cat:'play'},
   {name:'스도쿠 대결', desc:'혼자·둘이 대결', href:'../sudoku-duel/', icon:'sudoku', cat:'game'},
-  {name:'미로탈출', desc:'유아용 미로 놀이', href:'../maze-escape/', icon:'maze', cat:'game'},
-  {name:'타로', desc:'카드 뽑고 해석 보기', href:'../tarot/', icon:'tarot', cat:'play'},
+  {name:'미로탈출', desc:'유아용 미로', href:'../maze-escape/', icon:'maze', cat:'game'},
+  {name:'타로', desc:'카드 해석 보기', href:'../tarot/', icon:'tarot', cat:'play'},
   {name:'발음 섀도잉', desc:'US·UK 발음 연습', href:'../pronunciation-shadowing/', icon:'mic', cat:'study'},
-  {name:'장기 학습', desc:'단계별 장기 공부', href:'../janggi-learning/', icon:'janggi', cat:'game'},
-  {name:'체스 학습', desc:'단계별 체스 공부', href:'../chess-learning/', icon:'chess', cat:'game'},
-  {name:'재료 요리 추천', desc:'있는 재료로 요리 찾기', href:'../recipe-by-ingredients/', icon:'recipe', cat:'life'},
-  {name:'홈배틀 AR', desc:'집에서 카메라로 대결', href:'../ar-home-battle/', icon:'arbattle', cat:'game'},
-  {name:'서울 공영주차장', desc:'잔여석 확인하기', href:'../seoul-parking/', icon:'parking', cat:'life'},
-  {name:'틀린그림찾기', desc:'유아·어른 스테이지 20', href:'../spot-difference/', icon:'spot', cat:'game'},
-  {name:'backend 산출물 차이', desc:'native·autosar 빌드 문서', href:'../backend-artifacts/', icon:'backend', cat:'study'}
+  {name:'장기 학습', desc:'단계별 공부', href:'../janggi-learning/', icon:'janggi', cat:'game'},
+  {name:'체스 학습', desc:'단계별 공부', href:'../chess-learning/', icon:'chess', cat:'game'},
+  {name:'재료 요리 추천', desc:'재료로 요리 찾기', href:'../recipe-by-ingredients/', icon:'recipe', cat:'life'},
+  {name:'홈배틀 AR', desc:'카메라로 대결', href:'../ar-home-battle/', icon:'arbattle', cat:'game'},
+  {name:'서울 공영주차장', desc:'잔여석 확인', href:'../seoul-parking/', icon:'parking', cat:'life'},
+  {name:'틀린그림찾기', desc:'유아·어른 20단계', href:'../spot-difference/', icon:'spot', cat:'game'},
+  {name:'backend 산출물 차이', desc:'native·autosar', href:'../backend-artifacts/', icon:'backend', cat:'study'}
 ];
 function appsInCategory(id){ return APPS.filter(a=>a.cat===id); }
-/* 카테고리 = 작은 육각형 7칸의 벌집 무리(중심 1칸 + 둘레 6칸).
-   칸끼리 변을 맞대어 모인 무리 자체가 큰 육각형 꽃 모양이 된다.
-   앱이 7개보다 적으면 남는 칸은 옅은 빈 칸으로 남겨 무리 모양을 지킨다.
-   빈 칸은 대칭 위치에 둔다: 5개면 좌우 끝 칸, 3개면 네 모서리 칸이 빈다.
-   좌표는 정수 픽셀: 칸 너비 W(짝수), 높이 H=2W/√3, 행 간격 3H/4. */
-const CELL_ORDER = ['tl','tr','l','c','r','bl','br']; // 읽기 순서
-const FILLED_CELLS = {
-  7:['tl','tr','l','c','r','bl','br'],
-  5:['tl','tr','c','bl','br'],
-  3:['l','c','r']
+function appByName(name){ return APPS.find(a=>a.name===name); }
+function categoryById(id){ return CATEGORIES.find(c=>c.id===id); }
+
+/* 하나의 벌집: 앱 18칸 + 카테고리 제목 4칸 = 22칸이 변을 맞대어 이어진다.
+   카테고리 제목 칸은 자기 카테고리 앱들 사이에 끼어 있고, 같은 카테고리
+   칸끼리는 서로 붙어 한 덩어리를 이룬다. 빈 칸은 없다.
+   좌표는 odd-r 오프셋(col,row): x = 칸너비*(col + 홀수 행이면 0.5),
+   y = 행간격*row, 행간격 = 칸높이*3/4, 칸높이 = 칸너비*2/√3.
+   넓은 화면은 5.5칸 너비, 폰은 3.5칸 너비 세로형으로 같은 22칸을 재배열한다. */
+function catCell(id, col, row){ return {kind:'cat', cat:id, col, row}; }
+function appCell(name, col, row){ return {kind:'app', name, cat:appByName(name).cat, col, row}; }
+const LAYOUTS = {
+  wide: [
+    catCell('game',1,0), appCell('바둑 학습',2,0), appCell('장기 학습',3,0), appCell('가나다 블록',4,0),
+    appCell('체스 학습',0,1), appCell('스도쿠 대결',1,1), appCell('미로탈출',2,1), catCell('play',3,1), appCell('롤플레이',4,1),
+    appCell('틀린그림찾기',0,2), appCell('홈배틀 AR',1,2), appCell('타로',2,2), appCell('광화문 조립대',3,2), appCell('하늘박물관',4,2),
+    appCell('구독 갱신일 관리',0,3), catCell('life',1,3), appCell('무한매수법·동파법 비교',2,3), appCell('발음 섀도잉',3,3),
+    appCell('재료 요리 추천',0,4), appCell('서울 공영주차장',1,4), catCell('study',2,4), appCell('backend 산출물 차이',3,4)
+  ],
+  tall: [
+    appCell('바둑 학습',0,0), catCell('game',1,0), appCell('장기 학습',2,0),
+    appCell('체스 학습',0,1), appCell('스도쿠 대결',1,1), appCell('미로탈출',2,1),
+    appCell('틀린그림찾기',0,2), appCell('홈배틀 AR',1,2), appCell('가나다 블록',2,2),
+    appCell('롤플레이',0,3), catCell('play',1,3), appCell('광화문 조립대',2,3),
+    appCell('구독 갱신일 관리',0,4), appCell('하늘박물관',1,4), appCell('타로',2,4),
+    appCell('재료 요리 추천',0,5), catCell('life',1,5), appCell('서울 공영주차장',2,5),
+    appCell('발음 섀도잉',0,6), catCell('study',1,6), appCell('무한매수법·동파법 비교',2,6),
+    appCell('backend 산출물 차이',1,7)
+  ]
 };
-function filledCellsForCount(n){
-  if(FILLED_CELLS[n]) return FILLED_CELLS[n].slice();
-  return CELL_ORDER.slice(0, Math.min(7, n));
+const LAYOUT_UNITS = {wide:5.5, tall:3.5}; // 벌집 전체 너비(칸 단위)
+function layoutNameForInner(innerWidth){ return innerWidth >= 620 ? 'wide' : 'tall'; }
+function cellSizeForInner(innerWidth, layoutName){
+  const units = LAYOUT_UNITS[layoutName];
+  let cell = Math.floor(innerWidth / units);
+  cell = Math.min(layoutName === 'wide' ? 168 : 132, cell);
+  cell -= cell % 2;
+  return {cell: Math.max(72, cell), gap: 3};
 }
-function hexSizeForInner(innerWidth){
-  let hex = Math.floor(innerWidth/3); // 무리 너비 = 칸 3개
-  hex = Math.min(144, hex); hex -= hex % 2;
-  return {hex: Math.max(64, hex), gap: 3};
+/* odd-r 오프셋 이웃 칸: 짝수 행과 홀수 행에서 대각 이웃이 다르다. */
+function neighborCoords(col, row){
+  return row % 2 === 0
+    ? [[col+1,row],[col-1,row],[col-1,row-1],[col,row-1],[col-1,row+1],[col,row+1]]
+    : [[col+1,row],[col-1,row],[col,row-1],[col+1,row-1],[col,row+1],[col+1,row+1]];
 }
-function layoutCluster(count, hex, gap){
-  const height = Math.round(hex*2/Math.sqrt(3));
-  const pitchY = Math.round(height*0.75);
-  const cellPos = {
-    tl:{x:hex/2, y:0}, tr:{x:hex*1.5, y:0},
-    l:{x:0, y:pitchY}, c:{x:hex, y:pitchY}, r:{x:hex*2, y:pitchY},
-    bl:{x:hex/2, y:pitchY*2}, br:{x:hex*1.5, y:pitchY*2}
-  };
-  const filled = filledCellsForCount(count);
-  const renderW = hex - gap;
+function layoutHive(layoutName, cell, gap){
+  const cells = LAYOUTS[layoutName];
+  const hexH = Math.round(cell*2/Math.sqrt(3));
+  const pitchY = Math.round(hexH*0.75);
+  const renderW = cell - gap;
   const renderH = Math.round(renderW*2/Math.sqrt(3));
-  let appIndex = 0;
-  const positions = CELL_ORDER.map(id=>{
-    const isFilled = filled.includes(id);
-    return {id, filled:isFilled, index:isFilled ? appIndex++ : -1,
-      x:cellPos[id].x + gap/2, y:cellPos[id].y + Math.round((height-renderH)/2),
-      cx:cellPos[id].x + hex/2, cy:cellPos[id].y + height/2};
+  const positions = cells.map(c=>{
+    const x = Math.round(cell*(c.col + (c.row % 2 ? 0.5 : 0)));
+    const y = pitchY*c.row;
+    return {...c, x:x + gap/2, y:y + Math.round((hexH-renderH)/2),
+      cx:x + cell/2, cy:y + hexH/2};
   });
-  return {positions, width:hex*3, height:height + pitchY*2,
-          hexHeight:height, renderW, renderH, pitchY};
+  const rows = Math.max(...cells.map(c=>c.row)) + 1;
+  return {positions, width:Math.round(cell*LAYOUT_UNITS[layoutName]),
+    height:hexH + pitchY*(rows-1), hexH, renderW, renderH, pitchY, rows};
+}
+/* 칸 안에 아이콘+이름+설명이 잘리지 않고 들어가는지 추정한다.
+   글자 너비: 한글 1em, 영문·숫자 0.55em, 공백 0.32em, 가운뎃점 0.35em.
+   줄바꿈은 띄어쓰기와 가운뎃점 뒤에서만 일어난다고 본다(word-break:keep-all).
+   각 줄은 그 줄 중심 높이에서 육각형이 허용하는 너비 안에 있어야 한다. */
+function charWidthEm(ch){
+  if(ch === ' ') return 0.32;
+  if(ch === '·') return 0.35;
+  if(/[A-Za-z0-9]/.test(ch)) return 0.55;
+  return 1;
+}
+function textWidthPx(text, fontSize){
+  return [...text].reduce((s,ch)=>s + charWidthEm(ch), 0) * fontSize;
+}
+function wrapLines(text, fontSize, maxWidth){
+  const tokens = text.split(/(?<=[ ·])/).filter(Boolean);
+  const lines = [];
+  let cur = '';
+  for(const t of tokens){
+    const next = cur + t;
+    if(cur && textWidthPx(next.trimEnd(), fontSize) > maxWidth){
+      lines.push(cur.trimEnd()); cur = t.trimStart();
+    } else cur = next;
+  }
+  if(cur.trim()) lines.push(cur.trim());
+  return lines;
+}
+function fontSizes(cell){
+  return {
+    name: Math.min(16, Math.max(11, cell*0.115)),
+    desc: Math.min(13, Math.max(10, cell*0.095)),
+    icon: Math.min(40, Math.max(20, cell*0.26)),
+    catTitle: Math.min(24, Math.max(15, cell*0.16))
+  };
+}
+/* 중심에서 dy만큼 떨어진 높이에서 육각형 안쪽 너비 */
+function hexWidthAt(cell, dy){
+  const H = cell*2/Math.sqrt(3);
+  const a = Math.abs(dy);
+  if(a <= H/4) return cell;
+  if(a >= H/2) return 0;
+  return cell * (H/2 - a) / (H/4);
+}
+function cellTextFit(app, cell){
+  const fs = fontSizes(cell);
+  const innerW = cell*0.80;
+  const nameLines = wrapLines(app.name, fs.name, innerW);
+  const descLines = wrapLines(app.desc, fs.desc, innerW);
+  const nameH = nameLines.length * fs.name * 1.18;
+  const descH = descLines.length * fs.desc * 1.2;
+  const totalH = fs.icon + 4 + nameH + 3 + descH;
+  const H = cell*2/Math.sqrt(3);
+  const top = -totalH/2;
+  const lines = [];
+  nameLines.forEach((t,i)=>lines.push({text:t, size:fs.name,
+    dy:top + fs.icon + 4 + fs.name*1.18*(i+0.5)}));
+  descLines.forEach((t,i)=>lines.push({text:t, size:fs.desc,
+    dy:top + fs.icon + 4 + nameH + 3 + fs.desc*1.2*(i+0.5)}));
+  const iconDy = top + fs.icon/2;
+  const fits = nameLines.length <= 2 && descLines.length <= 2 &&
+    totalH <= H - 6 &&
+    fs.icon <= hexWidthAt(cell, iconDy) - 4 &&
+    lines.every(l=>textWidthPx(l.text, l.size) <= Math.min(innerW, hexWidthAt(cell, l.dy) - 4));
+  return {fits, nameLines, descLines, totalH, hexH:H, fs};
 }
 /* 검색은 대소문자·띄어쓰기·중점 차이를 무시한다. */
 function normalizeSearch(s){ return String(s||'').toLowerCase().replace(/[\s·]+/g,''); }
 function matchesQuery(app, query){
   const q = normalizeSearch(query);
   if(!q) return true;
-  const cat = CATEGORIES.find(c=>c.id===app.cat);
+  const cat = categoryById(app.cat);
   return normalizeSearch(app.name).includes(q) || normalizeSearch(app.desc).includes(q) ||
     (cat ? normalizeSearch(cat.name).includes(q) : false);
 }
@@ -101,57 +185,54 @@ function filterApps(query){ return APPS.filter(a=>matchesQuery(a, query)); }
 function render(){
   const query = document.getElementById('search').value;
   const searching = normalizeSearch(query).length > 0;
-  const box = document.getElementById('categories');
+  const box = document.getElementById('hive');
   box.textContent = '';
   const noHits = filterApps(query).length === 0;
   document.getElementById('empty').hidden = !noHits;
   box.hidden = noHits;
-  for(const cat of CATEGORIES){
-    const apps = appsInCategory(cat.id);
-    const hits = apps.filter(a=>matchesQuery(a, query)).length;
-    const sec = document.createElement('section');
-    sec.className = 'category' + (searching && hits===0 ? ' dim' : '');
-    sec.dataset.cat = cat.id;
-    sec.setAttribute('aria-label', cat.name + ' 카테고리, 앱 ' + apps.length + '개');
-    sec.innerHTML =
-      '<div class="cat-head"><h2></h2><span class="count"></span></div>' +
-      '<div class="cluster"></div>';
-    sec.querySelector('h2').textContent = cat.name;
-    sec.querySelector('.count').textContent = searching ? hits + ' / ' + apps.length : apps.length + '개';
-    box.appendChild(sec);
-    const cluster = sec.querySelector('.cluster');
-    const cs = getComputedStyle(sec);
-    const inner = Math.max(200, sec.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
-    const size = hexSizeForInner(inner);
-    const layout = layoutCluster(apps.length, size.hex, size.gap);
-    cluster.style.width = layout.width + 'px';
-    cluster.style.height = layout.height + 'px';
-    cluster.style.setProperty('--hex', size.hex + 'px');
-    for(const pos of layout.positions){
-      if(!pos.filled){
-        const empty = document.createElement('div');
-        empty.className = 'hex empty-cell';
-        empty.setAttribute('aria-hidden', 'true');
-        empty.style.left = pos.x + 'px'; empty.style.top = pos.y + 'px';
-        empty.style.width = layout.renderW + 'px'; empty.style.height = layout.renderH + 'px';
-        cluster.appendChild(empty);
-        continue;
-      }
-      const a = apps[pos.index];
+  if(noHits) return;
+  const main = document.querySelector('main');
+  const inner = Math.max(260, main.clientWidth);
+  const layoutName = layoutNameForInner(inner);
+  const size = cellSizeForInner(inner, layoutName);
+  const layout = layoutHive(layoutName, size.cell, size.gap);
+  box.style.width = layout.width + 'px';
+  box.style.height = layout.height + 'px';
+  box.style.setProperty('--cell', size.cell + 'px');
+  box.dataset.layout = layoutName;
+  const catHits = {};
+  for(const cat of CATEGORIES)
+    catHits[cat.id] = appsInCategory(cat.id).filter(a=>matchesQuery(a, query)).length;
+  for(const pos of layout.positions){
+    const el = document.createElement(pos.kind === 'app' ? 'a' : 'div');
+    el.style.left = pos.x + 'px'; el.style.top = pos.y + 'px';
+    el.style.width = layout.renderW + 'px'; el.style.height = layout.renderH + 'px';
+    el.dataset.cat = pos.cat;
+    if(pos.kind === 'cat'){
+      const cat = categoryById(pos.cat);
+      const count = appsInCategory(cat.id).length;
+      el.className = 'hex cat-cell' + (searching && catHits[cat.id] === 0 ? ' dim' : '');
+      el.setAttribute('role', 'heading');
+      el.setAttribute('aria-level', '2');
+      el.setAttribute('aria-label', cat.name + ' 카테고리, 앱 ' + count + '개');
+      el.innerHTML = '<span class="cat-title"></span><span class="cat-count"></span>';
+      el.querySelector('.cat-title').textContent = cat.name;
+      el.querySelector('.cat-count').textContent =
+        searching ? catHits[cat.id] + ' / ' + count + '개' : '앱 ' + count + '개';
+    } else {
+      const a = appByName(pos.name);
       const hit = matchesQuery(a, query);
-      const el = document.createElement('a');
       el.className = 'hex' + (searching ? (hit ? ' hit' : ' dim') : '');
       el.href = a.href;
-      el.style.left = pos.x + 'px'; el.style.top = pos.y + 'px';
-      el.style.width = layout.renderW + 'px'; el.style.height = layout.renderH + 'px';
-      el.setAttribute('aria-label', a.name + ' 열기');
+      el.setAttribute('aria-label', a.name + ' 열기 — ' + a.desc);
       if(searching && !hit) el.tabIndex = -1;
       el.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true">' + ICONS[a.icon] + '</svg>' +
-        '<span class="name"></span>';
+        '<span class="name"></span><span class="desc"></span>';
       el.querySelector('.name').textContent = a.name;
+      el.querySelector('.desc').textContent = a.desc;
       el.title = a.name + ' — ' + a.desc;
-      cluster.appendChild(el);
     }
+    box.appendChild(el);
   }
 }
 function setTheme(light, save){
@@ -178,4 +259,4 @@ if (typeof document !== 'undefined'){
     : !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches));
   render();
 }
-if (typeof module !== 'undefined') module.exports = {APPS, ICONS, CATEGORIES, appsInCategory, CELL_ORDER, filledCellsForCount, hexSizeForInner, layoutCluster, normalizeSearch, matchesQuery, filterApps};
+if (typeof module !== 'undefined') module.exports = {APPS, ICONS, CATEGORIES, appsInCategory, appByName, categoryById, LAYOUTS, LAYOUT_UNITS, layoutNameForInner, cellSizeForInner, neighborCoords, layoutHive, charWidthEm, textWidthPx, wrapLines, fontSizes, hexWidthAt, cellTextFit, normalizeSearch, matchesQuery, filterApps};
