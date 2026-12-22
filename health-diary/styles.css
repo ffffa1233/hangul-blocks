@@ -94,3 +94,4 @@ main .card{animation:card-in .25s ease}
 .view3d-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
 .view3d-controls button{min-height:40px;padding:6px 12px}
 .anim.large{width:min(420px,100%);flex:none;margin:0 auto}
+.view3d-muscle{margin:0 0 8px;font-size:14px;color:#e8a58f}

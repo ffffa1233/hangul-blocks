@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark light">
 <title>헬스 다이어리</title>
 <script>(function(){var s=null;try{s=localStorage.getItem('health-theme')}catch(e){}var l=s?s==='light':!!(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches);document.documentElement.dataset.theme=l?'light':'dark'})();</script>
-<link rel="stylesheet" href="styles.css?v=healthdiary3d20261222">
+<link rel="stylesheet" href="styles.css?v=healthdiary3d2-20261222">
 </head>
 <body>
 <header>
@@ -40,6 +40,7 @@
   <div class="view3d-box">
     <div class="view3d-head"><h2 id="view3d-title">운동 동작</h2>
       <button id="view3d-close" type="button">닫기</button></div>
+    <p id="view3d-muscle" class="view3d-muscle"></p>
     <canvas id="view3d-canvas" aria-label="3D 운동 동작, 드래그하면 돌아갑니다"></canvas>
     <div id="view3d-fallback" hidden></div>
     <div class="view3d-controls">
@@ -50,11 +51,11 @@
     </div>
   </div>
 </div>
-<script src="data.js?v=healthdiary3d20261222"></script>
-<script src="anim.js?v=healthdiary3d20261222"></script>
+<script src="data.js?v=healthdiary3d2-20261222"></script>
+<script src="anim.js?v=healthdiary3d2-20261222"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
-<script src="anim3d.js?v=healthdiary3d20261222"></script>
-<script src="logic.js?v=healthdiary3d20261222"></script>
-<script src="app.js?v=healthdiary3d20261222"></script>
+<script src="anim3d.js?v=healthdiary3d2-20261222"></script>
+<script src="logic.js?v=healthdiary3d2-20261222"></script>
+<script src="app.js?v=healthdiary3d2-20261222"></script>
 </body>
 </html>

@@ -85,7 +85,7 @@ ok(L.searchExercises('없는운동xyz','전체','모두','전체').length===0,'n
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
 const css=fs.readFileSync(new URL('../styles.css',import.meta.url),'utf8');
-ok(html.includes('healthdiary3d20261222')&&!html.includes('healthdiaryanim20261222'),'asset version');
+ok(html.includes('healthdiary3d2-20261222')&&!html.includes('healthdiaryanim20261222'),'asset version');
 ok(!/gradient/.test(css),'no gradients');
 ok(!/https?:\/\//.test(app),'no external resources in app');
 ok((html.match(/https:\/\//g)||[]).length===1&&html.includes('cdnjs.cloudflare.com/ajax/libs/three.js/'),'only three.js CDN external');
@@ -195,7 +195,7 @@ ok(A.drillPattern('줄넘기')==='jumprope','drill rope');
 // SVG 생성·화면 연결
 const svg=A.animSvg('squat','barbell-back','대퇴','바벨 스쿼트');
 ok(svg.includes('data-fig="highlight"')&&svg.includes('prop-move'),'svg highlight+prop');
-ok(html.includes('anim.js?v=healthdiary3d20261222'),'anim.js loaded');
+ok(html.includes('anim.js?v=healthdiary3d2-20261222'),'anim.js loaded');
 ok(html.includes('id="anim-play"')&&html.includes('id="anim-speed"')&&html.includes('id="anim-repeat"'),'anim controls');
 ok(app.includes('exAnim(e)')&&app.includes('drillPattern(d)'),'today/parts/sports anims wired');
 ok(app.includes('IntersectionObserver')&&app.includes('prefers-reduced-motion'),'offscreen pause + reduced motion');
@@ -238,20 +238,46 @@ ok(css.includes('data-sex="female"'),'female leggings style');
 
 // --- 3D 뷰어 ---
 const A3=require('../anim3d.js');
-ok(A3.BODY3D.male.shoulder>A3.BODY3D.female.shoulder,'3d male shoulders wider');
+ok(A3.BODY3D.male.shoulderW>A3.BODY3D.female.shoulderW,'3d male shoulders wider');
 ok(A3.BODY3D.female.hipW>A3.BODY3D.male.hipW,'3d female hips wider');
+ok(A3.BODY3D.female.waistW<A3.BODY3D.male.waistW,'3d female waist narrower');
 ok(A3.BODY3D.male.upperArm>A3.BODY3D.female.upperArm,'3d male arm volume');
 ok(A3.BODY3D.female.hair==='ponytail'&&A3.BODY3D.male.hair==='short','3d hair differs');
 for(const [name] of Object.entries(A.PATTERNS)){
-  const p=A3.pose3D(A.poseAt(name,0.3));
+  const p=A3.pose3D(A.poseAt(name,0.3),name,'none','male');
   for(const [j,v] of Object.entries(p))
-    ok(v.every(Number.isFinite),'3d joint finite '+name+' '+j);
-  ok(p.an[1]>=-0.2&&p.an[1]<3.4,'3d ankle height sane '+name);
+    if(Array.isArray(v))ok(v.every(Number.isFinite),'3d joint finite '+name+' '+j);
+  ok(p.anL[1]>=-0.2&&p.anL[1]<3.4,'3d ankle height sane '+name);
+  ok(p.shL[2]>0.2&&p.shR[2]<-0.2,'3d shoulders separated '+name);
 }
 ok(A3.jointTo3D([50,92],0)[1]===0,'ground maps to y=0');
+// 해부 모형: 근육군 자극·명칭·바벨 비율·그립
+ok(A3.musclesFor('squat','대퇴').primary.includes('quads'),'squat quads primary');
+ok(A3.musclesFor('benchpress','가슴').primary.includes('pecs'),'bench pecs primary');
+ok(A3.activationFor('squat','대퇴',1).quads>A3.activationFor('squat','대퇴',0).quads,'activation rises with contraction');
+ok(A3.activationFor('squat','대퇴',1).quads>A3.activationFor('squat','대퇴',1).hamstrings,'primary stronger than secondary');
+ok(A3.muscleLabel('squat','대퇴').includes('대퇴사두근'),'muscle label anatomical name');
+ok(A3.muscleLabel('curl','이두').includes('상완이두근'),'biceps anatomical name');
+ok(Math.abs(A3.BARBELL.plateR*2*A3.UNIT_M-0.45)<0.01,'20kg plate diameter 45cm');
+ok(Math.abs(A3.BARBELL.len*A3.UNIT_M-2.2)<0.01,'barbell length 2.2m');
+{
+  const sq=A3.pose3D(A.poseAt('squat',0.52),'squat','barbell-back','female');
+  ok(sq.grip&&sq.bar,'squat barbell grip');
+  ok(Math.abs(sq.wrL[2]-A3.GRIP_W.squat)<0.01,'squat grip width');
+  ok(sq.bar[0]<sq.neck[0],'squat bar behind neck on traps');
+  ok(sq.knL[2]>sq.anL[2],'squat knees track out over toes');
+  const dl=A3.pose3D(A.poseAt('hinge',0.52),'hinge','barbell','male');
+  ok(Math.abs(dl.bar[0]-((dl.anL[0]+dl.anR[0])/2+0.16))<0.01,'deadlift bar close to shins');
+  const bp=A3.pose3D(A.poseAt('benchpress',0.52),'benchpress','bench-barbell','male');
+  ok(bp.anL[1]<=0.11,'bench feet planted');
+  const pu=A3.pose3D(A.poseAt('pullup',0.52),'pullup','bar','male');
+  ok(pu.wrL[1]===3.02&&pu.knL[1]<pu.hipL[1],'pullup hands fixed, legs hang');
+}
+ok(KNOWLEDGE.some(k=>k.id==='muscle-map'),'muscle map knowledge');
+ok(KNOWLEDGE.find(k=>k.id==='muscle-map').body.includes('대둔근'),'muscle map names');
 for(const part of PARTS) ok(!!A3.PART_SEGMENT3D[part],'3d highlight segment '+part);
 const anim3d=fs.readFileSync(new URL('../anim3d.js',import.meta.url),'utf8');
-ok(html.includes('anim3d.js?v=healthdiary3d20261222'),'anim3d loaded');
+ok(html.includes('anim3d.js?v=healthdiary3d2-20261222'),'anim3d loaded');
 ok(html.includes('id="view3d"')&&html.includes('id="view3d-canvas"'),'3d modal');
 ok(html.includes('id="view3d-front"')&&html.includes('id="view3d-side"')&&html.includes('id="view3d-auto"'),'camera controls');
 ok(app.includes('open3D(')&&app.includes('bindViewer()'),'card click opens 3d');
