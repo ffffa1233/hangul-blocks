@@ -20,3 +20,10 @@ button:active{transform:scale(.98)}main{max-width:1200px;margin:auto;padding:14p
 #msg{font-size:18px;min-height:28px}
 @media(orientation:portrait){.boards{grid-template-columns:1fr}.modes{grid-template-columns:1fr}.board{width:min(100%,calc(35dvh*var(--ar,1.33)))}}
 @media(orientation:landscape){.board{width:min(100%,calc((100dvh - 215px)*var(--ar,1.33)))}}
+
+.board svg{display:block;width:100%;height:100%}
+.kidsStage{padding:8px;font-size:17px}
+.kidsStage .thumb{display:block;border-radius:8px;overflow:hidden;margin-bottom:8px;pointer-events:none}
+.kidsStage .thumb svg{display:block;width:100%;height:auto}
+.mode{min-height:96px}
+.controls button{min-height:52px;font-size:18px;padding:12px 20px}

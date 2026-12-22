@@ -4,27 +4,37 @@ let save={};try{save=JSON.parse(localStorage.getItem('spot-difference')||'{}')}c
 if(!save||typeof save!=='object'||Array.isArray(save))save={};
 for(const m of['kids','adult'])if(!save[m]||typeof save[m]!=='object'||Array.isArray(save[m]))save[m]={};
 function persist(){try{localStorage.setItem('spot-difference',JSON.stringify(save))}catch(e){}}
-function loadPaintings(n){const file=n<=7?1:n<=14?2:3;if(loaded.has(file))return Promise.resolve();loaded.add(file);return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=`paintings${file}.js?v=spotpolish20261221`;sc.onload=res;sc.onerror=()=>{loaded.delete(file);sc.remove();rej(new Error('load'))};document.head.appendChild(sc)})}
+function loadPaintings(n){const file=n<=7?1:n<=14?2:3;if(loaded.has(file))return Promise.resolve();loaded.add(file);return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=`paintings${file}.js?v=spotkids20261222`;sc.onload=res;sc.onerror=()=>{loaded.delete(file);sc.remove();rej(new Error('load'))};document.head.appendChild(sc)})}
 function renderHome(){gen++;$('home').hidden=false;$('game').hidden=true;clearInterval(timer);boardKey='';
 $('record').textContent=`유아 ${Object.keys(save.kids).length}/20 · 어른 ${Object.keys(save.adult).length}/20 완료`;
 $('kidsBtn').classList.toggle('selected',mode==='kids');$('adultBtn').classList.toggle('selected',mode==='adult');
 $('kidsBtn').setAttribute('aria-pressed',mode==='kids');$('adultBtn').setAttribute('aria-pressed',mode==='adult');
-$('stageGrid').innerHTML=SpotLogic.STAGES.map((s,i)=>`<button class="stageBtn ${save[mode][i+1]?'done':''}" data-stage="${i+1}"><b>스테이지 ${i+1}</b><br>${s.title}<br><small>${s.artist}</small></button>`).join('');
+const list=mode==='kids'?SpotKids.STAGES:SpotLogic.STAGES;
+$('stageGrid').innerHTML=list.map((s,i)=>mode==='kids'
+?`<button class="stageBtn kidsStage ${save[mode][i+1]?'done':''}" data-stage="${i+1}"><span class="thumb">${SpotKids.render(s,false)}</span><b>스테이지 ${i+1}</b> ${s.title}</button>`
+:`<button class="stageBtn ${save[mode][i+1]?'done':''}" data-stage="${i+1}"><b>스테이지 ${i+1}</b><br>${s.title}<br><small>${s.artist}</small></button>`).join('');
 document.querySelectorAll('.stageBtn').forEach(b=>b.onclick=()=>start(+b.dataset.stage));}
 async function start(n){const my=++gen;stage=n;found=new Set();lives=3;score=0;over=false;boardKey='';clearInterval(timer);timeLeft=mode==='kids'?0:120+SpotLogic.diffCount(mode,n)*20;
 $('home').hidden=true;$('game').hidden=false;document.querySelectorAll('.hintMark').forEach(m=>m.remove());$('msg').textContent='그림을 불러오는 중…';renderHud();
-try{await loadPaintings(n)}catch(e){if(my===gen)$('msg').textContent='그림을 불러오지 못했어요. 다시 버튼을 눌러보세요.';return}
+if(mode!=='kids'){try{await loadPaintings(n)}catch(e){if(my===gen)$('msg').textContent='그림을 불러오지 못했어요. 다시 버튼을 눌러보세요.';return}}
 if(my!==gen)return;
 $('msg').textContent='두 그림에서 다른 곳을 찾아 눌러보세요.';render();startTimer();}
-function diffs(){return SpotLogic.STAGES[stage-1].diffs.slice(0,SpotLogic.diffCount(mode,stage))}
+function diffs(){return mode==='kids'?SpotKids.STAGES[stage-1].diffs.map(d=>SpotKids.diffCenter(SpotKids.STAGES[stage-1],d)):SpotLogic.STAGES[stage-1].diffs.slice(0,SpotLogic.diffCount(mode,stage))}
 function render(){renderHud();renderBoards();}
-function renderHud(){const s=SpotLogic.STAGES[stage-1];
-$('stageTitle').textContent=`${mode==='kids'?'유아용':'어른용'} 스테이지 ${stage} · ${s.title} (${s.artist})`;
+function renderHud(){const s=mode==='kids'?SpotKids.STAGES[stage-1]:SpotLogic.STAGES[stage-1];
+$('stageTitle').textContent=mode==='kids'?`유아용 스테이지 ${stage} · ${s.title}`:`어른용 스테이지 ${stage} · ${s.title} (${s.artist})`;
 $('found').textContent=`찾음 ${found.size}/${diffs().length}`;$('lives').textContent=mode==='kids'?'':'목숨 '+'❤️'.repeat(Math.max(0,lives));
 $('score').textContent=mode==='kids'?'':`점수 ${score}`;$('timer').textContent=mode==='kids'?'천천히 찾아요':`시간 ${Math.floor(timeLeft/60)}:${String(timeLeft%60).padStart(2,'0')}`;
 $('nextBtn').hidden=!(found.size===diffs().length&&stage<20);}
-function renderBoards(){const s=SpotLogic.STAGES[stage-1],src=(window.PAINTINGS||{})[s.id]||'';
-const key=stage+'-'+mode;
+function renderBoards(){const key=stage+'-'+mode;
+if(mode==='kids'){const s=SpotKids.STAGES[stage-1];
+const marks=[...found].map(i=>`<span class="mark" style="left:${diffs()[i].x}%;top:${diffs()[i].y}%"></span>`).join('');
+if(key!==boardKey){boardKey=key;
+$('boardL').innerHTML=SpotKids.render(s,false);$('boardR').innerHTML=SpotKids.render(s,true);
+[$('boardL'),$('boardR')].forEach(b=>{b.style.aspectRatio='4/3';b.style.setProperty('--ar',4/3)});}
+[$('boardL'),$('boardR')].forEach(b=>{b.querySelectorAll('.mark').forEach(m=>m.remove());
+b.insertAdjacentHTML('beforeend',marks);b.onclick=e=>tap(e,b);});return;}
+const s=SpotLogic.STAGES[stage-1],src=(window.PAINTINGS||{})[s.id]||'';
 const marks=[...found].map(i=>`<span class="mark" style="left:${diffs()[i].x}%;top:${diffs()[i].y}%"></span>`).join('');
 if(key!==boardKey){boardKey=key;
 $('boardL').innerHTML='<canvas role="img" aria-label="원본 그림"></canvas>';

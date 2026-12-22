@@ -1,12 +1,12 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark"><title>명화 틀린그림찾기</title><link rel="stylesheet" href="styles.css?v=spotpolish20261221"></head>
-<body><header><button id="homeBtn">⌂ 홈</button><h1>명화 틀린그림찾기</h1><span id="record"></span></header>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark"><title>틀린그림찾기</title><link rel="stylesheet" href="styles.css?v=spotkids20261222"></head>
+<body><header><button id="homeBtn">⌂ 홈</button><h1>틀린그림찾기</h1><span id="record"></span></header>
 <main>
 <section id="home">
-<p class="lead">클래식 유럽 명화 두 그림에서 다른 곳을 찾아보세요.</p>
-<div class="modes"><button id="kidsBtn" class="mode kids">🧒 유아용<small>차이 3개 · 크게 눌러도 돼요 · 목숨 없음 · 고른 뒤 아래 스테이지 선택</small></button>
-<button id="adultBtn" class="mode adult">🎨 어른용<small>차이 5~7개 · 시간과 목숨 · 고른 뒤 아래 스테이지 선택</small></button></div>
+<p class="lead">유아용은 귀여운 캐릭터 활동 그림, 어른용은 클래식 유럽 명화에서 다른 곳을 찾아보세요.</p>
+<div class="modes"><button id="kidsBtn" class="mode kids">🧒 유아용<small>귀여운 캐릭터 그림 · 차이 3개 · 크게 눌러도 돼요 · 목숨 없음</small></button>
+<button id="adultBtn" class="mode adult">🎨 어른용<small>명화 그림 · 차이 5~7개 · 시간과 목숨</small></button></div>
 <div id="stageGrid"></div>
-<p class="credit">그림: Wikimedia Commons 공개 도메인 명화. 각 스테이지에 제목과 화가를 표시합니다.</p>
+<p class="credit">어른용 그림: Wikimedia Commons 공개 도메인 명화. 유아용 그림: 캐릭터 활동 일러스트.</p>
 </section>
 <section id="game" hidden>
 <div class="bar"><strong id="stageTitle"></strong><span id="found"></span><span id="timer"></span><span id="lives"></span><span id="score"></span></div>
@@ -15,5 +15,5 @@
 <p id="msg" role="status"></p>
 </section>
 </main>
-<script src="logic.js?v=spotpolish20261221"></script><script src="paint.js?v=spotpolish20261221"></script><script src="app.js?v=spotpolish20261221"></script>
+<script src="logic.js?v=spotkids20261222"></script><script src="paint.js?v=spotkids20261222"></script><script src="kids.js?v=spotkids20261222"></script><script src="app.js?v=spotkids20261222"></script>
 </body></html>

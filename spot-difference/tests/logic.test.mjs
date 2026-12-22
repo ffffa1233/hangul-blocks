@@ -102,3 +102,31 @@ assert(perc.modes.adult.coreMin>=perc.thresholds.coreMad,'adult core visible');
 assert(perc.modes.kids.coreMin>=perc.thresholds.coreMad,'kids core visible');
 console.log('perceptibility ok',perc.modes.adult.madMin,perc.modes.adult.madMedian,
   perc.modes.kids.madMin,perc.modes.kids.madMedian);
+
+// kids character scenes (2026-12-22): 20 cute activity illustrations,
+// 3 differences each (add/remove/recolor of a real scene element)
+const K=req('../kids.js');
+assert.equal(K.STAGES.length,20,'kids stages');
+assert.equal(new Set(K.STAGES.map(s=>s.id)).size,20,'kids ids unique');
+for(const s of K.STAGES){
+  assert.equal(s.diffs.length,3,s.id+' kids diffs');
+  assert.deepEqual(s.diffs.map(d=>d.op).sort(),['add','recolor','remove'],s.id+' diff mix');
+  assert(s.els.filter(e=>e.kind==='char').length>=3,s.id+' characters');
+  const ids=new Set(s.els.map(e=>e.id));assert.equal(ids.size,s.els.length,s.id+' el ids');
+  const centers=s.diffs.map(d=>K.diffCenter(s,d));
+  for(const c of centers)assert(c.x>=4&&c.x<=96&&c.y>=4&&c.y<=97,s.id+' center in scene '+c.label);
+  for(let i=0;i<3;i++)for(let j=i+1;j<3;j++)
+    assert(Math.hypot(centers[i].x-centers[j].x,centers[i].y-centers[j].y)>=14,s.id+' diffs apart');
+  for(const d of s.diffs)if(d.op!=='add')assert(ids.has(d.target),s.id+' target exists '+d.label);
+  const a=K.render(s,false),b=K.render(s,true);
+  assert(a.startsWith('<svg')&&b.startsWith('<svg')&&a!==b,s.id+' renders differ');
+  assert(!/NaN|undefined/.test(a+b),s.id+' no broken coords');
+}
+const kperc=JSON.parse(fs.readFileSync(new URL('./kids-perceptibility.json',import.meta.url),'utf8'));
+assert(kperc.n===60&&kperc.madMin>=kperc.thresholdMad,'kids diffs clearly visible: '+kperc.madMin);
+assert(kperc.madMin>perc.modes.adult.madMin*2,'kids diffs bigger than adult');
+const idx=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+assert(idx.includes('kids.js?v=spotkids20261222'),'kids script + version');
+assert(app.includes('SpotKids.render'),'kids boards use character scenes');
+assert(app.includes("mode!=='kids'"),'kids mode skips painting load');
+console.log('kids ok',kperc.madMin,kperc.madMedian);
