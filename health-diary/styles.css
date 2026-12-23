@@ -20,7 +20,7 @@ footer{max-width:860px;margin:0 auto;padding:0 16px 28px;color:var(--muted);font
 .tag b{color:var(--text)}
 .rx{font-variant-numeric:tabular-nums;font-weight:700}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.row>*{flex:1 1 auto}
+.row>*{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
 label{display:block;font-size:14px;color:var(--muted);margin:10px 0 4px}
 input,select,textarea{width:100%;font:inherit;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:11px 12px;min-height:46px}
 .table-wrap{overflow-x:auto}table{width:100%;min-width:280px;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px;margin-top:10px}
@@ -109,7 +109,7 @@ html[data-theme="light"] .anat-muscle{color:#9c3d24}
 .anat-split figure{margin:0}
 .anat-split figcaption{text-align:center;font-size:13px;color:var(--muted);margin-top:6px}
 #anat-pose .anim{width:100%;flex:none;cursor:default}
-#anat-canvas{display:block;width:100%;height:min(52vh,460px);border-radius:8px;touch-action:none;cursor:grab;background:#222428}
+#anat-canvas{display:block;width:100%;height:min(52vh,460px);border-radius:8px;touch-action:none;cursor:grab;background:var(--surface2)}
 #anat-canvas[hidden]{display:none}
 #anat-fallback{border:1px dashed var(--border);border-radius:8px;padding:18px 14px;color:var(--muted);min-height:180px;display:flex;align-items:center}
 #anat-fallback[hidden]{display:none}

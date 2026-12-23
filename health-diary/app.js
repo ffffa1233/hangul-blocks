@@ -5,6 +5,7 @@ let profile={...DEFAULT_PROFILE}, records=[];
 try{ profile=sanitizeProfile(JSON.parse(localStorage.getItem('health-profile')||'{}')); }catch(e){}
 try{ records=sanitizeRecords(JSON.parse(localStorage.getItem('health-records')||'[]')); }catch(e){}
 const save=()=>{ try{localStorage.setItem('health-profile',JSON.stringify(profile));localStorage.setItem('health-records',JSON.stringify(records));return true;}catch(e){return false;} };
+const SAVE_FAIL='이 기기에 저장하지 못했어요. 새로고침하면 사라질 수 있어요.';
 const today=()=>dateKey(new Date());
 let tab='today', editingId=null;
 const filters={q:'',part:'전체',equip:'모두',level:'전체'};
@@ -143,12 +144,19 @@ function render(){
     b.classList.toggle('on',b.dataset.tab===tab);
     b.setAttribute('aria-pressed',b.dataset.tab===tab?'true':'false');
   });
+  const ac=document.querySelector('.anim-controls');
+  if(ac) ac.style.display=['today','parts','sports'].includes(tab)?'':'none';
   $('#view').innerHTML={today:viewToday,parts:viewParts,knowledge:viewKnowledge,sports:viewSports,diary:viewDiary,profile:viewProfile}[tab]();
   bind(); initAnims($('#view')); animateChart();
 }
 function validWeightInput(el){
   const w=parseFloat(el.value);
   return Number.isFinite(w) && w>=RANGES.weight[0] && w<=RANGES.weight[1] ? w : null;
+}
+function fillEditingAfterRender(){
+  const r=records.find(x=>x.id===editingId); if(!r||!$('#r-date')) return;
+  $('#r-date').value=r.date; $('#r-name').value=r.name; $('#r-part').value=r.part||'가슴';
+  $('#r-sets').value=r.sets||3; $('#r-weight').value=r.weight||'';
 }
 function bind(){
   document.querySelectorAll('[data-done]').forEach(cb=>cb.addEventListener('change',()=>{
@@ -158,7 +166,7 @@ function bind(){
       const w=wEl?validWeightInput(wEl):null;
       records=addRecord(records,{id,date:today(),name:cb.dataset.done,part:cb.dataset.part,sets:+cb.dataset.sets,weight:w??undefined});
     } else records=removeRecord(records,id);
-    save();
+    if(!save()){ const m=$('#weight-msg'); if(m) m.textContent=SAVE_FAIL; }
     const card=cb.closest('.card'); if(card) card.classList.toggle('done',cb.checked);
   }));
   const ws=$('#weight-save');
@@ -167,7 +175,10 @@ function bind(){
     if(w===null){ $('#weight-msg').textContent='체중은 10~400kg 사이 숫자로 적어 주세요.'; $('#today-weight').focus(); return; }
     records=addRecord(records,{id:'weight-'+today(),date:today(),name:'체중 기록',part:'',sets:0,weight:w,kind:'weight'});
     profile={...profile,weight:w};
-    $('#weight-msg').textContent=save()?'체중 '+w+'kg을 기록했어요.':'기록은 됐지만 이 기기에 저장하지 못했어요.';
+    const okSave=save();
+    render(); /* 상단 프로필 요약의 체중까지 새 값으로 맞춘다 */
+    const m=$('#weight-msg');
+    if(m) m.textContent=okSave?'체중 '+w+'kg을 기록했어요.':'기록은 됐지만 '+SAVE_FAIL;
   };
   const fq=$('#f-q');
   if(fq){
@@ -199,6 +210,7 @@ function bind(){
     const editingWeight=editingId&&records.some(r=>r.id===editingId&&r.kind==='weight');
     if(!editingWeight&&(!Number.isInteger(sets)||sets<1||sets>50)){ msg.textContent='세트는 1~50 사이 숫자로 적어 주세요.'; $('#r-sets').focus(); return; }
     if(weight===null){ msg.textContent='체중은 비워 두거나 10~400kg 사이로 적어 주세요.'; $('#r-weight').focus(); return; }
+    if(editingWeight&&weight===undefined){ msg.textContent='체중 기록은 체중을 적어야 해요. 지우려면 목록에서 삭제하세요.'; $('#r-weight').focus(); return; }
     const before=editingId?records.find(r=>r.id===editingId):null;
     const rec=before&&before.kind==='weight'
       ? {date,name,part:'',sets:0,weight,kind:'weight'}
@@ -206,22 +218,23 @@ function bind(){
     records = editingId ? updateRecord(records,editingId,rec)
       : addRecord(records,{...rec,id:Date.now()+'-'+name});
     editingId=null;
-    save(); render();
+    const okSave=save(); render();
+    if(!okSave){ const m=$('#r-msg'); if(m) m.textContent=SAVE_FAIL; }
   };
   const cancel=$('#r-cancel');
   if(cancel) cancel.onclick=()=>{ editingId=null; render(); };
   document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{
     const r=records.find(x=>x.id===b.dataset.edit); if(!r) return;
-    editingId=r.id; render();
-    $('#r-date').value=r.date; $('#r-name').value=r.name; $('#r-part').value=r.part||'가슴';
-    $('#r-sets').value=r.sets||3; $('#r-weight').value=r.weight||'';
+    editingId=r.id; render(); fillEditingAfterRender();
     $('#r-name').focus();
   });
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
     const r=records.find(x=>x.id===b.dataset.del);
     if(r && !confirm(r.date+' '+r.name+' 기록을 지울까요?')) return;
     if(editingId===b.dataset.del) editingId=null;
-    records=removeRecord(records,b.dataset.del); save(); render();
+    records=removeRecord(records,b.dataset.del);
+    const okSave=save(); render(); fillEditingAfterRender();
+    if(!okSave){ const m=$('#r-msg'); if(m) m.textContent=SAVE_FAIL; }
   });
   const ex=$('#export');
   if(ex) ex.onclick=()=>{
@@ -234,16 +247,18 @@ function bind(){
     const file=imp.files&&imp.files[0]; if(!file) return;
     file.text().then(text=>{
       try{
-        const data=parseImport(text);
+        const data=parseImport(text,profile);
         records=mergeRecords(records,data.records);
         if(data.profile){ profile=data.profile; animState.sex=sexOfProfile(profile.sex); syncAnimControls(); }
-        save(); render();
+        const okSave=save(); render(); fillEditingAfterRender();
         const m=$('#import-msg');
-        if(m) m.textContent='기록 '+data.records.length+'개를 가져왔어요. 지금 기록은 모두 '+records.length+'개입니다.';
+        if(m) m.textContent='기록 '+data.records.length+'개를 가져왔어요. 지금 기록은 모두 '+records.length+'개입니다.'
+          +(okSave?'':' '+SAVE_FAIL);
       }catch(e){
         $('#import-msg').textContent=e.message+' 지금 기록은 그대로예요.';
       }
-    }).catch(()=>{ $('#import-msg').textContent='파일을 읽지 못했어요. 지금 기록은 그대로예요.'; });
+    }).catch(()=>{ $('#import-msg').textContent='파일을 읽지 못했어요. 지금 기록은 그대로예요.'; })
+      .finally(()=>{ imp.value=''; }); /* 같은 파일을 다시 골라도 동작하게 */
   };
   const ps=$('#p-save');
   if(ps) ps.onclick=()=>{
@@ -268,6 +283,10 @@ function setTheme(light,saveIt){
   $('#theme').textContent=light?'어둡게':'밝게';
   $('#theme').setAttribute('aria-label',light?'어두운 화면으로 바꾸기':'밝은 화면으로 바꾸기');
   if(saveIt) try{localStorage.setItem('health-theme',light?'light':'dark')}catch(e){}
+  if(typeof anat!=='undefined'&&anat.scene&&anat.three){
+    anat.scene.background=new anat.three.THREE.Color(light?0xe8e6e1:0x222428);
+    if(typeof kickAnat==='function') kickAnat();
+  }
 }
 $('#theme').onclick=()=>setTheme(document.documentElement.dataset.theme!=='light',true);
 setTheme(document.documentElement.dataset.theme==='light',false);
@@ -352,6 +371,7 @@ function initAnims(root){
   kickAnims();
 }
 function animateChart(){
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const line=document.querySelector('.chart-line'); if(!line)return;
   try{const len=line.getTotalLength();
     line.style.strokeDasharray=len; line.style.strokeDashoffset=len;

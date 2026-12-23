@@ -16,17 +16,21 @@ const RANGES = {weight:[10,400], height:[80,250], age:[5,120]};
 function inRange(v, range){ const n=+v; return Number.isFinite(n) && n>=range[0] && n<=range[1] ? n : null; }
 /* 저장소·가져오기 데이터가 깨져 있어도 앱이 죽지 않게 값마다 검사한다.
    모르는 값은 기본값으로 바꾸고, 기록은 날짜·이름이 성한 것만 남긴다. */
-function sanitizeProfile(input){
+function sanitizeProfile(input, base){
+  /* base를 주면 빠졌거나 깨진 칸은 기본값이 아니라 지금 프로필 값을 지킨다.
+     빈 프로필이 든 파일을 가져와도 기존 프로필이 초기화되지 않게 하기 위함이다. */
+  const d = (base && typeof base==='object' && !Array.isArray(base) && base!==input)
+    ? sanitizeProfile(base) : DEFAULT_PROFILE;
   const p = (input && typeof input==='object' && !Array.isArray(input)) ? input : {};
-  const pick=(v,arr,d)=>arr.includes(v)?v:d;
+  const pick=(v,arr,fallback)=>arr.includes(v)?v:fallback;
   return {
-    sex: pick(p.sex,['남성','여성'],DEFAULT_PROFILE.sex),
-    weight: inRange(p.weight,RANGES.weight) ?? DEFAULT_PROFILE.weight,
-    height: inRange(p.height,RANGES.height) ?? DEFAULT_PROFILE.height,
-    age: inRange(p.age,RANGES.age) ?? DEFAULT_PROFILE.age,
-    goal: pick(p.goal,['근육','체지방','체력'],DEFAULT_PROFILE.goal),
-    level: pick(p.level,['초급','중급','고급'],DEFAULT_PROFILE.level),
-    equip: pick(p.equip,['기구','맨몸'],DEFAULT_PROFILE.equip)
+    sex: pick(p.sex,['남성','여성'],d.sex),
+    weight: inRange(p.weight,RANGES.weight) ?? d.weight,
+    height: inRange(p.height,RANGES.height) ?? d.height,
+    age: inRange(p.age,RANGES.age) ?? d.age,
+    goal: pick(p.goal,['근육','체지방','체력'],d.goal),
+    level: pick(p.level,['초급','중급','고급'],d.level),
+    equip: pick(p.equip,['기구','맨몸'],d.equip)
   };
 }
 function isValidDateStr(s){
@@ -65,14 +69,22 @@ function exercisesFor(part, equip){
 }
 /* 목표·경력·부위 크기에 따라 세트/횟수/휴식이 실제로 달라진다.
    큰 부위는 지식 카드의 기준대로 작은 부위보다 길게 쉰다. */
-function prescription(profile, part){
+/* 버티기·시간 운동은 횟수가 아니라 시간으로 처방한다 */
+const TIMED_REPS={'플랭크':'30~45초 버티기','월싯':'30~45초 버티기',
+  '문틀 컬 홀드':'20~30초 버티기','로잉머신':'2~3분','배틀 로프':'30~40초',
+  '베어 크롤':'30~40초','줄넘기':'30~60초'};
+function prescription(profile, part, name){
   const p=sanitizeProfile(profile);
   const large=LARGE_PARTS.includes(part);
+  let rx;
   if(p.goal==='체지방')
-    return {sets:p.level==='고급'?4:3, reps:'12~15회', rest:large?'60초':'45초'};
-  if(p.goal==='체력')
-    return {sets:p.level==='초급'?3:4, reps:'10~12회', rest:large?'90초':'60초'};
-  return {sets:p.level==='초급'?3:4, reps:p.level==='고급'?'6~10회':'8~12회', rest:large?'120초':'90초'};
+    rx={sets:p.level==='고급'?4:3, reps:'12~15회', rest:large?'60초':'45초'};
+  else if(p.goal==='체력')
+    rx={sets:p.level==='초급'?3:4, reps:'10~12회', rest:large?'90초':'60초'};
+  else
+    rx={sets:p.level==='초급'?3:4, reps:p.level==='고급'?'6~10회':'8~12회', rest:large?'120초':'90초'};
+  if(name && TIMED_REPS[name]) rx.reps=TIMED_REPS[name];
+  return rx;
 }
 /* 오늘 추천: 어제 한 부위를 피하고, 3일 연속 운동했으면 휴식.
    어제 전신을 해서 피할 분할이 없으면 겹치는 부위를 빼고 남은 것만 낸다.
@@ -103,7 +115,7 @@ function recommendToday(profile, records, todayStr){
     if(p.level==='초급') pool=pool.filter(e=>e.level!=='어려움');
     if(!pool.length) pool=exercisesFor(part,p.equip);
     const ex=pool[Math.abs(di+i*3)%pool.length];
-    return {...ex, ...prescription(p,part)};
+    return {...ex, ...prescription(p,part,ex.name)};
   });
   let reason;
   if(!yParts.size) reason='오늘은 '+split.name+' 운동 차례예요. 목표: '+p.goal;
@@ -172,12 +184,12 @@ function searchExercises(query, part, equip, level){
       (!level||level==='전체'||e.level===level));
 }
 /* 내보낸 JSON을 다시 읽는다. 깨졌거나 모양이 다르면 오류를 던져 화면에 알린다. */
-function parseImport(text){
+function parseImport(text, baseProfile){
   let data;
   try{ data=JSON.parse(text); }catch(e){ throw new Error('JSON 파일이 아니거나 깨져 있어요.'); }
   if(Array.isArray(data)) return {profile:null, records:sanitizeRecords(data)};
   if(data && typeof data==='object' && Array.isArray(data.records))
-    return {profile:data.profile?sanitizeProfile(data.profile):null, records:sanitizeRecords(data.records)};
+    return {profile:data.profile?sanitizeProfile(data.profile,baseProfile):null, records:sanitizeRecords(data.records)};
   throw new Error('헬스 다이어리에서 내보낸 파일이 아니에요.');
 }
 function mergeRecords(existing, incoming){
@@ -185,7 +197,7 @@ function mergeRecords(existing, incoming){
   for(const r of sanitizeRecords(incoming)) byId.set(r.id,r);
   return sanitizeRecords([...byId.values()]);
 }
-const api={DEFAULT_PROFILE,SPLITS,RANGES,sanitizeProfile,sanitizeRecords,isValidDateStr,todayRecordId,
+const api={DEFAULT_PROFILE,SPLITS,RANGES,TIMED_REPS,sanitizeProfile,sanitizeRecords,isValidDateStr,todayRecordId,
   dateKey,shiftDate,dayIndex,exercisesFor,prescription,recommendToday,
   addRecord,removeRecord,updateRecord,weeklyStats,weightSeries,bmi,proteinRange,big3Level,
   searchExercises,parseImport,mergeRecords};

@@ -85,7 +85,7 @@ ok(L.searchExercises('없는운동xyz','전체','모두','전체').length===0,'n
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
 const css=fs.readFileSync(new URL('../styles.css',import.meta.url),'utf8');
-ok(html.includes('healthdiaryposeaudit20261223')&&!html.includes('healthdiaryanim20261222'),'asset version');
+ok(html.includes('healthdiaryaudit20261223')&&!html.includes('healthdiaryposeaudit20261223'),'asset version');
 ok(!/gradient/.test(css),'no gradients');
 ok(!/https?:\/\//.test(app),'no external resources in app');
 ok((html.match(/https:\/\//g)||[]).length===2&&html.includes('cdn.jsdelivr.net/npm/three@0.160.0/'),'only three.js CDN external');
@@ -195,7 +195,7 @@ ok(A.drillPattern('줄넘기')==='jumprope','drill rope');
 // SVG 생성·화면 연결
 const svg=A.animSvg('squat','barbell-back','대퇴','바벨 스쿼트');
 ok(svg.includes('data-fig="highlight"')&&svg.includes('prop-move'),'svg highlight+prop');
-ok(html.includes('anim.js?v=healthdiaryposeaudit20261223'),'anim.js loaded');
+ok(html.includes('anim.js?v=healthdiaryaudit20261223'),'anim.js loaded');
 ok(html.includes('id="anim-play"')&&html.includes('id="anim-speed"')&&html.includes('id="anim-repeat"'),'anim controls');
 ok(app.includes('exAnim(e)')&&app.includes('drillPattern(d)'),'today/parts/sports anims wired');
 ok(app.includes('IntersectionObserver')&&app.includes('prefers-reduced-motion'),'offscreen pause + reduced motion');
@@ -358,7 +358,7 @@ ok(AN.MODEL_CREDIT.includes('여성')&&AN.MODEL_CREDIT.includes('검증'),'femal
 // 화면 연결과 옛 3D 잔재 제거
 const anatomy=fs.readFileSync(new URL('../anatomy.js',import.meta.url),'utf8');
 const stub=fs.readFileSync(new URL('../anim3d.js',import.meta.url),'utf8');
-ok(html.includes('anatomy.js?v=healthdiaryposeaudit20261223'),'anatomy loaded');
+ok(html.includes('anatomy.js?v=healthdiaryaudit20261223'),'anatomy loaded');
 ok(!html.includes('anim3d.js'),'old 3d script not loaded');
 ok(html.includes('id="anat-modal"')&&html.includes('id="anat-canvas"')&&html.includes('id="anat-pose"'),'split modal');
 ok(html.includes('id="anat-front"')&&html.includes('id="anat-back"')&&html.includes('id="anat-side"')&&html.includes('id="anat-auto"'),'camera controls');
@@ -367,7 +367,7 @@ ok(html.includes('id="anat-credit"'),'credit in modal');
 ok(app.includes('openAnatomy(')&&app.includes('bindAnatomy()'),'card click opens anatomy');
 ok(anatomy.includes('GLTFLoader')&&anatomy.includes('applyHighlight'),'anatomy highlight');
 ok(anatomy.includes('anat-fallback')&&anatomy.includes('불러오지 못했어요'),'load failure fallback');
-ok(anatomy.includes('prefers-reduced-motion'),'reduced motion respected');
+ok(app.includes("playing:!window.matchMedia('(prefers-reduced-motion: reduce)').matches"),'reduced motion respected initially');
 for(const src of [html,app,anatomy,stub,css])
   for(const gone of ['Michelle','Xbot','X Bot','Mixamo','view3d','open3D','bindViewer'])
     ok(!src.includes(gone),'removed residue '+gone);
@@ -437,5 +437,38 @@ ok(css.includes('#anat-modal')&&css.includes('.anat-split'),'modal style');
   ok(anatSrc.includes('자세는 실루엣으로 보세요'),'fallback text direction neutral');
   ok(anatSrc.includes('animPhase'),'modal phase syncs with card');
 }
+
+// --- 자세 외 전수 점검(2026-12-23) 회귀 검사 ---
+// 가져오기: 빈/부분 프로필이 기존 프로필을 초기화하지 않는다
+const curProfile={sex:'여성',weight:55,height:160,age:41,goal:'체지방',level:'중급',equip:'맨몸'};
+ok(JSON.stringify(L.parseImport(JSON.stringify({profile:{},records:[]}),curProfile).profile)===JSON.stringify(curProfile),'empty import profile keeps current');
+ok(L.parseImport(JSON.stringify({profile:{weight:80},records:[]}),curProfile).profile.sex==='여성','partial import profile merges');
+ok(L.parseImport(JSON.stringify({profile:'깨짐',records:[]}),curProfile).profile.weight===55,'broken import profile keeps current');
+ok(L.sanitizeProfile({weight:-1},curProfile).weight===55,'sanitizeProfile base fallback');
+// 시간 운동은 횟수가 아니라 시간으로 처방된다
+for(const name of Object.keys(L.TIMED_REPS)){
+  ok(EXERCISES.some(e=>e[0]===name),'timed exercise exists '+name);
+  ok(!L.prescription({level:'초급'},'복근',name).reps.includes('회'),'timed reps not count '+name);
+}
+for(let d=1;d<=60;d++){
+  const r=L.recommendToday({equip:'맨몸',level:'초급'},[],L.shiftDate('2027-01-01',d));
+  for(const e of r.items) if(L.TIMED_REPS[e.name]) ok(!e.reps.includes('회'),'recommend timed '+e.name);
+}
+// 화면 쪽 정적 검사
+ok(app.includes('SAVE_FAIL')&&(app.match(/SAVE_FAIL/g)||[]).length>=5,'save failure surfaced');
+ok(app.includes("parseImport(text,profile)"),'import merges onto current profile');
+ok(app.includes("imp.value=''"),'import input reset for same file');
+ok(app.includes('fillEditingAfterRender'),'edit form restored after render');
+ok(app.includes('체중 기록은 체중을 적어야'),'weight record edit requires weight');
+ok(app.includes("['today','parts','sports'].includes(tab)"),'anim controls hidden on tabs without anims');
+ok(css.includes('.row>*{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}'),'diary long name no overflow');
+ok(css.includes('background:var(--surface2)}')&&!css.includes('cursor:grab;background:#222428'),'modal canvas follows theme');
+const anatSrc2=fs.readFileSync(new URL('../anatomy.js',import.meta.url),'utf8');
+ok(anatSrc2.includes('if(x.roundRect)'),'roundRect fallback');
+ok(anatSrc2.includes('anat.lastFocus'),'modal focus restore');
+ok(anatSrc2.includes("document.body.style.overflow='hidden'"),'modal scroll lock');
+ok(anatSrc2.includes("e.key!=='Tab'"),'modal focus trap');
+ok(!anatSrc2.includes("anat.auto&&!window.matchMedia"),'explicit auto-rotate not blocked');
+ok(app.includes("animateChart(){\n  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;"),'chart respects reduced motion');
 
 console.log(n+' tests passed, exercises='+EXERCISES.length+', patterns='+Object.keys(A.PATTERNS).length);

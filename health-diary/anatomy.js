@@ -169,7 +169,7 @@ const MODEL_LICENSE='CC BY-SA 4.0';
 const anat={pattern:'squat',prop:'none',part:'전신',label:'',sex:'male',
   az:0.55,pol:1.32,dist:3.7,auto:false,raf:null,last:null,phase:0.35,
   three:null,renderer:null,scene:null,camera:null,root:null,labels:[],
-  cache:{},loading:null,failed:false,open:false};
+  cache:{},loading:null,failed:false,open:false,lastFocus:null};
 function anatEl(id){ return document.querySelector(id); }
 function setAnatStatus(t){ const s=anatEl('#anat-status'); if(s)s.textContent=t||''; }
 
@@ -257,7 +257,8 @@ function textSprite(THREE,text,color){
   x.font='bold 30px sans-serif'; x.textAlign='center'; x.textBaseline='middle';
   x.fillStyle='rgba(20,20,22,0.72)';
   const w=Math.min(248,x.measureText(text).width+28);
-  x.beginPath(); x.roundRect((256-w)/2,8,w,48,10); x.fill();
+  if(x.roundRect){ x.beginPath(); x.roundRect((256-w)/2,8,w,48,10); x.fill(); }
+  else x.fillRect((256-w)/2,8,w,48);
   x.fillStyle=color; x.fillText(text,128,34);
   const tex=new THREE.CanvasTexture(c);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,transparent:true}));
@@ -359,8 +360,7 @@ function anatLoop(ts){
     anat.mats.primary.emissiveIntensity=0.55+0.85*k;
     anat.mats.secondary.emissiveIntensity=0.4+0.45*k;
   }
-  if(anat.auto&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-    anat.az+=dt*0.00045;
+  if(anat.auto) anat.az+=dt*0.00045;
   if(anat.renderer&&anat.camera&&!anat.failed){
     const canvas=anatEl('#anat-canvas');
     const w=canvas.clientWidth||300, h=canvas.clientHeight||300;
@@ -395,7 +395,9 @@ function openAnatomy(pattern,prop,part,label){
   syncAnatSexButtons();
   if(anat.scene)anat.scene.background.set(
     document.documentElement.dataset.theme!=='light'?0x222428:0xe8e6e1);
+  anat.lastFocus=document.activeElement;
   box.hidden=false; anat.open=true;
+  document.body.style.overflow='hidden';
   const closeBtn=anatEl('#anat-close'); if(closeBtn)closeBtn.focus();
   drawPose();
   showModel();
@@ -404,6 +406,9 @@ function openAnatomy(pattern,prop,part,label){
 function closeAnatomy(){
   const box=anatEl('#anat-modal'); if(box)box.hidden=true;
   anat.open=false;
+  document.body.style.overflow='';
+  if(anat.lastFocus&&anat.lastFocus.focus)anat.lastFocus.focus();
+  anat.lastFocus=null;
   if(anat.raf)cancelAnimationFrame(anat.raf);
   anat.raf=null;
 }
@@ -420,7 +425,18 @@ function bindAnatomy(){
   const box=anatEl('#anat-modal'); if(!box)return;
   anatEl('#anat-close').onclick=closeAnatomy;
   box.addEventListener('click',e=>{ if(e.target===box)closeAnatomy(); });
-  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&anat.open)closeAnatomy(); });
+  document.addEventListener('keydown',e=>{
+    if(!anat.open)return;
+    if(e.key==='Escape'){closeAnatomy();return;}
+    if(e.key!=='Tab')return;
+    const focusables=[...box.querySelectorAll('button,[tabindex]')]
+      .filter(el=>!el.disabled&&el.offsetParent!==null);
+    if(!focusables.length)return;
+    const first=focusables[0], last=focusables[focusables.length-1];
+    if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+    else if(!box.contains(document.activeElement)){e.preventDefault();first.focus();}
+  });
   anatEl('#anat-front').onclick=()=>{anat.az=0;anat.pol=1.32;kickAnat();};
   anatEl('#anat-back').onclick=()=>{anat.az=Math.PI;anat.pol=1.32;kickAnat();};
   anatEl('#anat-side').onclick=()=>{anat.az=Math.PI/2;anat.pol=1.32;kickAnat();};
