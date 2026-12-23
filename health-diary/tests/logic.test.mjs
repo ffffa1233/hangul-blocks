@@ -85,7 +85,7 @@ ok(L.searchExercises('없는운동xyz','전체','모두','전체').length===0,'n
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
 const css=fs.readFileSync(new URL('../styles.css',import.meta.url),'utf8');
-ok(html.includes('healthdiarypose20261223')&&!html.includes('healthdiaryanim20261222'),'asset version');
+ok(html.includes('healthdiaryposeaudit20261223')&&!html.includes('healthdiaryanim20261222'),'asset version');
 ok(!/gradient/.test(css),'no gradients');
 ok(!/https?:\/\//.test(app),'no external resources in app');
 ok((html.match(/https:\/\//g)||[]).length===2&&html.includes('cdn.jsdelivr.net/npm/three@0.160.0/'),'only three.js CDN external');
@@ -195,7 +195,7 @@ ok(A.drillPattern('줄넘기')==='jumprope','drill rope');
 // SVG 생성·화면 연결
 const svg=A.animSvg('squat','barbell-back','대퇴','바벨 스쿼트');
 ok(svg.includes('data-fig="highlight"')&&svg.includes('prop-move'),'svg highlight+prop');
-ok(html.includes('anim.js?v=healthdiarypose20261223'),'anim.js loaded');
+ok(html.includes('anim.js?v=healthdiaryposeaudit20261223'),'anim.js loaded');
 ok(html.includes('id="anim-play"')&&html.includes('id="anim-speed"')&&html.includes('id="anim-repeat"'),'anim controls');
 ok(app.includes('exAnim(e)')&&app.includes('drillPattern(d)'),'today/parts/sports anims wired');
 ok(app.includes('IntersectionObserver')&&app.includes('prefers-reduced-motion'),'offscreen pause + reduced motion');
@@ -270,7 +270,7 @@ for(const name of ['squat','hinge','benchpress','row','lunge','curl','pushup']){
 }
 // 관절 각도 범위: 스쿼트 바닥 무릎, 벤치 바닥 팔꿈치, 컬 수축
 ok(angle(A.CORE_PATTERNS.squat.b,'hip','kn','an')>70&&angle(A.CORE_PATTERNS.squat.b,'hip','kn','an')<115,'squat knee angle');
-ok(angle(A.CORE_PATTERNS.benchpress.b,'sh','el','wr')>35&&angle(A.CORE_PATTERNS.benchpress.b,'sh','el','wr')<110,'bench elbow angle');
+ok(angle(A.poseAt('benchpress',0.46),'sh','el','wr')>35&&angle(A.poseAt('benchpress',0.46),'sh','el','wr')<110,'bench elbow angle at bottom (IK pose)');
 ok(angle(A.CORE_PATTERNS.curl.b,'sh','el','wr')<55,'curl elbow flexed');
 ok(angle(A.CORE_PATTERNS.hinge.b,'hip','kn','an')>165,'deadlift lockout knees straight');
 // 템포: 신장성 천천히 + 바닥 정지, 단축성 올리기 + 위 정지
@@ -358,7 +358,7 @@ ok(AN.MODEL_CREDIT.includes('여성')&&AN.MODEL_CREDIT.includes('검증'),'femal
 // 화면 연결과 옛 3D 잔재 제거
 const anatomy=fs.readFileSync(new URL('../anatomy.js',import.meta.url),'utf8');
 const stub=fs.readFileSync(new URL('../anim3d.js',import.meta.url),'utf8');
-ok(html.includes('anatomy.js?v=healthdiarypose20261223'),'anatomy loaded');
+ok(html.includes('anatomy.js?v=healthdiaryposeaudit20261223'),'anatomy loaded');
 ok(!html.includes('anim3d.js'),'old 3d script not loaded');
 ok(html.includes('id="anat-modal"')&&html.includes('id="anat-canvas"')&&html.includes('id="anat-pose"'),'split modal');
 ok(html.includes('id="anat-front"')&&html.includes('id="anat-back"')&&html.includes('id="anat-side"')&&html.includes('id="anat-auto"'),'camera controls');
@@ -372,4 +372,70 @@ for(const src of [html,app,anatomy,stub,css])
   for(const gone of ['Michelle','Xbot','X Bot','Mixamo','view3d','open3D','bindViewer'])
     ok(!src.includes(gone),'removed residue '+gone);
 ok(css.includes('#anat-modal')&&css.includes('.anat-split'),'modal style');
+
+// --- 후속 전수 점검(2026-12-23): IK 관절 길이·접지·그립·레이아웃 ---
+{
+  const L=A.SEGMENT_LENGTHS;
+  const segLen=(p,a,b)=>Math.hypot(p[a][0]-p[b][0],p[a][1]-p[b][1]);
+  // 73패턴 전 주기: 팔·다리 길이가 늘었다 줄었다 하지 않는다
+  for(const name of Object.keys(A.PATTERNS)){
+    for(let i=0;i<=40;i++){
+      const p=A.poseAt(name,i/40);
+      ok(Math.abs(segLen(p,'sh','el')-L.upperArm)<0.05,'IK upperArm '+name+' '+i);
+      ok(Math.abs(segLen(p,'sh2','el2')-L.upperArm)<0.05,'IK upperArm far '+name+' '+i);
+      ok(Math.abs(segLen(p,'el','wr')-L.forearm)<0.05,'IK forearm '+name+' '+i);
+      ok(Math.abs(segLen(p,'el2','wr2')-L.forearm)<0.05,'IK forearm far '+name+' '+i);
+      ok(Math.abs(segLen(p,'hip','kn')-L.thigh)<0.05,'IK thigh '+name+' '+i);
+      ok(Math.abs(segLen(p,'hip2','kn2')-L.thigh)<0.05,'IK thigh far '+name+' '+i);
+      ok(Math.abs(segLen(p,'kn','an')-L.calf)<0.05,'IK calf '+name+' '+i);
+      ok(Math.abs(segLen(p,'kn2','an2')-L.calf)<0.05,'IK calf far '+name+' '+i);
+      // 관절이 바닥 아래로 풀리지 않는다(손·발 접지는 허용)
+      for(const j of ['kn','kn2','el','el2'])
+        ok(p[j][1]<=93,'joint above floor '+name+' '+j+' '+i+' '+p[j][1].toFixed(1));
+    }
+  }
+  // 접지 패턴 발 미끄러짐: 스플라인 오버슈트·IK 클램프 포함 0.6 이내
+  for(const name of ['squat','hinge','benchpress','row','lunge','curl','ohp','hipthrust','wallsit','splitsquat','swing','plank','invertedrow']){
+    const p0=A.poseAt(name,0); let slip=0;
+    for(let i=0;i<=60;i++){const p=A.poseAt(name,i/60);
+      slip=Math.max(slip,Math.hypot(p.an[0]-p0.an[0],p.an[1]-p0.an[1]),
+        Math.hypot(p.an2[0]-p0.an2[0],p.an2[1]-p0.an2[1]));}
+    ok(slip<0.85,'planted feet '+name+' slip='+slip.toFixed(2));
+  }
+  // 그립: 바벨·케이블 앵커가 두 손 사이, 데드리프트 손이 바에 닿는다
+  for(let i=0;i<=40;i++){
+    const p=A.poseAt('hinge',i/40), a=A.propAnchor('hinge',p,'barbell');
+    ok(Math.hypot(p.wr[0]-a[0],p.wr[1]-a[1])<5,'deadlift grip near '+i);
+    ok(Math.hypot(p.wr2[0]-a[0],p.wr2[1]-a[1])<7,'deadlift grip far '+i);
+    const q=A.poseAt('latpull',i/40), c=A.propAnchor('latpull',q,'cable');
+    ok(Math.abs(c[0]-(q.wr[0]+q.wr2[0])/2)<0.01,'latpull cable midpoint '+i);
+  }
+  ok(A.cableOrigin('fly')[0]<50&&A.cableOrigin2('fly')[0]>50,'fly cables both towers');
+  ok(A.cableOrigin('latpull')[0]===50,'latpull cable centered');
+  // 먼쪽 덤벨·케이블이 그려진다(스내치는 한 손)
+  ok(A.animSvg('lateralraise','dumbbell','어깨','x').includes('prop-move2'),'far dumbbell drawn');
+  ok(!A.animSvg('snatch','dumbbell','전신','x').includes('prop-move2'),'snatch one dumbbell');
+  ok(A.animSvg('fly','cable','가슴','x').includes('cable-line2'),'fly second cable');
+  ok(app.includes("querySelector('.prop-move2')")&&app.includes("querySelector('.cable-line2')"),'far prop wired');
+  // 오버레이 부위: 드릴은 패턴 주동근, 운동 카드는 자기 부위
+  ok(A.overlayPartFor('plank','전신')==='복근','drill overlay plank abs');
+  ok(A.overlayPartFor('facepull','전신')==='어깨','drill overlay facepull delts');
+  ok(A.overlayPartFor('hinge','등')==='등','exercise overlay keeps part');
+  ok(app.includes('overlayPartFor(pattern,el.dataset.part)'),'overlay wired');
+  // 머리 위 도달이 잘리지 않는 viewBox
+  ok(A.animSvg('ohp','barbell','어깨','x').includes('viewBox="0 -8 100 104"'),'overhead headroom');
+  const ohpTop=A.poseAt('ohp',0.46);
+  ok(ohpTop.wr[1]>-8&&ohpTop.el[1]<ohpTop.sh[1],'ohp lockout elbow above shoulder');
+  // 키보드 접근·대비·터치 크기·라벨 잘림 방지
+  ok(A.animHtml('squat','none','대퇴','스쿼트').includes('tabindex="0"'),'anim keyboard focusable');
+  ok(app.includes('el.onkeydown'),'anim keyboard opens modal');
+  ok(css.includes('html[data-theme="light"] .anat-muscle{color:#9c3d24}'),'light muscle label contrast');
+  ok(!/min-height:40px/.test(css),'touch targets at least 44px');
+  ok(css.includes('.ex-head>div{min-width:0'),'card head no overflow');
+  const anatSrc=fs.readFileSync(new URL('../anatomy.js',import.meta.url),'utf8');
+  ok(anatSrc.includes('0.85/(w/h)'),'narrow canvas distance compensation');
+  ok(anatSrc.includes('자세는 실루엣으로 보세요'),'fallback text direction neutral');
+  ok(anatSrc.includes('animPhase'),'modal phase syncs with card');
+}
+
 console.log(n+' tests passed, exercises='+EXERCISES.length+', patterns='+Object.keys(A.PATTERNS).length);

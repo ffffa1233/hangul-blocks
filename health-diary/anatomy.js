@@ -242,6 +242,7 @@ async function fetchModel(sex){
     try{
       const gltf=await loader.loadAsync(url,e=>{
         if(e&&e.total)setAnatStatus('해부 모형 불러오는 중… '+Math.round(e.loaded/e.total*100)+'%');
+        else if(e&&e.loaded)setAnatStatus('해부 모형 불러오는 중… '+(e.loaded/1048576).toFixed(1)+'MB');
       });
       const root=prepareModel(THREE,gltf.scene);
       anat.cache[sex]=root;
@@ -260,7 +261,7 @@ function textSprite(THREE,text,color){
   x.fillStyle=color; x.fillText(text,128,34);
   const tex=new THREE.CanvasTexture(c);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,transparent:true}));
-  sp.scale.set(0.54,0.135,1); sp.renderOrder=5;
+  sp.scale.set(0.46,0.115,1); sp.renderOrder=5;
   return sp;
 }
 function applyHighlight(){
@@ -296,8 +297,8 @@ function applyHighlight(){
   let lastY={left:9,right:9};
   specs.forEach((s,i)=>{
     const side=i%2===0?'right':'left';
-    s.p.x=side==='right'?0.52:-0.52;
-    if(lastY[side]-s.p.y<0.17)s.p.y=lastY[side]-0.17;
+    s.p.x=side==='right'?0.42:-0.42;
+    if(lastY[side]-s.p.y<0.15)s.p.y=lastY[side]-0.15;
     lastY[side]=s.p.y;
     const sp=textSprite(THREE,MUSCLE_LABEL[s.g].replace('(햄스트링)',''),s.color);
     sp.position.copy(s.p);
@@ -333,7 +334,7 @@ async function showModel(){
     const cv=anatEl('#anat-canvas'); if(cv)cv.hidden=true;
     const fb=anatEl('#anat-fallback');
     if(fb){ fb.hidden=false;
-      fb.textContent='해부 모형을 불러오지 못했어요. 인터넷 연결을 확인하세요. 자세는 왼쪽 실루엣으로 보세요.'; }
+      fb.textContent='해부 모형을 불러오지 못했어요. 인터넷 연결을 확인하세요. 자세는 실루엣으로 보세요.'; }
     setAnatStatus('');
   }
 }
@@ -351,12 +352,12 @@ function anatLoop(ts){
   if(playing){
     anat.phase=(anat.phase+dt/2200*(animState.speed||1))%1;
     drawPose();
-    /* 수축 구간에 주동근이 더 강하게 빛난다 */
-    if(anat.mats&&typeof phaseK==='function'){
-      const k=phaseK(anat.phase,anat.pattern);
-      anat.mats.primary.emissiveIntensity=0.55+0.85*k;
-      anat.mats.secondary.emissiveIntensity=0.4+0.45*k;
-    }
+  }
+  /* 수축 구간에 주동근이 더 강하게 빛난다. 멈춘 상태로 열어도 위상과 맞춘다 */
+  if(anat.mats&&typeof phaseK==='function'){
+    const k=phaseK(anat.phase,anat.pattern);
+    anat.mats.primary.emissiveIntensity=0.55+0.85*k;
+    anat.mats.secondary.emissiveIntensity=0.4+0.45*k;
   }
   if(anat.auto&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
     anat.az+=dt*0.00045;
@@ -367,9 +368,11 @@ function anatLoop(ts){
     if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr))
       anat.renderer.setSize(w,h,false);
     anat.camera.aspect=w/h; anat.camera.updateProjectionMatrix();
+    /* 좁은 폰 캔버스에서는 모형·라벨이 잘리지 않게 거리를 늘린다 */
+    const dist=anat.dist*Math.max(1,0.85/(w/h));
     const sp=Math.sin(anat.pol), cp=Math.cos(anat.pol);
     anat.camera.position.set(
-      anat.dist*sp*Math.sin(anat.az),0.88+anat.dist*cp,anat.dist*sp*Math.cos(anat.az));
+      dist*sp*Math.sin(anat.az),0.88+dist*cp,dist*sp*Math.cos(anat.az));
     anat.camera.lookAt(0,0.88,0);
     anat.renderer.render(anat.scene,anat.camera);
   }
@@ -380,7 +383,7 @@ function openAnatomy(pattern,prop,part,label){
   anat.pattern=pattern; anat.prop=prop; anat.part=part||'전신'; anat.label=label||'운동 동작';
   anat.sex=(typeof animState!=='undefined'&&animState.sex)||'male';
   anat.az=initialAzimuth(pattern,anat.part); anat.pol=1.32; anat.dist=3.7; anat.auto=false;
-  anat.phase=0.35;
+  anat.phase=(typeof animState!=='undefined'&&animState.playing&&typeof animPhase!=='undefined')?animPhase:0.35;
   const box=anatEl('#anat-modal'); if(!box)return;
   anatEl('#anat-title').textContent=anat.label;
   anatEl('#anat-muscle').textContent=muscleLabel(pattern,anat.part);
@@ -393,6 +396,7 @@ function openAnatomy(pattern,prop,part,label){
   if(anat.scene)anat.scene.background.set(
     document.documentElement.dataset.theme!=='light'?0x222428:0xe8e6e1);
   box.hidden=false; anat.open=true;
+  const closeBtn=anatEl('#anat-close'); if(closeBtn)closeBtn.focus();
   drawPose();
   showModel();
   kickAnat();

@@ -283,7 +283,7 @@ function drawAnim(el,phase){
   const kPrev=phaseK(phase-0.03,pattern);
   const sway=Math.max(-1,Math.min(1,(kPrev-k)*7+Math.sin(phase*Math.PI*2-0.9)*0.35));
   const breath=pose._breath!==undefined?pose._breath:Math.sin(phase*Math.PI*2);
-  const geo=figureGeometry(pose,animState.sex,el.dataset.part,sway,breath,{activation:k});
+  const geo=figureGeometry(pose,animState.sex,overlayPartFor(pattern,el.dataset.part),sway,breath,{activation:k});
   el.dataset.sex=animState.sex;
   el.querySelectorAll('[data-fig]').forEach(p=>{
     const d=geo[p.dataset.fig];
@@ -302,9 +302,15 @@ function drawAnim(el,phase){
   const mv=el.querySelector('.prop-move');
   if(mv){const anchor=propAnchor(pattern,pose,prop);
     mv.setAttribute('transform',`translate(${anchor[0]} ${anchor[1]})`);}
+  const mv2=el.querySelector('.prop-move2');
+  if(mv2)mv2.setAttribute('transform',`translate(${pose.wr2[0]} ${pose.wr2[1]})`);
   const cable=el.querySelector('.cable-line');
   if(cable){const o=cableOrigin(pattern,prop);
-    cable.setAttribute('d',`M${o[0]} ${o[1]} L${pose.wr[0]} ${pose.wr[1]}`);}
+    const end=pattern==='fly'?pose.wr:propAnchor(pattern,pose,prop);
+    cable.setAttribute('d',`M${o[0]} ${o[1]} L${end[0]} ${end[1]}`);}
+  const cable2=el.querySelector('.cable-line2');
+  if(cable2){const o=cableOrigin2(pattern,prop);
+    cable2.setAttribute('d',`M${o[0]} ${o[1]} L${pose.wr2[0]} ${pose.wr2[1]}`);}
 }
 function redrawAllAnims(){ for(const el of animEls) drawAnim(el,animState.playing?animPhase:0.35); }
 function animLoop(ts){
@@ -337,6 +343,9 @@ function initAnims(root){
       const label=(el.querySelector('svg')||{}).getAttribute
         ? el.querySelector('svg').getAttribute('aria-label').replace(/ 애니메이션$/,'') : '운동 동작';
       openAnatomy(el.dataset.pattern,el.dataset.prop,el.dataset.part,label);
+    };
+    el.onkeydown=e=>{
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();el.onclick();}
     };
     animObserver.observe(el);
   }

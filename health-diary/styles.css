@@ -7,7 +7,7 @@ header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--
 h1{font-size:22px;margin:0} #sub{margin:2px 0 0;color:var(--muted);font-size:14px}
 button{font:inherit;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:10px 14px;min-height:44px;cursor:pointer}
 button.on{background:var(--accent);color:var(--accent-text);border-color:var(--accent);font-weight:700}
-#theme{min-height:40px;padding:6px 12px}
+#theme{min-height:44px;padding:6px 12px}
 nav{display:flex;gap:6px;overflow-x:auto;max-width:860px;margin:12px auto 0;padding-bottom:10px;scrollbar-width:none}
 nav button{white-space:nowrap;flex:0 0 auto}
 main{max-width:860px;margin:0 auto;padding:16px}
@@ -48,10 +48,12 @@ svg.chart{width:100%;height:auto;background:var(--surface);border:1px solid var(
 
 /* 실루엣 애니메이션 */
 .anim-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;max-width:860px;margin:0 auto;padding:12px 16px 0}
-.anim-controls button{min-height:40px;padding:6px 12px}
+.anim-controls button{min-height:44px;padding:6px 12px}
 .anim-controls label{margin:0;display:flex;gap:6px;align-items:center}
-.anim-controls select{width:auto;min-height:40px;padding:6px 8px}
+.anim-controls select{width:auto;min-height:44px;padding:6px 8px}
 .ex-head{display:flex;gap:14px;align-items:flex-start}
+.ex-head>div{min-width:0;overflow-wrap:anywhere}
+.anim:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .anim{flex:0 0 132px;width:132px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;cursor:pointer}
 .anim svg{display:block;width:100%;height:auto}
 .anim.small{flex:0 0 76px;width:76px}
@@ -78,7 +80,7 @@ svg.chart{width:100%;height:auto;background:var(--surface);border:1px solid var(
 .anim .plate-hub{fill:#a7abb3}
 .anim .plate-mark{fill:none;stroke:#c8ccd2;stroke-width:1.4;stroke-linecap:round}
 .anim-sex{display:flex;gap:0}
-.anim-sex button{border-radius:0;min-height:40px;padding:6px 14px}
+.anim-sex button{border-radius:0;min-height:44px;padding:6px 14px}
 .anim-sex button:first-child{border-radius:6px 0 0 6px}
 .anim-sex button:last-child{border-radius:0 6px 6px 0;border-left:none}
 .anim .prop{stroke:var(--muted);stroke-width:3;stroke-linecap:round;fill:none}
@@ -102,6 +104,7 @@ main .card{animation:card-in .25s ease}
 .anat-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
 .anat-head h2{margin:0;font-size:19px}
 .anat-muscle{margin:0 0 10px;font-size:14px;color:#e8a58f}
+html[data-theme="light"] .anat-muscle{color:#9c3d24}
 .anat-split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .anat-split figure{margin:0}
 .anat-split figcaption{text-align:center;font-size:13px;color:var(--muted);margin-top:6px}
@@ -111,8 +114,8 @@ main .card{animation:card-in .25s ease}
 #anat-fallback{border:1px dashed var(--border);border-radius:8px;padding:18px 14px;color:var(--muted);min-height:180px;display:flex;align-items:center}
 #anat-fallback[hidden]{display:none}
 .anat-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
-.anat-controls button{min-height:40px;padding:6px 12px}
-.anat-controls .anim-sex button{min-height:40px}
+.anat-controls button{min-height:44px;padding:6px 12px}
+.anat-controls .anim-sex button{min-height:44px}
 .anat-credit{font-size:12px;line-height:1.5;margin:10px 0 0}
 .anim.large{width:min(420px,100%);flex:none;margin:0 auto}
 @media (max-width:640px){
