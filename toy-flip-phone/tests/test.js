@@ -24,9 +24,22 @@ const fs=require('fs'),path=require('path'),root=path.join(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const css=fs.readFileSync(path.join(root,'styles.css'),'utf8');
 const js=fs.readFileSync(path.join(root,'app.js'),'utf8');
+const scene=fs.readFileSync(path.join(root,'scene.js'),'utf8');
 ok(html.includes('buttonGrid')&&html.includes('angle'),'화면 요소');
-ok(css.includes('perspective')&&css.includes('preserve-3d')&&css.includes('rotateX'),'3D 접기 CSS');
-ok(css.includes('100svh')&&css.includes('orientation:landscape'),'한 화면·가로 대응');
+ok(html.includes('three@0.160.0')&&html.includes('importmap'),'Three.js 버전 고정 CDN');
+ok(html.includes('scene.js?v=toyflip2-20261226')&&html.includes('app.js?v=toyflip2-20261226')
+   &&html.includes('styles.css?v=toyflip2-20261226'),'자산 버전 갱신');
+ok(html.includes('id="scene"')&&html.includes('id="scene3d"'),'CSS 폴백 + 3D 컨테이너');
+ok(scene.includes('WebGLRenderer')&&scene.includes('RoundedBoxGeometry'),'실제 3D 메시');
+ok(scene.includes('Raycaster')&&scene.includes('userData.index'),'버튼 레이캐스팅');
+ok(scene.includes('CanvasTexture')&&scene.includes('drawScreen'),'화면 CanvasTexture 애니메이션');
+ok(scene.includes('TubeGeometry')&&scene.includes('CylinderGeometry'),'목걸이 끈·힌지·바퀴');
+ok(scene.includes('castShadow')&&scene.includes('ShadowMaterial'),'조명·바닥 그림자');
+ok(scene.includes('topPivot.rotation.x')&&scene.includes("mode = 'fold'")
+   &&scene.includes("mode = 'orbit'"),'힌지 회전·드래그 접기·카메라 회전 분리');
+ok(scene.includes('catch')&&scene.includes('fallback.hidden'),'WebGL 실패 시 폴백 유지');
+ok(js.includes('window.ToyPhone')&&js.includes('getState'),'씬이 쓰는 상태 API');
+ok(css.includes('100svh')&&css.includes('orientation:landscape')&&css.includes('.scene3d'),'한 화면·가로 대응');
 ok(js.includes('AudioContext')&&js.includes('catch'),'오디오 실패 격리');
 ok(!/가사|lyrics/i.test(js.replace('가사는 넣지 않는다','')),'가사 미포함');
 console.log('toy-flip-phone tests passed:',n);

@@ -66,13 +66,16 @@ if(typeof document!=='undefined'){
    b.innerHTML=iconSvg(song.icon)+'<small>'+song.label+'</small>';
    b.addEventListener('click',()=>press(i));grid.appendChild(b);return b;
  });
+ let angleDeg=155;
+ function emitState(){window.dispatchEvent(new CustomEvent('toy:state',{detail:{current,angle:angleDeg}}));}
  function setAngle(a){
-   a=clampAngle(a);angleInput.value=a;angleOut.textContent=Math.round(a)+'°';
+   a=clampAngle(a);angleDeg=a;angleInput.value=a;angleOut.textContent=Math.round(a)+'°';
    /* 170도=활짝, 0도=닫힘. 위판을 힌지 기준으로 회전시켜 화면이 가려지게 한다. */
    const rot=-(170-a);
    topHalf.style.transform='rotateX('+rot+'deg)';
    topHalf.style.zIndex=a<25?'6':'3';
    toggle.textContent=foldState(a)==='closed'?'열기':'접기';
+   emitState();
  }
  angleInput.addEventListener('input',()=>setAngle(angleInput.value));
  toggle.addEventListener('click',()=>{
@@ -90,11 +93,11 @@ if(typeof document!=='undefined'){
    nodes.forEach(n=>{try{n.stop();}catch(e){} try{n.disconnect();}catch(e){}});
    nodes=[];timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(raf);bar.style.width='0%';
  }
- function finish(){current=-1;buttons.forEach(b=>b.classList.remove('playing'));state.textContent='대기 중';bar.style.width='0%';}
+ function finish(){current=-1;buttons.forEach(b=>b.classList.remove('playing'));state.textContent='대기 중';bar.style.width='0%';emitState();}
  function play(i){
    stopSound();current=i;const song=SONGS[i];
    buttons.forEach((b,j)=>b.classList.toggle('playing',j===i));
-   title.textContent='♪ '+song.title;state.textContent='재생 중 · 다시 누르면 멈춰요';
+   title.textContent='♪ '+song.title;state.textContent='재생 중 · 다시 누르면 멈춰요';emitState();
    const beat=0.42;durationMs=songDuration(song,beat)*1000;startedAt=performance.now();
    (function tick(){const k=Math.min(1,(performance.now()-startedAt)/durationMs);bar.style.width=(k*100)+'%';if(k<1&&current===i)raf=requestAnimationFrame(tick);})();
    timers.push(setTimeout(()=>{if(current===i)finish();},durationMs+80));
@@ -119,6 +122,14 @@ if(typeof document!=='undefined'){
    if(next===-1){stopSound();finish();title.textContent='버튼을 눌러 동요를 들어요';}
    else play(next);
  }
+ /* Three.js 씬(scene.js)이 쓰는 API. 로드/ WebGL 실패 시 이 API 없이도
+    위 CSS 폴백이 그대로 동작한다. */
+ window.ToyPhone={
+   SONGS,ICONS,iconSvg,press,setAngle,
+   getState(){return{current,angle:angleDeg,
+     title:current>=0?SONGS[current].title:null,
+     progress:current>=0&&durationMs?Math.min(1,(performance.now()-startedAt)/durationMs):0};}
+ };
  setAngle(155);
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={SONGS,clampAngle,foldState,nextPlayback,songDuration,ICONS};}

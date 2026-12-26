@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <title>장난감 폴더블 폰</title>
-<link rel="stylesheet" href="styles.css?v=toyflip1-20261226">
+<link rel="stylesheet" href="styles.css?v=toyflip2-20261226">
 </head>
 <body>
 <main class="stage">
@@ -41,13 +41,16 @@
       <div class="phone-shadow" aria-hidden="true"></div>
     </div>
   </div>
+  <div class="scene3d" id="scene3d" hidden aria-label="빨간 장난감 폴더블 폰 3D"></div>
   <div class="controls">
     <button type="button" id="toggleFold">접기</button>
     <label>각도 <input id="angle" type="range" min="0" max="170" value="155" aria-label="폴더블 각도"></label>
     <output id="angleOut">155°</output>
   </div>
-  <p class="hint">위쪽을 위아래로 드래그해도 접히고 열려요</p>
+  <p class="hint" id="hint">위쪽을 위아래로 드래그해도 접히고 열려요</p>
 </main>
-<script src="app.js?v=toyflip1-20261226"></script>
+<script src="app.js?v=toyflip2-20261226"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="scene.js?v=toyflip2-20261226"></script>
 </body>
 </html>
