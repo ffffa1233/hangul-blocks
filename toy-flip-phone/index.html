@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <title>장난감 폴더블 폰</title>
-<link rel="stylesheet" href="styles.css?v=toyflip3-20261226">
+<link rel="stylesheet" href="styles.css?v=toyflip5-20261226">
 </head>
 <body>
 <main class="stage" id="stage">
@@ -25,8 +25,9 @@
             <div class="lane"></div>
           </div>
           <div class="now-playing">
-            <strong id="songTitle">버튼을 눌러 동요를 들어요</strong>
+            <strong id="songTitle">버튼을 눌러 노래를 들어요</strong>
             <span id="playState">대기 중</span>
+            <div class="lyric-line" id="lyricLine" aria-live="polite"></div>
           </div>
           <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
         </div>
@@ -34,7 +35,7 @@
       <div class="hinge2d" aria-hidden="true"><span></span><span></span><span></span></div>
       <section class="pad-wrap" aria-label="아래쪽 버튼">
         <div class="speaker" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-        <div class="grid" id="buttonGrid" role="group" aria-label="동요 버튼 20개"></div>
+        <div class="grid" id="buttonGrid" role="group" aria-label="노래 버튼 20개"></div>
       </section>
     </div>
     <div class="closed-view" id="closedView" hidden>
@@ -48,10 +49,11 @@
   <!-- 열리는/닫히는 동안만 보이는 Three.js 3D -->
   <div class="scene3d" id="scene3d" hidden aria-hidden="true"></div>
   <button type="button" class="toggle-fold" id="toggleFold">닫기</button>
+  <details class="credits"><summary>음원 출처·라이선스</summary><p>곡은 모두 저작권이 없는 퍼블릭도메인 곡이고, 녹음은 실제 사람이 부른 자유 라이선스 음원(Wikimedia Commons)입니다.</p><ul id="creditsList"></ul></details>
   <p class="hint" id="hint">아래로 쓸어내리면 닫혀요</p>
 </main>
-<script src="app.js?v=toyflip3-20261226"></script>
+<script src="app.js?v=toyflip5-20261226"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="scene.js?v=toyflip3-20261226"></script>
+<script type="module" src="scene.js?v=toyflip5-20261226"></script>
 </body>
 </html>

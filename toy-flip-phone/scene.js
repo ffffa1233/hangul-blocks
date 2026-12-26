@@ -117,7 +117,8 @@ function init() {
       ctx.lineWidth = 9; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.stroke();
       if (img) ctx.drawImage(img, 73, 6, 110, 110);
       ctx.fillStyle = '#263238'; ctx.textAlign = 'center';
-      ctx.font = '800 40px "Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+      const fs = song.label.length > 5 ? 30 : song.label.length > 4 ? 34 : 40;
+      ctx.font = '800 ' + fs + 'px "Apple SD Gothic Neo","Noto Sans KR",sans-serif';
       ctx.fillText(song.label, 128, 162);
       tex.needsUpdate = true;
     };

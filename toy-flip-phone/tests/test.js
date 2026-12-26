@@ -1,5 +1,5 @@
 const assert=require('assert');
-const {SONGS,swipeAction,nextPlayback,songDuration,ICONS}=require('../app.js');
+const {SONGS,swipeAction,nextPlayback,ICONS}=require('../app.js');
 let n=0;function ok(c,m){assert.ok(c,m);n++;}
 
 ok(SONGS.length===20,'버튼/곡 20개');
@@ -7,12 +7,14 @@ ok(new Set(SONGS.map(s=>s.title)).size===20,'곡명 중복 없음');
 ok(new Set(SONGS.map(s=>s.icon)).size===20,'아이콘 중복 없음');
 SONGS.forEach(s=>{
   ok(ICONS[s.icon],'아이콘 존재: '+s.icon);
-  ok(s.notes.length>=12,'멜로디 길이: '+s.title);
-  s.notes.forEach(([m,b])=>{ok(m>=55&&m<=86,'음역 '+s.title);ok(b>0&&b<=4,'박자 '+s.title);});
-  ok(songDuration(s)>4&&songDuration(s)<40,'재생시간 '+s.title);
+  ok(s.title.startsWith(s.label+' · '),'라벨=곡명 앞부분: '+s.title);
+  ok(/^https:\/\/upload\.wikimedia\.org\//.test(s.audio),'외부 음원 URL: '+s.title);
+  ok(s.audio.endsWith('.mp3'),'아이폰 호환 MP3: '+s.title);
+  ok(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(s.source),'출처 페이지: '+s.title);
+  ok(['CC0','CC BY 3.0','CC BY-SA 3.0','Public domain'].includes(s.license),'자유 라이선스: '+s.title+' '+s.license);
+  ok(s.performer.length>2,'연주자 표기: '+s.title);
 });
-['반달','고향의 봄','옹달샘','섬집 아기','학교종이 땡땡땡','나비야','작은별','곰 세 마리','생일 축하','자전거']
- .forEach(t=>ok(SONGS.some(s=>s.title===t),'필수 동요 '+t));
+ok(new Set(SONGS.map(s=>s.audio)).size===20,'음원 중복 없음');
 
 /* 스와이프 제스처: 아래로 쓸면 닫기, 위로 쓸면 열기, 짧거나 가로면 클릭 */
 ok(swipeAction(0,80)==='close','아래로 쓸어내리면 닫기');
@@ -34,8 +36,8 @@ ok(!html.includes('type="range"')&&!html.includes('각도')&&!html.includes('ang
    '각도 슬라이더·수치 제거');
 ok(!js.includes('setAngle')&&!scene.includes('setAngle'),'각도 API 제거');
 ok(html.includes('three@0.160.0')&&html.includes('importmap'),'Three.js 버전 고정 CDN');
-ok(html.includes('scene.js?v=toyflip3-20261226')&&html.includes('app.js?v=toyflip3-20261226')
-   &&html.includes('styles.css?v=toyflip3-20261226'),'자산 버전 갱신');
+ok(html.includes('scene.js?v=toyflip5-20261226')&&html.includes('app.js?v=toyflip5-20261226')
+   &&html.includes('styles.css?v=toyflip5-20261226'),'자산 버전 갱신');
 ok(html.includes('id="view2d"')&&html.includes('id="openView"')
    &&html.includes('id="closedView"')&&html.includes('id="scene3d"'),'2D 열림/닫힘 + 3D 전환 오버레이');
 ok(html.includes('closedView" hidden'),'시작은 열린 2D');
@@ -60,6 +62,18 @@ ok(css.includes('100svh')&&css.includes('orientation:landscape'),'한 화면·�
 ok(css.includes('.view2d{position:absolute;inset:0'),'2D 화면 꽉 차게');
 ok(css.includes('.scene3d{position:absolute;inset:0'),'3D 오버레이 전체 화면');
 ok(css.includes('.closed-view')&&css.includes('.cover-sticker'),'닫힌 2D 덮개');
-ok(js.includes('AudioContext')&&js.includes('catch'),'오디오 실패 격리');
-ok(!/가사|lyrics/i.test(js.replace('가사는 넣지 않는다','')),'가사 미포함');
+ok(js.includes('new Audio()')&&js.includes('audio.play()'),'실제 녹음 <audio> 재생');
+ok(!js.includes('AudioContext')&&!js.includes('Oscillator'),'신스 완전 제거');
+ok(js.includes('불러오는 중')&&js.includes('불러오지 못했어요'),'로딩/실패 표시');
+ok(html.includes('creditsList')&&html.includes('음원 출처'),'출처·라이선스 표기');
+
+/* 버튼 라벨·아이콘·곡 매칭 */
+const EXPECTED_ICON={'작은별':'star','메리 양':'sheep','징글벨':'bell','고요한 밤':'moon',
+ '어메이징 그레이스':'bird','덱 더 홀':'flower','홈 온 더 레인지':'house','오 크리스마스 트리':'tree',
+ '대니 보이':'music','와세일링':'mega','천사들의 노래':'chick','아이리시 자장가':'bear',
+ '한밤중의 노래':'clock','베들레헴 작은 마을':'island','세 척의 배':'ship','아메리카 더 뷰티풀':'flag',
+ '칠드런 고':'rabbit','스윙 로우':'wave','할아버지 시계':'whistle','밤의 자장가':'sprout'};
+SONGS.forEach(s=>ok(s.icon===EXPECTED_ICON[s.label],'아이콘-곡 매칭: '+s.label+'→'+s.icon));
+ok(!SONGS.some(s=>['반달','곰 세 마리','학교종','나비야'].includes(s.label)),'저작권 곡 제거');
+
 console.log('toy-flip-phone tests passed:',n);
