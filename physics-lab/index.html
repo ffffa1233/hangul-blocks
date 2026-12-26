@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>물리 실험실 — 초중등 물리실습 50</title>
-<link rel="stylesheet" href="styles.css?v=physics1-20261226">
+<link rel="stylesheet" href="styles.css?v=physics2-20261226">
 <script type="importmap">
 {
   "imports": {
@@ -89,7 +89,7 @@
   // CDN/모듈 로딩 실패 시 설명 목록이라도 보여준다
   setTimeout(function () {
     if (window.__physicsBooted) return;
-    import('./labs.js?v=physics1-20261226').then(function (m) {
+    import('./labs.js?v=physics2-20261226').then(function (m) {
       document.getElementById('listView').hidden = true;
       var fb = document.getElementById('fallback');
       fb.hidden = false;
@@ -102,6 +102,6 @@
     });
   }, 7000);
 </script>
-<script type="module" src="app.js?v=physics1-20261226"></script>
+<script type="module" src="app.js?v=physics2-20261226"></script>
 </body>
 </html>

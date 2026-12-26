@@ -53,3 +53,11 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{border:1px solid 
 .matchBtn{text-align:left;line-height:1.45}
 .matchBtn.right{outline:3px solid var(--accent);background:var(--soft);opacity:.75}
 @media(max-width:560px){.matchGrid{grid-template-columns:1fr}}
+
+.bio3d-wrap{position:relative;height:min(58vw,440px);min-height:330px;border-radius:10px;overflow:hidden;background:var(--soft)}
+.bio3d-canvas{position:absolute;inset:0}
+.bio3d-canvas canvas{width:100%!important;height:100%!important;display:block;cursor:grab}
+.bio3d-canvas canvas:active{cursor:grabbing}
+.bio3d-label{position:absolute;left:12px;bottom:12px;background:rgba(20,28,17,.78);color:#fff;border-radius:999px;padding:7px 11px;font-size:13px;font-weight:700;pointer-events:none}
+.bio3d-parts button{flex:1 1 auto}
+@media(max-width:560px){.bio3d-wrap{height:360px}}

@@ -5,7 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>지구과학 실습</title>
-<link rel="stylesheet" href="styles.css?v=earthlab2-20261226">
+<link rel="stylesheet" href="styles.css?v=earthlab3-20261226">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
 </head>
 <body>
 <header class="topbar">
@@ -14,8 +21,9 @@
   <button id="themeBtn" class="ghost" type="button" aria-label="밝게/어둡게 바꾸기">어둡게</button>
 </header>
 <main id="app"></main>
-<footer class="foot">초등 고학년~중등 지구과학 · 그림은 이해를 돕기 위해 크기와 거리를 줄여 그렸습니다.</footer>
-<script src="data.js?v=earthlab2-20261226"></script>
-<script src="app.js?v=earthlab2-20261226"></script>
+<footer class="foot">초등 고학년~중등 지구과학 · 그림은 이해를 돕기 위해 크기와 거리를 줄여 그렸습니다. 3D 표시가 있는 실습은 Three.js 장면으로 볼 수 있고, 불러오지 못하면 2D 그림으로 보입니다.</footer>
+<script src="data.js?v=earthlab3-20261226"></script>
+<script src="app.js?v=earthlab3-20261226"></script>
+<script type="module" src="scene3d.js?v=earthlab3-20261226"></script>
 </body>
 </html>

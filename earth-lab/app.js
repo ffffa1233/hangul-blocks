@@ -1,6 +1,25 @@
 'use strict';
 const app=document.getElementById('app'),titleEl=document.getElementById('pageTitle'),homeBtn=document.getElementById('homeBtn'),themeBtn=document.getElementById('themeBtn');
 let current=null,state={},playing=false,animId=null,tick=0;
+/* Three.js 3D 장면이 있는 실습 (scene3d.js의 목록과 같아야 한다) */
+const LABS_3D=new Set(['rotation','moon','season','eclipse','solar','moon-orbit','tide','earth-inside','strata','fold-fault','lava','plate-move','jupiter-moons','comet']);
+let scene3dActive=false;
+function tryMount3D(){
+  scene3dActive=false;
+  if(!current||!LABS_3D.has(current.id)||!window.Earth3D)return false;
+  const el=document.getElementById('stage3d'),cv=document.getElementById('cv');
+  if(!el||!cv)return false;
+  try{
+    if(window.Earth3D.mount(el,current.id,state,{planets:PLANETS,calc:EarthCalc})){
+      cv.hidden=true;el.hidden=false;scene3dActive=true;
+      const hint=document.getElementById('dragHint');if(hint)hint.hidden=false;
+      return true;
+    }
+  }catch(e){/* WebGL 실패 시 2D 캔버스 유지 */}
+  return false;
+}
+function dispose3D(){if(window.Earth3D)window.Earth3D.dispose();scene3dActive=false;}
+window.addEventListener('earth3d-ready',()=>{if(current&&LABS_3D.has(current.id)&&!scene3dActive&&tryMount3D())draw();});
 
 function setTheme(t){document.documentElement.dataset.theme=t;localStorage.setItem('earth-lab-theme',t);themeBtn.textContent=t==='dark'?'밝게':'어둡게';}
 setTheme(localStorage.getItem('earth-lab-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
@@ -9,7 +28,7 @@ homeBtn.onclick=()=>showList();
 
 let listCat='전체',listQuery='';
 function showList(){
-  stopAnim();current=null;homeBtn.hidden=true;titleEl.textContent='지구과학 실습';
+  stopAnim();dispose3D();current=null;homeBtn.hidden=true;titleEl.textContent='지구과학 실습';
   const cats=['전체',...CATEGORIES];
   app.innerHTML=`<p class="lead">실습 ${LABS.length}개. 영역을 고르거나 검색해서 변수를 바꿔 가며 관찰해 보세요.</p>
   <div class="row" style="margin-bottom:12px">${cats.map(c=>`<button class="ghost catBtn" data-cat="${c}" aria-pressed="${c===listCat}">${c}</button>`).join('')}</div>
@@ -19,7 +38,7 @@ function showList(){
   const render=()=>{
     const q=listQuery.trim();
     const list=LABS.filter(l=>(listCat==='전체'||l.category===listCat)&&(!q||(l.title+l.desc+l.category).includes(q)));
-    document.getElementById('cards').innerHTML=list.map(l=>`<button class="card" data-id="${l.id}"><span class="no">${l.category}</span><h2>${l.title}</h2><p>${l.desc}</p><span class="badge">${l.level}</span></button>`).join('');
+    document.getElementById('cards').innerHTML=list.map(l=>`<button class="card" data-id="${l.id}"><span class="no">${l.category}</span><h2>${l.title}</h2><p>${l.desc}</p><span class="badge">${l.level}</span>${LABS_3D.has(l.id)?' <span class="badge badge3d">3D</span>':''}</button>`).join('');
     document.getElementById('none').hidden=list.length>0;
     app.querySelectorAll('.card').forEach(c=>c.onclick=()=>showLab(c.dataset.id));
     app.querySelectorAll('.catBtn').forEach(b=>{b.style.borderColor=b.dataset.cat===listCat?'var(--accent)':'';b.style.fontWeight=b.dataset.cat===listCat?'700':'';});
@@ -28,12 +47,16 @@ function showList(){
   document.getElementById('search').oninput=e=>{listQuery=e.target.value;render();};
   render();
 }
-function showLab(id){
+function showLab(id,preset){
+  dispose3D();
   current=LABS.find(l=>l.id===id);state={};playing=false;
   current.controls.forEach(c=>state[c.key]=c.def);
+  if(preset)current.controls.forEach(c=>{if(preset[c.key]!==undefined)state[c.key]=Math.min(c.max,Math.max(c.min,preset[c.key]));});
   homeBtn.hidden=false;titleEl.textContent=current.title;
   app.innerHTML=`<div class="lab">
     <section class="stage"><canvas id="cv" width="720" height="460" aria-label="${current.title} 시뮬레이션"></canvas>
+    <div id="stage3d" hidden aria-label="${current.title} 3D 시뮬레이션"></div>
+    <p class="drag-hint" id="dragHint" hidden>3D 장면을 끌면 돌려볼 수 있어요 · 휠로 확대/축소</p>
     <div class="readout" id="readout"></div></section>
     <aside>
       <section class="panel"><h3>변수 바꾸기</h3><div id="controls"></div>
@@ -50,7 +73,7 @@ function showLab(id){
   current.controls.forEach(c=>{
     const wrap=document.createElement('div');wrap.className='ctrl';
     wrap.innerHTML=`<label><span>${c.label}</span><output>${state[c.key]}${c.unit}</output></label>
-      <input type="range" min="${c.min}" max="${c.max}" step="${c.step}" value="${c.def}" aria-label="${c.label}">`;
+      <input type="range" min="${c.min}" max="${c.max}" step="${c.step}" value="${state[c.key]}" aria-label="${c.label}">`;
     const input=wrap.querySelector('input'),out=wrap.querySelector('output');
     input.oninput=()=>{state[c.key]=parseFloat(input.value);out.textContent=input.value+c.unit;draw();};
     controls.appendChild(wrap);
@@ -64,6 +87,7 @@ function showLab(id){
       fb.textContent=(ok?'맞았어요. ':'아쉬워요. ')+current.quiz.why;};
     ch.appendChild(b);
   });
+  tryMount3D();
   draw();
 }
 function stopAnim(){if(animId)cancelAnimationFrame(animId);animId=null;}
@@ -140,8 +164,46 @@ function drawGeneric(g,scene,bars){
   });
 }
 
+/* 3D 장면일 때의 측정값 문장 (2D 그림과 같은 계산을 쓴다) */
+function readoutText(){
+  const id=current.id;
+  if(id==='rotation'){
+    const h=state.hour;
+    const when=(h>6&&h<18)?'낮':(h===6||h===18)?'해가 뜨거나 지는 무렵':'밤';
+    return `시각 ${h}시 · 위도 ${state.lat}° (한국 경도 기준)\n우리 동네는 지금 ${when}입니다. 시각을 바꾸면 지구가 실제로 돕니다. 태양 방향은 왼쪽으로 고정되어 있어요.`;
+  }
+  if(id==='moon'){
+    const p=EarthCalc.moonPhase(state.age);
+    return `삭 이후 ${state.age}일 · ${p.name}\n밝게 보이는 비율 약 ${Math.round(p.illumination*100)}% (실제 위상 계산값)\n오른쪽 아래 작은 화면이 지구에서 본 달 모양입니다.`;
+  }
+  if(id==='season'){
+    const alt=EarthCalc.noonAltitude(state.lat,state.day),dl=EarthCalc.dayLengthHours(state.lat,state.day);
+    return `${state.day}일째 · 위도 ${state.lat}°\n태양 남중고도 약 ${alt.toFixed(1)}° · 낮 길이 약 ${dl.toFixed(1)}시간\n자전축 방향은 1년 내내 같은 쪽을 향합니다.`;
+  }
+  if(id==='solar'){
+    const p=PLANETS[state.planet-1];
+    return `${p.name}: 태양에서 ${p.au} AU (지구의 ${p.au}배 거리)\n지름 약 ${(p.radiusKm*2).toLocaleString()}km (지구의 ${(p.radiusKm/6371).toFixed(2)}배) · 공전 주기 약 ${EarthCalc.planetPeriodYears(p.au).toFixed(2)}년\n행성 크기와 궤도 거리는 줄여 그렸습니다.`;
+  }
+  if(id==='eclipse'){
+    return `달 위치 각도 ${state.angle}° (0°=태양 쪽) · 거리 ${state.dist}배\n판정: ${EarthCalc.eclipseType(180,180+state.angle,state.dist)}`;
+  }
+  if(id==='strata'){
+    const fossils=['조개','삼엽충','암모나이트','공룡 발자국','나뭇잎','물고기','조개'];
+    return `지층 ${state.layers}개 · 기울기 ${state.tilt}°\n가장 오래된 층: 맨 아래 ${state.layers}층 (${fossils[state.layers-1]} 화석) · 가장 젊은 층: 1층`;
+  }
+  if(current.compute)return current.compute(state).text;
+  return '';
+}
+
 function draw(){
-  const g=ctx();if(!g||!current)return;
+  if(!current)return;
+  if(scene3dActive&&window.Earth3D){
+    window.Earth3D.update(state);
+    const out=document.getElementById('readout');
+    if(out)out.textContent=readoutText();
+    return;
+  }
+  const g=ctx();if(!g)return;
   const out=document.getElementById('readout');let text='';
   bg(g);
   const id=current.id;
@@ -284,4 +346,13 @@ function draw(){
   }
   if(out)out.textContent=text;
 }
-showList();
+/* 주소로 바로 열기: ?lab=rotation&hour=18 */
+(function(){
+  const q=new URLSearchParams(location.search);
+  const id=q.get('lab');
+  if(id&&LABS.some(l=>l.id===id)){
+    const preset={};
+    q.forEach((v,k)=>{if(k!=='lab'&&k!=='theme')preset[k]=parseFloat(v);});
+    showLab(id,preset);
+  }else showList();
+})();

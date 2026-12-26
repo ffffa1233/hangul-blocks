@@ -1,7 +1,8 @@
 'use strict';
 const assert=require('assert');
 const {LABS}=require('../data.js');
-const {photoRate,ecoSim,punnett,sampleOffspring,microbeRate,transpiration,curveValue}=require('../app.js');
+const {photoRate,ecoSim,punnett,sampleOffspring,microbeRate,transpiration,curveValue,BIO3D_IDS}=require('../app.js');
+const fs=require('fs');const path=require('path');const readFile=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 let n=0;const ok=(c,m)=>{assert(c,m);n++;};
 
 /* 50개 실습 검증 */
@@ -45,4 +46,21 @@ ok(transpiration(100,0)===100&&transpiration(0,0)===0,'증산 경계');
 ok(curveValue('optimum',37,0,60,50,0,100,37)>curveValue('optimum',60,0,60,50,0,100,37),'효소 최적 온도');
 ok(curveValue('inverse',90,0,100,50,0,100)>0&&curveValue('inverse',90,0,100,50,0,100)<curveValue('inverse',10,0,100,50,0,100),'역관계');
 ok(curveValue('saturate',100,0,100,50,0,100)>curveValue('saturate',10,0,100,50,0,100),'포화 증가');
+
+/* Three.js 3D 적용 검증 */
+assert.deepStrictEqual(BIO3D_IDS,['cell','division','plant','flower','blood','bone','eye','dna']);n++;
+for(const id of BIO3D_IDS)ok(LABS.some(l=>l.id===id),'3D 실습 존재: '+id);
+const indexHtml=readFile('index.html'),appJs=readFile('app.js'),sceneJs=readFile('scene3d.js'),stylesCss=readFile('styles.css');
+ok(indexHtml.includes('three@0.160.0/build/three.module.js'),'Three.js 버전 고정');
+ok(indexHtml.includes('biology2-20261226'),'자산 버전 갱신');
+ok(appJs.includes("import('./scene3d.js?v=biology2-20261226')"),'3D 장면 지연 로딩');
+ok(appJs.includes('catch(()=>{if(token===labToken)fallback();})'),'CDN 실패 시 2D 폴백');
+ok(appJs.includes('catch(e){fallback();}'),'WebGL 실패 시 2D 폴백');
+ok(sceneJs.includes("throw new Error('WebGL unavailable')"),'WebGL 지원 검사');
+for(const builder of ['buildCell','buildDivision','buildPlant','buildFlower','buildBlood','buildBone','buildEye','buildDna'])
+  ok(sceneJs.includes('function '+builder),'3D 빌더: '+builder);
+ok(sceneJs.includes('Raycaster'),'3D 부분 클릭 판정');
+ok(sceneJs.includes('pointermove'),'3D 드래그 회전');
+ok(stylesCss.includes('.bio3d-wrap'),'3D 화면 스타일');
+
 console.log(`통과 ${n}개 · 실습 50개 · 영역 ${JSON.stringify(cats)}`);

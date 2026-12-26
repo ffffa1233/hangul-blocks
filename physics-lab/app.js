@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
-import { LABS, CATEGORIES, labById, defaultParams, createSimulation } from './labs.js?v=physics1-20261226';
+import { LABS, CATEGORIES, labById, defaultParams, createSimulation } from './labs.js?v=physics2-20261226';
 
 window.__physicsBooted = true;
 const $ = (id) => document.getElementById(id);
 const listView = $('listView'), labView = $('labView');
+let renderer, scene, camera;
 
 // ── 테마 ──
 const themeBtn = $('themeBtn');
@@ -26,9 +27,7 @@ for (const cat of ['전체', ...CATEGORIES]) {
   const b = document.createElement('button');
   b.type = 'button'; b.textContent = cat;
   b.setAttribute('aria-pressed', cat === activeCat ? 'true' : 'false');
-  b.addEventListener('click', () => { activeCat = cat; renderList();
-const startLab = new URLSearchParams(location.search).get('lab');
-if (startLab && labById(startLab)) openLab(startLab); });
+  b.addEventListener('click', () => { activeCat = cat; renderList(); });
   catTabs.appendChild(b);
 }
 $('searchInput').addEventListener('input', renderList);
@@ -69,7 +68,6 @@ function renderList() {
 
 // ── 3D 장면 ──
 const stage = $('stage');
-let renderer, scene, camera;
 try {
   renderer = new THREE.WebGLRenderer({ antialias: true });
 } catch (e) {
@@ -151,22 +149,60 @@ let worldGroup = null;
 let meshPairs = [];   // {item, mesh, baseSize}
 let linePairs = [];   // {line, obj}
 
+let glowTexture = null;
+function makeGlowTexture() {
+  if (glowTexture) return glowTexture;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,0.9)');
+  g.addColorStop(0.35, 'rgba(255,255,255,0.35)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  glowTexture = new THREE.CanvasTexture(c);
+  return glowTexture;
+}
+function tubeGeometry(points, radius) {
+  const pts = points.map(q => new THREE.Vector3(q[0], q[1], q[2] || 0));
+  const curve = pts.length > 2
+    ? new THREE.CatmullRomCurve3(pts)
+    : new THREE.LineCurve3(pts[0], pts[1]);
+  const segments = Math.max(8, Math.min(120, pts.length * 3));
+  return new THREE.TubeGeometry(curve, segments, radius, 8, false);
+}
 function makeMesh(item) {
   let geo;
   if (item.kind === 'sphere') geo = new THREE.SphereGeometry(1, 28, 20);
   else if (item.kind === 'cylinder') geo = new THREE.CylinderGeometry(1, 1, 1, 24);
   else if (item.kind === 'cone') geo = new THREE.ConeGeometry(1, 1, 24);
-  else if (item.kind === 'ring') geo = new THREE.TorusGeometry(1, 0.07, 10, 40);
+  else if (item.kind === 'ring') geo = new THREE.TorusGeometry(1, 0.07, 10, 48);
   else if (item.kind === 'prism') geo = new THREE.CylinderGeometry(1, 1, 1, 3);
+  else if (item.kind === 'tube') geo = tubeGeometry(item.points, item.size[0]);
   else geo = new THREE.BoxGeometry(1, 1, 1);
   const mat = new THREE.MeshStandardMaterial({
-    color: item.color, roughness: 0.55, metalness: 0.05,
+    color: item.color, roughness: item.roughness !== undefined ? item.roughness : 0.55,
+    metalness: item.metalness !== undefined ? item.metalness : 0.05,
     transparent: item.opacity !== undefined && item.opacity < 1,
     opacity: item.opacity !== undefined ? item.opacity : 1,
+    emissive: item.emissive !== undefined ? item.emissive : 0x000000,
+    emissiveIntensity: item.emissiveIntensity !== undefined ? item.emissiveIntensity : 1,
+    depthWrite: !(item.opacity !== undefined && item.opacity < 0.5),
   });
   const mesh = new THREE.Mesh(geo, mat);
-  mesh.castShadow = item.opacity === undefined || item.opacity > 0.6;
+  mesh.castShadow = !item.noShadow && (item.opacity === undefined || item.opacity > 0.6);
   mesh.receiveShadow = true;
+  if (item.glow) {
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: makeGlowTexture(), color: item.glowColor !== undefined ? item.glowColor : item.color,
+      transparent: true, opacity: item.glowOpacity !== undefined ? item.glowOpacity : 0.55,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    sprite.scale.set(item.glow, item.glow, 1);
+    mesh.add(sprite);
+    mesh.userData.glowSprite = sprite;
+  }
   return mesh;
 }
 function scaleFor(item) {
@@ -176,6 +212,7 @@ function scaleFor(item) {
   else if (item.kind === 'cylinder' || item.kind === 'cone') { sx = sz = s[0]; sy = s[1]; }
   else if (item.kind === 'ring') { sx = sy = sz = s[0]; }
   else if (item.kind === 'prism') { sx = sz = s[0]; sy = s[1]; }
+  else if (item.kind === 'tube') { sx = sy = sz = 1; }
   else { sx = s[0]; sy = s[1]; sz = s[2]; }
   if (item.scaleX) sx *= item.scaleX;
   if (item.scaleY) sy *= item.scaleY;
@@ -190,11 +227,22 @@ function syncMeshes() {
       mesh.quaternion.copy(item.body.quaternion);
     } else if (item.pos) {
       mesh.position.set(item.pos[0], item.pos[1], item.pos[2]);
-      mesh.rotation.set(0, item.rotY || 0, item.rotZ || 0);
-      if (item.kind === 'prism') mesh.rotation.x = Math.PI / 2;
+      mesh.rotation.set(item.rotX || 0, item.rotY || 0, item.rotZ || 0);
+      if (item.kind === 'prism' && item.rotX === undefined) mesh.rotation.x = Math.PI / 2;
       if (item.kind === 'cylinder' && item.rotZ === undefined && item.axisZ) mesh.rotation.x = Math.PI / 2;
     } else if (item.decor && item.pos) {
       mesh.position.set(item.pos[0], item.pos[1], item.pos[2]);
+    }
+    if (item.kind === 'tube' && item.dynamicPoints) {
+      mesh.geometry.dispose();
+      mesh.geometry = tubeGeometry(item.points, item.size[0]);
+    }
+    if (item.emissiveIntensity !== undefined) mesh.material.emissiveIntensity = item.emissiveIntensity;
+    if (mesh.userData.glowSprite) {
+      const gs = item.glow || 1;
+      mesh.userData.glowSprite.scale.set(gs, gs, 1);
+      mesh.userData.glowSprite.material.opacity =
+        item.glowOpacity !== undefined ? item.glowOpacity : 0.55;
     }
     const [sx, sy, sz] = scaleFor(item);
     mesh.scale.set(sx, sy, sz);
@@ -222,6 +270,14 @@ function syncMeshes() {
       const to = line.toBody.position;
       pts = [line.from, [to.x, to.y, to.z]];
     }
+    if (line.width) {
+      if (line.dynamic) {
+        obj.geometry.dispose();
+        obj.geometry = tubeGeometry(pts, line.width);
+      }
+      if (line.opacity !== undefined) obj.material.opacity = line.opacity;
+      continue;
+    }
     const arr = new Float32Array(pts.length * 3);
     pts.forEach((p, i) => { arr[i * 3] = p[0]; arr[i * 3 + 1] = p[1]; arr[i * 3 + 2] = p[2]; });
     obj.geometry.dispose();
@@ -245,9 +301,23 @@ function buildScene(sim, lab) {
     meshPairs.push({ item, mesh });
   }
   for (const line of sim.lines) {
-    const obj = new THREE.Line(
-      new THREE.BufferGeometry(),
-      new THREE.LineBasicMaterial({ color: line.color || 0x3c4148 }));
+    let obj;
+    if (line.width) {
+      obj = new THREE.Mesh(
+        tubeGeometry(line.points || [[0, 0, 0], [0, 1, 0]], line.width),
+        new THREE.MeshStandardMaterial({
+          color: line.color || 0x3c4148, roughness: 0.4,
+          emissive: line.emissive !== undefined ? line.emissive : 0x000000,
+          emissiveIntensity: 0.9,
+          transparent: line.opacity !== undefined && line.opacity < 1,
+          opacity: line.opacity !== undefined ? line.opacity : 1,
+        }));
+      obj.castShadow = false;
+    } else {
+      obj = new THREE.Line(
+        new THREE.BufferGeometry(),
+        new THREE.LineBasicMaterial({ color: line.color || 0x3c4148 }));
+    }
     worldGroup.add(obj);
     linePairs.push({ line, obj });
   }

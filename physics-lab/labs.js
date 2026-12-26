@@ -886,18 +886,18 @@ LABS.push(
     vars: [V('current', '전류', 'A', 0.2, 3, 0.1, 1.5), V('turns', '코일 감은 수', '번', 10, 200, 10, 100)],
     explain: E('코일에 전류를 흘리면 자석이 돼요. 많이 감을수록 세져요.', '전류를 끊으면 자석 성질이 사라져요.', '감은 수를 2배로 하고 클립 수를 비교해 보세요.', '전자석은 고철 크레인, 모터, 스피커에 쓰여요.'),
     quiz: [Q('전자석을 세게 만드는 방법이 아닌 것은?', ['전류를 크게', '코일을 많이 감기', '코일을 느슨하게'], 2, '전류와 감은 수가 클수록 세져요.')],
-    graphLabel: '들어 올린 클립 수', camera: CAM },
+    graphLabel: '들어 올린 클립 수', camera: { pos: [5.5, 4.5, 8], target: [0, 2.2, 0] } },
   { id: 'magnet', no: 41, cat: '전기·자기', title: '자석의 극', sub: '밀고 당기기', goal: '거리와 극 방향을 바꿔 자석 사이의 힘을 봐요.',
     vars: [V('dist', '자석 사이 거리', 'cm', 2, 20, 0.5, 8),
            SEL('pole', '마주 보는 극', [{ v: 0, label: '다른 극 (N-S)' }, { v: 1, label: '같은 극 (N-N)' }])],
     explain: E('다른 극은 당기고 같은 극은 밀어요.', '가까울수록 힘이 훨씬 세져요.', '거리를 절반으로 줄이고 힘을 비교해 보세요.', '지구도 거대한 자석이라 나침반이 북쪽을 가리켜요.'),
     quiz: [Q('N극과 N극을 가까이 대면?', ['당겨요', '밀어요', '아무 일 없어요'], 1, '같은 극끼리는 밀어내요.')],
-    graphLabel: '힘의 크기 (상대값)', camera: CAM },
+    graphLabel: '힘의 크기 (상대값)', camera: { pos: [5.5, 4.5, 8.5], target: [0, 2, 0] } },
   { id: 'coulomb', no: 42, cat: '전기·자기', title: '정전기', sub: '전하 사이의 힘', goal: '전하량과 거리를 바꿔 전기력을 계산해요.',
     vars: [V('q1', '전하 1', 'μC', 1, 20, 1, 10), V('q2', '전하 2', 'μC', -20, 20, 1, -10), V('dist', '거리', 'cm', 2, 30, 1, 10)],
     explain: E('다른 전하는 당기고 같은 전하는 밀어요.', '거리가 2배면 힘은 1/4로 줄어요.', '거리를 2배로 하고 힘을 비교해 보세요.', '풍선을 머리에 문지르면 정전기로 붙어요.'),
     quiz: [Q('거리를 2배로 하면 전기력은?', ['절반', '1/4', '같아요'], 1, '힘은 거리의 제곱에 반비례해요.')],
-    graphLabel: '전기력 (N)', camera: CAM },
+    graphLabel: '전기력 (N)', camera: { pos: [5.5, 4.5, 8.5], target: [0, 2, 0] } },
   { id: 'generator', no: 43, cat: '전기·자기', title: '발전기', sub: '자석으로 전기 만들기', goal: '자석을 움직이는 속도와 코일 감은 수를 바꿔 전압을 봐요.',
     vars: [V('speed', '자석 속도', '', 0.5, 4, 0.25, 2), V('turns', '코일 감은 수', '번', 20, 400, 20, 200)],
     explain: E('코일 속 자기장이 변하면 전기가 생겨요(전자기 유도).', '빠르게 움직일수록, 많이 감을수록 전압이 커져요.', '속도를 2배로 하고 전압을 비교해 보세요.', '발전소 터빈이 코일을 돌려 전기를 만들어요.'),
@@ -912,7 +912,7 @@ LABS.push(
     vars: [V('mass', '물 양', 'kg', 0.5, 3, 0.25, 1, '물 1kg = 1L'), V('power', '히터 세기', 'W', 200, 2000, 100, 1000, '전기포트 약 1500W')],
     explain: E('물 1kg을 1℃ 올리는 데 약 4200J이 필요해요.', '물이 많을수록, 히터가 약할수록 오래 걸려요.', '물 양을 2배로 하고 끓는 시간을 비교해 보세요.', '물은 비열이 커서 천천히 데워지고 천천히 식어요.'),
     quiz: [Q('물 2kg을 끓이는 시간은 1kg의 약?', ['같아요', '2배', '4배'], 1, '필요한 열량이 2배예요.')],
-    graphLabel: '물 온도 (℃)', camera: CAM },
+    graphLabel: '물 온도 (℃)', camera: { pos: [5, 4, 7.5], target: [0, 1.8, 0] } },
   { id: 'expansion', no: 46, cat: '열·압력·유체', title: '열팽창', sub: '뜨거우면 늘어나요', goal: '재료와 온도 변화를 바꿔 늘어난 길이를 재요.',
     vars: [SEL('material', '재료', [{ v: 0, label: '철' }, { v: 1, label: '구리' }, { v: 2, label: '알루미늄' }, { v: 3, label: '유리' }]),
            V('dt', '온도 변화', '℃', 10, 200, 5, 100), V('length', '처음 길이', 'm', 1, 50, 1, 10, '다리 상판은 수십 m')],
@@ -929,16 +929,16 @@ LABS.push(
     vars: [V('power', '가열 세기', 'W', 200, 2000, 100, 800), V('mass', '얼음 양', 'kg', 0.2, 2, 0.1, 0.5)],
     explain: E('녹거나 끓을 때는 열을 받아도 온도가 오르지 않아요.', '그 열은 상태가 바뀌는 데 쓰여요.', '가열을 세게 하면 평평한 구간이 짧아지는지 보세요.', '땀이 마르며 시원해지는 것도 상태 변화예요.'),
     quiz: [Q('얼음이 녹는 동안 온도는?', ['계속 올라요', '0℃로 일정해요', '내려가요'], 1, '열이 녹는 데 쓰여 온도가 일정해요.')],
-    graphLabel: '온도 (℃)', camera: CAM },
+    graphLabel: '온도 (℃)', camera: { pos: [5, 4, 7.5], target: [0, 1.8, 0] } },
   { id: 'boyle', no: 49, cat: '열·압력·유체', title: '기체의 압력', sub: '보일 법칙', goal: '부피를 줄여 기체 압력이 어떻게 되는지 봐요.',
     vars: [V('volume', '기체 부피', 'L', 1, 10, 0.5, 5)],
     explain: E('온도가 같으면 부피를 줄일수록 압력이 커져요.', '부피가 절반이면 압력은 2배가 돼요.', '부피를 5L에서 2.5L로 줄여 보세요.', '주사기 끝을 막고 누르면 잘 안 눌리는 이유예요.'),
     quiz: [Q('부피를 1/3로 줄이면 압력은 약?', ['3배', '1/3', '같아요'], 0, '압력과 부피는 반비례해요.')],
-    graphLabel: '압력 (기압)', camera: CAM },
+    graphLabel: '압력 (기압)', camera: { pos: [6, 5, 9], target: [0.6, 2.2, 0] } },
   { id: 'waterpressure', no: 50, cat: '열·압력·유체', title: '물속 압력', sub: '깊을수록 세져요', goal: '깊이를 바꿔 물속 압력을 재요.',
     vars: [V('depth', '깊이', 'm', 0, 50, 1, 10, '수영장 깊이 약 2m')],
     explain: E('물속에서는 깊이 10m마다 압력이 약 1기압씩 늘어요.', '압력은 모든 방향으로 똑같이 작용해요.', '깊이 10m와 40m의 압력을 비교해 보세요.', '잠수함은 깊은 바다의 압력을 견디게 튼튼하게 만들어요.'),
-    graphLabel: '압력 (기압)', camera: CAM,
+    graphLabel: '압력 (기압)', camera: { pos: [6.5, 5, 9.5], target: [0.4, 2.4, 0] },
     quiz: [Q('깊이 20m에서 물의 압력은 약 몇 기압일까요? (물만)', ['1기압', '2기압', '20기압'], 1, '10m마다 약 1기압씩 늘어요.')] },
 );
 for (const lab of LABS) if (!lab.cat) lab.cat = CAT_OF[lab.id];
@@ -981,6 +981,77 @@ function createExtraSimulation(CANNON, labId, p) {
     return sim;
   };
   const line = (points, color = 0xe8b93c) => { const l = { points, color }; sim.lines.push(l); return l; };
+  // ── 3D 보강 헬퍼: 굵은 튜브(광선·자기장선·코일), 곡선, 광자 흐름 ──
+  const tube = (points, radius, color, extra = {}) => {
+    const it = { kind: 'tube', size: [radius], color, body: null, pos: [0, 0, 0], points, rotZ: 0, rotY: 0, ...extra };
+    sim.items.push(it); return it;
+  };
+  const bez = (p0, p1, p2, p3, n = 28) => {
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, u = 1 - t;
+      pts.push([0, 1, 2].map(a =>
+        u * u * u * p0[a] + 3 * u * u * t * p1[a] + 3 * u * t * t * p2[a] + t * t * t * p3[a]));
+    }
+    return pts;
+  };
+  const ellipsePts = (cx, cy, cz, rx, ry, az = 0, n = 44) => {
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n * Math.PI * 2, ex = Math.cos(t) * rx;
+      pts.push([cx + ex * Math.cos(az), cy + Math.sin(t) * ry, cz + ex * Math.sin(az)]);
+    }
+    return pts;
+  };
+  const helixY = (cx, cy, cz, r, h, turns) => {
+    const pts = [], n = Math.max(24, Math.round(turns * 14));
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, a = t * turns * Math.PI * 2;
+      pts.push([cx + Math.cos(a) * r, cy - h / 2 + t * h, cz + Math.sin(a) * r]);
+    }
+    return pts;
+  };
+  const arcPts = (cx, cy, cz, r, a0, a1, n = 24) => {
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      const a = a0 + (a1 - a0) * i / n;
+      pts.push([cx + Math.sin(a) * r, cy + Math.cos(a) * r, cz]);
+    }
+    return pts;
+  };
+  // 경로를 따라 흐르는 작은 공들(광자·전자·입자 흐름 표시)
+  const flowDots = (path, count, color, speed, size = 0.09) => {
+    const dots = [];
+    for (let i = 0; i < count; i++) {
+      const d = dyn('sphere', [size], color, path[0], { emissive: color, emissiveIntensity: 0.85, noShadow: true });
+      dots.push(d); sim.items.push(d);
+    }
+    const segLen = [];
+    let total = 0;
+    for (let i = 1; i < path.length; i++) {
+      const l = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1], (path[i][2] || 0) - (path[i - 1][2] || 0));
+      segLen.push(l); total += l;
+    }
+    return (t, speedScale = 1) => {
+      dots.forEach((d, i) => {
+        let sPos = ((t * speed * speedScale + i * total / count) % total + total) % total;
+        let seg = 0;
+        while (seg < segLen.length - 1 && sPos > segLen[seg]) { sPos -= segLen[seg]; seg++; }
+        const f = segLen[seg] > 0 ? sPos / segLen[seg] : 0;
+        d.pos = [0, 1, 2].map(a => path[seg][a] + ((path[seg + 1][a] || 0) - path[seg][a]) * f);
+      });
+    };
+  };
+  const person = (x, y, color) => {
+    const parts = [
+      dyn('cylinder', [0.22, 0.95], color, [x, y + 0.48, 0]),
+      dyn('sphere', [0.27], 0xf0c8a0, [x, y + 1.2, 0]),
+      dyn('cylinder', [0.09, 0.55], COLORS.dark, [x - 0.13, y - 0.28, 0]),
+      dyn('cylinder', [0.09, 0.55], COLORS.dark, [x + 0.13, y - 0.28, 0]),
+    ];
+    sim.items.push(...parts);
+    return parts;
+  };
 
   if (labId === 'uniform' || labId === 'accel') {
     const car = dyn('box', [1.4, 0.55, 0.8], COLORS.red, [-6, 0.55, 0]);
@@ -1209,16 +1280,49 @@ function createExtraSimulation(CANNON, labId, p) {
   }
 
   if (labId === 'wave' || labId === 'pitch' || labId === 'loudness' || labId === 'standing') {
-    const N = 49, pts = [];
-    for (let i = 0; i < N; i++) {
-      const s = dyn('sphere', [0.07], COLORS.blue, [-5 + i * (10 / (N - 1)), 2, 0]);
-      pts.push(s); sim.items.push(s);
-    }
     let freq, amp, lambda, speed;
     if (labId === 'wave') { freq = p.freq; amp = p.amp; speed = calc.waveSpeed(p.tension); lambda = speed / freq; }
     if (labId === 'pitch') { freq = p.freq / 220; amp = 0.5; lambda = 3; speed = freq * lambda; }
     if (labId === 'loudness') { freq = 1.5; amp = p.amp; lambda = 3.3; speed = freq * lambda; }
     if (labId === 'standing') { freq = p.harmonic * 0.8; amp = 0.6; lambda = 2 * p.length * 5 / p.harmonic; speed = freq * lambda; }
+    const N = 49, ropePts = [], beads = [];
+    for (let i = 0; i < N; i++) ropePts.push([-5 + i * (10 / (N - 1)), 2, 0]);
+    // 받침대와 바닥 레일
+    sim.items.push(dyn('box', [11.6, 0.18, 1.4], COLORS.wood, [0, 0.35, 0]));
+    for (const px of [-5.3, 5.3]) sim.items.push(dyn('box', [0.22, 1.8, 0.5], COLORS.dark, [px, 1.2, 0]));
+    const rope = tube(ropePts, 0.05, COLORS.blue, { dynamicPoints: true, emissive: 0x1d4e89, emissiveIntensity: 0.35 });
+    for (let i = 0; i < N; i += 4) {
+      const b = dyn('sphere', [i === 24 ? 0.14 : 0.09], i === 24 ? COLORS.red : COLORS.yellow, ropePts[i]);
+      beads.push({ b, i }); sim.items.push(b);
+    }
+    let speakerCone = null, rings = [], oscillator = null;
+    if (labId === 'pitch' || labId === 'loudness') {
+      // 스피커: 상자 + 진동판(원뿔) + 퍼져 나가는 소리 고리
+      sim.items.push(dyn('box', [0.9, 1.9, 1.5], COLORS.dark, [-6.4, 2, 0]));
+      speakerCone = dyn('cone', [0.72, 0.85], COLORS.gray, [-5.75, 2, 0], { rotZ: -Math.PI / 2 });
+      sim.items.push(speakerCone, dyn('sphere', [0.24], COLORS.dark, [-5.45, 2, 0]));
+      for (let i = 0; i < 5; i++) {
+        const r = dyn('ring', [1], COLORS.yellow, [-5.2, 2, 0],
+          { rotY: Math.PI / 2, opacity: 0.5, emissive: 0xe8b93c, emissiveIntensity: 0.5, noShadow: true });
+        r.scale = 0.4; rings.push(r); sim.items.push(r);
+      }
+    } else if (labId === 'standing') {
+      // 기타 몸통과 마디 표시
+      const body1 = dyn('sphere', [1.15], COLORS.wood, [4.1, 1.15, -0.55]); body1.scaleZ = 0.32;
+      const body2 = dyn('sphere', [0.85], COLORS.wood, [3.1, 1.35, -0.55]); body2.scaleZ = 0.32;
+      sim.items.push(body1, body2, dyn('cylinder', [0.42, 0.1], COLORS.dark, [3.7, 1.25, -0.15], { rotX: Math.PI / 2 }));
+      for (let i = 0; i <= p.harmonic; i++) {
+        sim.items.push(dyn('sphere', [0.13], COLORS.dark, [-5 + 10 * i / p.harmonic, 2, 0.22]));
+      }
+    } else {
+      // 파동: 왼쪽 흔드는 손잡이 + 오른쪽 도르래와 추(장력)
+      oscillator = dyn('box', [0.5, 0.5, 0.5], COLORS.red, [-5.55, 2, 0]);
+      sim.items.push(oscillator,
+        dyn('ring', [0.34], COLORS.gray, [5.55, 2, 0]),
+        dyn('cylinder', [0.3, 0.7], COLORS.dark, [5.55, 0.95, 0]));
+      tube([[5, 2, 0], [5.55, 2.3, 0], [5.55, 1.35, 0]], 0.03, COLORS.dark);
+    }
+    let centerY = 2;
     sim.step = (dt) => {
       sim.time += dt;
       for (let i = 0; i < N; i++) {
@@ -1226,7 +1330,21 @@ function createExtraSimulation(CANNON, labId, p) {
         let y;
         if (labId === 'standing') y = 2 + amp * Math.sin(p.harmonic * Math.PI * (x + 5) / 10) * Math.cos(2 * Math.PI * freq * sim.time);
         else y = 2 + amp * Math.sin(2 * Math.PI * ((x + 5) / lambda - freq * sim.time));
-        pts[i].pos[1] = y;
+        ropePts[i][1] = y;
+        if (i === 24) centerY = y;
+      }
+      rope.points = ropePts;
+      for (const { b, i } of beads) b.pos = [...ropePts[i]];
+      if (oscillator) oscillator.pos[1] = ropePts[0][1];
+      if (speakerCone) {
+        const vib = Math.sin(2 * Math.PI * freq * 2 * sim.time) * 0.07 * (labId === 'loudness' ? amp : 0.6);
+        speakerCone.pos[0] = -5.75 + vib;
+        rings.forEach((r, i) => {
+          const age = (sim.time * 0.55 + i / 5) % 1;
+          r.pos[0] = -5.2 + age * 3.2;
+          r.scale = 0.45 + age * 1.7;
+          r.opacity = (1 - age) * 0.75 * (labId === 'loudness' ? Math.min(amp * 1.6, 1) : 0.8);
+        });
       }
     };
     const noteName = (f) => {
@@ -1239,416 +1357,976 @@ function createExtraSimulation(CANNON, labId, p) {
       if (labId === 'pitch') return [['진동수', p.freq + ' Hz'], ['음이름', noteName(p.freq) + ' 근처'], ['주기', fmt(1000 / p.freq, 1) + ' ms']];
       if (labId === 'loudness') return [['진폭', fmt(p.amp)], ['소리 크기', fmt(30 + 60 * Math.log10(p.amp / 0.05) / Math.log10(20), 0) + ' dB 쯤'], ['비교', p.amp < 0.2 ? '속삭임 수준' : p.amp < 0.6 ? '대화 수준' : '청소기 수준']];
       return [['배음', p.harmonic + '배음'], ['마디 수', (p.harmonic + 1) + '개'], ['진동수 비', p.harmonic + '배']];
-    }, () => pts[24].pos[1] - 2, () => '파형이 움직이는 모습을 보세요.', () => lambda);
+    }, () => centerY - 2, () => '줄과 소리 고리가 움직이는 모습을 보세요.', () => lambda);
   }
-
   if (labId === 'echo') {
-    const wall = dyn('box', [0.5, 4, 4], COLORS.gray, [6, 2, 0]);
-    const person = dyn('sphere', [0.35], COLORS.red, [-6, 1, 0]);
-    const pulse = dyn('sphere', [0.18], COLORS.yellow, [-6, 1, 0]);
-    sim.items = [wall, person, pulse];
+    const wallX = 2 + (p.distance - 20) / 320 * 4.5;
+    // 절벽 벽돌벽
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) {
+      sim.items.push(dyn('box', [0.7, 0.85, 1.25], r % 2 ? 0x9a8f7a : 0x8a7a63,
+        [wallX + (r % 2) * 0.18, 0.45 + r * 0.88, -1.3 + c * 1.3]));
+    }
+    person(-6, 0.55, COLORS.red);
+    sim.items.push(dyn('cone', [0.55, 1.1], COLORS.green, [-7.3, 0.9, -1.6]),
+      dyn('cone', [0.45, 0.9], COLORS.green, [-7.1, 0.75, 1.7]));
+    const rings = [];
+    for (let i = 0; i < 4; i++) {
+      const r = dyn('ring', [1], COLORS.yellow, [-6, 1.75, 0],
+        { rotY: Math.PI / 2, opacity: 0.6, emissive: 0xe8b93c, emissiveIntensity: 0.6, noShadow: true });
+      r.scale = 0.3; rings.push(r); sim.items.push(r);
+    }
+    const pulse = dyn('sphere', [0.17], COLORS.yellow, [-6, 1.75, 0],
+      { emissive: 0xe8b93c, emissiveIntensity: 1.2, glow: 1.4, glowOpacity: 0.6, noShadow: true });
+    sim.items.push(pulse);
     const total = calc.echoTime(p.distance);
     sim.step = (dt) => {
       sim.time += dt;
-      const t = sim.time % (total + 0.6);
+      const cycle = total + 0.6;
+      rings.forEach((r, i) => {
+        const age = (sim.time + i * cycle / 4) % cycle;
+        const frac = age / total;
+        if (frac > 1) { r.opacity = 0; return; }
+        const go = frac <= 0.5 ? frac * 2 : 2 - frac * 2;
+        r.pos[0] = -6 + go * (wallX - 0.4 + 6);
+        r.scale = 0.35 + go * 1.9;
+        r.opacity = 0.75 * (1 - Math.abs(frac - 0.5));
+      });
+      const t = sim.time % cycle;
       const frac = t / total;
-      pulse.pos[0] = frac <= 0.5 ? -6 + frac * 2 * 11.5 : 5.5 - (frac - 0.5) * 2 * 11.5;
-      pulse.pos[1] = 1;
+      pulse.pos[0] = frac <= 0.5 ? -6 + frac * 2 * (wallX - 0.4 + 6)
+        : frac <= 1 ? (wallX - 0.4) - (frac - 0.5) * 2 * (wallX - 0.4 + 6) : -6;
     };
     return done(() => [
       ['벽까지 거리', p.distance + ' m'], ['메아리 시간', fmt(total) + ' 초'],
       ['소리 속도', '343 m/s'],
-    ], () => Math.min(sim.time % (total + 0.6), total) * 343, () => '소리가 갔다가 돌아와요.', () => total);
+    ], () => Math.min(sim.time % (total + 0.6), total) * 343, () => '소리 고리가 벽에 부딪혀 돌아와요.', () => total);
   }
-
   if (labId === 'doppler') {
-    const car = dyn('box', [1.3, 0.6, 0.8], COLORS.red, [-7, 0.6, 0]);
-    const listener = dyn('sphere', [0.35], COLORS.blue, [6, 1, 0]);
+    sim.items.push(dyn('box', [17, 0.14, 2.6], 0x555b63, [0, 0.32, 0]));
+    for (let i = 0; i < 9; i++) sim.items.push(dyn('box', [0.9, 0.04, 0.18], COLORS.white, [-7.2 + i * 1.8, 0.42, 0]));
+    const carBody = dyn('box', [1.7, 0.55, 0.95], COLORS.red, [-7, 0.85, 0]);
+    const carCab = dyn('box', [0.9, 0.5, 0.88], COLORS.white, [-7.1, 1.35, 0]);
+    const siren = dyn('sphere', [0.17], 0x3d7bd9, [-7.1, 1.75, 0],
+      { emissive: 0x3d7bd9, emissiveIntensity: 1.4, glow: 1.6, glowOpacity: 0.65, noShadow: true });
+    const wheels = [[-0.55, 0.5], [0.55, 0.5], [-0.55, -0.5], [0.55, -0.5]].map(([dx, dz]) =>
+      dyn('cylinder', [0.27, 0.16], COLORS.dark, [-7 + dx, 0.55, dz], { rotX: Math.PI / 2 }));
+    sim.items.push(carBody, carCab, siren, ...wheels);
+    person(6.2, 0.55, COLORS.blue);
     const rings = [];
-    for (let i = 0; i < 8; i++) { const r = dyn('ring', [0.5, 0.04], COLORS.yellow, [-7, 1, 0]); rings.push(r); sim.items.push(r); }
-    sim.items.push(car, listener);
+    for (let i = 0; i < 9; i++) {
+      const r = dyn('ring', [1], COLORS.yellow, [-7, 1.6, 0],
+        { rotY: Math.PI / 2, opacity: 0.6, emissive: 0xe8b93c, emissiveIntensity: 0.55, noShadow: true });
+      r.scale = 0.3; r.age = i * 0.42; r.cx = -7 - i * 0.42 * (p.speed / 8);
+      rings.push(r); sim.items.push(r);
+    }
     const heard = calc.doppler(p.freq, p.speed);
+    let carX = -7;
     sim.step = (dt) => {
       sim.time += dt;
-      const cx = -7 + (sim.time * (p.speed / 8)) % 12;
-      car.pos[0] = cx;
-      rings.forEach((r, i) => {
-        const age = (sim.time * 1.2 + i / 8) % 1;
-        r.pos = [cx - age * p.speed / 8, 1, 0];
-        r.scale = 0.5 + age * 4;
-      });
+      carX = -7 + (sim.time * (p.speed / 8)) % 12;
+      carBody.pos[0] = carX; carCab.pos[0] = carX - 0.1; siren.pos[0] = carX - 0.1;
+      wheels.forEach((w, i) => { w.pos[0] = carX + (i % 2 ? 0.55 : -0.55); w.rotY = sim.time * p.speed * 0.4; });
+      siren.glowOpacity = 0.4 + 0.35 * Math.abs(Math.sin(sim.time * 6));
+      for (const r of rings) {
+        r.age += dt;
+        if (r.age > 3.8) { r.age = 0; r.cx = carX; }
+        r.pos[0] = r.cx;
+        r.scale = 0.3 + r.age * 1.15;
+        r.opacity = Math.max(0, 0.8 - r.age * 0.21);
+      }
     };
     return done(() => [
       ['원래 진동수', p.freq + ' Hz'], ['들리는 진동수', fmt(heard, 0) + ' Hz'],
       ['다가오는 속도', p.speed + ' m/s'],
-    ], () => heard, () => '다가올수록 파장이 압축돼요.', () => heard);
+    ], () => heard, () => '소리 고리 간격이 차 앞뒤로 다른 것을 보세요.', () => heard);
   }
-
   if (labId === 'resonance') {
-    const bob = dyn('sphere', [0.35], COLORS.red, [0, 1.2, 0]);
-    sim.items = [bob, dyn('box', [3.4, 0.18, 0.4], COLORS.dark, [0, 3.9, 0])];
-    const str = line([[0, 3.9, 0], [0, 1.2, 0]], 0x3c4148);
+    for (const px of [-2.2, 2.2]) sim.items.push(dyn('box', [0.22, 4.1, 0.5], COLORS.dark, [px, 2.05, 0]));
+    sim.items.push(dyn('box', [4.8, 0.22, 0.5], COLORS.dark, [0, 4.1, 0]));
+    const seat = dyn('box', [1.1, 0.16, 0.6], COLORS.wood, [0, 1.05, 0]);
+    const bob = dyn('sphere', [0.34], COLORS.red, [0, 1.55, 0]);
+    const hand = dyn('sphere', [0.2], 0xf0c8a0, [-1.6, 1.4, 0]);
+    sim.items.push(seat, bob, hand);
+    const ropeL = tube([[0, 4.05, 0.25], [0, 1.1, 0.25]], 0.03, COLORS.dark, { dynamicPoints: true });
+    const ropeR = tube([[0, 4.05, -0.25], [0, 1.1, -0.25]], 0.03, COLORS.dark, { dynamicPoints: true });
     const amp = calc.resonanceAmp(p.drive);
     let curAmp = 0;
     sim.step = (dt) => {
       sim.time += dt;
       curAmp += (amp - curAmp) * Math.min(dt * 0.8, 1);
       const x = curAmp * Math.sin(2 * Math.PI * p.drive * sim.time);
-      bob.pos = [x, 1.2 + x * x * 0.08, 0];
-      str.points = [[0, 3.9, 0], [x, bob.pos[1], 0]];
+      const y = 1.05 + x * x * 0.09;
+      seat.pos = [x, y, 0]; seat.rotZ = -x * 0.12;
+      bob.pos = [x, y + 0.5, 0];
+      ropeL.points = [[0, 4.05, 0.25], [x, y + 0.05, 0.25]];
+      ropeR.points = [[0, 4.05, -0.25], [x, y + 0.05, -0.25]];
+      hand.pos[0] = x - 1.15 + Math.sin(2 * Math.PI * p.drive * sim.time - 0.7) * 0.35;
+      hand.pos[1] = y + 0.35;
     };
     return done(() => [
       ['미는 진동수', fmt(p.drive) + ' Hz'], ['고유 진동수', '0.5 Hz'],
       ['진폭', fmt(curAmp) + ' m'], ['공명', Math.abs(p.drive - 0.5) < 0.06 ? '공명이 일어나요!' : '아직 아니에요'],
-    ], () => curAmp, () => '0.5Hz 근처에서 진폭이 커져요.', () => amp);
+    ], () => curAmp, () => '0.5Hz 박자로 밀 때 그네가 크게 흔들려요.', () => amp);
   }
-
   if (labId === 'reflection' || labId === 'refraction') {
     const ang = p.angle * Math.PI / 180;
     const isRefl = labId === 'reflection';
     const outAng = isRefl ? p.angle : calc.snell(p.angle, MEDIA_N[p.medium]);
     const outRad = outAng * Math.PI / 180;
-    const mirror = dyn('box', [7, 0.15, 2.4], isRefl ? COLORS.gray : COLORS.water, [0, 2, 0], { opacity: isRefl ? 1 : 0.45 });
-    sim.items = [mirror];
-    if (!isRefl) sim.items.push(dyn('box', [7, 2, 2.4], COLORS.water, [0, 1, 0], { opacity: 0.3 }));
-    const src = [-Math.sin(ang) * 3.4, 2 + Math.cos(ang) * 3.4, 0];
-    line([src, [0, 2, 0]], 0xd94f3d);
-    if (isRefl) line([[0, 2, 0], [Math.sin(outRad) * 3.4, 2 + Math.cos(outRad) * 3.4, 0]], 0x3d7bd9);
-    else line([[0, 2, 0], [Math.sin(outRad) * 2.2, 2 - Math.cos(outRad) * 2.2, 0]], 0x3d7bd9);
-    line([[0, 4.6, 0], [0, 0.2, 0]], 0x8a8f98);
-    sim.step = (dt) => { sim.time += dt; };
+    const hitY = 2.1;
+    if (isRefl) {
+      // 둥근 거울 + 테두리 + 받침
+      sim.items.push(dyn('cylinder', [2.5, 0.14], 0xd7dde3, [0, hitY, 0],
+        { metalness: 0.9, roughness: 0.12 }));
+      const rim = dyn('ring', [2.5], COLORS.dark, [0, hitY + 0.05, 0], { rotX: Math.PI / 2 });
+      sim.items.push(rim, dyn('box', [0.3, 2, 0.3], COLORS.dark, [0, 1, 0]),
+        dyn('box', [1.8, 0.18, 1.8], COLORS.dark, [0, 0.12, 0]));
+    } else {
+      // 유리 수조 + 물 + 물고기
+      sim.items.push(dyn('box', [7.4, 2.2, 3.2], 0xbfd4de, [0, 1.15, 0], { opacity: 0.16, roughness: 0.1 }));
+      sim.items.push(dyn('box', [7.1, 2.0, 2.9], COLORS.water, [0, 1.1, 0], { opacity: 0.42, roughness: 0.15 }));
+      const fish = dyn('sphere', [0.3], 0xe8863c, [2.1, 0.85, 0.6]); fish.scaleX = 1.7;
+      const tail = dyn('cone', [0.26, 0.5], 0xe8863c, [1.45, 0.85, 0.6], { rotZ: Math.PI / 2 });
+      sim.items.push(fish, tail, dyn('cylinder', [0.32, 0.08], COLORS.yellow, [-1.8, 0.35, -0.5],
+        { metalness: 0.7, roughness: 0.3 }));
+    }
+    const src = [-Math.sin(ang) * 3.6, hitY + Math.cos(ang) * 3.6, 0];
+    const out = isRefl
+      ? [Math.sin(outRad) * 3.6, hitY + Math.cos(outRad) * 3.6, 0]
+      : [Math.sin(outRad) * 2.3, hitY - Math.cos(outRad) * 2.3, 0];
+    // 레이저 장치
+    const laser = dyn('cylinder', [0.17, 1.15], COLORS.dark,
+      [src[0] - Math.sin(ang) * 0.55, src[1] + Math.cos(ang) * 0.55, 0], { rotZ: ang + Math.PI });
+    sim.items.push(laser, dyn('sphere', [0.13], COLORS.red, src,
+      { emissive: 0xd94f3d, emissiveIntensity: 1.6, glow: 1.3, glowOpacity: 0.6, noShadow: true }));
+    tube([src, [0, hitY, 0]], 0.05, COLORS.red, { emissive: 0xd94f3d, emissiveIntensity: 0.9, noShadow: true });
+    tube([[0, hitY, 0], out], 0.05, COLORS.blue, { emissive: 0x3d7bd9, emissiveIntensity: 0.9, noShadow: true });
+    const flow = flowDots([src, [0, hitY, 0], out], 9, 0xffd94d, 3.2, 0.085);
+    // 법선(점선)과 각도 호
+    for (let i = 0; i < 6; i++) {
+      tube([[0, hitY + 0.25 + i * 0.42, 0], [0, hitY + 0.48 + i * 0.42, 0]], 0.022, 0x8a8f98, { noShadow: true });
+    }
+    tube(arcPts(0, hitY, 0.12, 1.15, -ang, 0), 0.025, COLORS.red, { noShadow: true });
+    if (isRefl) tube(arcPts(0, hitY, 0.12, 1.15, 0, outRad), 0.025, COLORS.blue, { noShadow: true });
+    else {
+      const pts = [];
+      for (let i = 0; i <= 20; i++) {
+        const a = outRad * i / 20;
+        pts.push([Math.sin(a) * 1.0, hitY - Math.cos(a) * 1.0, 0.12]);
+      }
+      tube(pts, 0.025, COLORS.blue, { noShadow: true });
+    }
+    sim.items.push(dyn('sphere', [0.11], COLORS.yellow, [0, hitY, 0],
+      { emissive: 0xe8b93c, emissiveIntensity: 1.2, glow: 1.1, glowOpacity: 0.55, noShadow: true }));
+    sim.step = (dt) => { sim.time += dt; flow(sim.time); };
     return done(() => isRefl
       ? [['입사각', p.angle + '°'], ['반사각', fmt(outAng, 1) + '°']]
       : [['입사각', p.angle + '°'], ['굴절각', fmt(outAng, 1) + '°'], ['굴절률', String(MEDIA_N[p.medium])]],
-      () => outAng, () => isRefl ? '두 각도가 같은지 보세요.' : '빛이 꺾이는 정도를 보세요.', () => outAng);
+      () => outAng, () => isRefl ? '레이저 빛이 거울에서 꺾이는 각도를 보세요.' : '빛이 물속에서 꺾이는 정도를 보세요.', () => outAng);
   }
-
   if (labId === 'lens' || labId === 'mirror') {
-    const f = p.focal / 10, d = p.dist / 10; // 화면 단위 m로 축소
+    const f = p.focal / 10, d = p.dist / 10;
     const imgD = calc.lensImage(f, d);
     const mag = imgD === Infinity ? 0 : -imgD / d;
-    const objH = 1.4;
-    const lensItem = labId === 'lens'
-      ? dyn('sphere', [1.1], COLORS.water, [0, 2, 0], { opacity: 0.4, scaleX: 0.25, scaleY: 1.4 })
-      : dyn('sphere', [1.6], COLORS.gray, [0.9, 2, 0], { opacity: 0.55, scaleX: 0.3, scaleY: 1.1 });
-    const obj = dyn('box', [0.18, objH, 0.18], COLORS.red, [-d * 1.6, 2 + objH / 2 - 0.7, 0]);
-    const imgH = Math.max(-2.4, Math.min(2.4, objH * mag));
-    const imgX = (labId === 'lens' ? 1 : -1) * Math.max(-4.5, Math.min(4.5, imgD * 1.6));
-    const img = dyn('box', [0.18, Math.max(Math.abs(imgH), 0.1), 0.18], COLORS.blue,
-      [imgX, 2 - 0.7 + imgH / 2 + (imgH < 0 ? Math.abs(imgH) : 0) - Math.abs(imgH) / 2 + imgH / 2, 0], { opacity: 0.85 });
-    img.pos[1] = 1.3 + imgH / 2;
-    sim.items = [lensItem, obj, img, dyn('box', [11, 0.08, 0.3], COLORS.dark, [0, 1.3, 0])];
-    line([[-d * 1.6, 1.3 + objH, 0], [0, 1.3 + objH, 0], [imgX, 1.3 + imgH, 0]], 0xd94f3d);
-    line([[-d * 1.6, 1.3 + objH, 0], [imgX, 1.3 + imgH, 0]], 0x3d7bd9);
-    sim.step = (dt) => { sim.time += dt; };
+    const axisY = 2.1, objH = 1.35;
+    const objX = -Math.min(d * 1.6, 6.4);
+    const fVis = f * 1.6;
+    const imgH = Math.max(-2.2, Math.min(2.2, objH * mag));
+    const imgX = imgD === Infinity ? 5.6
+      : (labId === 'lens' ? 1 : -1) * Math.max(-5.6, Math.min(5.6, imgD * 1.6));
+    // 광학대 레일과 받침
+    sim.items.push(dyn('box', [13.5, 0.16, 0.7], COLORS.dark, [0, 0.55, 0]));
+    for (let i = 0; i < 13; i++) sim.items.push(dyn('box', [0.06, 0.2, 0.74], COLORS.white, [-6 + i, 0.58, 0]));
+    tube([[-6.6, axisY, -0.55], [6.6, axisY, -0.55]], 0.02, 0x8a8f98, { noShadow: true });
+    const arrow = (x, h, color, opacity = 1) => {
+      const parts = [
+        dyn('cylinder', [0.07, Math.abs(h)], color, [x, axisY + h / 2, 0], { opacity, emissive: color, emissiveIntensity: 0.25 }),
+        dyn('cone', [0.19, 0.42], color, [x, axisY + h + (h >= 0 ? 0.21 : -0.21), 0],
+          { opacity, rotZ: h >= 0 ? 0 : Math.PI, emissive: color, emissiveIntensity: 0.25 }),
+        dyn('box', [0.16, axisY - 0.6, 0.16], COLORS.dark, [x, (axisY + 0.6) / 2, 0]),
+      ];
+      sim.items.push(...parts);
+      return parts;
+    };
+    arrow(objX, objH, COLORS.red);
+    if (imgD !== Infinity) arrow(imgX, imgH === 0 ? 0.1 : imgH, COLORS.blue, 0.9);
+    // 렌즈 / 오목거울 본체
+    if (labId === 'lens') {
+      sim.items.push(dyn('cylinder', [1.65, 0.2], COLORS.water, [0, axisY, 0],
+        { rotZ: Math.PI / 2, opacity: 0.38, roughness: 0.1, emissive: 0x2a6ea8, emissiveIntensity: 0.25 }));
+      const rim = dyn('ring', [1.65], COLORS.dark, [0, axisY, 0], { rotY: Math.PI / 2 });
+      sim.items.push(rim);
+    } else {
+      sim.items.push(dyn('cylinder', [1.65, 0.22], 0xd7dde3, [0.28, axisY, 0],
+        { rotZ: Math.PI / 2, metalness: 0.9, roughness: 0.12 }));
+      const rim = dyn('ring', [1.65], COLORS.dark, [0.18, axisY, 0], { rotY: Math.PI / 2 });
+      sim.items.push(rim, dyn('box', [0.35, 1.5, 0.35], COLORS.dark, [0.55, 1.3, 0]));
+    }
+    sim.items.push(dyn('box', [0.18, axisY - 0.6, 0.18], COLORS.dark, [0, (axisY + 0.6) / 2, 0]));
+    // 초점 표시
+    for (const fx of labId === 'lens' ? [-fVis, fVis] : [-fVis]) {
+      sim.items.push(dyn('sphere', [0.11], COLORS.yellow, [fx, axisY, 0.3],
+        { emissive: 0xe8b93c, emissiveIntensity: 1.1, glow: 0.9, glowOpacity: 0.5, noShadow: true }));
+    }
+    // 스크린(실상이 맺히는 곳)
+    if (imgD !== Infinity && imgD > 0) {
+      sim.items.push(dyn('box', [0.1, 3.4, 2.2], COLORS.white, [imgX + (labId === 'lens' ? 0.35 : -0.35), axisY, -0.4],
+        { opacity: 0.5, roughness: 0.9 }));
+    }
+    const objTip = [objX, axisY + objH, 0];
+    const imgTip = [imgX, axisY + imgH, 0];
+    const ray1 = [objTip, [0, axisY + objH, 0], imgTip];
+    const ray2 = [objTip, [0, axisY, 0], imgTip];
+    const ray3 = [objTip, [0, axisY + imgH, 0], imgTip];
+    tube(ray1, 0.035, COLORS.red, { emissive: 0xd94f3d, emissiveIntensity: 0.8, noShadow: true });
+    tube(ray2, 0.035, COLORS.yellow, { emissive: 0xe8b93c, emissiveIntensity: 0.8, noShadow: true });
+    tube(ray3, 0.035, COLORS.blue, { emissive: 0x3d7bd9, emissiveIntensity: 0.8, noShadow: true });
+    const flow1 = flowDots(ray1, 7, 0xffd94d, 3.4, 0.075);
+    const flow2 = flowDots(ray3, 7, 0x9fd0ff, 3.4, 0.075);
+    sim.step = (dt) => { sim.time += dt; flow1(sim.time); flow2(sim.time + 0.4); };
     return done(() => [
       ['초점 거리', p.focal + ' cm'], ['물체 거리', p.dist + ' cm'],
-      ['상 거리', imgD === Infinity ? '맺히지 않아요' : fmt(imgD, 1) + ' cm'],
+      ['상 거리', imgD === Infinity ? '맺히지 않아요' : fmt(imgD * 10, 1) + ' cm'],
       ['배율', imgD === Infinity ? '-' : fmt(Math.abs(mag)) + '배 ' + (mag < 0 ? '(거꾸로)' : '(바로)')],
-    ], () => Math.abs(mag), () => '빨강이 물체, 파랑이 상이에요.', () => imgD * 10);
+    ], () => Math.abs(mag), () => '빨강 화살표가 물체, 파랑이 상이에요. 노란 점이 초점이에요.', () => imgD * 10);
   }
-
   if (labId === 'prism') {
-    const prism = dyn('prism', [1.6, 2.6], COLORS.water, [0, 2.2, 0], { opacity: 0.45 });
-    sim.items = [prism];
-    line([[-5.5, 2.9, 0], [-0.7, 2.6, 0]], 0xf2f0ea);
-    const dev = 38 + (700 - p.wavelength) / 300 * 8; // 보라가 더 꺾임
+    const dev = 38 + (700 - p.wavelength) / 300 * 8;
+    const prism = dyn('prism', [1.7, 3.0], 0xbfd9e8, [0, 2.3, 0],
+      { opacity: 0.35, roughness: 0.08, emissive: 0x4d7a9e, emissiveIntensity: 0.2 });
+    sim.items = [prism, dyn('box', [1.6, 0.5, 1.6], COLORS.dark, [0, 0.55, 0])];
+    // 레이저와 흰 빛줄기
+    sim.items.push(dyn('box', [1.3, 0.55, 0.7], COLORS.dark, [-6.1, 3.15, 0]),
+      dyn('sphere', [0.12], COLORS.white, [-5.4, 3.15, 0],
+        { emissive: 0xffffff, emissiveIntensity: 1.6, glow: 1.5, glowOpacity: 0.65, noShadow: true }));
+    tube([[-5.4, 3.15, 0], [-0.75, 2.75, 0]], 0.07, 0xffffff,
+      { emissive: 0xffffff, emissiveIntensity: 1.0, noShadow: true });
+    tube([[-0.75, 2.75, 0], [0.75, 2.45, 0]], 0.07, 0xf2ead0,
+      { emissive: 0xf2ead0, emissiveIntensity: 0.7, opacity: 0.85, noShadow: true });
+    // 무지개 부채 + 스크린 스펙트럼 띠
     const colors = [0xd94f3d, 0xe8863c, 0xe8b93c, 0x4da35e, 0x3d7bd9, 0x6a4dd9];
+    const screenX = 5.9;
+    sim.items.push(dyn('box', [0.14, 4.6, 2.6], COLORS.white, [screenX + 0.25, 2.1, 0], { roughness: 0.9 }));
+    let selPath = null;
     colors.forEach((c, i) => {
-      const a = (dev + i * 1.6) * Math.PI / 180;
-      line([[0.7, 2.5, 0], [0.7 + Math.cos(a - 0.5) * 4.5, 2.5 - Math.sin(a - 0.5) * 4.5, 0]], c);
+      const a = (dev + i * 1.7) * Math.PI / 180;
+      const end = [screenX, 2.45 - Math.tan(a - 0.5) * (screenX - 0.75), 0];
+      tube([[0.75, 2.45, 0], end], 0.055, c, { emissive: c, emissiveIntensity: 0.95, noShadow: true });
+      const band = dyn('box', [0.08, 0.34, 1.7], c, [screenX + 0.12, end[1], 0],
+        { emissive: c, emissiveIntensity: 0.55, noShadow: true });
+      sim.items.push(band);
+      const bandWl = 680 - i * 52;
+      if (Math.abs(bandWl - p.wavelength) < 30) selPath = [[-5.4, 3.15, 0], [-0.75, 2.75, 0], [0.75, 2.45, 0], end];
     });
-    sim.step = (dt) => { sim.time += dt; };
+    if (!selPath) selPath = [[-5.4, 3.15, 0], [-0.75, 2.75, 0], [0.75, 2.45, 0], [screenX, 1.4, 0]];
+    const flow = flowDots(selPath, 10, 0xffd94d, 4.2, 0.08);
+    sim.step = (dt) => { sim.time += dt; flow(sim.time); };
     return done(() => [
       ['파장', p.wavelength + ' nm'], ['꺾이는 각도', fmt(dev, 1) + '°'],
       ['색', p.wavelength < 450 ? '보라' : p.wavelength < 500 ? '파랑' : p.wavelength < 570 ? '초록' : p.wavelength < 620 ? '노랑·주황' : '빨강'],
-    ], () => dev, () => '보라색이 가장 많이 꺾여요.', () => dev);
+    ], () => dev, () => '흰 빛이 프리즘에서 무지개로 갈라져요.', () => dev);
   }
-
   if (labId === 'shadow' || labId === 'pinhole') {
     const isShadow = labId === 'shadow';
-    const lamp = dyn('sphere', [0.3], COLORS.yellow, [-5, 2.4, 0]);
+    const lampPos = [-5.6, 2.6, 0];
+    const lamp = dyn('sphere', [0.34], COLORS.yellow, lampPos,
+      { emissive: 0xe8b93c, emissiveIntensity: 1.7, glow: 2.6, glowOpacity: 0.7, noShadow: true });
+    sim.items = [lamp, dyn('box', [0.18, 2.3, 0.18], COLORS.dark, [-5.6, 1.15, 0]),
+      dyn('box', [1.1, 0.16, 1.1], COLORS.dark, [-5.6, 0.1, 0])];
     const objSize = isShadow ? p.size : 1.2;
-    const objX = isShadow ? -5 + p.dist : -5 + p.objDist;
-    const screenX = isShadow ? 4.5 : objX + p.imgDist * 2.2;
-    const obj = dyn('box', [0.25, objSize * 2, 0.9], COLORS.red, [objX, 2.4, 0]);
-    const screen = dyn('box', [0.15, 4.4, 3], COLORS.white, [screenX, 2.2, 0]);
-    sim.items = [lamp, obj, screen];
+    const objX = isShadow ? -5.6 + p.dist : -5.6 + p.objDist;
+    const screenX = isShadow ? 4.8 : objX + p.imgDist * 2.4;
     let imgSize;
     if (isShadow) {
-      imgSize = objSize * 2 * (screenX + 5) / p.dist;
-      const shadow = dyn('box', [0.06, Math.min(imgSize, 4.2), 1.6], COLORS.dark, [screenX - 0.12, 2.4, 0], { opacity: 0.75 });
+      imgSize = objSize * 2 * (screenX + 5.6) / p.dist;
+      // 나무 물체 + 스크린 + 그림자 + 빛 원뿔
+      sim.items.push(dyn('cylinder', [0.14, objSize * 1.1], COLORS.wood, [objX, objSize * 0.55, 0]));
+      const crown = dyn('sphere', [objSize * 0.75], COLORS.green, [objX, objSize * 1.1 + objSize * 0.6, 0]);
+      sim.items.push(crown);
+      sim.items.push(dyn('box', [0.14, 4.8, 3.4], COLORS.white, [screenX, 2.4, 0], { roughness: 0.9 }));
+      const shadow = dyn('sphere', [Math.min(imgSize / 2, 2.1)], 0x2e3238, [screenX - 0.14, 2.6, 0],
+        { opacity: 0.78, noShadow: true });
+      shadow.scaleX = 0.08;
       sim.items.push(shadow);
-      line([[-5, 2.4, 0], [objX, 2.4 + objSize, 0], [screenX, 2.4 + imgSize / 2, 0]], 0xe8b93c);
-      line([[-5, 2.4, 0], [objX, 2.4 - objSize, 0], [screenX, 2.4 - imgSize / 2, 0]], 0xe8b93c);
+      const coneLen = screenX + 5.6;
+      const cone = dyn('cone', [Math.min(imgSize / 2, 2.3), coneLen], COLORS.yellow,
+        [(-5.6 + screenX) / 2, 2.6, 0],
+        { rotZ: Math.PI / 2, opacity: 0.13, emissive: 0xe8b93c, emissiveIntensity: 0.7, noShadow: true });
+      sim.items.push(cone);
+      tube([lampPos, [objX, 2.6 + objSize, 0], [screenX, 2.6 + imgSize / 2, 0]], 0.03, COLORS.yellow,
+        { emissive: 0xe8b93c, emissiveIntensity: 0.8, noShadow: true });
+      tube([lampPos, [objX, 2.6 - objSize, 0], [screenX, 2.6 - imgSize / 2, 0]], 0.03, COLORS.yellow,
+        { emissive: 0xe8b93c, emissiveIntensity: 0.8, noShadow: true });
     } else {
-      const barrier = dyn('box', [0.15, 4.4, 3], COLORS.dark, [objX + 0.4, 2.2, 0]);
-      sim.items.push(barrier);
       imgSize = 2.4 * p.imgDist / p.objDist;
-      const img = dyn('box', [0.06, Math.min(imgSize, 4.2), 1.2], COLORS.blue, [screenX - 0.12, 2.4, 0], { opacity: 0.8 });
-      sim.items.push(img);
-      line([[objX, 3.6, 0], [objX + 0.4, 2.4, 0], [screenX, 2.4 - imgSize / 2, 0]], 0xd94f3d);
-      line([[objX, 1.2, 0], [objX + 0.4, 2.4, 0], [screenX, 2.4 + imgSize / 2, 0]], 0x3d7bd9);
+      // 화살표 물체 + 바늘구멍 상자 + 거꾸로 맺힌 상
+      const holeX = objX + 0.9;
+      sim.items.push(dyn('cylinder', [0.08, 2.4], COLORS.red, [objX, 2.6, 0],
+        { emissive: 0xd94f3d, emissiveIntensity: 0.3 }));
+      sim.items.push(dyn('cone', [0.24, 0.5], COLORS.red, [objX, 4.05, 0],
+        { emissive: 0xd94f3d, emissiveIntensity: 0.3 }));
+      const camW = Math.max(screenX - holeX, 0.8);
+      sim.items.push(dyn('box', [camW, 3.6, 2.6], COLORS.wood, [holeX + camW / 2, 2.4, 0], { opacity: 0.92 }));
+      sim.items.push(dyn('box', [0.12, 3.6, 2.6], COLORS.dark, [holeX, 2.4, 0]));
+      sim.items.push(dyn('sphere', [0.09], COLORS.yellow, [holeX, 2.6, 0],
+        { emissive: 0xe8b93c, emissiveIntensity: 1.4, glow: 1.0, glowOpacity: 0.6, noShadow: true }));
+      sim.items.push(dyn('box', [0.1, 3.4, 2.2], COLORS.white, [screenX, 2.4, 0], { roughness: 0.9 }));
+      const imgH = Math.min(imgSize, 3.2);
+      sim.items.push(dyn('cylinder', [0.07, imgH], COLORS.blue, [screenX - 0.14, 2.6, 0],
+        { emissive: 0x3d7bd9, emissiveIntensity: 0.5, noShadow: true }));
+      sim.items.push(dyn('cone', [0.2, 0.42], COLORS.blue, [screenX - 0.14, 2.6 - imgH / 2 - 0.2, 0],
+        { rotZ: Math.PI, emissive: 0x3d7bd9, emissiveIntensity: 0.5, noShadow: true }));
+      tube([[objX, 3.8, 0], [holeX, 2.6, 0], [screenX, 2.6 - imgSize / 2, 0]], 0.032, COLORS.red,
+        { emissive: 0xd94f3d, emissiveIntensity: 0.85, noShadow: true });
+      tube([[objX, 1.4, 0], [holeX, 2.6, 0], [screenX, 2.6 + imgSize / 2, 0]], 0.032, COLORS.blue,
+        { emissive: 0x3d7bd9, emissiveIntensity: 0.85, noShadow: true });
+      const flow = flowDots([[objX, 3.8, 0], [holeX, 2.6, 0], [screenX, 2.6 - imgSize / 2, 0]], 8, 0xffd94d, 3.6, 0.075);
+      sim.extras.flow = flow;
     }
-    sim.step = (dt) => { sim.time += dt; };
+    sim.step = (dt) => {
+      sim.time += dt;
+      lamp.glowOpacity = 0.62 + 0.1 * Math.sin(sim.time * 5);
+      if (sim.extras.flow) sim.extras.flow(sim.time);
+    };
     return done(() => isShadow
       ? [['물체 크기', fmt(p.size * 2) + ' m'], ['그림자 크기', fmt(imgSize) + ' m'], ['배율', fmt(imgSize / (p.size * 2), 1) + '배']]
       : [['물체 크기', '2.4 m'], ['상 크기', fmt(imgSize) + ' m'], ['방향', '거꾸로 맺혀요']],
-      () => imgSize, () => isShadow ? '물체를 광원에 가까이 해 보세요.' : '상이 거꾸로 맺혀요.', () => imgSize);
+      () => imgSize, () => isShadow ? '빛 원뿔이 스크린에 닿는 크기를 보세요.' : '빛이 구멍에서 교차해 상이 거꾸로 맺혀요.', () => imgSize);
   }
-
   if (['ohm', 'series', 'parallel', 'power'].includes(labId)) {
     let current, totalR, powerW;
     if (labId === 'ohm') { totalR = p.resist; current = calc.ohm(p.volt, p.resist); powerW = p.volt * current; }
     if (labId === 'series') { totalR = calc.seriesR(p.r1, p.r2); current = calc.ohm(p.volt, totalR); powerW = p.volt * current; }
     if (labId === 'parallel') { totalR = calc.parallelR(p.r1, p.r2); current = calc.ohm(p.volt, totalR); powerW = p.volt * current; }
     if (labId === 'power') { totalR = p.resist; current = calc.ohm(p.volt, p.resist); powerW = calc.power(p.volt, p.resist); }
-    const W = 4.4, H = 2.6, cy = 2.1;
-    line([[-W, cy - H / 2, 0], [W, cy - H / 2, 0], [W, cy + H / 2, 0], [-W, cy + H / 2, 0], [-W, cy - H / 2, 0]], 0x8a8f98);
-    const battery = dyn('box', [0.5, 1.1, 0.6], COLORS.dark, [-W, cy, 0]);
-    const bulbBright = Math.min(powerW / 12, 1);
-    const bulb = dyn('sphere', [0.5], bulbBright > 0.55 ? 0xffd94d : bulbBright > 0.2 ? 0xe8b93c : 0x9a8f7a, [W, cy, 0]);
-    sim.items = [battery, bulb];
-    if (labId === 'series') sim.items.push(dyn('box', [1.1, 0.45, 0.5], COLORS.blue, [-1.4, cy + H / 2, 0]), dyn('box', [1.1, 0.45, 0.5], COLORS.green, [1.4, cy + H / 2, 0]));
-    else if (labId === 'parallel') {
-      sim.items.push(dyn('box', [1.1, 0.45, 0.5], COLORS.blue, [0, cy + H / 2, 0]), dyn('box', [1.1, 0.45, 0.5], COLORS.green, [0, cy - H / 2, 0]));
-    } else sim.items.push(dyn('box', [1.3, 0.5, 0.5], COLORS.blue, [0, cy + H / 2, 0]));
-    const electrons = [];
-    for (let i = 0; i < 14; i++) { const e = dyn('sphere', [0.09], COLORS.yellow, [0, 0, 0.15]); electrons.push(e); sim.items.push(e); }
-    const perim = 2 * (2 * W + H);
-    const posOnPath = (s) => {
-      s = ((s % perim) + perim) % perim;
-      if (s < 2 * W) return [-W + s, cy - H / 2, 0.15];
-      s -= 2 * W; if (s < H) return [W, cy - H / 2 + s, 0.15];
-      s -= H; if (s < 2 * W) return [W - s, cy + H / 2, 0.15];
-      s -= 2 * W; return [-W, cy + H / 2 - s, 0.15];
+    const W = 4.3, D = 1.9, wy = 1.45;
+    // 실험판
+    sim.items.push(dyn('box', [10.6, 0.28, 5.4], COLORS.wood, [0, 0.72, 0]));
+    for (const [lx, lz] of [[-4.8, -2.2], [4.8, -2.2], [-4.8, 2.2], [4.8, 2.2]]) {
+      sim.items.push(dyn('box', [0.35, 0.7, 0.35], COLORS.dark, [lx, 0.3, lz]));
+    }
+    const wire = (pts) => tube(pts, 0.045, 0xb87333, { metalness: 0.65, roughness: 0.35, noShadow: true });
+    // 바깥 고리 전선
+    wire([[-W, wy, -D], [W, wy, -D], [W, wy, D], [-W, wy, D], [-W, wy, -D]]);
+    // 건전지 (왼쪽)
+    sim.items.push(dyn('box', [0.85, 0.75, 1.5], COLORS.dark, [-W, 1.25, 0]));
+    for (const dz of [-0.38, 0.38]) {
+      sim.items.push(dyn('cylinder', [0.21, 0.95], dz < 0 ? COLORS.red : COLORS.blue, [-W, 1.75, dz],
+        { metalness: 0.3 }));
+      sim.items.push(dyn('cylinder', [0.09, 0.16], COLORS.gray, [-W, 2.3, dz], { metalness: 0.8 }));
+    }
+    // 전구 (오른쪽): 전력에 따라 밝기·글로우
+    const bright = Math.min(powerW / 14, 1);
+    const bulb = dyn('sphere', [0.55], bright > 0.5 ? 0xffd94d : bright > 0.18 ? 0xe8b93c : 0x9a8f7a,
+      [W, 1.95, 0], { emissive: 0xffc93c, emissiveIntensity: 0.25 + bright * 1.9,
+        glow: 1.2 + bright * 3.2, glowOpacity: 0.25 + bright * 0.55, noShadow: true });
+    sim.items.push(bulb, dyn('cylinder', [0.26, 0.5], COLORS.gray, [W, 1.25, 0], { metalness: 0.7 }));
+    // 저항: 원통 + 색띠
+    const resistor = (x, z, ohms, color) => {
+      const len = 0.9 + Math.min(ohms, 50) / 50 * 0.7;
+      sim.items.push(dyn('cylinder', [0.27, len], 0xe3d3ae, [x, wy + 0.12, z], { rotZ: Math.PI / 2 }));
+      for (let i = -1; i <= 1; i++) {
+        const band = dyn('ring', [0.28], i === 0 ? color : COLORS.dark, [x + i * len / 3.2, wy + 0.12, z],
+          { rotY: Math.PI / 2 });
+        sim.items.push(band);
+      }
+      sim.items.push(dyn('box', [0.16, 0.55, 0.16], COLORS.dark, [x, 1.1, z]));
     };
+    const flows = [];
+    const loopPath = [[-W, wy, -D], [W, wy, -D], [W, wy, D], [-W, wy, D], [-W, wy, -D]];
+    if (labId === 'series') {
+      resistor(-1.7, -D, p.r1, COLORS.blue);
+      resistor(1.7, -D, p.r2, COLORS.green);
+      flows.push(flowDots(loopPath, 16, COLORS.yellow, 1.6, 0.1));
+    } else if (labId === 'parallel') {
+      resistor(0, -D, p.r1, COLORS.blue);
+      resistor(0, 0, p.r2, COLORS.green);
+      wire([[-W, wy, 0], [W, wy, 0]]);
+      const branchA = [[-W, wy, -D], [W, wy, -D], [W, wy, D], [-W, wy, D], [-W, wy, -D]];
+      const branchB = [[-W, wy, 0], [W, wy, 0], [W, wy, D], [-W, wy, D], [-W, wy, 0]];
+      flows.push(flowDots(branchA, 10, COLORS.yellow, 1.6, 0.1));
+      flows.push(flowDots(branchB, 10, 0x9fd0ff, 1.6, 0.1));
+      sim.extras.branchSpeeds = [p.volt / p.r1, p.volt / p.r2];
+    } else {
+      resistor(0, -D, p.resist, COLORS.blue);
+      flows.push(flowDots(loopPath, 16, COLORS.yellow, 1.6, 0.1));
+    }
     sim.step = (dt) => {
       sim.time += dt;
-      electrons.forEach((e, i) => { e.pos = posOnPath(i * perim / 14 + sim.time * current * 2.2); });
+      if (labId === 'parallel') {
+        flows[0](sim.time, Math.max(sim.extras.branchSpeeds[0] * 1.4, 0.15));
+        flows[1](sim.time, Math.max(sim.extras.branchSpeeds[1] * 1.4, 0.15));
+      } else {
+        flows[0](sim.time, Math.max(current * 1.6, 0.12));
+      }
+      bulb.glowOpacity = (0.25 + bright * 0.55) * (0.92 + 0.08 * Math.sin(sim.time * 7));
     };
     return done(() => {
       const base = [['전체 저항', fmt(totalR, 1) + ' Ω'], ['전류', fmt(current) + ' A'], ['전력', fmt(powerW, 1) + ' W']];
       if (labId === 'series') base.push(['저항1 전압', fmt(current * p.r1, 1) + ' V'], ['저항2 전압', fmt(current * p.r2, 1) + ' V']);
       if (labId === 'parallel') base.push(['저항1 전류', fmt(p.volt / p.r1) + ' A'], ['저항2 전류', fmt(p.volt / p.r2) + ' A']);
       return base;
-    }, () => current, () => '노란 점이 전류의 흐름이에요. 빠를수록 전류가 커요.', () => current);
+    }, () => current, () => '노란 점의 빠르기가 전류 크기예요. 전구 밝기도 보세요.', () => current);
   }
-
   if (labId === 'electromagnet') {
-    const core = dyn('cylinder', [0.45, 2.6], COLORS.gray, [0, 3.1, 0]);
-    const coil = dyn('cylinder', [0.62, 1.7], COLORS.red, [0, 3.3, 0], { opacity: 0.85 });
-    sim.items = [core, coil];
+    const core = dyn('cylinder', [0.45, 2.7], COLORS.gray, [0, 3.15, 0], { metalness: 0.75, roughness: 0.3 });
+    sim.items = [core, dyn('cylinder', [0.5, 0.22], COLORS.red, [0, 4.55, 0]),
+      dyn('box', [3.6, 0.2, 1.6], COLORS.wood, [0, 0.35, 0])];
+    // 코일: 감은 수에 따라 촘촘해지는 나선 튜브
+    const visualTurns = Math.max(4, Math.min(22, Math.round(p.turns / 9)));
+    tube(helixY(0, 3.35, 0, 0.66, 1.9, visualTurns), 0.075, 0xb87333,
+      { metalness: 0.7, roughness: 0.3, emissive: 0x5a2d08, emissiveIntensity: 0.35 });
+    // 자기장선: 세기와 함께 진해지는 고리들
+    const strength = Math.min(p.current * p.turns / 300, 1);
+    for (const az of [0, Math.PI / 3, 2 * Math.PI / 3]) {
+      for (const [rx, ry] of [[1.15, 1.85], [1.75, 2.35]]) {
+        tube(ellipsePts(0, 3.15, 0, rx, ry, az), 0.026, COLORS.blue,
+          { opacity: 0.18 + strength * 0.62, emissive: 0x3d7bd9, emissiveIntensity: 0.7, noShadow: true });
+      }
+    }
+    // 건전지와 전선
+    sim.items.push(dyn('box', [1.1, 0.8, 0.8], COLORS.dark, [-3.1, 0.85, 0]));
+    sim.items.push(dyn('cylinder', [0.2, 0.9], COLORS.red, [-3.35, 1.55, 0]));
+    sim.items.push(dyn('cylinder', [0.2, 0.9], COLORS.blue, [-2.85, 1.55, 0]));
+    tube([[-3.35, 2.0, 0], [-1.8, 2.6, 0.4], [-0.66, 4.3, 0]], 0.04, COLORS.red, { noShadow: true });
+    tube([[-2.85, 2.0, 0], [-1.6, 1.6, -0.4], [-0.66, 2.45, 0]], 0.04, COLORS.blue, { noShadow: true });
     const clips = Math.round(Math.min(p.current * p.turns / 6, 60));
     const clipItems = [];
     for (let i = 0; i < 24; i++) {
-      const c = dyn('box', [0.34, 0.1, 0.16], COLORS.dark, [(i % 6 - 2.5) * 0.55, 0.35 + Math.floor(i / 6) * 0.16, 0]);
+      const c = dyn('ring', [0.17], COLORS.dark, [(i % 6 - 2.5) * 0.55, 0.55 + Math.floor(i / 6) * 0.14, (i % 3 - 1) * 0.3],
+        { rotX: Math.PI / 2.4, metalness: 0.8, roughness: 0.3 });
       clipItems.push(c); sim.items.push(c);
     }
     sim.step = (dt) => {
       sim.time += dt;
       const lifted = Math.min(Math.round(clips / 2.5), 24);
       clipItems.forEach((c, i) => {
-        const targetY = i < lifted ? 1.75 - Math.floor(i / 6) * 0.22 : 0.35 + Math.floor(i / 6) * 0.16;
+        const targetY = i < lifted ? 1.72 - Math.floor(i / 6) * 0.2 : 0.55 + Math.floor(i / 6) * 0.14;
         c.pos[1] += (targetY - c.pos[1]) * Math.min(dt * 3, 1);
-        if (i < lifted) c.pos[0] += ((i % 6 - 2.5) * 0.3 - c.pos[0]) * Math.min(dt * 3, 1);
+        if (i < lifted) {
+          c.pos[0] += ((i % 6 - 2.5) * 0.28 - c.pos[0]) * Math.min(dt * 3, 1);
+          c.pos[2] += ((i % 3 - 1) * 0.22 - c.pos[2]) * Math.min(dt * 3, 1);
+        }
       });
     };
     return done(() => [
       ['전류 × 감은 수', fmt(p.current * p.turns, 0) + ' A·번'],
       ['들어 올리는 클립', clips + '개 쯤'],
-    ], () => clips, () => '전류와 감은 수를 바꿔 보세요.', () => clips);
+    ], () => clips, () => '파란 자기장선이 진할수록 자석이 세요.', () => clips);
   }
-
   if (labId === 'magnet' || labId === 'coulomb') {
     const isMag = labId === 'magnet';
-    const distM = isMag ? p.dist / 10 : p.dist / 10;
-    const a = dyn('box', [1.6, 0.55, 0.7], COLORS.red, [-distM / 2 - 0.8, 2, 0]);
-    const b = dyn('box', [1.6, 0.55, 0.7], isMag ? (p.pole === 0 ? COLORS.blue : COLORS.red) : (p.q2 >= 0 ? COLORS.red : COLORS.blue), [distM / 2 + 0.8, 2, 0]);
-    if (!isMag) { a.kind = 'sphere'; a.size = [0.5]; b.kind = 'sphere'; b.size = [0.5]; }
-    sim.items = [a, b];
+    const distM = p.dist / 10;
     const force = isMag ? 900 / (p.dist * p.dist) : Math.abs(calc.coulomb(p.q1, p.q2, p.dist));
     const attract = isMag ? p.pole === 0 : p.q1 * p.q2 < 0;
+    const aX = -distM / 2 - 0.8, bX = distM / 2 + 0.8;
+    const movers = [];
+    if (isMag) {
+      // 막대자석 두 개 (N 빨강 / S 파랑 반반)
+      const half = (cx, color) => {
+        const h = dyn('box', [0.8, 0.62, 0.75], color, [cx, 2.1, 0], { metalness: 0.35, roughness: 0.4 });
+        sim.items.push(h); movers.push(h); return h;
+      };
+      half(aX - 0.4, COLORS.blue); half(aX + 0.4, COLORS.red);
+      if (attract) { half(bX - 0.4, COLORS.blue); half(bX + 0.4, COLORS.red); }
+      else { half(bX - 0.4, COLORS.red); half(bX + 0.4, COLORS.blue); }
+      for (const sx of [aX, bX]) sim.items.push(dyn('box', [0.18, 1.75, 0.5], COLORS.dark, [sx, 1.05, 0]));
+      // 자기장선
+      const gapL = aX + 0.8, gapR = bX - 0.8;
+      for (const z of [-0.55, 0, 0.55]) {
+        for (const h of [1.1, 1.9]) {
+          if (attract) {
+            tube(bez([gapL, 2.1, z], [gapL + 0.4, 2.1 + h, z], [gapR - 0.4, 2.1 + h, z], [gapR, 2.1, z]),
+              0.028, COLORS.blue, { opacity: 0.75, emissive: 0x3d7bd9, emissiveIntensity: 0.6, noShadow: true });
+            tube(bez([gapL, 2.1, z], [gapL + 0.4, 2.1 - h, z], [gapR - 0.4, 2.1 - h, z], [gapR, 2.1, z]),
+              0.028, COLORS.blue, { opacity: 0.75, emissive: 0x3d7bd9, emissiveIntensity: 0.6, noShadow: true });
+          } else {
+            tube(bez([gapL, 2.1, z], [gapL + 0.9, 2.1 + h * 0.8, z], [gapL + 1.5, 2.1 + h * 1.25, z], [gapL + 2.6, 2.1 + h * 1.35, z]),
+              0.028, COLORS.blue, { opacity: 0.75, emissive: 0x3d7bd9, emissiveIntensity: 0.6, noShadow: true });
+            tube(bez([gapR, 2.1, z], [gapR - 0.9, 2.1 + h * 0.8, z], [gapR - 1.5, 2.1 + h * 1.25, z], [gapR - 2.6, 2.1 + h * 1.35, z]),
+              0.028, COLORS.blue, { opacity: 0.75, emissive: 0x3d7bd9, emissiveIntensity: 0.6, noShadow: true });
+          }
+        }
+      }
+      // 나침반 바늘
+      const needle = dyn('cone', [0.13, 0.85], COLORS.red, [0, 3.9, 0], { rotZ: attract ? -Math.PI / 2 : Math.PI / 2 });
+      sim.items.push(needle, dyn('cylinder', [0.42, 0.1], COLORS.white, [0, 3.82, 0]));
+    } else {
+      const mkCharge = (x, q) => {
+        const col = q >= 0 ? COLORS.red : COLORS.blue;
+        const ball = dyn('sphere', [0.52], col, [x, 2.1, 0],
+          { emissive: col, emissiveIntensity: 0.45, glow: 1.7, glowOpacity: 0.4, noShadow: true });
+        sim.items.push(ball); movers.push(ball);
+        // + / − 표시
+        const bar1 = dyn('box', [0.55, 0.13, 0.06], COLORS.white, [x, 2.1, 0.52], { noShadow: true });
+        sim.items.push(bar1); movers.push(bar1);
+        if (q >= 0) {
+          const bar2 = dyn('box', [0.13, 0.55, 0.06], COLORS.white, [x, 2.1, 0.52], { noShadow: true });
+          sim.items.push(bar2); movers.push(bar2);
+        }
+        sim.items.push(dyn('box', [0.16, 1.55, 0.4], COLORS.dark, [x, 0.95, 0]));
+      };
+      mkCharge(aX, p.q1); mkCharge(bX, p.q2);
+      for (const z of [-0.7, 0, 0.7]) {
+        for (const h of [1.0, 1.8]) {
+          if (attract) {
+            tube(bez([aX + 0.5, 2.1, z * 0.4], [aX + 1.2, 2.1 + h, z], [bX - 1.2, 2.1 + h, z], [bX - 0.5, 2.1, z * 0.4]),
+              0.026, COLORS.yellow, { opacity: 0.8, emissive: 0xe8b93c, emissiveIntensity: 0.6, noShadow: true });
+            tube(bez([aX + 0.5, 2.1, z * 0.4], [aX + 1.2, 2.1 - h, z], [bX - 1.2, 2.1 - h, z], [bX - 0.5, 2.1, z * 0.4]),
+              0.026, COLORS.yellow, { opacity: 0.8, emissive: 0xe8b93c, emissiveIntensity: 0.6, noShadow: true });
+          } else {
+            tube(bez([aX + 0.5, 2.1, z * 0.4], [aX + 1.4, 2.1 + h * 0.9, z], [aX + 2.0, 2.1 + h * 1.3, z], [aX + 3.0, 2.1 + h * 1.4, z]),
+              0.026, COLORS.yellow, { opacity: 0.8, emissive: 0xe8b93c, emissiveIntensity: 0.6, noShadow: true });
+            tube(bez([bX - 0.5, 2.1, z * 0.4], [bX - 1.4, 2.1 + h * 0.9, z], [bX - 2.0, 2.1 + h * 1.3, z], [bX - 3.0, 2.1 + h * 1.4, z]),
+              0.026, COLORS.yellow, { opacity: 0.8, emissive: 0xe8b93c, emissiveIntensity: 0.6, noShadow: true });
+          }
+        }
+      }
+    }
+    const baseX = movers.map(m => m.pos[0]);
     sim.step = (dt) => {
       sim.time += dt;
-      const wob = Math.sin(sim.time * 2.2) * 0.06 * Math.min(force, 3);
-      a.pos[0] = -distM / 2 - 0.8 + (attract ? wob : -wob);
-      b.pos[0] = distM / 2 + 0.8 - (attract ? wob : -wob);
+      const wob = Math.sin(sim.time * 2.2) * 0.07 * Math.min(force, 3);
+      movers.forEach((m, i) => {
+        const side = baseX[i] < 0 ? 1 : -1;
+        m.pos[0] = baseX[i] + side * (attract ? wob : -wob);
+      });
     };
     return done(() => [
       ['힘의 크기', isMag ? fmt(force) + ' (상대값)' : fmt(force) + ' N'],
       ['방향', attract ? '서로 당겨요' : '서로 밀어요'],
-    ], () => force, () => '가까울수록 힘이 세져요.', () => force);
+    ], () => force, () => isMag ? '파란 자기장선이 극 사이를 이어요.' : '노란 전기력선이 전하 사이를 이어요.', () => force);
   }
-
   if (labId === 'generator') {
-    const coil = dyn('ring', [0.95, 0.16], COLORS.red, [1.6, 2.2, 0], { rotY: Math.PI / 2 });
-    const magnet = dyn('box', [1.8, 0.55, 0.7], COLORS.blue, [-1, 2.2, 0]);
-    sim.items = [coil, magnet];
+    const cy = 2.3;
+    // 자석 극과 자기장선
+    sim.items.push(dyn('box', [0.75, 2.9, 1.5], COLORS.red, [-2.75, cy, 0], { metalness: 0.35 }));
+    sim.items.push(dyn('box', [0.75, 2.9, 1.5], COLORS.blue, [2.75, cy, 0], { metalness: 0.35 }));
+    for (const fy of [-1.0, -0.5, 0, 0.5, 1.0]) {
+      tube([[-2.35, cy + fy, 0], [2.35, cy + fy, 0]], 0.024, COLORS.blue,
+        { opacity: 0.55, emissive: 0x3d7bd9, emissiveIntensity: 0.6, noShadow: true });
+      const ah = dyn('cone', [0.11, 0.34], COLORS.blue, [0.9, cy + fy, 0], { rotZ: -Math.PI / 2, noShadow: true });
+      sim.items.push(ah);
+    }
+    // 회전 코일 틀 (감은 수만큼 겹쳐 표시)
+    const frames = [];
+    const frameCount = Math.max(2, Math.min(6, Math.round(p.turns / 70)));
+    for (let i = 0; i < frameCount; i++) {
+      const fr = tube([[0, cy, 0], [1, cy, 0]], 0.05, 0xb87333,
+        { dynamicPoints: true, metalness: 0.7, roughness: 0.3, emissive: 0x5a2d08, emissiveIntensity: 0.4 });
+      fr.zOff = (i - (frameCount - 1) / 2) * 0.14;
+      frames.push(fr);
+    }
+    const axle = dyn('cylinder', [0.11, 3.4], COLORS.gray, [0, cy, 0], { rotX: Math.PI / 2, metalness: 0.8 });
+    const crankArm = dyn('box', [0.14, 1.15, 0.14], COLORS.dark, [0, cy, 1.85]);
+    const crankGrip = dyn('cylinder', [0.13, 0.65], COLORS.wood, [0, cy, 2.15], { rotX: Math.PI / 2 });
+    sim.items.push(axle, crankArm, crankGrip,
+      dyn('box', [0.3, cy - 0.4, 0.4], COLORS.dark, [0, (cy - 0.4) / 2 + 0.2, -1.5]),
+      dyn('box', [7.6, 0.2, 3.4], COLORS.wood, [0, 0.32, 0]));
+    // 전구와 전선
+    const bulb = dyn('sphere', [0.42], 0xffd94d, [4.3, 3.6, 0],
+      { emissive: 0xffc93c, emissiveIntensity: 0.6, glow: 2.2, glowOpacity: 0.5, noShadow: true });
+    sim.items.push(bulb, dyn('cylinder', [0.2, 0.4], COLORS.gray, [4.3, 3.05, 0], { metalness: 0.7 }),
+      dyn('box', [0.18, 2.6, 0.18], COLORS.dark, [4.3, 1.7, 0]));
+    tube([[0.4, cy - 1.2, 0.8], [2.6, 0.8, 0.9], [4.3, 2.85, 0.2]], 0.04, COLORS.red, { noShadow: true });
+    tube([[-0.4, cy - 1.2, 0.8], [1.8, 0.7, 1.2], [4.05, 2.85, -0.2]], 0.04, COLORS.blue, { noShadow: true });
     const emfMax = p.turns * p.speed * 0.02;
-    let emf = 0;
+    let emf = 0, ang = 0;
     sim.step = (dt) => {
       sim.time += dt;
-      const ph = sim.time * p.speed * 1.6;
-      magnet.pos[0] = 0.2 + Math.sin(ph) * 1.7;
-      emf = emfMax * Math.cos(ph);
+      ang += p.speed * 2.4 * dt;
+      emf = emfMax * Math.sin(ang);
+      const ux = Math.cos(ang), uy = Math.sin(ang);
+      const vx = -Math.sin(ang), vy = Math.cos(ang);
+      for (const fr of frames) {
+        const c = [[1.15, 0.9], [1.15, -0.9], [-1.15, -0.9], [-1.15, 0.9], [1.15, 0.9]]
+          .map(([a, b]) => [ux * a + vx * b, cy + uy * a + vy * b, fr.zOff]);
+        fr.points = c;
+      }
+      crankArm.pos = [Math.cos(ang) * 0.55, cy + Math.sin(ang) * 0.55, 1.85];
+      crankArm.rotZ = ang - Math.PI / 2;
+      crankGrip.pos = [Math.cos(ang) * 1.1, cy + Math.sin(ang) * 1.1, 2.15];
+      const glowK = Math.min(Math.abs(emf) / Math.max(emfMax, 0.01), 1);
+      bulb.emissiveIntensity = 0.2 + glowK * 2.0;
+      bulb.glow = 1.2 + glowK * 2.6;
+      bulb.glowOpacity = 0.2 + glowK * 0.55;
     };
     return done(() => [
       ['지금 전압', fmt(emf, 1) + ' V'], ['최대 전압', fmt(emfMax, 1) + ' V'],
-    ], () => emf, () => '자석이 오갈 때 전압이 생겨요.', () => emfMax);
+    ], () => emf, () => '손잡이를 돌리듯 코일이 자석 사이에서 돌아요.', () => emfMax);
   }
-
   if (labId === 'motor') {
-    const rotor = dyn('box', [0.5, 2.2, 0.5], COLORS.red, [0, 2.2, 0]);
-    const coilRing = dyn('ring', [1.5, 0.14], COLORS.gray, [0, 2.2, 0]);
-    sim.items = [rotor, coilRing,
-      dyn('box', [0.6, 2.4, 0.8], COLORS.blue, [-2.1, 2.2, 0]),
-      dyn('box', [0.6, 2.4, 0.8], COLORS.red, [2.1, 2.2, 0])];
+    const cy = 2.3;
+    const stator = dyn('ring', [2.05], COLORS.gray, [0, cy, -0.35], { metalness: 0.6, roughness: 0.35 });
+    sim.items.push(stator,
+      dyn('box', [0.7, 2.2, 0.9], COLORS.red, [-1.85, cy, 0], { metalness: 0.35 }),
+      dyn('box', [0.7, 2.2, 0.9], COLORS.blue, [1.85, cy, 0], { metalness: 0.35 }),
+      dyn('box', [6.4, 0.2, 3.2], COLORS.wood, [0, 0.32, 0]),
+      dyn('box', [0.3, 1.9, 0.4], COLORS.dark, [0, 1.25, -0.9]));
+    for (const fy of [-0.75, 0, 0.75]) {
+      tube([[-1.45, cy + fy, -0.2], [1.45, cy + fy, -0.2]], 0.024, COLORS.blue,
+        { opacity: 0.5, emissive: 0x3d7bd9, emissiveIntensity: 0.6, noShadow: true });
+    }
+    const frames = [];
+    for (let i = 0; i < 3; i++) {
+      const fr = tube([[0, cy, 0], [1, cy, 0]], 0.055, 0xb87333,
+        { dynamicPoints: true, metalness: 0.7, roughness: 0.3, emissive: 0x5a2d08, emissiveIntensity: 0.4 });
+      fr.zOff = (i - 1) * 0.16;
+      frames.push(fr);
+    }
+    const axle = dyn('cylinder', [0.11, 3.2], COLORS.gray, [0, cy, 0.3], { rotX: Math.PI / 2, metalness: 0.8 });
+    sim.items.push(axle, dyn('cylinder', [0.3, 0.5], COLORS.yellow, [0, cy, -0.75], { rotX: Math.PI / 2, metalness: 0.6 }));
+    // 선풍기 날개
+    const blades = [];
+    for (let i = 0; i < 3; i++) {
+      const bl = dyn('box', [0.62, 1.5, 0.08], COLORS.blue, [0, cy, 1.55], { opacity: 0.88 });
+      blades.push(bl); sim.items.push(bl);
+    }
+    sim.items.push(dyn('sphere', [0.3], COLORS.dark, [0, cy, 1.6]));
+    // 건전지와 전선
+    sim.items.push(dyn('box', [1.1, 0.8, 0.8], COLORS.dark, [-3.6, 0.85, 0.8]));
+    sim.items.push(dyn('cylinder', [0.2, 0.9], COLORS.red, [-3.85, 1.55, 0.8]));
+    sim.items.push(dyn('cylinder', [0.2, 0.9], COLORS.blue, [-3.35, 1.55, 0.8]));
+    tube([[-3.85, 2.0, 0.8], [-2.2, 1.4, 0.4], [-0.35, cy - 0.5, -0.7]], 0.04, COLORS.red, { noShadow: true });
+    tube([[-3.35, 2.0, 0.8], [-1.8, 1.1, 0.9], [0.35, cy - 0.5, -0.7]], 0.04, COLORS.blue, { noShadow: true });
     const rpm = p.current * p.magnet * 900;
     let ang = 0;
     sim.step = (dt) => {
       sim.time += dt;
-      ang += rpm / 60 * 2 * Math.PI * dt * 0.12; // 보기 좋게 느리게 표시
-      rotor.rotZ = ang;
+      ang += rpm / 60 * 2 * Math.PI * dt * 0.1;
+      const ux = Math.cos(ang), uy = Math.sin(ang);
+      const vx = -Math.sin(ang), vy = Math.cos(ang);
+      for (const fr of frames) {
+        fr.points = [[1.05, 0.8], [1.05, -0.8], [-1.05, -0.8], [-1.05, 0.8], [1.05, 0.8]]
+          .map(([a, b]) => [ux * a + vx * b, cy + uy * a + vy * b, fr.zOff]);
+      }
+      blades.forEach((bl, i) => {
+        const a = ang + i * Math.PI * 2 / 3;
+        bl.pos = [Math.cos(a) * 0.85, cy + Math.sin(a) * 0.85, 1.55];
+        bl.rotZ = a - Math.PI / 2;
+        bl.rotY = 0.5;
+      });
     };
     return done(() => [
       ['회전 속도', fmt(rpm, 0) + ' rpm'],
       ['돌리는 힘 (상대값)', fmt(p.current * p.magnet) + ''],
-    ], () => rpm, () => '전류를 키우면 더 빠르게 돌아요.', () => rpm);
+    ], () => rpm, () => '코일이 돌며 선풍기 날개까지 돌려요.', () => rpm);
   }
-
   if (labId === 'heating' || labId === 'phase') {
-    const pot = dyn('cylinder', [1.5, 1.6], COLORS.gray, [0, 1.1, 0]);
-    const water = dyn('cylinder', [1.35, 1.1], COLORS.water, [0, 1.05, 0], { opacity: 0.75 });
-    const thermo = dyn('box', [0.28, 1, 0.28], COLORS.red, [2.6, 0.8, 0]);
-    sim.items = [pot, water, thermo];
+    // 버너와 불꽃
+    sim.items.push(dyn('cylinder', [1.7, 0.35], COLORS.dark, [0, 0.35, 0]),
+      dyn('box', [3.8, 0.18, 2.6], COLORS.wood, [0, 0.12, 0]));
+    const flames = [];
+    for (let i = 0; i < 7; i++) {
+      const a = i / 7 * Math.PI * 2;
+      const fl = dyn('cone', [0.24, 0.85], i % 2 ? 0xe8863c : 0x3d7bd9,
+        [Math.cos(a) * 0.85, 0.85, Math.sin(a) * 0.85],
+        { opacity: 0.85, emissive: i % 2 ? 0xe8863c : 0x3d7bd9, emissiveIntensity: 1.1, noShadow: true });
+      flames.push(fl); sim.items.push(fl);
+    }
+    // 유리 냄비와 물
+    const pot = dyn('cylinder', [1.55, 1.9], 0xbfd4de, [0, 1.95, 0], { opacity: 0.28, roughness: 0.1 });
+    const water = dyn('cylinder', [1.4, 1.35], COLORS.water, [0, 1.7, 0], { opacity: 0.55, roughness: 0.15 });
+    const thermoTube = dyn('cylinder', [0.11, 3.1], 0xd7dde3, [2.7, 2.1, 0], { opacity: 0.5, roughness: 0.1 });
+    const thermo = dyn('cylinder', [0.07, 0.6], COLORS.red, [2.7, 0.9, 0],
+      { emissive: 0xd94f3d, emissiveIntensity: 0.5, noShadow: true });
+    sim.items.push(pot, water, thermoTube, thermo,
+      dyn('sphere', [0.2], COLORS.red, [2.7, 0.62, 0], { emissive: 0xd94f3d, emissiveIntensity: 0.5 }));
+    // 거품과 김
+    const bubbles = [], steams = [];
+    for (let i = 0; i < 20; i++) {
+      const b = dyn('sphere', [0.06 + (i % 4) * 0.025], 0xeaf6ff,
+        [(Math.sin(i * 37.3) * 0.95), 1.15 + (i % 7) * 0.16, Math.cos(i * 23.7) * 0.95],
+        { opacity: 0.75, noShadow: true });
+      b.seed = i * 0.37; bubbles.push(b); sim.items.push(b);
+    }
+    for (let i = 0; i < 10; i++) {
+      const st = dyn('sphere', [0.24], 0xffffff, [Math.sin(i * 51.7) * 0.8, 3.1 + (i % 5) * 0.35, Math.cos(i * 31.3) * 0.8],
+        { opacity: 0, noShadow: true });
+      st.seed = i * 0.61; steams.push(st); sim.items.push(st);
+    }
+    const animateHeat = (tempNow, powerNow) => {
+      const heatK = powerNow / 2000;
+      flames.forEach((fl, i) => {
+        const flick = 0.75 + 0.35 * Math.sin(sim.time * 11 + i * 1.7);
+        fl.scaleY = (0.45 + heatK * 1.15) * flick;
+        fl.pos[1] = 0.55 + 0.42 * fl.scaleY;
+      });
+      const boilK = Math.max(0, Math.min((tempNow - 55) / 45, 1));
+      bubbles.forEach((b) => {
+        const rise = (sim.time * (0.25 + boilK * 1.1) + b.seed) % 1.25;
+        b.pos[1] = 1.1 + rise;
+        b.opacity = 0.15 + boilK * 0.65;
+        const sc = 0.6 + boilK * 0.9;
+        b.scale = sc;
+      });
+      steams.forEach((st) => {
+        const rise = (sim.time * 0.45 + st.seed) % 1.9;
+        st.pos[1] = 3.0 + rise;
+        st.pos[0] += Math.sin(sim.time * 1.6 + st.seed * 9) * 0.0016;
+        st.opacity = boilK * 0.4 * (1 - rise / 1.9);
+        st.scale = 0.8 + rise * 0.8;
+      });
+      const colH = 0.35 + Math.max(tempNow, 0) / 100 * 2.7;
+      thermo.size[1] = colH;
+      thermo.pos[1] = 0.62 + colH / 2;
+    };
     let temp, state = '';
     if (labId === 'heating') {
+      temp = 20;
       const boilTime = calc.heatTime(p.mass, p.power);
       sim.step = (dt) => {
         sim.time += dt;
         temp = Math.min(100, 20 + 80 * sim.time / boilTime);
-        thermo.size[1] = 0.4 + temp / 100 * 2.6;
-        thermo.pos[1] = 0.3 + thermo.size[1] / 2;
+        animateHeat(temp, p.power);
       };
       return done(() => [
         ['물 온도', fmt(temp ?? 20, 0) + ' ℃'], ['끓는 데 걸리는 시간', fmt(boilTime, 0) + ' 초'],
         ['필요한 열량', fmt(p.mass * 4200 * 80 / 1000, 0) + ' kJ'],
-      ], () => temp ?? 20, () => '물이 데워지고 있어요. (빠르게 보여줘요)', () => boilTime);
+      ], () => temp ?? 20, () => '거품과 김이 늘어나는 것을 보세요. (빠르게 보여줘요)', () => boilTime);
     }
-    // 상태 변화: -10℃ 얼음 → 녹기 → 물 가열 → 끓기 (시간 축소 표시)
     const m = p.mass, P = p.power;
     const tWarmIce = m * 2100 * 10 / P, tMelt = m * 334000 / P, tWarmWater = m * 4200 * 100 / P;
     const total = tWarmIce + tMelt + tWarmWater;
-    const ice = dyn('box', [1, 1, 1], COLORS.white, [0, 1.6, 0], { opacity: 0.9 });
+    temp = -10;
+    const ice = dyn('box', [1.05, 1.05, 1.05], 0xeaf6ff, [0, 1.85, 0],
+      { opacity: 0.92, roughness: 0.25, emissive: 0x9fd0ff, emissiveIntensity: 0.18 });
+    ice.rotY = 0.5;
     sim.items.push(ice);
     sim.step = (dt) => {
       sim.time += dt;
-      const t = (sim.time * 14) % (total * 1.15); // 14배 빠르게
+      const t = (sim.time * 14) % (total * 1.15);
       if (t < tWarmIce) { temp = -10 + 10 * t / tWarmIce; state = '얼음이 데워져요'; }
       else if (t < tWarmIce + tMelt) { temp = 0; state = '녹는 중 (온도 일정)'; }
       else if (t < total) { temp = 100 * (t - tWarmIce - tMelt) / tWarmWater; state = '물이 데워져요'; }
       else { temp = 100; state = '끓는 중 (온도 일정)'; }
       const meltFrac = Math.min(Math.max((t - tWarmIce) / tMelt, 0), 1);
-      ice.size = [1 - meltFrac * 0.85, 1 - meltFrac * 0.85, 1 - meltFrac * 0.85];
-      thermo.size[1] = 0.4 + Math.max(temp, 0) / 100 * 2.6;
-      thermo.pos[1] = 0.3 + thermo.size[1] / 2;
+      const is = Math.max(1.05 - meltFrac * 0.95, 0.08);
+      ice.size = [is, is, is];
+      ice.pos[1] = 1.35 + is / 2;
+      ice.rotY = 0.5 + sim.time * 0.15;
+      animateHeat(Math.max(temp, 0), P);
     };
     return done(() => [
       ['온도', fmt(temp ?? -10, 0) + ' ℃'], ['상태', state || '얼음'],
       ['녹는 데 걸리는 시간', fmt(tMelt, 0) + ' 초'],
-    ], () => temp ?? -10, () => '녹을 때와 끓을 때 온도가 일정한지 보세요.', () => tMelt);
+    ], () => temp ?? -10, () => '얼음이 녹는 동안 온도계가 멈춰 있는지 보세요.', () => tMelt);
   }
-
   if (labId === 'expansion') {
-    const bar = dyn('box', [6, 0.5, 0.6], [COLORS.gray, 0xb87333, 0xc0c6cc, COLORS.water][p.material], [0, 2, 0]);
-    const fixed = dyn('box', [0.4, 1.6, 0.9], COLORS.dark, [-3.2, 2, 0]);
-    const pointer = dyn('cone', [0.2, 0.6], COLORS.red, [3, 1.2, 0]);
-    sim.items = [bar, fixed, pointer];
-    const dL = calc.expansion(ALPHA[p.material], p.length, p.dt); // mm
+    const barColor = [COLORS.gray, 0xb87333, 0xc0c6cc, COLORS.water][p.material];
+    const bar = dyn('box', [6, 0.5, 0.6], barColor, [0, 2.15, 0], { metalness: 0.55, roughness: 0.35 });
+    const ghost = dyn('box', [6, 0.56, 0.66], COLORS.dark, [0, 2.15, 0], { opacity: 0.14, noShadow: true });
+    const fixed = dyn('box', [0.45, 1.9, 1.0], COLORS.dark, [-3.25, 2.0, 0]);
+    const pointer = dyn('cone', [0.2, 0.65], COLORS.red, [3, 1.35, 0], { rotZ: Math.PI });
+    sim.items = [ghost, bar, fixed, pointer, dyn('box', [8.6, 0.18, 2.0], COLORS.wood, [0, 0.75, 0])];
+    for (const sx of [-1.8, 1.8]) sim.items.push(dyn('box', [0.25, 1.05, 0.7], COLORS.dark, [sx, 1.35, 0]));
+    // 자 눈금
+    for (let i = 0; i <= 12; i++) {
+      sim.items.push(dyn('box', [0.05, i % 3 === 0 ? 0.42 : 0.24, 0.05], COLORS.dark, [-3 + i * 0.55, 1.05, 0.72]));
+    }
+    // 입자 모형: 뜨거워지면 간격이 벌어짐
+    const atoms = [];
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 13; i++) {
+      const at = dyn('sphere', [0.13], r ? COLORS.yellow : COLORS.red, [-2.7 + i * 0.45, 3.15 + r * 0.42, 0],
+        { emissive: r ? 0xe8b93c : 0xd94f3d, emissiveIntensity: 0.35, noShadow: true });
+      atoms.push({ at, i, r }); sim.items.push(at);
+    }
+    const flames = [];
+    for (let i = 0; i < 6; i++) {
+      const fl = dyn('cone', [0.22, 0.8], i % 2 ? 0xe8863c : 0x3d7bd9, [-2.4 + i * 0.95, 1.35, 0],
+        { opacity: 0.85, emissive: i % 2 ? 0xe8863c : 0x3d7bd9, emissiveIntensity: 1.1, noShadow: true });
+      flames.push(fl); sim.items.push(fl);
+    }
+    const dL = calc.expansion(ALPHA[p.material], p.length, p.dt);
     sim.step = (dt) => {
       sim.time += dt;
       const frac = Math.min(sim.time / 2.5, 1);
-      bar.size[0] = 6 + dL * 0.012 * frac;
+      const grow = dL * 0.014 * frac;
+      bar.size[0] = 6 + grow;
       bar.pos[0] = -3 + bar.size[0] / 2;
       pointer.pos[0] = -3 + bar.size[0];
+      const spacing = 0.45 * (1 + frac * Math.min(dL / 60, 0.55));
+      for (const { at, i, r } of atoms) {
+        const jiggle = Math.sin(sim.time * 14 + i * 2.1 + r * 3) * 0.02 * (0.4 + frac * (p.dt / 100));
+        at.pos[0] = -2.7 + i * spacing + jiggle;
+        at.pos[1] = 3.15 + r * 0.42 * (1 + frac * 0.25) + Math.cos(sim.time * 12 + i) * 0.015 * frac;
+      }
+      flames.forEach((fl, i) => {
+        fl.scaleY = (0.5 + p.dt / 200) * (0.8 + 0.3 * Math.sin(sim.time * 11 + i * 1.9));
+      });
     };
     return done(() => [
       ['늘어난 길이', fmt(dL, 1) + ' mm'],
       ['재료', ['철', '구리', '알루미늄', '유리'][p.material]],
-    ], () => dL * Math.min(sim.time / 2.5, 1), () => '뜨거워지면 막대가 늘어나요. (크게 보여줘요)', () => dL);
+    ], () => dL * Math.min(sim.time / 2.5, 1), () => '위쪽 입자 간격이 벌어지는 것을 보세요. (크게 보여줘요)', () => dL);
   }
-
   if (labId === 'conduction') {
     const segs = [];
-    for (let i = 0; i < 9; i++) {
-      const t = 1 - i / 8;
-      const color = t > 0.66 ? 0xd94f3d : t > 0.4 ? 0xe8863c : t > 0.2 ? 0xe8b93c : 0x3d7bd9;
-      const s = dyn('box', [0.85, 0.7, 0.7], color, [-3.6 + i * 0.9, 2, 0]);
+    for (let i = 0; i < 11; i++) {
+      const s = dyn('box', [0.72, 0.72, 0.72], COLORS.blue, [-3.6 + i * 0.74, 2.1, 0],
+        { metalness: 0.45, roughness: 0.4 });
       segs.push(s); sim.items.push(s);
     }
-    sim.items.push(dyn('sphere', [0.45], COLORS.red, [-4.8, 2, 0]));
+    for (const sx of [-2.6, 2.6]) sim.items.push(dyn('box', [0.24, 1.6, 0.6], COLORS.dark, [sx, 1.15, 0]));
+    sim.items.push(dyn('box', [9.4, 0.18, 2.0], COLORS.wood, [0, 0.32, 0]));
+    const flames = [];
+    for (let i = 0; i < 4; i++) {
+      const fl = dyn('cone', [0.26, 1.0], i % 2 ? 0xe8863c : COLORS.red, [-4.55, 1.9 + (i - 1.5) * 0.3, (i % 2 - 0.5) * 0.6],
+        { rotZ: -Math.PI / 2.4, opacity: 0.88, emissive: i % 2 ? 0xe8863c : 0xd94f3d, emissiveIntensity: 1.15, noShadow: true });
+      flames.push(fl); sim.items.push(fl);
+    }
+    // 오른쪽 끝 촛농 방울: 열이 닿으면 녹아 떨어짐
+    const wax = dyn('sphere', [0.24], COLORS.yellow, [3.85, 1.55, 0], { emissive: 0xe8b93c, emissiveIntensity: 0.25 });
+    sim.items.push(wax, dyn('cylinder', [0.05, 0.5], COLORS.dark, [3.85, 1.9, 0]));
     const k = CONDUCT_K[p.material];
-    const rate = k * 0.01 * 80 / (p.thick / 100); // 단면적 100cm², 온도차 80℃
+    const rate = k * 0.01 * 80 / (p.thick / 100);
+    const mix = (c1, c2, f) => {
+      const a = [(c1 >> 16) & 255, (c1 >> 8) & 255, c1 & 255];
+      const b = [(c2 >> 16) & 255, (c2 >> 8) & 255, c2 & 255];
+      const m = a.map((v, i) => Math.round(v + (b[i] - v) * f));
+      return (m[0] << 16) | (m[1] << 8) | m[2];
+    };
     sim.step = (dt) => {
       sim.time += dt;
-      const reach = Math.min(sim.time * (0.25 + Math.log10(k + 1)), 9);
-      segs.forEach((s, i) => { s.opacity = i < reach ? 1 : 0.35; });
+      const speed = 0.22 + Math.log10(k + 1) * 1.15;
+      const reach = Math.min(sim.time * speed * (5 / p.thick), 12);
+      segs.forEach((s, i) => {
+        const heat = Math.max(0, Math.min(reach - i, 1)) * (1 - i / 16);
+        s.color = heat < 0.5 ? mix(0x3d7bd9, 0xe8b93c, heat * 2) : mix(0xe8b93c, 0xd94f3d, (heat - 0.5) * 2);
+        s.emissive = s.color;
+        s.emissiveIntensity = heat * 0.55;
+        s.pos[1] = 2.1 + Math.sin(sim.time * (6 + heat * 16) + i * 2.4) * 0.012 * (0.3 + heat);
+      });
+      flames.forEach((fl, i) => { fl.scaleY = 0.85 + 0.3 * Math.sin(sim.time * 12 + i * 2.2); });
+      const melt = Math.max(0, Math.min((reach - 10.2) / 1.8, 1));
+      wax.pos[1] = 1.55 - melt * 1.05;
+      wax.scale = 1 - melt * 0.35;
     };
     return done(() => [
       ['열전도율', k + ' W/(m·℃)'],
       ['열 전달 빠르기', fmt(rate, 1) + ' W'],
       ['재료', ['구리', '철', '유리', '나무', '스티로폼'][p.material]],
-    ], () => rate, () => '빨간 쪽에서 열이 퍼져 나가요.', () => rate);
+    ], () => rate, () => '빨갛게 달아오르는 부분이 오른쪽으로 퍼져요.', () => rate);
   }
-
   if (labId === 'boyle') {
-    const chamberH = p.volume / 10 * 3.4;
-    const piston = dyn('box', [2.6, 0.35, 2.6], COLORS.gray, [0, 0.7 + chamberH, 0]);
-    const walls = dyn('box', [2.9, 3.8, 2.9], COLORS.water, [0, 2.3, 0], { opacity: 0.18 });
-    sim.items = [walls, piston];
+    const chamberH = p.volume / 10 * 3.2;
+    const pressure = calc.boyle(p.volume);
+    // 유리 실린더와 피스톤·추
+    sim.items.push(dyn('cylinder', [1.55, 3.9], 0xbfd4de, [0, 2.35, 0], { opacity: 0.2, roughness: 0.1 }));
+    sim.items.push(dyn('cylinder', [1.7, 0.3], COLORS.dark, [0, 0.42, 0], { metalness: 0.6 }));
+    const piston = dyn('cylinder', [1.42, 0.38], COLORS.gray, [0, 0.75 + chamberH, 0], { metalness: 0.75, roughness: 0.3 });
+    sim.items.push(piston, dyn('cylinder', [0.16, 1.5], COLORS.gray, [0, 1.5 + chamberH, 0], { metalness: 0.8 }));
+    const weightCount = Math.max(1, Math.round(pressure * 2));
+    for (let i = 0; i < weightCount; i++) {
+      sim.items.push(dyn('cylinder', [0.72 - i * 0.05, 0.3], COLORS.dark, [0, 2.05 + chamberH + i * 0.32, 0],
+        { metalness: 0.6, roughness: 0.4 }));
+    }
+    // 압력계
+    sim.items.push(dyn('cylinder', [0.78, 0.18], COLORS.white, [3.3, 2.6, 0], { rotX: Math.PI / 2 }));
+    const gaugeRim = dyn('ring', [0.78], COLORS.dark, [3.3, 2.6, 0.1]);
+    const needle = dyn('box', [0.09, 0.68, 0.05], COLORS.red, [3.3, 2.85, 0.14], { noShadow: true });
+    sim.items.push(gaugeRim, needle, dyn('box', [0.2, 1.9, 0.2], COLORS.dark, [3.3, 1.35, 0]));
+    tube([[1.4, 0.8, 0.5], [2.5, 0.9, 0.5], [3.2, 1.9, 0.2]], 0.045, COLORS.dark, { noShadow: true });
     const particles = [];
-    for (let i = 0; i < 26; i++) {
-      const pt = dyn('sphere', [0.09], COLORS.red,
-        [(Math.random() - 0.5) * 2.2, 0.9 + Math.random() * Math.max(chamberH - 0.3, 0.2), (Math.random() - 0.5) * 2.2]);
-      pt.vel = [(Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3];
+    const speedK = Math.sqrt(pressure);
+    for (let i = 0; i < 40; i++) {
+      const pt = dyn('sphere', [0.095], i % 3 ? COLORS.red : COLORS.yellow,
+        [(Math.sin(i * 41.3) * 1.05), 0.95 + ((i * 0.37) % 1) * Math.max(chamberH - 0.35, 0.25), Math.cos(i * 29.7) * 1.05],
+        { emissive: i % 3 ? 0xd94f3d : 0xe8b93c, emissiveIntensity: 0.45, noShadow: true });
+      const a = i * 2.39996;
+      pt.vel = [Math.cos(a) * 1.7 * speedK, Math.sin(i * 1.71) * 1.5 * speedK, Math.sin(a) * 1.7 * speedK];
       particles.push(pt); sim.items.push(pt);
     }
     sim.step = (dt) => {
       sim.time += dt;
-      const top = 0.55 + chamberH;
+      const top = 0.6 + chamberH;
       for (const pt of particles) {
         for (let a = 0; a < 3; a++) pt.pos[a] += pt.vel[a] * dt;
-        if (Math.abs(pt.pos[0]) > 1.25) pt.vel[0] *= -1;
-        if (Math.abs(pt.pos[2]) > 1.25) pt.vel[2] *= -1;
-        if (pt.pos[1] > top) { pt.pos[1] = top; pt.vel[1] *= -1; }
-        if (pt.pos[1] < 0.75) { pt.pos[1] = 0.75; pt.vel[1] *= -1; }
+        const rr = Math.hypot(pt.pos[0], pt.pos[2]);
+        if (rr > 1.28) {
+          const nx = pt.pos[0] / rr, nz = pt.pos[2] / rr;
+          const dot = pt.vel[0] * nx + pt.vel[2] * nz;
+          pt.vel[0] -= 2 * dot * nx; pt.vel[2] -= 2 * dot * nz;
+          pt.pos[0] = nx * 1.28; pt.pos[2] = nz * 1.28;
+        }
+        if (pt.pos[1] > top) { pt.pos[1] = top; pt.vel[1] = -Math.abs(pt.vel[1]); }
+        if (pt.pos[1] < 0.8) { pt.pos[1] = 0.8; pt.vel[1] = Math.abs(pt.vel[1]); }
       }
+      const na = -2.1 + Math.min(pressure, 5) / 5 * 4.2;
+      needle.pos = [3.3 + Math.sin(na) * 0.3, 2.6 + Math.cos(na) * 0.3, 0.14];
+      needle.rotZ = -na;
     };
     return done(() => [
-      ['부피', fmt(p.volume, 1) + ' L'], ['압력', fmt(calc.boyle(p.volume)) + ' 기압'],
-      ['압력 × 부피', fmt(calc.boyle(p.volume) * p.volume, 1) + ' (일정)'],
-    ], () => calc.boyle(p.volume), () => '부피를 줄이면 입자가 더 자주 부딪혀요.', () => calc.boyle(p.volume));
+      ['부피', fmt(p.volume, 1) + ' L'], ['압력', fmt(pressure) + ' 기압'],
+      ['압력 × 부피', fmt(pressure * p.volume, 1) + ' (일정)'],
+    ], () => pressure, () => '부피를 줄이면 입자가 벽에 더 자주 부딪혀요.', () => pressure);
   }
-
   if (labId === 'waterpressure') {
-    const tank = dyn('box', [4.6, 4.4, 3], COLORS.water, [0, 2.2, 0], { opacity: 0.3 });
-    const diver = dyn('sphere', [0.42], COLORS.yellow, [0, 4.2, 0]);
-    const gauge = dyn('box', [0.35, 0.5, 0.35], COLORS.red, [3.2, 0.6, 0]);
-    sim.items = [tank, diver, gauge];
     const pressure = calc.waterPressure(p.depth);
+    sim.items.push(dyn('box', [5.2, 4.8, 3.4], 0xbfd4de, [0, 2.5, 0], { opacity: 0.16, roughness: 0.1 }));
+    sim.items.push(dyn('box', [4.9, 4.45, 3.1], COLORS.water, [0, 2.38, 0], { opacity: 0.38, roughness: 0.15 }));
+    // 깊이 눈금
+    for (let i = 0; i <= 5; i++) {
+      sim.items.push(dyn('box', [i % 5 === 0 ? 0.7 : 0.45, 0.06, 0.06], COLORS.white, [-2.75, 4.55 - i * 0.78, 1.2]));
+    }
+    // 잠수부
+    const diverParts = person(0, 3.4, 0xe8863c);
+    const tank = dyn('cylinder', [0.2, 0.85], COLORS.gray, [0, 4.05, -0.38], { metalness: 0.7 });
+    const mask = dyn('box', [0.42, 0.2, 0.16], COLORS.blue, [0, 4.62, 0.24], { opacity: 0.85 });
+    sim.items.push(tank, mask);
+    const diverBaseY = diverParts.map(part => part.pos[1]);
+    // 압력 화살표: 깊을수록 길고 굵게, 모든 방향에서
+    const arrows = [];
+    const arrowDefs = [
+      { dx: -1.5, dy: 0.55, rotZ: -Math.PI / 2 }, { dx: 1.5, dy: 0.55, rotZ: Math.PI / 2 },
+      { dx: 0, dy: 1.75, rotZ: Math.PI }, { dx: 0, dy: -0.75, rotZ: 0 },
+      { dx: -1.25, dy: 1.45, rotZ: -Math.PI / 4 }, { dx: 1.25, dy: 1.45, rotZ: Math.PI / 4 },
+    ];
+    for (const def of arrowDefs) {
+      const ar = dyn('cone', [0.17 + Math.min(pressure, 5) * 0.035, 0.55 + Math.min(pressure, 5) * 0.22],
+        COLORS.red, [def.dx, 3.4 + def.dy, 0.9],
+        { rotZ: def.rotZ, emissive: 0xd94f3d, emissiveIntensity: 0.55, noShadow: true });
+      ar.def = def; arrows.push(ar); sim.items.push(ar);
+    }
+    const bubbles = [];
+    for (let i = 0; i < 14; i++) {
+      const b = dyn('sphere', [0.05 + (i % 3) * 0.03], 0xeaf6ff,
+        [Math.sin(i * 43.1) * 1.9, 0.8 + (i % 6) * 0.6, Math.cos(i * 27.9) * 1.1],
+        { opacity: 0.7, noShadow: true });
+      b.seed = i * 0.43; bubbles.push(b); sim.items.push(b);
+    }
+    // 압력계
+    sim.items.push(dyn('cylinder', [0.72, 0.18], COLORS.white, [3.7, 3.4, 0], { rotX: Math.PI / 2 }));
+    const needle = dyn('box', [0.09, 0.62, 0.05], COLORS.red, [3.7, 3.65, 0.14], { noShadow: true });
+    sim.items.push(dyn('ring', [0.72], COLORS.dark, [3.7, 3.4, 0.1]), needle,
+      dyn('box', [0.2, 2.7, 0.2], COLORS.dark, [3.7, 1.75, 0]));
+    let diverY = 3.4;
     sim.step = (dt) => {
       sim.time += dt;
-      const targetY = 4.2 - (p.depth / 50) * 3.6;
-      diver.pos[1] += (targetY - diver.pos[1]) * Math.min(dt * 2, 1);
-      gauge.size[1] = 0.3 + pressure * 0.55;
-      gauge.pos[1] = 0.3 + gauge.size[1] / 2;
+      const targetY = 3.4 - (p.depth / 50) * 2.55;
+      diverY += (targetY - diverY) * Math.min(dt * 2, 1);
+      const dy = diverY - 3.4 + Math.sin(sim.time * 1.8) * 0.05;
+      diverParts.forEach((part, i) => { part.pos[1] = diverBaseY[i] + dy; });
+      tank.pos[1] = 4.05 + dy; mask.pos[1] = 4.62 + dy;
+      for (const ar of arrows) {
+        const pulse = 1 + Math.sin(sim.time * 3.2) * 0.08 * Math.min(pressure + 0.4, 2);
+        ar.pos[0] = ar.def.dx * pulse;
+        ar.pos[1] = diverY + ar.def.dy * pulse;
+      }
+      bubbles.forEach((b) => {
+        const rise = (sim.time * 0.55 + b.seed) % 3.9;
+        b.pos[1] = 0.7 + rise;
+        b.opacity = 0.7 * (1 - rise / 4.2);
+      });
+      const na = -2.1 + Math.min(pressure, 5) / 5 * 4.2;
+      needle.pos = [3.7 + Math.sin(na) * 0.27, 3.4 + Math.cos(na) * 0.27, 0.14];
+      needle.rotZ = -na;
     };
     return done(() => [
       ['깊이', p.depth + ' m'],
       ['물의 압력', fmt(pressure) + ' 기압'],
       ['대기압까지 합치면', fmt(pressure + 1) + ' 기압'],
-    ], () => pressure, () => '깊이 내려갈수록 압력이 커져요.', () => pressure);
+    ], () => pressure, () => '빨간 화살표가 모든 방향에서 누르는 압력이에요.', () => pressure);
   }
 
   throw new Error('unknown lab: ' + labId);

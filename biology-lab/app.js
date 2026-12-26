@@ -48,7 +48,8 @@ function curveValue(mode,x,xmin,xmax,y,ymin,ymax,xopt){
   else v=50;
   return Math.max(0,Math.min(100,Math.round(v)));
 }
-if(typeof module!=='undefined'){module.exports={photoRate,ecoSim,punnett,sampleOffspring,microbeRate,transpiration,curveValue};}
+const BIO3D_IDS=['cell','division','plant','flower','blood','bone','eye','dna'];
+if(typeof module!=='undefined'){module.exports={photoRate,ecoSim,punnett,sampleOffspring,microbeRate,transpiration,curveValue,BIO3D_IDS};}
 
 if(typeof document!=='undefined'){
 const $=s=>document.querySelector(s);
@@ -56,13 +57,14 @@ let done={};try{done=JSON.parse(localStorage.getItem('biology-done')||'{}')}catc
 let theme=localStorage.getItem('biology-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
 document.documentElement.dataset.theme=theme;
 $('#themeBtn').onclick=()=>{theme=theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;localStorage.setItem('biology-theme',theme);};
-let timers=[];
+let timers=[];let activeCleanup=null;let labToken=0;
+function stopActive(){if(activeCleanup){try{activeCleanup()}catch(e){}activeCleanup=null;}}
 function clearTimers(){timers.forEach(t=>{clearInterval(t);clearTimeout(t)});timers=[];}
 function every(ms,fn){const t=setInterval(fn,ms);timers.push(t);return t;}
 function later(ms,fn){const t=setTimeout(fn,ms);timers.push(t);return t;}
 
 function renderList(){
-  clearTimers();
+  labToken++;stopActive();clearTimers();
   $('#listView').hidden=false;$('#labView').hidden=true;$('#homeBtn').hidden=true;
   $('#pageTitle').textContent='생물 실습실';$('#pageSub').textContent='초등 고학년~중등 · 직접 조작하는 실습 50개';
   const cats=['전체',...new Set(LABS.map(l=>l.cat))];
@@ -519,7 +521,7 @@ function genericRender(lab,stage,ctrl,read){
 }
 
 function openLab(id){
-  clearTimers();
+  const token=++labToken;stopActive();clearTimers();
   const lab=LABS.find(l=>l.id===id);
   $('#listView').hidden=true;$('#labView').hidden=false;$('#homeBtn').hidden=false;
   $('#pageTitle').textContent=lab.title;$('#pageSub').textContent=lab.sub;
@@ -534,7 +536,20 @@ function openLab(id){
     $('#why').textContent=(i===q.a?'정답이에요. ':'아쉬워요. ')+q.why;
     if(i===q.a){done[id]=true;localStorage.setItem('biology-done',JSON.stringify(done));}
   });
-  if(RENDER[id])RENDER[id]($('#stage'),$('#controls'),$('#readout'));else genericRender(lab,$('#stage'),$('#controls'),$('#readout'));
+  const fallback=()=>{if(RENDER[id])RENDER[id]($('#stage'),$('#controls'),$('#readout'));else genericRender(lab,$('#stage'),$('#controls'),$('#readout'));};
+  if(BIO3D_IDS.includes(id)){
+    $('#stage').innerHTML='<div class="bio3d-wrap"><div class="bio3d-label">3D 모형 불러오는 중…</div></div>';
+    $('#controls').innerHTML='<p>3D 모형을 불러오고 있어요.</p>';
+    $('#readout').textContent='잠시만 기다려 주세요.';
+    import('./scene3d.js?v=biology2-20261226').then(mod=>{
+      if(token!==labToken)return;
+      try{
+        const cleanup=mod.mountBio3D(id,$('#stage'),$('#controls'),$('#readout'));
+        if(!cleanup)throw new Error('3D scene unavailable');
+        activeCleanup=cleanup;
+      }catch(e){fallback();}
+    }).catch(()=>{if(token===labToken)fallback();});
+  }else fallback();
   window.scrollTo(0,0);
 }
 renderList();

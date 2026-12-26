@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>화학 실습실</title>
-<link rel="stylesheet" href="styles.css?v=chem1-20261226">
+<link rel="stylesheet" href="styles.css?v=chem2-20261226">
 </head>
 <body>
 <header class="topbar">
@@ -48,6 +48,7 @@
 
   <div class="lab-grid">
     <section class="stage card" aria-label="실습 화면">
+      <div id="scene3d" class="scene3d" hidden aria-label="3D 실습 화면"></div>
       <canvas id="stageCanvas" width="640" height="420"></canvas>
       <div id="stageExtra"></div>
       <div id="readout" class="readout" aria-live="polite"></div>
@@ -78,7 +79,11 @@
   <p>이 화면은 실제 실험을 대신하는 모형입니다. 실제 화학 실험은 선생님과 함께하고 보안경을 쓰세요.</p>
 </footer>
 
-<script src="data.js?v=chem1-20261226"></script>
-<script src="app.js?v=chem1-20261226"></script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script src="data.js?v=chem2-20261226"></script>
+<script src="app.js?v=chem2-20261226"></script>
+<script type="module" src="scene3d.js?v=chem2-20261226"></script>
 </body>
 </html>

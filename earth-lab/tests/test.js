@@ -80,3 +80,35 @@ ok(byId('half-life').compute({remain:25,half:12.5}).text.includes('25'),'반감�
 ok(byId('tsunami').compute({depth:4000}).text.includes('713'),'쓰나미 속도');
 ok(byId('rainfall').compute({mm:50,area:10}).text.includes('500'),'강수량 리터');
 console.log('labs:',LABS.length);
+
+// 3D 장면 (scene3d.js) 연결 검증
+const fs=require('fs'),path=require('path');
+const root=path.join(__dirname,'..');
+const scene3d=fs.readFileSync(path.join(root,'scene3d.js'),'utf8');
+const appJs=fs.readFileSync(path.join(root,'app.js'),'utf8');
+const indexHtml=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const EXPECTED_3D=['rotation','moon','season','eclipse','solar','moon-orbit','tide',
+  'earth-inside','strata','fold-fault','lava','plate-move','jupiter-moons','comet'];
+EXPECTED_3D.forEach(id=>{
+  ok(LABS.some(l=>l.id===id),'3D 실습 존재 '+id);
+  ok(scene3d.includes("BUILDERS['"+id+"']"),'3D 장면 빌더 '+id);
+  ok(appJs.includes("'"+id+"'"),'app.js 3D 목록 '+id);
+});
+ok(indexHtml.includes('three@0.160.0'),'Three.js 버전 고정');
+ok(indexHtml.includes('scene3d.js?v=earthlab3-20261226'),'scene3d 자산 버전');
+ok(indexHtml.includes('app.js?v=earthlab3-20261226'),'app 자산 버전');
+ok(appJs.includes('earth3d-ready'),'3D 준비 이벤트 폴백 연결');
+ok(scene3d.includes('earth3d-ready'),'3D 준비 이벤트 발행');
+ok(scene3d.includes('WebGLRenderer'),'Three.js 렌더러 사용');
+// 자전 각도: 12시에 한국이 태양 쪽, 0시에 반대쪽
+near(EarthCalc.koreaAzimuthDeg(12),180,0.001,'정오 한국 방위각');
+near(((EarthCalc.koreaAzimuthDeg(0)%360)+360)%360,0,0.001,'자정 한국 방위각');
+near(EarthCalc.earthRotationDeg(18)-EarthCalc.earthRotationDeg(12),90,0.001,'6시간에 90도 자전');
+// 달 공전각: 삭 0, 상현 90도, 보름 180도
+near(EarthCalc.moonOrbitRad(0),0,0.001,'삭 공전각');
+near(EarthCalc.moonOrbitRad(EarthCalc.MOON_CYCLE/4),Math.PI/2,0.001,'상현 공전각');
+near(EarthCalc.moonOrbitRad(EarthCalc.MOON_CYCLE/2),Math.PI,0.001,'보름 공전각');
+// 계절: 하지 0, 동지 반대쪽
+near(EarthCalc.seasonEarthRad(172),0,0.001,'하지 지구 위치');
+near(Math.abs(EarthCalc.seasonEarthRad(355)),Math.PI,0.05,'동지 지구 위치');
+console.log(`earth-lab 3d tests: total ${n} passed`);

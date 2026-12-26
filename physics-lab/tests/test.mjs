@@ -1,6 +1,6 @@
 // 물리 실험실 테스트: node tests/test.mjs
 // cannon-es는 CDN에서 받아와 앱과 같은 시뮬레이션 코드(labs.js)를 검증한다.
-import { LABS, CATEGORIES, theory, calc, defaultParams, createSimulation } from '../labs.js';
+import { LABS, CATEGORIES, theory, calc, labById, defaultParams, createSimulation } from '../labs.js';
 
 let passed = 0, failed = 0;
 function check(name, cond, extra = '') {
@@ -127,6 +127,50 @@ if (CANNON) {
   near('굴절 시뮬 결과', run('refraction', { angle: 45, medium: 0 }, 0.5).result(), calc.snell(45, 1.33), 0.1);
   near('렌즈 상 거리 시뮬', run('lens', { focal: 10, dist: 30 }, 0.5).result(), 15, 0.1);
   near('물 가열 시간', run('heating', { mass: 1, power: 1000 }, 1).result(), 336, 2);
+
+
+  // ── 3D 보강 검증: 튜브(광선·자기장선·코일)와 슬라이더 반응 ──
+  const tubeLabs = ['wave', 'pitch', 'loudness', 'standing', 'resonance', 'reflection', 'refraction',
+    'lens', 'mirror', 'prism', 'shadow', 'pinhole', 'ohm', 'series', 'parallel', 'power',
+    'electromagnet', 'magnet', 'coulomb', 'generator', 'motor'];
+  for (const id of tubeLabs) {
+    const sim = run(id, defaultParams(labById(id)), 1);
+    check(`${id} 3D 튜브 장면`, sim.items.some(it => it.kind === 'tube' && it.points.length >= 2),
+      sim.items.map(it => it.kind).join(','));
+    check(`${id} 장면 객체 풍부함`, sim.items.length >= 8, String(sim.items.length));
+  }
+  const glowLabs = ['reflection', 'prism', 'shadow', 'power', 'generator'];
+  for (const id of glowLabs) {
+    const sim = run(id, defaultParams(labById(id)), 1);
+    check(`${id} 빛 글로우`, sim.items.some(it => it.glow > 0));
+  }
+  // 슬라이더를 바꾸면 장면 좌표가 실제로 달라지는지
+  const sceneSig = (sim) => JSON.stringify(sim.items.map(it =>
+    [it.kind, it.pos && it.pos.map(v => Math.round(v * 100) / 100),
+     it.points && it.points.map(q => q.map(v => Math.round(v * 100) / 100))]));
+  const differs = (id, a, b) => sceneSig(run(id, a, 1.2)) !== sceneSig(run(id, b, 1.2));
+  check('반사 각도 바꾸면 광선 이동', differs('reflection', { angle: 20 }, { angle: 65 }));
+  check('굴절 물질 바꾸면 광선 이동', differs('refraction', { angle: 45, medium: 0 }, { angle: 45, medium: 2 }));
+  check('렌즈 거리 바꾸면 상 이동', differs('lens', { focal: 10, dist: 15 }, { focal: 10, dist: 45 }));
+  check('프리즘 파장 바꾸면 부채 이동', differs('prism', { wavelength: 420 }, { wavelength: 680 }));
+  check('전자석 감은 수 바꾸면 코일 변화', differs('electromagnet', { current: 1.5, turns: 20 }, { current: 1.5, turns: 200 }));
+  check('자석 거리 바꾸면 장면 변화', differs('magnet', { dist: 4, pole: 0 }, { dist: 18, pole: 0 }));
+  check('파동 진동수 바꾸면 줄 모양 변화', differs('wave', { freq: 0.75, tension: 20, amp: 0.4 }, { freq: 3, tension: 20, amp: 0.4 }));
+  check('메아리 거리 바꾸면 벽 이동', differs('echo', { distance: 40 }, { distance: 320 }));
+  check('그림자 거리 바꾸면 그림자 변화', differs('shadow', { dist: 0.6, size: 0.6 }, { dist: 3.5, size: 0.6 }));
+  check('보일 부피 바꾸면 피스톤 이동', differs('boyle', { volume: 2 }, { volume: 9 }));
+  check('물속 깊이 바꾸면 잠수부 이동', differs('waterpressure', { depth: 2 }, { depth: 45 }));
+  check('열팽창 재료 바꾸면 입자 간격 변화', differs('expansion', { material: 0, dt: 150, length: 20 }, { material: 2, dt: 150, length: 20 }));
+  // 발전기 코일이 실제로 돌고 전압 부호가 바뀌는지
+  const gen = createSimulation(CANNON, 'generator', { speed: 2, turns: 200 });
+  let genMax = 0, genMin = 0;
+  for (let t = 0; t < 4; t += 1 / 60) {
+    gen.step(1 / 60);
+    const v = Number(gen.metrics()[0][1].split(' ')[0]);
+    genMax = Math.max(genMax, v); genMin = Math.min(genMin, v);
+  }
+  check('발전기 교류 전압 부호 변화', genMax > 4 && genMin < -4, `${genMin}..${genMax}`);
+
 }
 
 console.log(`\n통과 ${passed}개, 실패 ${failed}개`);

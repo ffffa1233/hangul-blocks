@@ -43,6 +43,19 @@ const EarthCalc = {
   },
   layerAgeOrder(layers){ // 아래층이 오래됨. 입력은 위에서 아래 순서
     return layers.slice().reverse();
+  },
+  /* 3D 장면용 각도 계산 (scene3d.js와 테스트가 함께 쓴다) */
+  earthRotationDeg(hour){ // 한국(동경 127°)이 12시에 태양 쪽을 향하는 지구 회전각
+    return 53 + (hour - 12) * 15;
+  },
+  koreaAzimuthDeg(hour){ // 태양 방향을 180°로 둔 한국 위치 방위각. 12시=180(낮), 0시=0(밤)
+    return 180 - (hour - 12) * 15;
+  },
+  moonOrbitRad(ageDays){ // 삭(태양 쪽)에서 잰 달 공전각
+    return ageDays / this.MOON_CYCLE * Math.PI * 2;
+  },
+  seasonEarthRad(dayOfYear){ // 하지(172일)에 지구가 +x쪽, 공전 방향은 북쪽에서 본 반시계
+    return -(dayOfYear - 172) / 365 * Math.PI * 2;
   }
 };
 

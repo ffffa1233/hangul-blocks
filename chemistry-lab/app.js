@@ -413,10 +413,42 @@ function refresh(){
     `<p>${result.note}</p>`;
   $('stageExtra').innerHTML='';
   stopAnim();
+  if(try3D(result)){ $('stageCanvas').hidden=true; return; }
+  $('stageCanvas').hidden=false;
   if(result.special==='periodic') renderPeriodic();
   else if(result.special==='balance') renderBalance();
   else startViz(result.viz);
 }
+/* Three.js 3D 장면: 되는 실습이면 true, 아니면 기존 2D로 폴백 */
+function chem3dParams(result){
+  const v=values, id=current.id;
+  if(id==='dissolve'){
+    const max=solubilityAt(v.kind,v.temp)*v.water/100;
+    return {...v,dissolvedFrac:v.solute>0?Math.min(v.solute,max)/v.solute:1};
+  }
+  if(id==='atom') return {p:v.p,n:v.n,e:v.e};
+  if(id==='shell'){
+    const el=DATA.elements.find(e=>e[2]===v.z);
+    return {p:v.z,e:v.z,n:Math.max(0,Math.round((el?el[3]:v.z*2))-v.z)};
+  }
+  if(id==='ion'){
+    const base={'나트륨 Na':11,'마그네슘 Mg':12,'염소 Cl':17,'산소 O':8,'칼슘 Ca':20}[v.el];
+    return {p:base,n:base,e:base+v.change};
+  }
+  if(id==='molecule')
+    return {counts:{H:v.h,O:v.o,C:v.c,N:v.n},name:result.viz.label};
+  return {...v};
+}
+function try3D(result){
+  if(result.special) { if(window.Chem3D)Chem3D.hide(); return false; }
+  if(!window.Chem3D||!Chem3D.labs.includes(current.id)){
+    if(window.Chem3D)Chem3D.hide();
+    return false;
+  }
+  try{ return Chem3D.show(current.id,chem3dParams(result)); }
+  catch(e){ return false; }
+}
+window.addEventListener('chem3d-ready',()=>{ if(current) refresh(); });
 /* 주기율표 */
 const CAT_CLASS={'알칼리 금속':'cat-alkali','알칼리 토금속':'cat-alkaline','전이 금속':'cat-transition',
 '금속':'cat-metal','준금속':'cat-metalloid','비금속':'cat-nonmetal','할로젠':'cat-halogen','비활성 기체':'cat-noble','악티늄족':'cat-transition'};
@@ -614,4 +646,6 @@ function drawViz(c,viz,t){
   }
 }
 renderChips();renderList();
+const startLab=new URLSearchParams(location.search).get('lab');
+if(startLab&&DATA.labs.some(l=>l.id===startLab)) openLab(startLab);
 }
