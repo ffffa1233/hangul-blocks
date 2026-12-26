@@ -24,8 +24,11 @@ const SONGS=[
  {icon:'music',label:'음악',title:'도레미송',color:'#f8bbd0',notes:seq('C4 D4 E4 C4 E4 C4 E4:2 D4 E4 F4 F4 E4 D4 F4:2 E4 F4 G4 E4 G4 E4 G4:2 F4 G4 A4 A4 G4 F4 A4:2')},
  {icon:'star',label:'별',title:'새싹들이다',color:'#fff176',notes:seq('C4 E4 G4 E4 A4 G4 E4:2 D4 E4 G4 A4 G4:2 E4:2 C4 E4 G4 E4 A4 G4 D4:2 E4 D4 C4 D4 C4:2 C4:2')}
 ];
-function clampAngle(a){return Math.max(0,Math.min(170,Number(a)||0));}
-function foldState(angle){const a=clampAngle(angle);return a<12?'closed':(a>140?'open':'half');}
+/* 스와이프 판정: 세로로 충분히 쓸었을 때만 열기/닫기. 그 외엔 null(클릭으로 취급) */
+function swipeAction(dx,dy){
+  if(Math.abs(dy)<64||Math.abs(dy)<Math.abs(dx)*1.4)return null;
+  return dy>0?'close':'open';
+}
 /* 재생 상태 전이: 같은 곡이면 정지, 다른 곡이면 교체 */
 function nextPlayback(current,index){return current===index?-1:index;}
 function songDuration(song,beatSec){return song.notes.reduce((s,n)=>s+n[1],0)*(beatSec||0.42);}
@@ -55,39 +58,89 @@ const ICONS={
 function iconSvg(name){return '<svg viewBox="0 0 100 100" aria-hidden="true">'+(ICONS[name]||ICONS.star)+'</svg>';}
 
 if(typeof document!=='undefined'){
- const grid=document.getElementById('buttonGrid'),title=document.getElementById('songTitle'),
- state=document.getElementById('playState'),bar=document.getElementById('progressBar'),
- topHalf=document.getElementById('topHalf'),angleInput=document.getElementById('angle'),
- angleOut=document.getElementById('angleOut'),toggle=document.getElementById('toggleFold');
+ const stage=document.getElementById('stage'),view2d=document.getElementById('view2d'),
+ openView=document.getElementById('openView'),closedView=document.getElementById('closedView'),
+ scene3d=document.getElementById('scene3d'),grid=document.getElementById('buttonGrid'),
+ title=document.getElementById('songTitle'),state=document.getElementById('playState'),
+ bar=document.getElementById('progressBar'),toggle=document.getElementById('toggleFold'),
+ hint=document.getElementById('hint');
+ document.getElementById('coverBus').innerHTML=iconSvg('bus');
  let current=-1,audioCtx=null,nodes=[],timers=[],startedAt=0,durationMs=0,raf=0;
+ /* 열림/닫힘 두 상태만 있다. 중간 상태에 멈추지 않는다. */
+ let fold='open',phase='idle';
  const buttons=SONGS.map((song,i)=>{
    const b=document.createElement('button');b.type='button';b.className='toy-btn';
    b.style.setProperty('--c',song.color);b.setAttribute('aria-label',song.label+' 버튼, '+song.title);
    b.innerHTML=iconSvg(song.icon)+'<small>'+song.label+'</small>';
    b.addEventListener('click',()=>press(i));grid.appendChild(b);return b;
  });
- let angleDeg=155;
- function emitState(){window.dispatchEvent(new CustomEvent('toy:state',{detail:{current,angle:angleDeg}}));}
- function setAngle(a){
-   a=clampAngle(a);angleDeg=a;angleInput.value=a;angleOut.textContent=Math.round(a)+'°';
-   /* 170도=활짝, 0도=닫힘. 위판을 힌지 기준으로 회전시켜 화면이 가려지게 한다. */
-   const rot=-(170-a);
-   topHalf.style.transform='rotateX('+rot+'deg)';
-   topHalf.style.zIndex=a<25?'6':'3';
-   toggle.textContent=foldState(a)==='closed'?'열기':'접기';
-   emitState();
+ function emitState(){window.dispatchEvent(new CustomEvent('toy:state',{detail:{current,fold,phase}}));}
+ function applyFoldView(){
+   openView.hidden=fold!=='open';
+   closedView.hidden=fold!=='closed';
+   stage.dataset.fold=fold;
+   toggle.textContent=fold==='open'?'닫기':'열기';
+   hint.textContent=fold==='open'?'아래로 쓸어내리면 닫혀요':'위로 쓸어올리면 열려요';
  }
- angleInput.addEventListener('input',()=>setAngle(angleInput.value));
- toggle.addEventListener('click',()=>{
-   const target=foldState(angleInput.value)==='closed'?155:0;
-   const from=Number(angleInput.value),t0=performance.now();
-   (function step(t){const k=Math.min(1,(t-t0)/650),e=1-Math.pow(1-k,3);setAngle(from+(target-from)*e);if(k<1)requestAnimationFrame(step);})(t0);
+ const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+ async function requestFold(target){
+   if(phase!=='idle'||fold===target)return;
+   phase='animating';toggle.disabled=true;emitState();
+   if(target==='closed'&&current>=0){stopSound();finish();title.textContent='버튼을 눌러 동요를 들어요';}
+   try{
+     if(window.ToyScene&&window.ToyScene.ready){
+       /* 전환 중에는 3D, 다 끝나면 2D 풀스크린으로 크로스페이드 */
+       scene3d.hidden=false;
+       requestAnimationFrame(()=>scene3d.classList.add('show'));
+       await window.ToyScene.animateFold(target);
+       fold=target;applyFoldView();
+       scene3d.classList.remove('show');scene3d.classList.add('hide');
+       await wait(reduced?60:300);
+       scene3d.hidden=true;scene3d.classList.remove('hide');
+     }else{
+       /* WebGL/CDN 실패 폴백: 2D 자체를 CSS 애니메이션으로 접었다 편다 */
+       const dir=target==='closed'?-1:1,half=reduced?90:340;
+       await view2d.animate([
+         {transform:'perspective(1100px) rotateX(0deg) scale(1)',opacity:1},
+         {transform:'perspective(1100px) rotateX('+(dir*74)+'deg) scale(.9)',opacity:.35}
+       ],{duration:half,easing:'ease-in',fill:'forwards'}).finished.catch(()=>{});
+       fold=target;applyFoldView();
+       await view2d.animate([
+         {transform:'perspective(1100px) rotateX('+(-dir*74)+'deg) scale(.9)',opacity:.35},
+         {transform:'perspective(1100px) rotateX(0deg) scale(1)',opacity:1}
+       ],{duration:half,easing:'ease-out',fill:'forwards'}).finished.catch(()=>{});
+       view2d.getAnimations().forEach(a=>a.cancel());
+     }
+   }finally{
+     fold=target;applyFoldView();
+     phase='idle';toggle.disabled=false;emitState();
+   }
+ }
+ toggle.addEventListener('click',()=>requestFold(fold==='open'?'closed':'open'));
+
+ /* 손 제스처: 아래로 쓸어내리면 닫히고, 위로 쓸어올리면 열린다.
+    버튼 위에서 시작해 쓸어도 버튼이 눌리지 않게 클릭을 막는다. */
+ let swipe=null,suppressClick=false;
+ stage.addEventListener('pointerdown',e=>{
+   swipe={id:e.pointerId,x:e.clientX,y:e.clientY};
  });
- let dragY=null,dragAngle=0;
- topHalf.addEventListener('pointerdown',e=>{dragY=e.clientY;dragAngle=Number(angleInput.value);topHalf.setPointerCapture(e.pointerId);});
- topHalf.addEventListener('pointermove',e=>{if(dragY===null)return;setAngle(dragAngle+(dragY-e.clientY)*0.55);});
- topHalf.addEventListener('pointerup',()=>dragY=null);
- topHalf.addEventListener('pointercancel',()=>dragY=null);
+ stage.addEventListener('pointermove',e=>{
+   if(!swipe||e.pointerId!==swipe.id)return;
+   const action=swipeAction(e.clientX-swipe.x,e.clientY-swipe.y);
+   if(!action)return;
+   swipe=null;suppressClick=true;
+   setTimeout(()=>suppressClick=false,350);
+   if(action==='close'&&fold==='open')requestFold('closed');
+   if(action==='open'&&fold==='closed')requestFold('open');
+ });
+ const endSwipe=()=>{swipe=null;};
+ stage.addEventListener('pointerup',endSwipe);
+ stage.addEventListener('pointercancel',endSwipe);
+ stage.addEventListener('click',e=>{
+   if(suppressClick){e.preventDefault();e.stopPropagation();}
+ },true);
 
  function stopSound(){
    nodes.forEach(n=>{try{n.stop();}catch(e){} try{n.disconnect();}catch(e){}});
@@ -116,20 +169,20 @@ if(typeof document!=='undefined'){
    }catch(e){state.textContent='소리를 켤 수 없어요 · 곡 이름만 보여요';}
  }
  function press(i){
+   if(fold!=='open'||phase!=='idle')return;
    buttons[i].classList.add('pressed');setTimeout(()=>buttons[i].classList.remove('pressed'),140);
    if(navigator.vibrate)try{navigator.vibrate(25);}catch(e){}
    const next=nextPlayback(current,i);
    if(next===-1){stopSound();finish();title.textContent='버튼을 눌러 동요를 들어요';}
    else play(next);
  }
- /* Three.js 씬(scene.js)이 쓰는 API. 로드/ WebGL 실패 시 이 API 없이도
-    위 CSS 폴백이 그대로 동작한다. */
+ /* Three.js 씬(scene.js)이 쓰는 API. 씬이 없으면 위 CSS 폴백이 동작한다. */
  window.ToyPhone={
-   SONGS,ICONS,iconSvg,press,setAngle,
-   getState(){return{current,angle:angleDeg,
+   SONGS,ICONS,iconSvg,press,requestFold,
+   getState(){return{current,fold,phase,
      title:current>=0?SONGS[current].title:null,
      progress:current>=0&&durationMs?Math.min(1,(performance.now()-startedAt)/durationMs):0};}
  };
- setAngle(155);
+ applyFoldView();emitState();
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={SONGS,clampAngle,foldState,nextPlayback,songDuration,ICONS};}
+if(typeof module!=='undefined'&&module.exports){module.exports={SONGS,swipeAction,nextPlayback,songDuration,ICONS};}

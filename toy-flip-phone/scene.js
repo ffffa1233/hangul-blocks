@@ -1,14 +1,12 @@
 /* 장난감 폴더폰 Three.js 실제 3D 씬.
-   동요·각도 상태는 app.js(window.ToyPhone)가 소유하고, 이 파일은
-   3D 메시 렌더링과 레이캐스팅 입력만 맡는다.
-   CDN 로드 실패 시 이 모듈 자체가 실행되지 않아 CSS 폴백이 남고,
-   WebGL 실패 시 catch에서 폴백을 그대로 둔다. */
+   평소 화면은 app.js의 2D 풀스크린이 맡고, 이 파일은 열기/닫기
+   전환 애니메이션 동안만 3D 본체를 보여준다(window.ToyScene).
+   CDN 로드 실패 시 이 모듈 자체가 실행되지 않고, WebGL 실패 시
+   catch에서 ToyScene을 만들지 않아 CSS 폴백 전환이 동작한다. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const container = document.getElementById('scene3d');
-const fallback = document.getElementById('scene');
-const hint = document.getElementById('hint');
 const TP = window.ToyPhone;
 
 function plastic(color, rough = 0.32) {
@@ -40,8 +38,7 @@ try {
   if (!TP) throw new Error('ToyPhone API 없음');
   init();
 } catch (e) {
-  console.warn('3D를 켤 수 없어 CSS 버전으로 보여요:', e);
-  /* 폴백(#scene)이 기본으로 보이는 상태라 따로 할 일이 없다. */
+  console.warn('3D를 켤 수 없어 CSS 전환으로 보여요:', e);
 }
 
 function init() {
@@ -102,8 +99,7 @@ function init() {
   port.position.set(0, -3.12, 0); phone.add(port);
 
   /* ---- 20버튼 (실제 메시 + 아이콘 텍스처) ---- */
-  const buttonGroups = [], buttonMats = [], iconMats = [], hitMeshes = [];
-  const pressT = new Array(20).fill(0);
+  const buttonGroups = [], buttonMats = [], iconMats = [];
   TP.SONGS.forEach((song, i) => {
     const col = i % 4, row = Math.floor(i / 4);
     const g = new THREE.Group();
@@ -111,7 +107,7 @@ function init() {
     const mat = plastic(new THREE.Color(song.color).getHex(), 0.38);
     mat.emissive = new THREE.Color(song.color); mat.emissiveIntensity = 0;
     const btn = rounded(0.64, 0.46, 0.14, 0.09, mat);
-    btn.userData.index = i; g.add(btn); hitMeshes.push(btn);
+    g.add(btn);
 
     const { ctx, tex } = canvasTexture(256, 184);
     const drawFace = (img) => {
@@ -135,8 +131,8 @@ function init() {
       emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0
     });
     const face = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.42), faceMat);
-    face.position.z = 0.075; face.userData.index = i;
-    g.add(face); hitMeshes.push(face);
+    face.position.z = 0.075;
+    g.add(face);
     phone.add(g);
     buttonGroups.push(g); buttonMats.push(mat); iconMats.push(faceMat);
   });
@@ -319,112 +315,71 @@ function init() {
     tex.needsUpdate = true;
   }
 
-  /* ---- 입력: 버튼 레이캐스팅 / 위판 드래그 접기 / 빈 곳 드래그 회전 ---- */
-  const raycaster = new THREE.Raycaster();
-  const pointer = new THREE.Vector2();
-  let mode = null, startX = 0, startY = 0, startAngle = 0;
-  let yaw = -0.1, pitch = 0.05, targetYaw = -0.1, targetPitch = 0.05;
-  let startYaw = 0, startPitch = 0;
-  const el = renderer.domElement;
-
-  function pick(e, objects) {
-    const r = el.getBoundingClientRect();
-    pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1;
-    pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
-    raycaster.setFromCamera(pointer, camera);
-    const hits = raycaster.intersectObjects(objects, true);
-    return hits.length ? hits[0] : null;
-  }
-  el.addEventListener('pointerdown', e => {
-    el.setPointerCapture(e.pointerId);
-    startX = e.clientX; startY = e.clientY;
-    const hitBtn = pick(e, hitMeshes);
-    if (hitBtn) {
-      mode = 'button';
-      const i = hitBtn.object.userData.index;
-      pressT[i] = 1; TP.press(i);
-      return;
-    }
-    if (pick(e, [topPivot])) {
-      mode = 'fold'; startAngle = TP.getState().angle;
-    } else {
-      mode = 'orbit'; startYaw = targetYaw; startPitch = targetPitch;
-    }
-  });
-  el.addEventListener('pointermove', e => {
-    if (!mode) {
-      el.style.cursor = pick(e, hitMeshes) ? 'pointer' : 'grab';
-      return;
-    }
-    if (mode === 'fold') {
-      TP.setAngle(startAngle + (startY - e.clientY) * 0.45);
-    } else if (mode === 'orbit') {
-      targetYaw = THREE.MathUtils.clamp(
-        startYaw + (e.clientX - startX) * 0.006, -0.65, 0.65);
-      targetPitch = THREE.MathUtils.clamp(
-        startPitch + (e.clientY - startY) * 0.004, -0.3, 0.42);
-    }
-  });
-  const endPointer = () => { mode = null; };
-  el.addEventListener('pointerup', endPointer);
-  el.addEventListener('pointercancel', endPointer);
-  el.addEventListener('wheel', e => {
-    e.preventDefault();
-    camera.position.z = THREE.MathUtils.clamp(
-      camera.position.z + Math.sign(e.deltaY) * 0.7, 10.2, 15.5);
-  }, { passive: false });
-
-  /* ---- 크기 ---- */
+  /* ---- 크기: 전환 오버레이가 화면 전체를 덮는다 ---- */
   function resize() {
-    const w = container.clientWidth || fallback.clientWidth;
-    const h = container.clientHeight || fallback.clientHeight;
+    const w = container.clientWidth, h = container.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h);
     camera.aspect = w / h; camera.updateProjectionMatrix();
+    /* 세로 화면에서는 너비에, 가로 화면에서는 높이에 본체가 꽉 차게 */
+    camera.position.z = Math.max(7.69 / camera.aspect, 12.6);
   }
   new ResizeObserver(resize).observe(container);
   window.addEventListener('orientationchange', () => setTimeout(resize, 60));
 
-  /* ---- 애니메이션 ---- */
+  /* ---- 전환 애니메이션: 열기/닫기 중에만 3D를 보여준다 ---- */
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const foldRot = a => THREE.MathUtils.degToRad(178 - a);
-  let rotX = foldRot(TP.getState().angle);
-  let frame = 0, shown = false;
-  const clock = new THREE.Clock();
-  function animate() {
-    requestAnimationFrame(animate);
-    const t = clock.getElapsedTime();
-    const st = TP.getState();
-    const targetRot = foldRot(st.angle);
-    rotX += (targetRot - rotX) * 0.45;
-    topPivot.rotation.x = rotX;
-    yaw += (targetYaw - yaw) * 0.12;
-    pitch += (targetPitch - pitch) * 0.12;
-    phone.rotation.set(pitch, yaw, 0);
-    phone.position.y = reduced ? 0 : Math.sin(t * 1.4) * 0.045;
-    const playing = st.current >= 0;
-    if (!reduced) {
-      busFig.rotation.z = Math.sin(t * (playing ? 5.2 : 2.4)) * 0.07;
-      busFig.position.y = HALF_H + 0.12 + Math.abs(Math.sin(t * (playing ? 5.2 : 2.4))) * 0.05;
-    }
-    buttonGroups.forEach((g, i) => {
-      pressT[i] = Math.max(0, pressT[i] - 0.09);
-      const press = Math.sin(Math.min(1, pressT[i]) * Math.PI);
-      g.position.z = DEPTH / 2 + 0.07 - press * 0.05;
-      const glow = i === st.current ? 0.5 + Math.sin(t * 7) * 0.28 : 0;
-      buttonMats[i].emissiveIntensity = glow * 0.55;
-      iconMats[i].emissiveIntensity = glow;
+  const OPEN_ROT = THREE.MathUtils.degToRad(16);   /* 활짝 열린 위판 */
+  const CLOSED_ROT = THREE.MathUtils.degToRad(178); /* 아래판을 덮은 위판 */
+  topPivot.rotation.x = OPEN_ROT;
+  let animating = false;
+
+  function animateFold(target) {
+    if (animating) return Promise.resolve();
+    animating = true;
+    resize();
+    const from = target === 'closed' ? OPEN_ROT : CLOSED_ROT;
+    const to = target === 'closed' ? CLOSED_ROT : OPEN_ROT;
+    const duration = reduced ? 260 : 950;
+    const baseZ = camera.position.z;
+    const clock = new THREE.Clock();
+    return new Promise(resolve => {
+      function frame() {
+        const t = clock.getElapsedTime();
+        const k = Math.min(1, (t * 1000) / duration);
+        const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+        topPivot.rotation.x = from + (to - from) * e;
+        /* 살짝 돌려보며 다가가는 느낌으로 2D 풀스크린과 잇는다 */
+        phone.rotation.y = -0.14 + Math.sin(e * Math.PI) * 0.22;
+        phone.rotation.x = 0.05 + Math.sin(e * Math.PI) * 0.06;
+        const closedness = target === 'closed' ? e : 1 - e;
+        phone.position.y = closedness * 1.15 + Math.sin(e * Math.PI) * 0.12;
+        camera.position.z = baseZ - Math.sin(e * Math.PI) * 0.9;
+        camera.lookAt(0, -0.1, 0);
+        const st = TP.getState();
+        if (!reduced) {
+          busFig.rotation.z = Math.sin(t * 5.2) * 0.07;
+          busFig.position.y = HALF_H + 0.12 + Math.abs(Math.sin(t * 5.2)) * 0.05;
+        }
+        buttonGroups.forEach((g, i) => {
+          const glow = i === st.current ? 0.5 + Math.sin(t * 7) * 0.28 : 0;
+          buttonMats[i].emissiveIntensity = glow * 0.55;
+          iconMats[i].emissiveIntensity = glow;
+        });
+        drawScreen(t);
+        renderer.render(scene, camera);
+        if (k < 1) requestAnimationFrame(frame);
+        else {
+          phone.rotation.set(0.05, -0.14, 0);
+          phone.position.y = 0;
+          camera.position.z = baseZ;
+          animating = false;
+          resolve();
+        }
+      }
+      requestAnimationFrame(frame);
     });
-    if (frame++ % 2 === 0) drawScreen(t);
-    renderer.render(scene, camera);
-    if (!shown) {
-      shown = true;
-      container.hidden = false;
-      fallback.hidden = true;
-      hint.textContent = '버튼을 누르면 동요 · 위쪽 드래그 접기 · 빈 곳 드래그 돌려보기';
-      resize();
-    }
   }
-  resize();
-  animate();
+
+  window.ToyScene = { ready: true, animateFold };
 }

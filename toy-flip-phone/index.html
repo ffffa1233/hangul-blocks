@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <title>장난감 폴더블 폰</title>
-<link rel="stylesheet" href="styles.css?v=toyflip2-20261226">
+<link rel="stylesheet" href="styles.css?v=toyflip3-20261226">
 </head>
 <body>
-<main class="stage">
-  <div class="scene" id="scene" aria-label="빨간 장난감 폴더블 폰">
-    <svg class="lanyard" viewBox="0 0 400 520" aria-hidden="true"><path d="M70 30 C10 180 30 420 105 505 M330 30 C390 180 370 420 295 505" fill="none" stroke="#f7c948" stroke-width="17" stroke-linecap="round"/><path d="M70 30 C10 180 30 420 105 505 M330 30 C390 180 370 420 295 505" fill="none" stroke="#ffe08a" stroke-width="5" stroke-dasharray="3 14" stroke-linecap="round"/></svg>
-    <div class="phone" id="phone">
-      <section class="half top-half" id="topHalf" aria-label="위쪽 화면">
+<main class="stage" id="stage">
+  <!-- 다 열린/다 닫힌 상태의 2D 풀스크린 화면 -->
+  <div class="view2d" id="view2d">
+    <div class="open-view" id="openView">
+      <section class="screen-wrap" aria-label="위쪽 화면">
         <div class="bus-figure" aria-hidden="true">
           <div class="bus-body"><span class="bus-window"></span><span class="bus-window"></span><span class="bus-face">● ●</span></div>
           <span class="wheel w1"></span><span class="wheel w2"></span>
@@ -30,27 +30,28 @@
           </div>
           <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
         </div>
-        <div class="edge edge-top"></div>
       </section>
-      <div class="hinge" aria-hidden="true"><span></span><span></span><span></span></div>
-      <section class="half bottom-half" aria-label="아래쪽 버튼">
+      <div class="hinge2d" aria-hidden="true"><span></span><span></span><span></span></div>
+      <section class="pad-wrap" aria-label="아래쪽 버튼">
         <div class="speaker" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
         <div class="grid" id="buttonGrid" role="group" aria-label="동요 버튼 20개"></div>
-        <div class="edge edge-bottom"></div>
       </section>
-      <div class="phone-shadow" aria-hidden="true"></div>
+    </div>
+    <div class="closed-view" id="closedView" hidden>
+      <div class="cover-sticker">
+        <div class="cover-bus" id="coverBus" aria-hidden="true"></div>
+        <strong>동요 폰</strong>
+      </div>
+      <p class="cover-hint">위로 쓸어올리면 열려요</p>
     </div>
   </div>
-  <div class="scene3d" id="scene3d" hidden aria-label="빨간 장난감 폴더블 폰 3D"></div>
-  <div class="controls">
-    <button type="button" id="toggleFold">접기</button>
-    <label>각도 <input id="angle" type="range" min="0" max="170" value="155" aria-label="폴더블 각도"></label>
-    <output id="angleOut">155°</output>
-  </div>
-  <p class="hint" id="hint">위쪽을 위아래로 드래그해도 접히고 열려요</p>
+  <!-- 열리는/닫히는 동안만 보이는 Three.js 3D -->
+  <div class="scene3d" id="scene3d" hidden aria-hidden="true"></div>
+  <button type="button" class="toggle-fold" id="toggleFold">닫기</button>
+  <p class="hint" id="hint">아래로 쓸어내리면 닫혀요</p>
 </main>
-<script src="app.js?v=toyflip2-20261226"></script>
+<script src="app.js?v=toyflip3-20261226"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="scene.js?v=toyflip2-20261226"></script>
+<script type="module" src="scene.js?v=toyflip3-20261226"></script>
 </body>
 </html>
