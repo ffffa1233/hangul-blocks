@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>화학 실습실</title>
+<link rel="stylesheet" href="styles.css?v=chem1-20261226">
+</head>
+<body>
+<header class="topbar">
+  <button id="homeBtn" class="ghost" type="button">실습 목록</button>
+  <div class="titlebox">
+    <h1>화학 실습실</h1>
+    <p>초등 고학년·중등 · 직접 바꿔 보고 확인하기</p>
+  </div>
+  <button id="themeBtn" class="ghost" type="button" aria-label="밝게/어둡게 바꾸기">어둡게</button>
+</header>
+
+<main id="homeView">
+  <section class="intro">
+    <h2>실습을 골라 보세요</h2>
+    <p>먼저 결과를 예측하고, 값을 바꾼 뒤, 측정값이 예측과 맞는지 확인하는 순서로 해 보세요.</p>
+    <p id="progressText" class="progress"></p>
+    <div class="finder">
+      <label class="searchbox">실습 검색
+        <input id="labSearch" type="search" placeholder="예: 산, 기체, 원자, 녹" autocomplete="off">
+      </label>
+      <div id="catChips" class="seg cat-chips" role="group" aria-label="영역 고르기"></div>
+      <p id="resultCount" class="result-count" aria-live="polite"></p>
+    </div>
+  </section>
+  <section id="labList" class="lab-list" aria-label="실습 목록"></section>
+</main>
+
+<main id="labView" hidden>
+  <div class="lab-head">
+    <div>
+      <p id="labNo" class="lab-no"></p>
+      <h2 id="labTitle"></h2>
+      <p id="labSub" class="lab-sub"></p>
+    </div>
+    <div class="lab-nav">
+      <button id="prevLab" class="ghost" type="button">이전 실습</button>
+      <button id="nextLab" class="ghost" type="button">다음 실습</button>
+    </div>
+  </div>
+
+  <div class="lab-grid">
+    <section class="stage card" aria-label="실습 화면">
+      <canvas id="stageCanvas" width="640" height="420"></canvas>
+      <div id="stageExtra"></div>
+      <div id="readout" class="readout" aria-live="polite"></div>
+    </section>
+
+    <aside class="panel">
+      <section class="card controls" aria-label="조작">
+        <h3>값 바꾸기</h3>
+        <div id="controls"></div>
+      </section>
+      <section class="card explain" aria-label="설명">
+        <h3>설명</h3>
+        <p><strong>핵심</strong> <span id="exCore"></span></p>
+        <p><strong>지금 상황</strong> <span id="exNow"></span></p>
+        <p><strong>이렇게 해보세요</strong> <span id="exTry"></span></p>
+        <p class="watch"><strong>조심할 점</strong> <span id="exWatch"></span></p>
+      </section>
+      <section class="card quiz" aria-label="예측 퀴즈">
+        <h3>예측 퀴즈</h3>
+        <div id="quizBox"></div>
+      </section>
+      <button id="doneBtn" class="primary" type="button">이 실습 완료로 표시</button>
+    </aside>
+  </div>
+</main>
+
+<footer>
+  <p>이 화면은 실제 실험을 대신하는 모형입니다. 실제 화학 실험은 선생님과 함께하고 보안경을 쓰세요.</p>
+</footer>
+
+<script src="data.js?v=chem1-20261226"></script>
+<script src="app.js?v=chem1-20261226"></script>
+</body>
+</html>

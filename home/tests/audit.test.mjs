@@ -8,8 +8,8 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const names = q => filterApps(q).map(a => a.name);
 
 // 검색: 빈 검색, 부분 일치, 대소문자, 띄어쓰기·중점 차이, 결과 0개 (기존 동작 유지)
-ok(filterApps('').length === 23, 'empty search shows all');
-ok(filterApps('   ').length === 23, 'spaces-only search shows all');
+ok(filterApps('').length === 31, 'empty search shows all');
+ok(filterApps('   ').length === 31, 'spaces-only search shows all');
 ok(JSON.stringify(names('바둑')) === JSON.stringify(['바둑 학습']), 'partial match');
 ok(JSON.stringify(names('us')) === JSON.stringify(['발음 섀도잉']), 'lowercase us finds US desc');
 ok(JSON.stringify(names('UK')) === JSON.stringify(['발음 섀도잉']), 'uppercase UK finds desc');
@@ -23,7 +23,7 @@ ok(JSON.stringify(names('학습')) === JSON.stringify(['바둑 학습', '장기 
 ok(JSON.stringify(names('게임')) === JSON.stringify(['바둑 학습','스도쿠 대결','미로탈출','장기 학습','체스 학습','홈배틀 AR','틀린그림찾기']), 'category name search');
 ok(JSON.stringify(names('생활')) === JSON.stringify(['구독 갱신일 관리','재료 요리 추천','서울 공영주차장','헬스 다이어리']), 'life category search');
 // 흔한 말 별칭: 이름·설명에 없어도 찾히고, 엉뚱한 앱은 걸리지 않는다
-ok(JSON.stringify(names('영어')) === JSON.stringify(['발음 섀도잉']), 'alias 영어');
+ok(JSON.stringify(names('영어')) === JSON.stringify(['발음 섀도잉','유명 영어 문장']), '영어 finds shadowing alias and famous english name');
 ok(JSON.stringify(names('english')) === JSON.stringify(['발음 섀도잉']), 'alias english');
 ok(JSON.stringify(names('주식')) === JSON.stringify(['무한매수법·동파법 비교']), 'alias 주식');
 ok(JSON.stringify(names('레시피')) === JSON.stringify(['재료 요리 추천']), 'alias 레시피');
@@ -43,10 +43,26 @@ ok(JSON.stringify(names('장난감 폴더폰')) === JSON.stringify(['장난감 �
 ok(JSON.stringify(names('폰')) === JSON.stringify(['놀이 전화','장난감 폴더폰']), '폰 finds kids phone alias and flip phone name');
 ok(JSON.stringify(names('천')) === JSON.stringify(['재료 요리 추천','헬스 다이어리','천자문']), '천 matches 추천 descs and 천자문 name');
 ok(JSON.stringify(names('천자문')) === JSON.stringify(['천자문']), '천자문 by name');
-ok(JSON.stringify(names('한자')) === JSON.stringify(['천자문']), 'alias 한자');
+ok(JSON.stringify(names('한자')) === JSON.stringify(['천자문','사자성어']), '한자 finds 천자문 alias and 사자성어 한자성어 alias');
 ok(JSON.stringify(names('반야')) === JSON.stringify(['반야심경']), '반야 finds 반야심경');
 ok(JSON.stringify(names('심경')) === JSON.stringify(['반야심경']), 'alias 심경');
 ok(JSON.stringify(names('불경')) === JSON.stringify(['반야심경']), 'alias 불경');
+ok(JSON.stringify(names('사자성어')) === JSON.stringify(['사자성어']), '사자성어 by name');
+ok(JSON.stringify(names('한자성어')) === JSON.stringify(['사자성어']), 'alias 한자성어');
+ok(JSON.stringify(names('속담')) === JSON.stringify(['속담·격언']), '속담 finds 속담·격언');
+ok(JSON.stringify(names('격언')) === JSON.stringify(['속담·격언']), '격언 finds 속담·격언');
+ok(JSON.stringify(names('명언')) === JSON.stringify(['속담·격언','유명 영어 문장']), '명언 finds 속담·격언 alias and 영어명언 alias');
+ok(JSON.stringify(names('링컨')) === JSON.stringify(['유명 영어 문장']), 'alias 링컨');
+ok(JSON.stringify(names('연설문')) === JSON.stringify(['유명 영어 문장']), '연설문 finds 유명 영어 문장');
+ok(JSON.stringify(names('물리')) === JSON.stringify(['물리 실습']), '물리 finds 물리 실습');
+ok(JSON.stringify(names('화학')) === JSON.stringify(['화학 실습']), '화학 finds 화학 실습');
+ok(JSON.stringify(names('생물')) === JSON.stringify(['생물 실습']), '생물 finds 생물 실습');
+ok(JSON.stringify(names('지구과학')) === JSON.stringify(['지구과학 실습']), '지구과학 finds 지구과학 실습');
+ok(JSON.stringify(names('과학실험')) === JSON.stringify(['물리 실습','화학 실습','생물 실습','지구과학 실습']), 'alias 과학실험 finds four labs');
+ok(JSON.stringify(names('실습')) === JSON.stringify(['물리 실습','화학 실습','생물 실습','지구과학 실습']), '실습 finds four labs');
+ok(JSON.stringify(names('수도')) === JSON.stringify(['세계 수도']), '수도 finds 세계 수도');
+ok(JSON.stringify(names('나라수도')) === JSON.stringify(['세계 수도']), 'alias 나라수도');
+ok(JSON.stringify(names('공부·도구')) === JSON.stringify(['무한매수법·동파법 비교','발음 섀도잉','backend 산출물 차이','천자문','반야심경','사자성어','속담·격언','유명 영어 문장','물리 실습','화학 실습','생물 실습','지구과학 실습','세계 수도']), '공부·도구 category search finds 13 study apps');
 ok(JSON.stringify(names('헬스')) === JSON.stringify(['헬스 다이어리']), 'alias 헬스');
 ok(JSON.stringify(names('운동')) === JSON.stringify(['헬스 다이어리']), 'alias 운동');
 ok(JSON.stringify(names('놀이')) === JSON.stringify(['가나다 블록','롤플레이','광화문 조립대','하늘박물관','타로','놀이 전화','장난감 폴더폰']), '놀이 category search includes kids phone and toy flip phone');
@@ -62,7 +78,7 @@ ok(appsInCategory('life').filter(a => matchesQuery(a, '바둑')).length === 0, '
 const hrefs = APPS.map(a => a.href);
 ok(!hrefs.some(h => h.includes('space3d')), 'no space3d tile');
 ok(!hrefs.some(h => h.includes('table-tennis')), 'no table tennis tile');
-ok(new Set(hrefs).size === 23, 'hrefs distinct');
+ok(new Set(hrefs).size === 31, 'hrefs distinct');
 
 // 뷰포트별: 하나의 벌집이 너비에 들어가고, 폰은 세로형, 터치·글자 크기 유지
 // main 너비: 본문 패딩(420px 아래 20, 그 위 32), 최대 1120
@@ -76,7 +92,7 @@ for (const w of [320, 360, 390, 420, 620, 740, 820, 1024, 1180, 1440]) {
   const lay = layoutHive(ln, size.cell, size.gap);
   ok(lay.width <= inner, 'hive fits viewport ' + w + ' ' + ln + ' ' + lay.width + '<=' + inner);
   ok(lay.renderW >= 64, 'touch target >=64 viewport ' + w + ' (' + lay.renderW + ')');
-  ok(lay.positions.length === 27, '27 cells viewport ' + w);
+  ok(lay.positions.length === 35, '35 cells viewport ' + w);
   ok(APPS.every(a => cellTextFit(a, size.cell).fits),
     'icon+name+desc fit unclipped viewport ' + w + ' cell ' + size.cell);
 }
@@ -147,6 +163,6 @@ ok(html.includes('role="group"'), 'hive container has group role for its label')
 ok(css.includes('env(safe-area-inset-left)') && css.includes('env(safe-area-inset-top)'),
   'safe-area padding for notch landscape/portrait');
 const versions = [...html.matchAll(/\?v=([\w-]+)/g)].map(m => m[1]);
-ok(versions.length === 2 && versions[0] === versions[1] && versions[0] === 'home-hanja20261226', 'asset versions: ' + versions.join(','));
+ok(versions.length === 2 && versions[0] === versions[1] && versions[0] === 'home-study8-20261226', 'asset versions: ' + versions.join(','));
 
 console.log(n + ' audit tests passed');

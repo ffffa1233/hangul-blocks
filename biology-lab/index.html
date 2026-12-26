@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>생물 실습실</title>
+<link rel="stylesheet" href="styles.css?v=biology1-20261226">
+</head><body>
+<header>
+<button id="homeBtn" class="ghost" hidden>← 실습 목록</button>
+<div class="title"><h1 id="pageTitle">생물 실습실</h1><p id="pageSub">초등 고학년~중등 · 직접 조작하는 실습 50개</p></div>
+<button id="themeBtn" class="ghost" aria-label="밝게/어둡게">◐</button>
+</header>
+<main>
+<section id="listView"><div id="labGrid" class="grid"></div>
+<p class="note">각 실습에서 변수를 바꾸고, 결과 그래프를 보고, 마지막에 퀴즈로 확인해요. 진도는 이 기기에 저장돼요.</p></section>
+<section id="labView" hidden>
+<div class="layout">
+<div class="stage card"><div id="stage"></div><div id="readout" class="readout" aria-live="polite"></div></div>
+<div class="side">
+<div class="card"><h2>조작하기</h2><div id="controls"></div></div>
+<div class="card explain"><h2>쉬운 설명</h2><div id="explain"></div></div>
+<div class="card"><h2>확인 퀴즈</h2><div id="quiz"></div></div>
+</div></div>
+</section>
+</main>
+<script src="data.js?v=biology1-20261226"></script>
+<script src="app.js?v=biology1-20261226"></script>
+</body></html>

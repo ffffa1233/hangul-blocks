@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>물리 실험실 — 초중등 물리실습 50</title>
+<link rel="stylesheet" href="styles.css?v=physics1-20261226">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+  }
+}
+</script>
+</head>
+<body>
+<header class="topbar">
+  <button class="brand" id="brandBtn" type="button">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="5"/><ellipse cx="24" cy="24" rx="20" ry="8"/><ellipse cx="24" cy="24" rx="20" ry="8" transform="rotate(60 24 24)"/><ellipse cx="24" cy="24" rx="20" ry="8" transform="rotate(120 24 24)"/></svg>
+    <span>물리 실험실</span>
+  </button>
+  <span class="topbar-sub">초중등 물리실습 50개</span>
+  <button class="theme-btn" id="themeBtn" type="button">어둡게</button>
+</header>
+
+<main id="listView">
+  <section class="intro">
+    <h1>직접 바꿔 보고, 재어 보는 물리 실험</h1>
+    <p>실험을 골라 변수를 움직여 보세요. 3D 장면과 측정값, 그래프가 실제 시뮬레이션으로 움직여요.</p>
+    <label class="search-box">
+      <span class="sr-only">실험 검색</span>
+      <input id="searchInput" type="search" placeholder="실험 검색 (예: 진자, 렌즈, 전류)" autocomplete="off">
+    </label>
+    <nav class="cat-tabs" id="catTabs" aria-label="영역 고르기"></nav>
+  </section>
+  <div id="labList"></div>
+  <p class="empty-note" id="emptyNote" hidden>찾는 실험이 없어요. 다른 말로 검색해 보세요.</p>
+</main>
+
+<main id="labView" hidden>
+  <div class="lab-head">
+    <button class="back-btn" id="backBtn" type="button">← 실험 목록</button>
+    <div>
+      <h2 id="labTitle"></h2>
+      <p id="labGoal"></p>
+    </div>
+  </div>
+  <div class="lab-layout">
+    <section class="stage-wrap">
+      <div class="stage" id="stage" aria-label="3D 실험 장면"></div>
+      <div class="stage-bar">
+        <button id="runBtn" type="button" class="primary">멈추기</button>
+        <button id="resetBtn" type="button">처음부터</button>
+        <span class="status" id="statusText" aria-live="polite"></span>
+        <span class="drag-hint">장면을 끌면 돌려볼 수 있어요</span>
+      </div>
+      <section class="graph-wrap">
+        <h3 id="graphTitle">그래프</h3>
+        <canvas id="graph" width="640" height="180"></canvas>
+      </section>
+    </section>
+    <aside class="panel">
+      <section class="card">
+        <h3>변수 바꾸기</h3>
+        <div id="controls"></div>
+      </section>
+      <section class="card">
+        <h3>측정값</h3>
+        <dl class="metrics" id="metrics"></dl>
+      </section>
+      <section class="card explain" id="explainCard"></section>
+      <section class="card">
+        <h3>예측 퀴즈</h3>
+        <div id="quizBox"></div>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<div id="fallback" hidden>
+  <h2>3D 실험을 불러오지 못했어요</h2>
+  <p>인터넷 연결을 확인하고 새로고침해 주세요. 아래는 실험 목록과 설명이에요.</p>
+  <div id="fallbackList"></div>
+</div>
+
+<script>
+  // CDN/모듈 로딩 실패 시 설명 목록이라도 보여준다
+  setTimeout(function () {
+    if (window.__physicsBooted) return;
+    import('./labs.js?v=physics1-20261226').then(function (m) {
+      document.getElementById('listView').hidden = true;
+      var fb = document.getElementById('fallback');
+      fb.hidden = false;
+      document.getElementById('fallbackList').innerHTML = m.LABS.map(function (l) {
+        return '<article class="fallback-item"><h3>' + l.no + '. ' + l.title + ' — ' + l.sub + '</h3><p>' +
+          l.goal + '</p><p>' + l.explain.core + '</p></article>';
+      }).join('');
+    }).catch(function () {
+      document.getElementById('fallback').hidden = false;
+    });
+  }, 7000);
+</script>
+<script type="module" src="app.js?v=physics1-20261226"></script>
+</body>
+</html>
