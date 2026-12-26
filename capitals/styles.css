@@ -69,3 +69,30 @@ h2{font-size:20px;margin:26px 0 10px}
 .region.sel text{fill:#fff}
 .empty{color:var(--muted);text-align:center;padding:36px 0}
 @media (max-width:640px){.tabs button{padding:9px 8px}.brand span:last-child{display:none}.detail-cap{font-size:42px}.today .cap{font-size:28px}}
+.flag{position:relative;display:inline-grid;place-items:center;flex:none;width:52px;aspect-ratio:4/3;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--chip);vertical-align:middle}
+.flag img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.flagcode{font-weight:900;color:var(--accent2);font-size:15px;letter-spacing:.5px}
+.flag.sm{width:44px}
+.flag.lg{width:118px;border-radius:9px}
+.flag.lg .flagcode{font-size:26px}
+.flag.xl{width:148px;border-radius:10px}
+.flag.xl .flagcode{font-size:34px}
+.item .top{justify-content:flex-start}
+.item .top>span:last-child{margin-left:auto}
+.detail-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:12px}
+.detail-head h1{margin:0}
+.maps{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+figure.mapwrap{margin:0}
+.mapwrap figcaption{font-weight:800;margin-bottom:8px}
+.land{fill:var(--chip);stroke:var(--muted);stroke-width:.7}
+.land.hl{fill:var(--accent)}
+.land.click{cursor:pointer}
+.land.click:hover{fill:var(--accent2)}
+.hlmark{fill:none;stroke:var(--accent);stroke-width:3}
+.capdot{fill:#fff;stroke:var(--accent);stroke-width:2}
+.capring{fill:none;stroke:var(--accent);stroke-width:2.5;opacity:.75}
+.credit{color:var(--muted);font-size:13px;margin-top:10px}
+.quizflag{display:flex;justify-content:center;margin:14px 0 4px}
+.quizmap{margin-top:12px}
+.feedback .flag{margin:0 4px}
+@media (max-width:640px){.maps{grid-template-columns:1fr}.flag.xl{width:132px}}

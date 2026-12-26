@@ -55,7 +55,7 @@ ok(logic.searchCountries('','유럽').every(c=>c.continent==='유럽'), '대륙 
 ok(logic.searchCountries('없는나라xyz','전체').length===0, '검색 없음');
 let seed = 42;
 const rnd = ()=>{ seed = (seed*1103515245+12345)%2147483648; return seed/2147483648; };
-for(const type of ['capital','country','continent']){
+for(const type of ['capital','country','continent','flag','map']){
   for(let i=0;i<200;i++){
     const q = logic.makeQuiz(type, type==='continent'?'아시아':'전체', rnd);
     ok(q.options.length===4, type+' 보기 4개');
@@ -67,6 +67,22 @@ for(const type of ['capital','country','continent']){
 ok(logic.fmtPop(5170).includes('5170') || logic.fmtPop(5170).includes('5,170'), '인구 표기');
 ok(logic.fmtPop(140000).includes('억'), '인구 억 표기');
 const html = fs.readFileSync(path.join(root,'index.html'),'utf8');
-ok(html.includes('capitals1-20261226'), '자산 버전');
+ok(html.includes('capitals2-20261226'), '자산 버전');
+ok(html.includes('geo.js'), 'geo.js 로드');
+/* 국기·지도·수도 좌표 */
+const geoSrc = fs.readFileSync(path.join(root,'geo.js'),'utf8');
+const geo = new Function(geoSrc + '; return {MAP_PATHS, CAPITAL_LL, MAP_W, MAP_H};')();
+ok(Object.keys(geo.MAP_PATHS).length >= 190, '지도 매핑 국가 수 ' + Object.keys(geo.MAP_PATHS).length);
+for(const c of COUNTRIES){
+  const ll = geo.CAPITAL_LL[c.code];
+  ok(Array.isArray(ll) && ll[0] >= -90 && ll[0] <= 90 && ll[1] >= -180 && ll[1] <= 180, '수도 좌표 범위 ' + c.code);
+  if(geo.MAP_PATHS[c.code]) ok(/^M[\d.,MLZ-]+$/.test(geo.MAP_PATHS[c.code]), '지도 경로 형식 ' + c.code);
+}
+ok(geo.CAPITAL_LL.KR[0] > 37 && geo.CAPITAL_LL.KR[0] < 38 && geo.CAPITAL_LL.KR[1] > 126 && geo.CAPITAL_LL.KR[1] < 128, '서울 좌표');
+ok(geo.CAPITAL_LL.AU[0] < -35 && geo.CAPITAL_LL.AU[1] > 148, '캔버라 좌표');
+ok(appSrc.includes('https://flagcdn.com/w'), '국기 CDN URL');
+ok(appSrc.includes("c.code.toLowerCase() + '.png'"), '국기 URL 국가 코드');
+ok(appSrc.includes('onerror'), '국기 폴백');
+ok(appSrc.includes("quiz.type==='flag'") && appSrc.includes("quiz.type==='map'"), '국기/지도 퀴즈');
 console.log(`통과 ${pass}, 실패 ${fail}, 국가 ${COUNTRIES.length}개`);
 process.exit(fail ? 1 : 0);

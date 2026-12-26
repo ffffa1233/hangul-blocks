@@ -62,6 +62,50 @@ function makeQuiz(type, continent, rnd){
   const options = shuffle([answer].concat(distract), r);
   return {type, answer, options};
 }
+
+/* 국기: flagcdn.com 이미지, 실패하면 국가 코드 배지가 남는다 */
+function flagUrl(c, w){ return 'https://flagcdn.com/w' + (w||320) + '/' + c.code.toLowerCase() + '.png'; }
+function flagImg(c, cls){
+  return `<span class="flag ${cls||''}"><span class="flagcode">${c.code}</span><img src="${flagUrl(c)}" srcset="${flagUrl(c,160)} 160w, ${flagUrl(c,320)} 320w" alt="${esc(c.ko)} 국기" loading="lazy" onerror="this.remove()"></span>`;
+}
+/* 지도: geo.js의 MAP_PATHS(1440x560 equirectangular)와 CAPITAL_LL[위도,경도] */
+function projXY(lat, lon){ return [(lon+180)*4, (85-Math.max(-55,Math.min(85,lat)))*4]; }
+const bboxCache = {};
+function pathBBox(code){
+  if(bboxCache[code]) return bboxCache[code];
+  const nums = (MAP_PATHS[code]||'').match(/-?\d+\.\d+/g);
+  if(!nums) return null;
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(let i=0;i<nums.length;i+=2){ const x=+nums[i], y=+nums[i+1]; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+  return bboxCache[code] = [x0,y0,x1,y1];
+}
+function mapSvg(c, opts){
+  opts = opts || {};
+  const ll = CAPITAL_LL[c.code];
+  const [cx, cy] = ll ? projXY(ll[0], ll[1]) : [720,280];
+  let vb = `0 0 ${MAP_W} ${MAP_H}`, dotR = 7, ringR = 13;
+  if(opts.zoom){
+    const bb = pathBBox(c.code);
+    let x0,y0,x1,y1;
+    if(bb && bb[2]-bb[0] < 520 && bb[3]-bb[1] < 320){ [x0,y0,x1,y1] = bb; }
+    else { x0=cx-130; x1=cx+130; y0=cy-85; y1=cy+85; }
+    const padX = Math.max(28,(x1-x0)*0.22), padY = Math.max(22,(y1-y0)*0.22);
+    x0-=padX; x1+=padX; y0-=padY; y1+=padY;
+    if(x1-x0 < 110){ const m=(110-(x1-x0))/2; x0-=m; x1+=m; }
+    if(y1-y0 < 80){ const m=(80-(y1-y0))/2; y0-=m; y1+=m; }
+    vb = `${x0.toFixed(0)} ${y0.toFixed(0)} ${(x1-x0).toFixed(0)} ${(y1-y0).toFixed(0)}`;
+    dotR = Math.max(2.2,(x1-x0)/90); ringR = dotR*1.9;
+  }
+  const base = Object.keys(MAP_PATHS).map(k=>`<path class="land${k===c.code?' hl':''}" d="${MAP_PATHS[k]}"/>`).join('');
+  const marker = MAP_PATHS[c.code] ? '' : `<circle class="hlmark" cx="${cx}" cy="${cy}" r="${ringR*1.5}"/>`;
+  const dot = opts.noDot ? '' : `<circle class="capring" cx="${cx}" cy="${cy}" r="${ringR}"/><circle class="capdot" cx="${cx}" cy="${cy}" r="${dotR}"/>`;
+  return `<svg viewBox="${vb}" role="img" aria-label="${esc(c.ko)} 위치 지도">${base}${marker}${dot}</svg>`;
+}
+function worldClickableSvg(){
+  return `<svg viewBox="0 0 ${MAP_W} ${MAP_H}" role="img" aria-label="세계지도">` +
+    Object.keys(MAP_PATHS).map(k=>`<path class="land click" data-open="${k}" d="${MAP_PATHS[k]}"><title>${esc(byCode(k).ko)}</title></path>`).join('') + '</svg>';
+}
+
 function applyTheme(){
   const dark = state.theme ? state.theme==='dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
@@ -90,7 +134,7 @@ function render(){
 }
 function countryCard(c){
   return `<button class="item" data-open="${c.code}" type="button">
-    <span class="top"><span class="code">${c.code}</span><span>${state.fav[c.code]?'<span class="fav">★</span> ':''}${state.done[c.code]?'<span class="done">공부함</span>':''}</span></span>
+    <span class="top">${flagImg(c,'sm')}<span class="code">${c.code}</span><span>${state.fav[c.code]?'<span class="fav">★</span> ':''}${state.done[c.code]?'<span class="done">공부함</span>':''}</span></span>
     <span class="country">${esc(c.ko)}</span><br>
     <span class="capital">수도 ${esc(c.capitalKo)} · ${esc(c.continent)}</span>
   </button>`;
@@ -108,7 +152,7 @@ function renderHome(){
     <h1>오늘의 수도</h1>
     <p class="sub">전 세계 ${COUNTRIES.length}개 나라와 지역의 수도를 대륙별로 모아 공부해요.</p>
     <div class="card today">
-      <div class="codebadge">${t.code}</div>
+      ${flagImg(t,'lg')}
       <div>
         <div class="name">${esc(t.ko)} <span class="en">${esc(t.en)}</span></div>
         <div class="cap">${esc(t.capitalKo)}</div>
@@ -131,9 +175,10 @@ function renderHome(){
     </div>
     <h2>대륙으로 골라 보기</h2>
     <div class="chips">${CONTINENTS.map(c=>`<button type="button" class="chip" data-cont="${c}">${c} ${COUNTRIES.filter(x=>x.continent===c).length}</button>`).join('')}</div>
-    <h2>지도에서 대륙 찾기</h2>
-    <p class="sub">대륙을 누르면 그 대륙 나라 목록으로 가요. 나라 하나하나의 위치까지 찍은 지도는 아니에요.</p>
-    <div class="mapwrap">${worldMapSvg()}</div>`;
+    <h2>지도에서 나라 찾기</h2>
+    <p class="sub">세계지도에서 나라를 누르면 그 나라로 가요. 아주 작은 나라는 지도에서 눌리지 않을 수 있어요.</p>
+    <div class="mapwrap world">${worldClickableSvg()}</div>
+    <p class="credit">지도 경계 Natural Earth(공개 도메인) · 수도 좌표 GeoNames(CC BY 4.0) · 국기 flagcdn.com</p>`;
   document.getElementById('todayBtn').addEventListener('click', ()=>{ state.last=t.code; save(); view='detail'; render(); });
   const lb = document.getElementById('lastBtn');
   if(lb) lb.addEventListener('click', ()=>{ view='detail'; render(); });
@@ -141,21 +186,7 @@ function renderHome(){
     state.last = COUNTRIES[Math.floor(Math.random()*COUNTRIES.length)].code; save(); view='detail'; render();
   });
   $app.querySelectorAll('[data-cont]').forEach(el=>el.addEventListener('click', ()=>{ listCont = el.dataset.cont; setView('list'); }));
-  $app.querySelectorAll('.region').forEach(el=>el.addEventListener('click', ()=>{ listCont = el.dataset.region; setView('list'); }));
-}
-/* 대륙 위치를 대략 잡은 도식 지도 (실제 국경 지도 아님) */
-function worldMapSvg(){
-  const R = [
-    ['북아메리카','M40,60 L210,45 L250,95 L215,150 L160,165 L120,205 L95,170 L55,140 Z',140,115],
-    ['남아메리카','M165,225 L225,215 L245,275 L215,355 L185,375 L170,300 Z',205,290],
-    ['유럽','M420,55 L520,40 L545,90 L500,125 L445,120 L415,95 Z',480,85],
-    ['아프리카','M425,150 L535,140 L560,215 L520,300 L465,295 L435,220 Z',492,220],
-    ['아시아','M555,45 L760,35 L800,105 L735,175 L660,190 L600,150 L560,105 Z',675,105],
-    ['오세아니아','M720,255 L805,245 L825,300 L760,325 L720,300 Z',772,288]
-  ];
-  return `<svg viewBox="0 0 860 400" role="img" aria-label="대륙 도식 지도">
-    ${R.map(([name,d,x,y])=>`<g class="region ${mapSel===name?'sel':''}" data-region="${name}"><path d="${d}"/><text x="${x}" y="${y}" text-anchor="middle">${name}</text></g>`).join('')}
-  </svg>`;
+  bindCards();
 }
 function renderList(){
   const items = searchCountries(listQ, listCont);
@@ -176,11 +207,11 @@ function renderDetail(){
   const idx = COUNTRIES.indexOf(c);
   const prev = COUNTRIES[(idx-1+COUNTRIES.length)%COUNTRIES.length];
   const next = COUNTRIES[(idx+1)%COUNTRIES.length];
-  const tricky = /아니|최대|헷갈|사실상|정부|헌법|행정수도|이전|공식 수도가 없/.test(c.note||'');
+  const tricky = /행정수도|사실상|헌법상|공식 수도가 없|이전|최대도시(는|·| )/.test(c.note||'');
   $app.innerHTML = `
     <span class="tag">${esc(c.continent)}</span> <span class="tag">국가 코드 ${c.code}</span>
     ${tricky?'<span class="tag warntag">수도 헷갈림 주의</span>':''}
-    <h1 style="margin-top:12px">${esc(c.ko)} <span class="en">${esc(c.en)}</span></h1>
+    <div class="detail-head">${flagImg(c,'xl')}<h1>${esc(c.ko)} <span class="en">${esc(c.en)}</span></h1></div>
     <div class="detail-cap">${esc(c.capitalKo)}</div>
     <div class="en" style="font-size:19px">${esc(c.capitalEn)}</div>
     <div class="kv">
@@ -189,6 +220,12 @@ function renderDetail(){
       <div><span>대륙</span><b>${esc(c.continent)}</b></div>
     </div>
     ${c.note?`<div class="note ${tricky?'warn':''}">${esc(c.note)}</div>`:''}
+    <h2>어디에 있나요</h2>
+    <div class="maps">
+      <figure class="mapwrap"><figcaption>세계지도에서 ${esc(c.ko)}${MAP_PATHS[c.code]?'':' (너무 작아 점으로 표시)'}</figcaption>${mapSvg(c)}</figure>
+      <figure class="mapwrap"><figcaption>가까이 보기 · 점이 수도 ${esc(c.capitalKo)}</figcaption>${mapSvg(c,{zoom:true})}</figure>
+    </div>
+    <p class="credit">수도 ${esc(c.capitalKo)} 위치: 위도 ${Math.abs(CAPITAL_LL[c.code][0]).toFixed(2)}°${CAPITAL_LL[c.code][0]>=0?'N':'S'}, 경도 ${Math.abs(CAPITAL_LL[c.code][1]).toFixed(2)}°${CAPITAL_LL[c.code][1]>=0?'E':'W'} · 지도 경계 Natural Earth(공개 도메인), 수도 좌표 GeoNames(CC BY 4.0), 국기 flagcdn.com</p>
     <div class="row">
       <button class="btn" id="doneBtn" type="button">${state.done[c.code]?'공부함 취소':'공부했어요'}</button>
       <button class="btn sub2" id="favBtn" type="button">${state.fav[c.code]?'★ 즐겨찾기 해제':'☆ 즐겨찾기'}</button>
@@ -223,19 +260,26 @@ function renderQuiz(){
   const a = quiz.answer;
   const qText = quiz.type==='country'
     ? `수도 ${a.capitalKo}(${a.capitalEn})는 어느 나라 수도일까요?`
+    : quiz.type==='flag' ? '이 국기는 어느 나라 국기일까요?'
+    : quiz.type==='map' ? '지도에서 색칠된 나라는 어디일까요?'
     : `${a.ko}(${a.en})의 수도는 어디일까요?`;
-  const label = c => quiz.type==='country' ? `${c.ko} (${c.en})` : `${c.capitalKo} (${c.capitalEn})`;
+  const label = c => (quiz.type==='country'||quiz.type==='flag'||quiz.type==='map') ? `${c.ko} (${c.en})` : `${c.capitalKo} (${c.capitalEn})`;
+  const visual = quiz.type==='flag' ? `<div class="quizflag">${flagImg(a,'xl')}</div>`
+    : quiz.type==='map' ? `<div class="mapwrap quizmap">${mapSvg(a,{noDot:true,zoom:true})}</div>` : '';
   $app.innerHTML = `
     <h1>퀴즈</h1>
     <div class="chips">
       <button type="button" class="chip ${quizType==='capital'?'on':''}" data-qt="capital">수도 맞히기</button>
       <button type="button" class="chip ${quizType==='country'?'on':''}" data-qt="country">나라 맞히기</button>
       <button type="button" class="chip ${quizType==='continent'?'on':''}" data-qt="continent">대륙별 퀴즈</button>
+      <button type="button" class="chip ${quizType==='flag'?'on':''}" data-qt="flag">국기 퀴즈</button>
+      <button type="button" class="chip ${quizType==='map'?'on':''}" data-qt="map">지도 퀴즈</button>
     </div>
     ${quizType==='continent'?`<div class="chips">${continentChips(quizCont,'qcont')}</div>`:''}
     <div class="card">
-      <span class="tag">${esc(a.continent)}</span>
+      ${(quiz.type==='flag'||quiz.type==='map')?'':`<span class="tag">${esc(a.continent)}</span>`}
       <div class="q">${esc(qText)}</div>
+      ${visual}
       <div class="opts">
         ${quiz.options.map(c=>{
           let cls='opt';
@@ -243,7 +287,7 @@ function renderQuiz(){
           return `<button type="button" class="${cls}" data-opt="${c.code}">${esc(label(c))}</button>`;
         }).join('')}
       </div>
-      ${quizPicked?`<div class="feedback ${quizPicked===a.code?'good':'bad'}">${quizPicked===a.code?'맞혔어요.':'아쉬워요.'} ${esc(a.ko)}의 수도는 ${esc(a.capitalKo)}예요.${a.note?' '+esc(a.note):''}</div>
+      ${quizPicked?`<div class="feedback ${quizPicked===a.code?'good':'bad'}">${quizPicked===a.code?'맞혔어요.':'아쉬워요.'} ${flagImg(a,'sm')} ${esc(a.ko)}의 수도는 ${esc(a.capitalKo)}예요.${a.note?' '+esc(a.note):''}</div>
       <div class="row"><button class="btn" id="nextQ" type="button">다음 문제</button>
       <button class="btn sub2" id="seeBtn" type="button">이 나라 보기</button></div>`:''}
     </div>`;
