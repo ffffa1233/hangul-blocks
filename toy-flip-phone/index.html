@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>장난감 폴더블 폰</title>
+<link rel="stylesheet" href="styles.css?v=toyflip1-20261226">
+</head>
+<body>
+<main class="stage">
+  <div class="scene" id="scene" aria-label="빨간 장난감 폴더블 폰">
+    <svg class="lanyard" viewBox="0 0 400 520" aria-hidden="true"><path d="M70 30 C10 180 30 420 105 505 M330 30 C390 180 370 420 295 505" fill="none" stroke="#f7c948" stroke-width="17" stroke-linecap="round"/><path d="M70 30 C10 180 30 420 105 505 M330 30 C390 180 370 420 295 505" fill="none" stroke="#ffe08a" stroke-width="5" stroke-dasharray="3 14" stroke-linecap="round"/></svg>
+    <div class="phone" id="phone">
+      <section class="half top-half" id="topHalf" aria-label="위쪽 화면">
+        <div class="bus-figure" aria-hidden="true">
+          <div class="bus-body"><span class="bus-window"></span><span class="bus-window"></span><span class="bus-face">● ●</span></div>
+          <span class="wheel w1"></span><span class="wheel w2"></span>
+        </div>
+        <div class="screen">
+          <div class="sky"><span class="cloud c1"></span><span class="cloud c2"></span><span class="sun"></span></div>
+          <div class="traffic" aria-hidden="true"><i class="red"></i><i class="yellow"></i><i class="green"></i></div>
+          <div class="road" aria-hidden="true">
+            <div class="mini-bus bus-a"><i></i></div><div class="mini-bus bus-b"><i></i></div><div class="mini-bus bus-c"><i></i></div>
+            <div class="lane"></div>
+          </div>
+          <div class="now-playing">
+            <strong id="songTitle">버튼을 눌러 동요를 들어요</strong>
+            <span id="playState">대기 중</span>
+          </div>
+          <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+        </div>
+        <div class="edge edge-top"></div>
+      </section>
+      <div class="hinge" aria-hidden="true"><span></span><span></span><span></span></div>
+      <section class="half bottom-half" aria-label="아래쪽 버튼">
+        <div class="speaker" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="grid" id="buttonGrid" role="group" aria-label="동요 버튼 20개"></div>
+        <div class="edge edge-bottom"></div>
+      </section>
+      <div class="phone-shadow" aria-hidden="true"></div>
+    </div>
+  </div>
+  <div class="controls">
+    <button type="button" id="toggleFold">접기</button>
+    <label>각도 <input id="angle" type="range" min="0" max="170" value="155" aria-label="폴더블 각도"></label>
+    <output id="angleOut">155°</output>
+  </div>
+  <p class="hint">위쪽을 위아래로 드래그해도 접히고 열려요</p>
+</main>
+<script src="app.js?v=toyflip1-20261226"></script>
+</body>
+</html>

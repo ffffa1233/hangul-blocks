@@ -19,7 +19,8 @@ const ICONS = {
   backend:'<path d="M24 6v10M24 16L12 26M24 16l12 10"/><rect x="6" y="26" width="12" height="14" rx="2"/><rect x="30" y="26" width="12" height="14" rx="2"/><circle cx="24" cy="8" r="3" fill="currentColor" stroke="none"/>',
   spot:'<rect x="5" y="10" width="16" height="24" rx="2"/><rect x="27" y="10" width="16" height="24" rx="2"/><circle cx="13" cy="18" r="3"/><path d="M7 31l5-6 4 4 3-3"/><circle cx="35" cy="18" r="3" fill="currentColor" stroke="none"/><path d="M29 31l5-6 4 4 3-3"/><circle cx="35" cy="27" r="1.8" fill="currentColor" stroke="none"/>',
   dumbbell:'<path d="M14 14v20M20 10v28M28 10v28M34 14v20M20 24h8"/><path d="M8 19v10M40 19v10"/>',
-  phone:'<rect x="15" y="5" width="18" height="38" rx="4"/><path d="M15 13h18M15 36h18"/><circle cx="24" cy="40" r="1.4" fill="currentColor" stroke="none"/><path d="M20 20h.1M24 20h.1M28 20h.1M20 25h.1M24 25h.1M28 25h.1M20 30h.1M24 30h.1M28 30h.1" stroke-width="3"/>'
+  phone:'<rect x="15" y="5" width="18" height="38" rx="4"/><path d="M15 13h18M15 36h18"/><circle cx="24" cy="40" r="1.4" fill="currentColor" stroke="none"/><path d="M20 20h.1M24 20h.1M28 20h.1M20 25h.1M24 25h.1M28 25h.1M20 30h.1M24 30h.1M28 30h.1" stroke-width="3"/>',
+  flipphone:'<rect x="16" y="4" width="16" height="17" rx="3"/><rect x="16" y="27" width="16" height="17" rx="3"/><path d="M13 24h22"/><circle cx="22" cy="15" r="1.8" fill="currentColor" stroke="none"/><path d="M24 15V9l4 1.5"/><path d="M20 32h.1M24 32h.1M28 32h.1M20 37h.1M24 37h.1M28 37h.1M20 42h.1M24 42h.1M28 42h.1" stroke-width="3"/>'
 };
 const CATEGORIES = [
   {id:'game', name:'게임', accent:'#7fb0cc'},
@@ -49,28 +50,29 @@ const APPS = [
   {name:'틀린그림찾기', desc:'유아·어른 20단계', href:'../spot-difference/', icon:'spot', cat:'game', aliases:['퍼즐']},
   {name:'backend 산출물 차이', desc:'native·autosar', href:'../backend-artifacts/', icon:'backend', cat:'study', aliases:['백엔드','오토사']},
   {name:'놀이 전화', desc:'번호 누르기 놀이', href:'../kids-phone/', icon:'phone', cat:'play', aliases:['전화','폰','전화놀이','휴대폰']},
-  {name:'헬스 다이어리', desc:'운동 추천·기록', href:'../health-diary/', icon:'dumbbell', cat:'life', aliases:['헬스','운동','다이어리','근력']}
+  {name:'헬스 다이어리', desc:'운동 추천·기록', href:'../health-diary/', icon:'dumbbell', cat:'life', aliases:['헬스','운동','다이어리','근력']},
+  {name:'장난감 폴더폰', desc:'버튼 동요·접기 놀이', href:'../toy-flip-phone/', icon:'flipphone', cat:'play', aliases:['동요','장난감폰','폴더폰']}
 ];
 function appsInCategory(id){ return APPS.filter(a=>a.cat===id); }
 function appByName(name){ return APPS.find(a=>a.name===name); }
 function categoryById(id){ return CATEGORIES.find(c=>c.id===id); }
 
-/* 하나의 벌집: 앱 20칸 + 카테고리 제목 4칸 = 24칸이 변을 맞대어 이어진다.
+/* 하나의 벌집: 앱 21칸 + 카테고리 제목 4칸 = 25칸이 변을 맞대어 이어진다.
    카테고리 제목 칸은 자기 카테고리 앱들 사이에 끼어 있고, 같은 카테고리
    칸끼리는 서로 붙어 한 덩어리를 이룬다. 빈 칸은 없다.
    좌표는 odd-r 오프셋(col,row): x = 칸너비*(col + 홀수 행이면 0.5),
    y = 행간격*row, 행간격 = 칸높이*3/4, 칸높이 = 칸너비*2/√3.
-   넓은 화면은 5.5칸 너비, 폰은 3.5칸 너비 세로형으로 같은 24칸을 재배열한다. */
+   넓은 화면은 5.5칸 너비 5행×5열, 폰은 3.5칸 너비 세로형으로 같은 25칸을 재배열한다.
+   세로형은 3열 8행에 마지막 행 가운데 1칸(backend)을 붙인 모양이다. */
 function catCell(id, col, row){ return {kind:'cat', cat:id, col, row}; }
 function appCell(name, col, row){ return {kind:'app', name, cat:appByName(name).cat, col, row}; }
 const LAYOUTS = {
   wide: [
-    catCell('game',1,0), appCell('바둑 학습',2,0), appCell('장기 학습',3,0), appCell('가나다 블록',4,0),
-    appCell('체스 학습',0,1), appCell('스도쿠 대결',1,1), appCell('미로탈출',2,1), catCell('play',3,1), appCell('롤플레이',4,1),
-    appCell('틀린그림찾기',0,2), appCell('홈배틀 AR',1,2), appCell('타로',2,2), appCell('광화문 조립대',3,2), appCell('하늘박물관',4,2),
-    appCell('구독 갱신일 관리',0,3), catCell('life',1,3), appCell('무한매수법·동파법 비교',2,3), appCell('발음 섀도잉',3,3), appCell('놀이 전화',4,3),
-    appCell('재료 요리 추천',0,4), appCell('서울 공영주차장',1,4), catCell('study',2,4), appCell('backend 산출물 차이',3,4),
-    appCell('헬스 다이어리',0,5)
+    appCell('바둑 학습',0,0), appCell('장기 학습',1,0), appCell('체스 학습',2,0), appCell('가나다 블록',3,0), appCell('롤플레이',4,0),
+    appCell('스도쿠 대결',0,1), catCell('game',1,1), appCell('미로탈출',2,1), appCell('광화문 조립대',3,1), catCell('play',4,1),
+    appCell('틀린그림찾기',0,2), appCell('홈배틀 AR',1,2), appCell('하늘박물관',2,2), appCell('타로',3,2), appCell('놀이 전화',4,2),
+    appCell('구독 갱신일 관리',0,3), catCell('life',1,3), appCell('재료 요리 추천',2,3), appCell('무한매수법·동파법 비교',3,3), appCell('장난감 폴더폰',4,3),
+    appCell('서울 공영주차장',0,4), appCell('헬스 다이어리',1,4), appCell('발음 섀도잉',2,4), catCell('study',3,4), appCell('backend 산출물 차이',4,4)
   ],
   tall: [
     appCell('바둑 학습',0,0), catCell('game',1,0), appCell('장기 학습',2,0),
@@ -78,9 +80,10 @@ const LAYOUTS = {
     appCell('틀린그림찾기',0,2), appCell('홈배틀 AR',1,2), appCell('가나다 블록',2,2),
     appCell('롤플레이',0,3), catCell('play',1,3), appCell('광화문 조립대',2,3),
     appCell('하늘박물관',0,4), appCell('타로',1,4), appCell('놀이 전화',2,4),
-    appCell('재료 요리 추천',0,5), catCell('life',1,5), appCell('구독 갱신일 관리',2,5),
-    appCell('서울 공영주차장',0,6), appCell('헬스 다이어리',1,6), appCell('무한매수법·동파법 비교',2,6),
-    appCell('발음 섀도잉',0,7), appCell('backend 산출물 차이',1,7), catCell('study',2,7)
+    appCell('장난감 폴더폰',0,5), catCell('life',1,5), appCell('구독 갱신일 관리',2,5),
+    appCell('재료 요리 추천',0,6), appCell('서울 공영주차장',1,6), appCell('헬스 다이어리',2,6),
+    appCell('무한매수법·동파법 비교',0,7), catCell('study',1,7), appCell('발음 섀도잉',2,7),
+    appCell('backend 산출물 차이',1,8)
   ]
 };
 const LAYOUT_UNITS = {wide:5.5, tall:3.5}; // 벌집 전체 너비(칸 단위)
