@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Hangul Admin Dashboard</title>
+<link rel="stylesheet" href="styles.css?v=admindash3-20261227">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+</head>
+<body>
+<div class="layout" id="layout">
+  <aside class="sidebar" id="sidebar" aria-label="주요 메뉴">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">H</span>
+      <span class="brand-text">Hangul</span>
+      <span class="brand-pill">Admin</span>
+      <button class="icon-btn sidebar-close" id="sidebarClose" type="button" aria-label="메뉴 닫기">✕</button>
+    </div>
+    <label class="side-search">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="sideSearch" type="search" placeholder="Search" aria-label="메뉴 검색">
+      <kbd>⌘K</kbd>
+    </label>
+    <nav class="nav" id="nav" aria-label="섹션"></nav>
+    <div class="sidebar-foot">
+      <div class="sample-note">화면의 숫자는 전부 <strong>샘플 데이터</strong>예요</div>
+      <div class="admin-chip">
+        <span class="avatar">A</span>
+        <span class="admin-meta"><strong>Admin</strong><small>admin@example.com</small></span>
+      </div>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="메뉴 열기/접기">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="topbar-title">
+        <h1 id="pageTitle">Home</h1>
+        <p id="pageSub">오늘의 운영 현황 한눈에 보기</p>
+      </div>
+      <span class="sample-badge" title="실제 데이터가 아닌 샘플입니다">샘플 데이터</span>
+      <button class="range-btn" type="button" id="rangeBtn">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+        <span id="rangeLabel">Last 30 days</span>
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <button class="round-btn" id="themeBtn" type="button" aria-label="밝게/어둡게 바꾸기"><span id="themeIcon" aria-hidden="true">☀</span></button>
+      <button class="round-btn bell" type="button" aria-label="알림 (샘플)">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></svg>
+        <i aria-hidden="true"></i>
+      </button>
+      <button class="export-btn" type="button" id="exportBtn">Export</button>
+      <span class="avatar top-avatar" aria-hidden="true">A</span>
+    </header>
+    <main id="app" tabindex="-1"></main>
+    <footer class="foot">Hangul Admin · 표시되는 모든 수치·이름·주문은 실제가 아닌 샘플 데이터입니다 · 지구본 Three.js · 애니메이션 GSAP</footer>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="app.js?v=admindash3-20261227"></script>
+</body>
+</html>
