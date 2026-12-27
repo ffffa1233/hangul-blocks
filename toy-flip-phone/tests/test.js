@@ -36,8 +36,8 @@ ok(!html.includes('type="range"')&&!html.includes('각도')&&!html.includes('ang
    '각도 슬라이더·수치 제거');
 ok(!js.includes('setAngle')&&!scene.includes('setAngle'),'각도 API 제거');
 ok(html.includes('three@0.160.0')&&html.includes('importmap'),'Three.js 버전 고정 CDN');
-ok(html.includes('scene.js?v=toyflip5-20261226')&&html.includes('app.js?v=toyflip5-20261226')
-   &&html.includes('styles.css?v=toyflip5-20261226'),'자산 버전 갱신');
+ok(html.includes('scene.js?v=toyflip6-20261227')&&html.includes('app.js?v=toyflip6-20261227')
+   &&html.includes('styles.css?v=toyflip6-20261227'),'자산 버전 갱신');
 ok(html.includes('id="view2d"')&&html.includes('id="openView"')
    &&html.includes('id="closedView"')&&html.includes('id="scene3d"'),'2D 열림/닫힘 + 3D 전환 오버레이');
 ok(html.includes('closedView" hidden'),'시작은 열린 2D');
@@ -52,7 +52,7 @@ ok(js.includes("fold!=='open'||phase!=='idle'"),'닫힘/전환 중 버튼 입력
 ok(scene.includes('WebGLRenderer')&&scene.includes('RoundedBoxGeometry'),'실제 3D 메시');
 ok(scene.includes('CanvasTexture')&&scene.includes('drawScreen'),'화면 CanvasTexture 애니메이션');
 ok(scene.includes('TubeGeometry')&&scene.includes('CylinderGeometry'),'목걸이 끈·힌지·바퀴');
-ok(scene.includes('castShadow')&&scene.includes('ShadowMaterial'),'조명·바닥 그림자');
+ok(scene.includes('castShadow')&&scene.includes('receiveShadow')&&scene.includes('PCFSoftShadowMap'),'조명·바닥 그림자');
 ok(scene.includes('topPivot.rotation.x')&&scene.includes('OPEN_ROT')
    &&scene.includes('CLOSED_ROT'),'힌지 회전 전환 애니메이션');
 ok(scene.includes('window.ToyScene')&&scene.includes('animateFold'),'씬 전환 API 노출');
@@ -75,5 +75,20 @@ const EXPECTED_ICON={'작은별':'star','메리 양':'sheep','징글벨':'bell',
  '칠드런 고':'rabbit','스윙 로우':'wave','할아버지 시계':'whistle','밤의 자장가':'sprout'};
 SONGS.forEach(s=>ok(s.icon===EXPECTED_ICON[s.label],'아이콘-곡 매칭: '+s.label+'→'+s.icon));
 ok(!SONGS.some(s=>['반달','곰 세 마리','학교종','나비야'].includes(s.label)),'저작권 곡 제거');
+
+
+ok(scene.includes('noiseHeight')&&scene.includes('normalCanvas')&&scene.includes('roughnessCanvas'),'procedural noise normal/roughness 맵');
+ok(scene.includes('normalMap')&&scene.includes('roughnessMap')&&scene.includes('bumpMap'),'플라스틱 재질 맵 적용');
+ok(scene.includes('aoDecal')&&scene.includes('contactAO')&&scene.includes('hingeAO'),'baked ambient occlusion 데칼');
+ok(scene.includes('PMREMGenerator')&&scene.includes('EquirectangularReflectionMapping')&&scene.includes('scene.environment'),'HDRI sky 환경맵');
+ok(scene.includes('PCFSoftShadowMap')&&scene.includes('blurSamples'),'soft shadows');
+ok(scene.includes('Reflector')&&scene.includes('mirror'),'planar reflection 바닥');
+ok(scene.includes('uSssColor')&&scene.includes('sheen')&&scene.includes('attenuationColor'),'subsurface scattering 근사');
+ok(scene.includes('THREE.Points')&&scene.includes('updateParticles'),'particles');
+ok(scene.includes('beamMat')&&scene.includes('uIntensity'),'volumetric light 빛줄기');
+ok(scene.includes('AfterimagePass')&&scene.includes("uniforms['damp']"),'motion blur 잔상 후처리');
+ok(scene.includes('ShaderPass')&&scene.includes('비네트')&&scene.includes('OutputPass'),'color grade 후처리');
+ok(scene.includes('pointer: coarse'),'모바일 성능 스케일링');
+ok(scene.includes('preview'),'시안 정지 포즈 API');
 
 console.log('toy-flip-phone tests passed:',n);
