@@ -8,8 +8,8 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const names = q => filterApps(q).map(a => a.name);
 
 // 검색: 빈 검색, 부분 일치, 대소문자, 띄어쓰기·중점 차이, 결과 0개 (기존 동작 유지)
-ok(filterApps('').length === 32, 'empty search shows all');
-ok(filterApps('   ').length === 32, 'spaces-only search shows all');
+ok(filterApps('').length === 33, 'empty search shows all');
+ok(filterApps('   ').length === 33, 'spaces-only search shows all');
 ok(JSON.stringify(names('바둑')) === JSON.stringify(['바둑 학습']), 'partial match');
 ok(JSON.stringify(names('us')) === JSON.stringify(['발음 섀도잉']), 'lowercase us finds US desc');
 ok(JSON.stringify(names('UK')) === JSON.stringify(['발음 섀도잉']), 'uppercase UK finds desc');
@@ -68,7 +68,12 @@ ok(JSON.stringify(names('관리자')) === JSON.stringify(['관리자 대시보�
 ok(JSON.stringify(names('공부·도구')) === JSON.stringify(['무한매수법·동파법 비교','발음 섀도잉','backend 산출물 차이','천자문','반야심경','사자성어','속담·격언','유명 영어 문장','물리 실습','화학 실습','생물 실습','지구과학 실습','세계 수도','관리자 대시보드']), '공부·도구 category search finds 14 study apps');
 ok(JSON.stringify(names('헬스')) === JSON.stringify(['헬스 다이어리']), 'alias 헬스');
 ok(JSON.stringify(names('운동')) === JSON.stringify(['헬스 다이어리']), 'alias 운동');
-ok(JSON.stringify(names('놀이')) === JSON.stringify(['가나다 블록','롤플레이','광화문 조립대','하늘박물관','타로','놀이 전화','장난감 폴더폰']), '놀이 category search includes kids phone and toy flip phone');
+ok(JSON.stringify(names('놀이')) === JSON.stringify(['가나다 블록','롤플레이','광화문 조립대','하늘박물관','타로','놀이 전화','장난감 폴더폰','영유아 단어장']), '놀이 category search includes kids phone, toy flip phone and wordbook');
+ok(JSON.stringify(names('단어장')) === JSON.stringify(['영유아 단어장']), '단어장 finds wordbook');
+ok(JSON.stringify(names('영유아')) === JSON.stringify(['영유아 단어장']), 'alias 영유아');
+ok(JSON.stringify(names('단어')) === JSON.stringify(['영유아 단어장']), 'alias 단어');
+ok(JSON.stringify(names('wordbook')) === JSON.stringify(['영유아 단어장']), 'alias wordbook');
+ok(JSON.stringify(names('kids')) === JSON.stringify(['영유아 단어장']), 'alias kids');
 // 검색 시 카테고리별 히트 수 (제목 칸 dim 판정 근거)
 for (const q of ['바둑', '학습', 'us', '게임', '없는앱이름']) {
   const perCat = CATEGORIES.map(c => appsInCategory(c.id).filter(a => matchesQuery(a, q)).length);
@@ -81,7 +86,7 @@ ok(appsInCategory('life').filter(a => matchesQuery(a, '바둑')).length === 0, '
 const hrefs = APPS.map(a => a.href);
 ok(!hrefs.some(h => h.includes('space3d')), 'no space3d tile');
 ok(!hrefs.some(h => h.includes('table-tennis')), 'no table tennis tile');
-ok(new Set(hrefs).size === 32, 'hrefs distinct');
+ok(new Set(hrefs).size === 33, 'hrefs distinct');
 
 // 뷰포트별: 하나의 벌집이 너비에 들어가고, 폰은 세로형, 터치·글자 크기 유지
 // main 너비: 본문 패딩(420px 아래 20, 그 위 32), 최대 1120
@@ -95,7 +100,7 @@ for (const w of [320, 360, 390, 420, 620, 740, 820, 1024, 1180, 1440]) {
   const lay = layoutHive(ln, size.cell, size.gap);
   ok(lay.width <= inner, 'hive fits viewport ' + w + ' ' + ln + ' ' + lay.width + '<=' + inner);
   ok(lay.renderW >= 64, 'touch target >=64 viewport ' + w + ' (' + lay.renderW + ')');
-  ok(lay.positions.length === 36, '36 cells viewport ' + w);
+  ok(lay.positions.length === 37, '37 cells viewport ' + w);
   ok(APPS.every(a => cellTextFit(a, size.cell).fits),
     'icon+name+desc fit unclipped viewport ' + w + ' cell ' + size.cell);
 }
@@ -166,6 +171,6 @@ ok(html.includes('role="group"'), 'hive container has group role for its label')
 ok(css.includes('env(safe-area-inset-left)') && css.includes('env(safe-area-inset-top)'),
   'safe-area padding for notch landscape/portrait');
 const versions = [...html.matchAll(/\?v=([\w-]+)/g)].map(m => m[1]);
-ok(versions.length === 2 && versions[0] === versions[1] && versions[0] === 'home-admindash-20261227', 'asset versions: ' + versions.join(','));
+ok(versions.length === 2 && versions[0] === versions[1] && versions[0] === 'home-kidsword-20261230', 'asset versions: ' + versions.join(','));
 
 console.log(n + ' audit tests passed');

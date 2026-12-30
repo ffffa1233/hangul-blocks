@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>영유아 단어장</title>
+<link rel="stylesheet" href="styles.css?v=kidsword3-20261230">
+</head>
+<body>
+<header>
+  <h1>📖 단어장</h1>
+  <span id="catTitle"></span>
+  <button id="catListBtn" aria-haspopup="dialog">주제 목록</button>
+</header>
+<nav id="tabs" aria-label="주제 고르기"></nav>
+<div id="catOverlay" hidden role="dialog" aria-label="주제 고르기"><div class="cat-panel"><div class="cat-head"><strong>주제 고르기</strong><button id="catCloseBtn" aria-label="닫기">✕</button></div><div id="catGrid"></div></div></div>
+<main id="book" aria-label="단어 책">
+  <div id="spread"></div>
+</main>
+<footer>
+  <button id="prevBtn" aria-label="이전 페이지">◀ 이전</button>
+  <span id="pageCount" aria-live="polite"></span>
+  <button id="nextBtn" aria-label="다음 페이지">다음 ▶</button>
+</footer>
+<p class="hint">그림이나 글자를 누르면 소리가 나요. 옆으로 밀면 책장이 넘어가요.</p>
+<script src="app.js?v=kidsword3-20261230"></script>
+</body>
+</html>
