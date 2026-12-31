@@ -234,11 +234,79 @@ function createGame() {
   };
 }
 
+
+/* 시점 변환 (보드판/보관함 공용): 확대(scale) + 회전(angle) + 이동(tx,tz).
+   보드판은 회전 허용, 보관함(퍼즐판)은 확대만 허용한다.
+   변환식: [x']   [ cos  sin] [x]
+           [z'] = scale * [-sin  cos] [z] + [tx,tz]
+   (Three.js rotation.y 와 같은 방향이라 3D/2.5D가 같은 수학을 쓴다) */
+function createView(allowRotate) {
+  const MIN = 0.55, MAX = 3.5;
+  let scale = 1, angle = 0, tx = 0, tz = 0;
+  function apply(x, z) {
+    const c = Math.cos(angle), s = Math.sin(angle);
+    return [scale * (c * x + s * z) + tx, scale * (-s * x + c * z) + tz];
+  }
+  function invert(x, z) {
+    const c = Math.cos(angle), s = Math.sin(angle);
+    const dx = x - tx, dz = z - tz;
+    return [(c * dx - s * dz) / scale, (s * dx + c * dz) / scale];
+  }
+  function refocal(fx, fz, px, pz) {
+    const c = Math.cos(angle), s = Math.sin(angle);
+    tx = fx - scale * (c * px + s * pz);
+    tz = fz - scale * (-s * px + c * pz);
+  }
+  /* 손가락 중심(fx,fz) 아래 지점이 그대로 있도록 확대/축소 */
+  function zoomAt(fx, fz, factor) {
+    if (!isFinite(factor) || factor <= 0) return scale;
+    const [px, pz] = invert(fx, fz);
+    scale = Math.min(MAX, Math.max(MIN, scale * factor));
+    refocal(fx, fz, px, pz);
+    return scale;
+  }
+  /* 중심 지점을 고정하고 회전. 회전 불가(보관함)면 아무것도 안 한다. */
+  function rotateAt(fx, fz, delta) {
+    if (!allowRotate || !isFinite(delta)) return false;
+    const [px, pz] = invert(fx, fz);
+    angle += delta;
+    refocal(fx, fz, px, pz);
+    return true;
+  }
+  function reset() { scale = 1; angle = 0; tx = 0; tz = 0; }
+  return {
+    apply, invert, zoomAt, rotateAt, reset,
+    get scale() { return scale; }, get angle() { return angle; },
+    get tx() { return tx; }, get tz() { return tz; },
+    get allowRotate() { return !!allowRotate; },
+    get isDefault() { return scale === 1 && angle === 0 && tx === 0 && tz === 0; },
+  };
+}
+/* 탭 판정: 한 손가락, 짧고 거의 안 움직였을 때만 탭이다.
+   핀치/비틀기/드래그 회전은 탭이 아니므로 선택·미리보기를 건드리지 않는다. */
+function isTap(moved, dt, pointerCount) {
+  return (pointerCount || 1) === 1 && moved < 14 && dt < 700;
+}
+/* 두 손가락 제스처 변화량: 거리 비율(확대), 각도 변화(비틀기), 중심점 */
+function pinchDelta(prev, curr) {
+  const dist = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
+  const ang = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
+  const d0 = dist(prev[0], prev[1]), d1 = dist(curr[0], curr[1]);
+  let da = ang(curr[0], curr[1]) - ang(prev[0], prev[1]);
+  while (da > Math.PI) da -= 2 * Math.PI;
+  while (da < -Math.PI) da += 2 * Math.PI;
+  return {
+    factor: d0 > 0 ? d1 / d0 : 1,
+    angleDelta: da,
+    mid: { x: (curr[0].x + curr[1].x) / 2, y: (curr[0].y + curr[1].y) / 2 },
+  };
+}
+
 if (typeof module !== 'undefined') {
-  module.exports = { W, H, SOLUTION, PIECES, SOL, rotateCells, placementsFor, solve, createGame };
+  module.exports = { W, H, SOLUTION, PIECES, SOL, rotateCells, placementsFor, solve, createGame, createView, isTap, pinchDelta };
 }
 if (typeof document !== 'undefined') {
-  window.CC = { W, H, PIECES, createGame, init2D };
+  window.CC = { W, H, PIECES, createGame, createView, isTap, pinchDelta, init2D };
 }
 
 function init2D() {
@@ -248,6 +316,14 @@ function init2D() {
   const TRAY_X = BX + W * CELL + 62;           // 조각 보관 영역
   const game = createGame();
   const state = game.state; // id -> {placed, x, y, rot, locked}
+  // 시점: 보드판은 확대+회전, 보관함(퍼즐판)은 확대만
+  const boardView = createView(true);
+  const trayView = createView(false);
+  let suppressClickUntil = 0;
+  function viewMatrix(v) {
+    const c = Math.cos(v.angle), sn = Math.sin(v.angle), k = v.scale;
+    return `matrix(${k * c} ${-k * sn} ${k * sn} ${k * c} ${v.tx} ${v.tz})`;
+  }
   function el(tag, attrs, parent) {
     const e = document.createElementNS(NS, tag);
     for (const k in attrs) e.setAttribute(k, attrs[k]);
@@ -319,23 +395,25 @@ function init2D() {
   }
   function render() {
     svg.innerHTML = '';
+    const trayG = el('g', { transform: viewMatrix(trayView) }, svg);
+    const boardG = el('g', { transform: viewMatrix(boardView) }, svg);
     // 판 테두리
-    el('rect', { x: BX - 22, y: BY - 20, width: W * CELL + 74, height: H * CELL + 40, rx: 34, fill: '#b98d55', stroke: '#8a6a3f', 'stroke-width': 3 }, svg);
-    el('rect', { x: BX, y: BY, width: W * CELL, height: H * CELL, fill: '#d9b57e', stroke: '#8a6a3f', 'stroke-width': 2 }, svg);
+    el('rect', { x: BX - 22, y: BY - 20, width: W * CELL + 74, height: H * CELL + 40, rx: 34, fill: '#b98d55', stroke: '#8a6a3f', 'stroke-width': 3 }, boardG);
+    el('rect', { x: BX, y: BY, width: W * CELL, height: H * CELL, fill: '#d9b57e', stroke: '#8a6a3f', 'stroke-width': 2 }, boardG);
     for (let x = 0; x < W; x++) for (let y = 0; y < H; y++)
-      el('circle', { cx: BX + (x + .5) * CELL, cy: BY + (y + .5) * CELL, r: 3.2, fill: '#a37c46' }, svg);
+      el('circle', { cx: BX + (x + .5) * CELL, cy: BY + (y + .5) * CELL, r: 3.2, fill: '#a37c46' }, boardG);
     for (const [tx, ty] of [[BX - 12, BY - 8], [BX + W * CELL + 34, BY - 8], [BX - 12, BY + H * CELL + 6], [BX + W * CELL + 34, BY + H * CELL + 6]]) {
-      const t = el('text', { x: tx, y: ty + 10, 'text-anchor': 'middle', 'font-size': 30 }, svg); t.textContent = '🌲';
+      const t = el('text', { x: tx, y: ty + 10, 'text-anchor': 'middle', 'font-size': 30 }, boardG); t.textContent = '🌲';
     }
     const title = el('text', { x: BX + W * CELL + 38, y: BY + H * CELL / 2, 'text-anchor': 'middle',
       'font-size': 21, 'font-weight': 'bold', fill: '#5d3d17', 'letter-spacing': 3,
-      transform: `rotate(90 ${BX + W * CELL + 38} ${BY + H * CELL / 2})` }, svg);
+      transform: `rotate(90 ${BX + W * CELL + 38} ${BY + H * CELL / 2})` }, boardG);
     title.textContent = 'CRAZY CAMPERS';
     // 놓인 조각
     for (const p of PIECES) if (state[p.id].placed) {
       const g = pieceGroup(p);
       g.setAttribute('transform', `translate(${BX + state[p.id].x * CELL},${BY + state[p.id].y * CELL})`);
-      svg.appendChild(g);
+      boardG.appendChild(g);
     }
     // 보관함 조각
     const tray = PIECES.filter(p => !state[p.id].placed);
@@ -346,8 +424,8 @@ function init2D() {
       const scale = Math.min(156 / (mw * CELL), 104 / (mh * CELL), 0.72);
       const g = pieceGroup(p);
       g.setAttribute('transform', `translate(${tx},${ty}) scale(${scale})`);
-      svg.appendChild(g);
-      const label = el('text', { x: tx + 78, y: ty + 124, 'text-anchor': 'middle', 'font-size': 13, fill: 'currentColor' }, svg);
+      trayG.appendChild(g);
+      const label = el('text', { x: tx + 78, y: ty + 124, 'text-anchor': 'middle', 'font-size': 13, fill: 'currentColor' }, trayG);
       label.textContent = p.name;
     });
     // 미리보기: 놓일 자리에 반투명 조각 + 초록/빨강 칸
@@ -357,13 +435,13 @@ function init2D() {
       for (const [cx, cy] of cellsOf(pv.id, pv.rot))
         el('rect', { x: BX + (pv.x + cx) * CELL + 1, y: BY + (pv.y + cy) * CELL + 1,
           width: CELL - 2, height: CELL - 2, rx: 6, 'pointer-events': 'none',
-          fill: valid ? 'rgba(46,204,113,.55)' : 'rgba(231,76,60,.55)' }, svg);
+          fill: valid ? 'rgba(46,204,113,.55)' : 'rgba(231,76,60,.55)' }, boardG);
       const piece = PIECES.find(p => p.id === pv.id);
       const g = pieceGroup(piece, null, pv.rot);
       g.setAttribute('transform', `translate(${BX + pv.x * CELL},${BY + pv.y * CELL})`);
       g.setAttribute('opacity', '0.55');
       g.style.pointerEvents = 'none';
-      svg.appendChild(g);
+      boardG.appendChild(g);
     }
     const placedCount = game.placedCount();
     const statusEl = document.getElementById('status');
@@ -387,13 +465,14 @@ function init2D() {
     return [(evt.clientX - r.left) / r.width * vb.width, (evt.clientY - r.top) / r.height * vb.height];
   }
   function boardCellAt(evt) {
-    const [px, py] = svgPoint(evt);
+    const [px, py] = boardView.invert(...svgPoint(evt));
     const cx = Math.floor((px - BX) / CELL), cy = Math.floor((py - BY) / CELL);
     return (cx >= 0 && cx < W && cy >= 0 && cy < H) ? [cx, cy] : null;
   }
   function attachTap() {
     svg.querySelectorAll('.piece').forEach(g => {
       g.addEventListener('click', evt => {
+        if (Date.now() < suppressClickUntil) return; // 제스처 뒤 클릭은 탭 아님
         const id = g.getAttribute('data-id');
         // 다른 조각이 선택된 상태에서 보드 조각을 누르면 그 칸으로 미리보기 이동
         if (game.selected && game.selected !== id && state[id].placed) {
@@ -405,11 +484,92 @@ function init2D() {
       });
     });
     svg.onclick = evt => {
+      if (Date.now() < suppressClickUntil) return;
       if (evt.target.closest && evt.target.closest('.piece')) return;
       const cell = boardCellAt(evt);
       if (cell && game.selected) { game.previewAtCell(cell[0], cell[1]); render(); }
     };
   }
+
+  /* 확대·회전 제스처: 보드판은 핀치 확대 + 두 손가락 비틀기/한 손가락
+     드래그 회전, 보관함은 핀치 확대만(회전 없음). 탭(짧고 안 움직임)은
+     기존 click 선택으로 가고, 제스처가 되면 뒤따르는 click을 막는다. */
+  const pointers = new Map();
+  let gestureRegion = null, gestureMoved = false, lastPinch = null, lastDragAngle = null;
+  function regionAt(evt) {
+    const g = evt.target.closest && evt.target.closest('.piece');
+    if (g) return state[g.getAttribute('data-id')].placed ? 'board' : 'tray';
+    const [px, py] = boardView.invert(...svgPoint(evt));
+    return (px >= BX - 30 && px <= BX + W * CELL + 60 && py >= BY - 30 && py <= BY + H * CELL + 30)
+      ? 'board' : 'tray';
+  }
+  function boardCenterScreen() {
+    return boardView.apply(BX + W * CELL / 2, BY + H * CELL / 2);
+  }
+  svg.addEventListener('pointerdown', e => {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      gestureRegion = regionAt(e); gestureMoved = false; lastPinch = null;
+      const [cx, cy] = boardCenterScreen();
+      const [px, py] = svgPoint(e);
+      lastDragAngle = Math.atan2(py - cy, px - cx);
+    } else if (pointers.size === 2) {
+      gestureMoved = true; // 두 손가락이면 탭 아님
+      lastPinch = [...pointers.values()];
+    }
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!pointers.has(e.pointerId)) return;
+    const prevPt = pointers.get(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2 && lastPinch) {
+      const curr = [...pointers.values()];
+      const d = pinchDelta(lastPinch, curr);
+      lastPinch = curr;
+      const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+      const mid = [(d.mid.x - r.left) / r.width * vb.width, (d.mid.y - r.top) / r.height * vb.height];
+      const view = gestureRegion === 'board' ? boardView : trayView;
+      view.zoomAt(mid[0], mid[1], d.factor);
+      if (gestureRegion === 'board') boardView.rotateAt(mid[0], mid[1], -d.angleDelta);
+      render();
+    } else if (pointers.size === 1 && gestureRegion === 'board') {
+      const moved = Math.hypot(e.clientX - prevPt.x, e.clientY - prevPt.y);
+      const [cx, cy] = boardCenterScreen();
+      const [px, py] = svgPoint(e);
+      const ang = Math.atan2(py - cy, px - cx);
+      let da = ang - lastDragAngle;
+      while (da > Math.PI) da -= 2 * Math.PI;
+      while (da < -Math.PI) da += 2 * Math.PI;
+      lastDragAngle = ang;
+      if (moved > 2 || gestureMoved) {
+        gestureMoved = true;
+        const [fx, fy] = boardCenterScreen();
+        boardView.rotateAt(fx, fy, -da);
+        render();
+      }
+    }
+  });
+  function endPointer(e) {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) lastPinch = null;
+    if (pointers.size === 0) {
+      if (gestureMoved) suppressClickUntil = Date.now() + 350;
+      gestureRegion = null; gestureMoved = false;
+    }
+  }
+  svg.addEventListener('pointerup', endPointer);
+  svg.addEventListener('pointercancel', endPointer);
+  svg.addEventListener('wheel', e => {
+    e.preventDefault();
+    const [px, py] = svgPoint(e);
+    const view = regionAt(e) === 'board' ? boardView : trayView;
+    view.zoomAt(px, py, Math.exp(-e.deltaY * 0.0015));
+    render();
+  }, { passive: false });
+  const viewResetBtn = document.getElementById('viewreset');
+  if (viewResetBtn) viewResetBtn.addEventListener('click', () => {
+    boardView.reset(); trayView.reset(); render();
+  });
   document.getElementById('confirm').addEventListener('click', () => { game.confirm(); render(); });
   document.getElementById('cancel').addEventListener('click', () => { game.cancel(); render(); });
   document.getElementById('remove').addEventListener('click', () => { game.removeSelected(); render(); });
@@ -427,6 +587,12 @@ function init2D() {
     for (const id of (demo === 'full' ? PIECES.map(p => p.id) : ['F', 'R', 'C', 'L', 'K'])) {
       const p = PIECES.find(q => q.id === id);
       state[id] = { placed: true, x: p.sol.x, y: p.sol.y, rot: p.sol.rot, locked: false };
+    }
+    if (demo === 'zoom') {
+      const [cx, cy] = boardCenterScreen();
+      boardView.zoomAt(cx, cy, 1.55);
+      boardView.rotateAt(cx, cy, -0.5);
+      trayView.zoomAt(TRAY_X + 160, BY + 300, 1.35);
     }
     if (demo === 'preview') {
       game.select('T');

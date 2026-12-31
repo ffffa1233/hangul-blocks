@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { W, H, SOLUTION, PIECES, SOL, rotateCells, solve, createGame } = require('../app.js');
+const { W, H, SOLUTION, PIECES, SOL, rotateCells, solve, createGame, createView, isTap, pinchDelta } = require('../app.js');
 
 assert.strictEqual(W, 6); assert.strictEqual(H, 10);
 assert.strictEqual(SOLUTION.length, H);
@@ -159,4 +159,49 @@ for (const p of PIECES) for (let r = 0; r < 4; r++)
   assert.ok(g4.preview && g4.preview.rot === 1, '보드 조각 회전은 미리보기로');
   assert.strictEqual(g4.state.L.rot, 0, '확정 전 방향 불변');
 }
+
+// 확대·회전 시점 변환: 보드판은 확대+회전, 보관함은 확대만
+{
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  const board = createView(true);
+  assert.ok(board.isDefault, '처음 시점은 기본');
+  // 확대: 손가락 중심 아래 지점이 그대로 있어야 한다
+  const focal = [2, 3];
+  const before = board.invert(...focal);
+  board.zoomAt(...focal, 2);
+  assert.strictEqual(board.scale, 2, '보드 확대 2배');
+  const after = board.apply(...before);
+  assert.ok(near(after[0], focal[0]) && near(after[1], focal[1]), '확대 중심 고정');
+  // 회전: 중심 고정, 거리는 유지
+  const p0 = board.invert(5, 3);
+  board.rotateAt(2, 3, Math.PI / 2);
+  assert.ok(near(board.angle, Math.PI / 2), '보드 회전');
+  const p1 = board.apply(...p0);
+  assert.ok(near(Math.hypot(p1[0] - 2, p1[1] - 3), 3), '회전해도 중심 거리 유지');
+  // 역변환 왕복 (확대·회전 상태에서도 칸 탭이 원래 좌표로 돌아감)
+  const rt = board.invert(...board.apply(-3.6, 1.5));
+  assert.ok(near(rt[0], -3.6) && near(rt[1], 1.5), '역변환 왕복');
+  // 확대 한계
+  board.zoomAt(0, 0, 100); assert.ok(board.scale <= 3.5, '확대 상한');
+  board.zoomAt(0, 0, 0.0001); assert.ok(board.scale >= 0.55, '축소 하한');
+  board.reset(); assert.ok(board.isDefault, '시점 초기화');
+  // 보관함: 확대는 되고 회전은 안 됨
+  const tray = createView(false);
+  tray.zoomAt(1, 1, 1.5);
+  assert.strictEqual(tray.scale, 1.5, '보관함 확대');
+  assert.strictEqual(tray.rotateAt(1, 1, 1.2), false, '보관함 회전 불가');
+  assert.strictEqual(tray.angle, 0, '보관함 각도 0 유지');
+  tray.reset(); assert.ok(tray.isDefault);
+  // 탭 구분: 한 손가락 짧고 안 움직이면 탭, 드래그/두 손가락/길게 누르면 아님
+  assert.ok(isTap(3, 200, 1), '짧은 탭');
+  assert.ok(!isTap(40, 200, 1), '드래그는 탭 아님(회전)');
+  assert.ok(!isTap(3, 900, 1), '길게 누르면 탭 아님');
+  assert.ok(!isTap(3, 200, 2), '두 손가락은 탭 아님(핀치)');
+  // 핀치 변화량: 거리 2배 + 90도 비틀기
+  const d = pinchDelta([{x:0,y:0},{x:10,y:0}], [{x:0,y:0},{x:0,y:20}]);
+  assert.ok(near(d.factor, 2), '핀치 확대 비율');
+  assert.ok(near(d.angleDelta, Math.PI / 2), '비틀기 각도');
+  assert.deepStrictEqual(d.mid, { x: 0, y: 10 }, '핀치 중심');
+}
+
 console.log('all tests passed: pieces', PIECES.map(p => p.id + p.cells.length).join(' '));

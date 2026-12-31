@@ -27,6 +27,9 @@ async function boot() {
 
 function init3D(THREE) {
   const { W, H, PIECES } = window.CC;
+  // 시점: 보드판은 확대+회전, 보관함(퍼즐판)은 확대만
+  const boardView = window.CC.createView(true);
+  const trayView = window.CC.createView(false);
   const game = window.CC.createGame();
   const state = game.state;
   const byId = Object.fromEntries(PIECES.map(p => [p.id, p]));
@@ -435,23 +438,25 @@ function init3D(THREE) {
       const o = pieceObjs[id], st = state[id];
       const isSel = game.selected === id;
       if (st.placed) {
-        o.target.copy(placedCenter(id));
-        if (isSel) o.target.y += 0.14;
-        o.targetScale = 1;
+        const c = placedCenter(id);
+        const [vx, vz] = boardView.apply(c.x, c.z);
+        o.target.set(vx, (BOARD_TOP + 0.1 + (isSel ? 0.14 : 0)) * boardView.scale, vz);
+        o.targetScale = boardView.scale;
       } else {
         const [sx, sz] = layout.slots[id];
-        o.target.set(sx, isSel ? 0.6 : 0.16, sz);
-        o.targetScale = layout.trayScale * (isSel ? 1.14 : 1);
+        const [vx, vz] = trayView.apply(sx, sz);
+        o.target.set(vx, isSel ? 0.6 : 0.16, vz);
+        o.targetScale = layout.trayScale * trayView.scale * (isSel ? 1.14 : 1);
       }
       o.baseMat.color.set(st.locked ? 0xbd9257 : (isSel ? 0xf0c078 : 0xcfa66e));
       o.baseMat.emissive = new THREE.Color(isSel ? 0xcc5500 : 0x000000);
       o.baseMat.emissiveIntensity = isSel ? 0.35 : 0;
-      const baseRot = st.rot * Math.PI / 2;
+      const baseRot = st.rot * Math.PI / 2 + (st.placed ? boardView.angle : 0);
       o.targetRot = baseRot + Math.round((o.targetRot - baseRot) / (2 * Math.PI)) * 2 * Math.PI;
       if (snap) {
         o.group.position.copy(o.target);
         o.group.scale.setScalar(o.targetScale);
-        o.visualRot = o.targetRot = st.rot * Math.PI / 2;
+        o.visualRot = o.targetRot;
         o.group.rotation.y = o.visualRot;
       }
     }
@@ -474,6 +479,17 @@ function init3D(THREE) {
       !(game.selected && state[game.selected].placed);
   }
 
+  /* 보드판/보관함 시점 변환을 실제 오브젝트에 반영 */
+  function applyView() {
+    const [bx, bz] = boardView.apply(layout.board[0], layout.board[1]);
+    boardGroup.position.set(bx, 0, bz);
+    boardGroup.rotation.y = boardView.angle;
+    boardGroup.scale.setScalar(boardView.scale);
+    const [mx, mz] = trayView.apply(layout.mat.x, layout.mat.z);
+    trayMat.position.set(mx, 0.04, mz);
+    trayMat.scale.set(layout.mat.w * trayView.scale, 1, layout.mat.d * trayView.scale);
+  }
+
   /* 고스트 (스냅 미리보기) */
   const ghostGroup = new THREE.Group(); scene.add(ghostGroup);
   function fillGhost(group, id, gx, gy, rot, color, opacity) {
@@ -481,15 +497,19 @@ function init3D(THREE) {
     for (const [cx, cy] of game.cellsOf(id, rot)) {
       const m = new THREE.Mesh(box(0.94, 0.06, 0.94),
         new THREE.MeshStandardMaterial({ color, transparent: true, opacity, roughness: 0.5 }));
-      m.position.set(
-        layout.board[0] + gx + cx - (W - 1) / 2, BOARD_TOP + 0.04,
+      const [vx, vz] = boardView.apply(
+        layout.board[0] + gx + cx - (W - 1) / 2,
         layout.board[1] + gy + cy - (H - 1) / 2);
+      m.position.set(vx, (BOARD_TOP + 0.04) * boardView.scale, vz);
+      m.scale.setScalar(boardView.scale);
+      m.rotation.y = boardView.angle;
       group.add(m);
     }
   }
 
   /* ---------- 조작: 탭 선택 -> 칸 탭 미리보기 -> 확정/취소 ----------
-     보드판·보관함·카메라는 고정. 드래그/시점 회전/확대 없음. */
+     보드판은 핀치 확대 + 비틀기/드래그 회전, 보관함은 핀치 확대만.
+     탭(한 손가락, 짧고 안 움직임)만 선택·미리보기로 간다. */
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   const boardPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -BOARD_TOP);
@@ -523,16 +543,17 @@ function init3D(THREE) {
           if (o.material.color) o.userData.baseColor = o.material.color.getHex();
         }
       });
-      previewClone.scale.setScalar(1);
+      previewClone.scale.setScalar(boardView.scale);
       scene.add(previewClone);
       previewCloneKey = key;
     }
     const [rw, rh] = dims(pv.id, pv.rot);
-    previewClone.position.set(
+    const [pvx, pvz] = boardView.apply(
       layout.board[0] + pv.x + (rw - 1) / 2 - (W - 1) / 2,
-      BOARD_TOP + 0.34,
       layout.board[1] + pv.y + (rh - 1) / 2 - (H - 1) / 2);
-    previewClone.rotation.y = pv.rot * Math.PI / 2;
+    previewClone.position.set(pvx, (BOARD_TOP + 0.34) * boardView.scale, pvz);
+    previewClone.scale.setScalar(boardView.scale);
+    previewClone.rotation.y = pv.rot * Math.PI / 2 + boardView.angle;
     previewClone.traverse(o => {
       if (o.material && o.material.emissive) {
         o.material.emissive.set(valid ? 0x1d8a3a : 0xc0392b);
@@ -550,12 +571,36 @@ function init3D(THREE) {
     ray.setFromCamera(ndc, camera);
     return ray;
   }
-  function boardCellAt(e) {
+  function planePoint(e) {
     const p = new THREE.Vector3();
-    if (!pointerRay(e).ray.intersectPlane(boardPlane, p)) return null;
-    const cx = Math.floor(p.x - layout.board[0] + W / 2);
-    const cy = Math.floor(p.z - layout.board[1] + H / 2);
+    boardPlane.constant = -BOARD_TOP * boardView.scale;
+    return pointerRay(e).ray.intersectPlane(boardPlane, p) ? p : null;
+  }
+  function boardCellAt(e) {
+    const p = planePoint(e);
+    if (!p) return null;
+    const [ux, uz] = boardView.invert(p.x, p.z); // 확대·회전 상태에서도 원래 칸으로
+    const cx = Math.floor(ux - layout.board[0] + W / 2);
+    const cy = Math.floor(uz - layout.board[1] + H / 2);
     return (cx >= 0 && cx < W && cy >= 0 && cy < H) ? [cx, cy] : null;
+  }
+  /* 제스처가 보드판에서 시작됐는지 보관함에서 시작됐는지 판정 */
+  function regionAt(e) {
+    pointerRay(e);
+    const hits = ray.intersectObjects(PIECES.map(p => pieceObjs[p.id].group), true);
+    const hit = hits.find(h => h.object.userData.id);
+    if (hit) return state[hit.object.userData.id].placed ? 'board' : 'tray';
+    const p = planePoint(e);
+    if (!p) return 'tray';
+    const [ux, uz] = boardView.invert(p.x, p.z);
+    return (Math.abs(ux - layout.board[0]) <= 4.4 && Math.abs(uz - layout.board[1]) <= 6.5)
+      ? 'board' : 'tray';
+  }
+  function boardCenterScreen() {
+    const [bx, bz] = boardView.apply(layout.board[0], layout.board[1]);
+    const v = new THREE.Vector3(bx, BOARD_TOP * boardView.scale, bz).project(camera);
+    const r = el.getBoundingClientRect();
+    return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height];
   }
   function handleTap(e) {
     pointerRay(e);
@@ -574,18 +619,80 @@ function init3D(THREE) {
     refresh();
   }
   const el = renderer.domElement;
-  let downAt = null;
+  const pointers = new Map();
+  let downAt = null, gestureRegion = null, gestureMoved = false;
+  let lastPinch = null, lastDragAngle = null;
+  function viewChanged() { applyView(); refresh(true); }
   el.addEventListener('pointerdown', e => {
-    downAt = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
+    el.setPointerCapture && el.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      downAt = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
+      gestureRegion = regionAt(e);
+      gestureMoved = false; lastPinch = null;
+      const [cx, cy] = boardCenterScreen();
+      lastDragAngle = Math.atan2(e.clientY - cy, e.clientX - cx);
+    } else if (pointers.size === 2) {
+      gestureMoved = true; // 두 손가락이면 탭 아님
+      downAt = null;
+      lastPinch = [...pointers.values()];
+    }
   });
-  el.addEventListener('pointerup', e => {
-    if (!downAt || e.pointerId !== downAt.id) return;
-    const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
-    const dt = performance.now() - downAt.t;
-    downAt = null;
-    if (moved < 14 && dt < 700) handleTap(e); // 탭만 인정, 드래그는 무시
+  el.addEventListener('pointermove', e => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2 && lastPinch) {
+      const curr = [...pointers.values()];
+      const d = window.CC.pinchDelta(lastPinch, curr);
+      lastPinch = curr;
+      const focal = planePoint({ clientX: d.mid.x, clientY: d.mid.y });
+      if (!focal) return;
+      const view = gestureRegion === 'board' ? boardView : trayView;
+      view.zoomAt(focal.x, focal.z, d.factor);
+      // 보드판만 비틀어 회전, 보관함은 확대만
+      if (gestureRegion === 'board') boardView.rotateAt(focal.x, focal.z, -d.angleDelta);
+      viewChanged();
+    } else if (pointers.size === 1 && downAt && gestureRegion === 'board') {
+      // 보드판 한 손가락 드래그 = 판 중심 기준 회전 (탭과 구분: 움직여야 회전)
+      const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
+      const [cx, cy] = boardCenterScreen();
+      const ang = Math.atan2(e.clientY - cy, e.clientX - cx);
+      let da = ang - lastDragAngle;
+      while (da > Math.PI) da -= 2 * Math.PI;
+      while (da < -Math.PI) da += 2 * Math.PI;
+      lastDragAngle = ang;
+      if (moved > 14 || gestureMoved) {
+        gestureMoved = true;
+        const [fx, fz] = boardView.apply(layout.board[0], layout.board[1]);
+        boardView.rotateAt(fx, fz, -da);
+        viewChanged();
+      }
+    }
   });
-  el.addEventListener('pointercancel', () => { downAt = null; });
+  function endPointer(e) {
+    const wasTap = pointers.size === 1 && downAt && e.pointerId === downAt.id &&
+      !gestureMoved &&
+      window.CC.isTap(Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y),
+        performance.now() - downAt.t, 1);
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) lastPinch = null;
+    if (pointers.size === 0) { downAt = null; gestureRegion = null; gestureMoved = false; }
+    if (wasTap && e.type === 'pointerup') handleTap(e);
+  }
+  el.addEventListener('pointerup', endPointer);
+  el.addEventListener('pointercancel', endPointer);
+  el.addEventListener('wheel', e => {
+    e.preventDefault();
+    const focal = planePoint(e);
+    if (!focal) return;
+    const view = regionAt(e) === 'board' ? boardView : trayView;
+    view.zoomAt(focal.x, focal.z, Math.exp(-e.deltaY * 0.0015));
+    viewChanged();
+  }, { passive: false });
+  const viewResetBtn = document.getElementById('viewreset');
+  if (viewResetBtn) viewResetBtn.addEventListener('click', () => {
+    boardView.reset(); trayView.reset(); viewChanged();
+  });
 
   document.getElementById('confirm').addEventListener('click', () => { game.confirm(); refresh(); });
   document.getElementById('cancel').addEventListener('click', () => { game.cancel(); refresh(); });
@@ -614,9 +721,8 @@ function init3D(THREE) {
     const next = computeLayout(camera.aspect);
     const changed = !layout || (next.board[0] === 0) !== (layout.board[0] === 0);
     layout = next;
-    boardGroup.position.set(layout.board[0], 0, layout.board[1]);
-    trayMat.position.set(layout.mat.x, 0.04, layout.mat.z);
-    trayMat.scale.set(layout.mat.w, 1, layout.mat.d);
+    if (changed) { boardView.reset(); trayView.reset(); }
+    applyView();
     fitCamera();
     refresh(changed);
   }
@@ -641,7 +747,7 @@ function init3D(THREE) {
   layout = computeLayout(1.4);
   reset();
   const demo = params.get('demo');
-  if (demo === 'placed' || demo === 'full' || demo === 'preview') {
+  if (demo === 'placed' || demo === 'full' || demo === 'preview' || demo === 'zoom') {
     const ids = demo === 'full' ? PIECES.map(p => p.id) : ['F', 'R', 'C', 'L', 'K', 'D'];
     for (const id of ids) {
       const p = byId[id];
@@ -650,6 +756,12 @@ function init3D(THREE) {
     if (demo === 'preview') {
       game.select('T');
       game.preview = { id: 'T', x: byId.T.sol.x, y: byId.T.sol.y, rot: byId.T.sol.rot };
+    }
+    if (demo === 'zoom') {
+      boardView.zoomAt(layout.board[0], layout.board[1], 1.55);
+      boardView.rotateAt(layout.board[0], layout.board[1], -0.5);
+      trayView.zoomAt(layout.mat.x, layout.mat.z, 1.35);
+      applyView();
     }
     refresh(true);
   }
