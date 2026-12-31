@@ -204,4 +204,53 @@ for (const p of PIECES) for (let r = 0; r < 4; r++)
   assert.deepStrictEqual(d.mid, { x: 0, y: 10 }, '핀치 중심');
 }
 
+
+// 조작 개선: 재탭 확정, 자석 스냅, 드래그 미리보기, 조각 구분
+{
+  const g = createGame(); g.reset();
+  // 칸 탭 -> 미리보기, 같은 자리 재탭 -> 확정
+  g.select('L');
+  assert.strictEqual(g.tapCell(0, 2), 'preview', '첫 탭은 미리보기');
+  assert.ok(g.preview && !g.state.L.placed, '미리보기만으로는 안 놓임');
+  const pv = { ...g.preview };
+  const cell = g.cellsOf('L', pv.rot)[0];
+  assert.strictEqual(g.tapCell(pv.x + cell[0], pv.y + cell[1]), 'confirmed', '재탭 확정');
+  assert.ok(g.state.L.placed && g.selected === null && g.preview === null, '재탭으로 놓임');
+  // 미리보기 밖 칸 탭은 확정 아님, 미리보기 이동
+  g.select('L');
+  g.tapCell(5, 5);
+  assert.ok(g.preview, '이동 미리보기');
+  const before = { ...g.preview };
+  assert.strictEqual(g.tapCell(0, 0), 'preview', '미리보기 밖 탭은 이동');
+  assert.ok(g.preview.x !== before.x || g.preview.y !== before.y, '미리보기 위치 이동');
+  // 무효 미리보기 재탭은 확정 안 됨
+  const g2 = createGame(); g2.reset();
+  g2.select('T'); g2.preview = { id: 'T', x: byId.T.sol.x, y: byId.T.sol.y, rot: byId.T.sol.rot };
+  g2.confirm();
+  g2.select('C');
+  g2.preview = { id: 'C', x: byId.T.sol.x, y: byId.T.sol.y, rot: 0 }; // 겹침
+  assert.ok(!g2.previewValid());
+  const cc = g2.cellsOf('C', 0)[0];
+  assert.strictEqual(g2.tapCell(g2.preview.x + cc[0], g2.preview.y + cc[1]), 'invalid', '겹친 미리보기 재탭 확정 불가');
+  assert.ok(!g2.state.C.placed);
+  // 자석 스냅: 한 칸 어긋난 겹침 위치에서 가까운 유효 자리로 붙음
+  const g3 = createGame(); g3.reset();
+  g3.select('L'); g3.preview = { id: 'L', x: 0, y: 0, rot: 0 }; g3.confirm(); // 세로 1x5 왼쪽 열
+  g3.select('C');
+  // 카누를 통나무와 한 칸 겹치는 자리에 대면 옆 유효 자리로 스냅
+  g3.previewAtPoint(1, 2);
+  assert.ok(g3.previewValid(), '스냅된 미리보기는 유효: ' + JSON.stringify(g3.preview));
+  // 드래그 미리보기: 연속 좌표가 칸으로 스냅됨
+  const g4 = createGame(); g4.reset();
+  g4.select('L');
+  g4.previewAtPoint(2.4, 4.6);
+  assert.ok(g4.preview && Number.isInteger(g4.preview.x) && Number.isInteger(g4.preview.y), '드래그 좌표 정수 칸 스냅');
+  assert.ok(g4.previewValid(), '빈 판 드래그 미리보기 유효');
+  // 조각 구분: 색·윤곽·짧은 이름이 전부 다름
+  assert.strictEqual(new Set(PIECES.map(p => p.color)).size, 11, '조각 바탕색 11종');
+  assert.strictEqual(new Set(PIECES.map(p => p.edge)).size, 11, '조각 윤곽색 11종');
+  assert.strictEqual(new Set(PIECES.map(p => p.short)).size, 11, '조각 이름표 11종');
+  for (const p of PIECES) assert.ok(p.short && p.color && p.edge, p.id + ' 구분 정보');
+}
+
 console.log('all tests passed: pieces', PIECES.map(p => p.id + p.cells.length).join(' '));

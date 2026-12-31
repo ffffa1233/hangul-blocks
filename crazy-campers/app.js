@@ -39,17 +39,17 @@ const SHAPES = {
   S: [[0,1],[1,1],[1,0],[2,0],[3,0]],
 };
 const PIECE_INFO = {
-  F: { name: '낚시와 연못', deco: [[0,0,'pond'],[1,1,'🐟'],[1,2,'🎣']] },
-  R: { name: '바위와 아이', deco: [[0,0,'🌲'],[2,0,'🧒'],[3,1,'🪨']] },
-  T: { name: '텐트와 곰', deco: [[1,1,'tent'],[1,3,'🐻']] },
-  C: { name: '카누 든 두 사람', deco: [[1,0,'canoe'],[1,1,'👣']] },
-  L: { name: '통나무와 강아지', deco: [[0,2,'log'],[0,0,'🧑'],[0,1,'🐶'],[0,4,'🐻']] },
-  K: { name: '모닥불과 기타', deco: [[0,0,'👣'],[1,0,'🎸'],[1,1,'🔥'],[1,2,'🧑']] },
-  W: { name: '나무꾼과 장작', deco: [[0,0,'🪓'],[0,2,'🪵'],[2,2,'🌲']] },
-  A: { name: '나무들 1 (F자)', deco: [[1,0,'🌲'],[1,1,'🌲'],[2,2,'👣']] },
-  G: { name: '나무들 2 (W자)', deco: [[0,0,'👣'],[0,1,'🌲'],[1,2,'🌲']] },
-  D: { name: '침낭', deco: [[0,0,'🌲'],[1,1,'bag'],[2,2,'👣']] },
-  S: { name: '스컹크와 아이', deco: [[0,1,'🌲'],[1,1,'🌲'],[2,0,'🧒'],[3,0,'🦨']] },
+  F: { name: '낚시와 연못', short: '낚시', color: '#7ec8e3', edge: '#1d6f96', deco: [[0,0,'pond'],[1,1,'🐟'],[1,2,'🎣']] },
+  R: { name: '바위와 아이', short: '바위', color: '#c9c2d4', edge: '#6d6284', deco: [[0,0,'🌲'],[2,0,'🧒'],[3,1,'🪨']] },
+  T: { name: '텐트와 곰', short: '텐트', color: '#efe3c2', edge: '#9a7d3f', deco: [[1,1,'tent'],[1,3,'🐻']] },
+  C: { name: '카누 든 두 사람', short: '카누', color: '#f6b8a6', edge: '#b23a2a', deco: [[1,0,'canoe'],[1,1,'👣']] },
+  L: { name: '통나무와 강아지', short: '통나무', color: '#d9a066', edge: '#7a4a1f', deco: [[0,2,'log'],[0,0,'🧑'],[0,1,'🐶'],[0,4,'🐻']] },
+  K: { name: '모닥불과 기타', short: '모닥불', color: '#f7c873', edge: '#b96a12', deco: [[0,0,'👣'],[1,0,'🎸'],[1,1,'🔥'],[1,2,'🧑']] },
+  W: { name: '나무꾼과 장작', short: '나무꾼', color: '#b5d69a', edge: '#4e7a33', deco: [[0,0,'🪓'],[0,2,'🪵'],[2,2,'🌲']] },
+  A: { name: '나무들 1 (F자)', short: '나무 1', color: '#8fd694', edge: '#2e7a3c', deco: [[1,0,'🌲'],[1,1,'🌲'],[2,2,'👣']] },
+  G: { name: '나무들 2 (W자)', short: '나무 2', color: '#4fae62', edge: '#1e5c2e', deco: [[0,0,'👣'],[0,1,'🌲'],[1,2,'🌲']] },
+  D: { name: '침낭', short: '침낭', color: '#9dbdea', edge: '#2b5aa6', deco: [[0,0,'🌲'],[1,1,'bag'],[2,2,'👣']] },
+  S: { name: '스컹크와 아이', short: '스컹크', color: '#c4a6c9', edge: '#6e4479', deco: [[0,1,'🌲'],[1,1,'🌲'],[2,0,'🧒'],[3,0,'🦨']] },
 };
 function solutionCells() {
   const map = {};
@@ -77,7 +77,8 @@ const PIECES = Object.keys(PIECE_INFO).map(id => {
     const key = rotateCells(cells, rot).map(c => c.join(',')).sort().join(' ');
     if (key === targetKey) { sol = { x: tMinX, y: tMinY, rot }; break; }
   }
-  return { id, name: PIECE_INFO[id].name, cells, sol, deco: PIECE_INFO[id].deco };
+  return { id, name: PIECE_INFO[id].name, short: PIECE_INFO[id].short,
+    color: PIECE_INFO[id].color, edge: PIECE_INFO[id].edge, cells, sol, deco: PIECE_INFO[id].deco };
 });
 function placementsFor(piece) {
   const out = [], seen = new Set();
@@ -130,8 +131,9 @@ function solve(preIds) {
 }
 
 /* 공통 게임 상태: 3D(scene3d.js)와 2.5D 폴백(init2D)이 같은 로직을 쓴다.
-   조작은 탭 선택 방식: 조각 선택 -> 보드 칸 탭으로 미리보기 ->
-   확정해야 실제로 놓이고, 취소하면 원래 상태 유지. 드래그 없음. */
+   조작: 조각 선택 -> 보드 칸 탭/드래그로 미리보기(가까운 유효 자리로
+   자석 스냅) -> 미리보기를 다시 누르거나 확정 버튼으로 확정.
+   미리보기 길게 누르기/취소 버튼이면 원래 상태 유지. */
 function createGame() {
   const state = {};
   const byId = Object.fromEntries(PIECES.map(p => [p.id, p]));
@@ -166,19 +168,55 @@ function createGame() {
     return true;
   }
   function deselect() { selected = null; preview = null; }
+  /* 자석 스냅: 원하는 자리가 안 되면 가까운(반경 2칸) 유효 위치로 붙인다.
+     유효한 자리가 근처에 없으면 원하는 자리 그대로(빨강 미리보기). */
+  function snapOrigin(id, x, y, rot) {
+    if (canPlace(id, x, y, rot)) return [x, y];
+    let best = null, bestD = Infinity;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      if (!dx && !dy) continue;
+      if (!canPlace(id, x + dx, y + dy, rot)) continue;
+      const d = dx * dx + dy * dy;
+      if (d < bestD) { bestD = d; best = [x + dx, y + dy]; }
+    }
+    return best || [x, y];
+  }
+  function setPreview(x, y, rot) {
+    const [sx, sy] = snapOrigin(selected, x, y, rot);
+    preview = { id: selected, x: sx, y: sy, rot };
+    return preview;
+  }
   /* 보드 칸 탭: 선택한 조각이 그 칸을 중심으로 놓일 자리를 미리보기.
-     이미 미리보기 중이면 위치만 갱신한다. */
+     이미 미리보기 중이면 위치만 갱신한다. 가까운 유효 자리로 스냅된다. */
   function previewAtCell(cx, cy) {
     if (!selected) return null;
     const rot = preview && preview.id === selected ? preview.rot : state[selected].rot;
     const [rw, rh] = dimsOf(selected, rot);
-    preview = {
-      id: selected,
-      x: cx - Math.round((rw - 1) / 2),
-      y: cy - Math.round((rh - 1) / 2),
-      rot,
-    };
-    return preview;
+    return setPreview(cx - Math.round((rw - 1) / 2), cy - Math.round((rh - 1) / 2), rot);
+  }
+  /* 드래그 미리보기: 연속 좌표(칸 단위, 중심 기준)를 받아 스냅해 미리보기.
+     손가락에 가리지 않게 위로 띄운 좌표는 호출 쪽에서 보정해 넘긴다. */
+  function previewAtPoint(fx, fy) {
+    if (!selected) return null;
+    const rot = preview && preview.id === selected ? preview.rot : state[selected].rot;
+    const [rw, rh] = dimsOf(selected, rot);
+    return setPreview(Math.round(fx - (rw - 1) / 2), Math.round(fy - (rh - 1) / 2), rot);
+  }
+  /* 미리보기 칸 안에 탭이 들어왔는지 (재탭 확정/길게 눌러 취소 판정용) */
+  function previewCoversCell(cx, cy) {
+    if (!preview) return false;
+    return cellsOf(preview.id, preview.rot)
+      .some(([x, y]) => preview.x + x === cx && preview.y + y === cy);
+  }
+  /* 보드 칸 탭 한 번의 의미: 미리보기 위를 다시 누르면 그 자리에서 확정,
+     아니면 그 칸으로 미리보기 이동. 확정 버튼까지 손을 옮길 필요가 없다. */
+  function tapCell(cx, cy) {
+    if (!selected) return null;
+    if (preview && preview.id === selected && previewCoversCell(cx, cy)) {
+      return confirm() ? 'confirmed' : 'invalid';
+    }
+    previewAtCell(cx, cy);
+    return 'preview';
   }
   function previewValid() {
     return !!preview && canPlace(preview.id, preview.x, preview.y, preview.rot);
@@ -227,7 +265,8 @@ function createGame() {
   }
   return {
     state, cellsOf, dimsOf, canPlace, reset, rotate,
-    select, deselect, previewAtCell, previewValid, confirm, cancel, removeSelected,
+    select, deselect, previewAtCell, previewAtPoint, previewCoversCell, tapCell,
+    previewValid, confirm, cancel, removeSelected, snapOrigin,
     get selected() { return selected; }, set selected(v) { selected = v; },
     get preview() { return preview; }, set preview(v) { preview = v; },
     placedCount: () => PIECES.filter(p => state[p.id].placed).length,
@@ -320,6 +359,12 @@ function init2D() {
   const boardView = createView(true);
   const trayView = createView(false);
   let suppressClickUntil = 0;
+  let trayHighlightUntil = 0, trayHighlightTimer = null;
+  function afterConfirm() {
+    trayHighlightUntil = Date.now() + 1600;
+    clearTimeout(trayHighlightTimer);
+    trayHighlightTimer = setTimeout(render, 1650);
+  }
   function viewMatrix(v) {
     const c = Math.cos(v.angle), sn = Math.sin(v.angle), k = v.scale;
     return `matrix(${k * c} ${-k * sn} ${k * sn} ${k * c} ${v.tx} ${v.tz})`;
@@ -357,14 +402,18 @@ function init2D() {
       }
     }
   }
-  function pieceGroup(piece, scale, rotOverride) {
+  function pieceGroup(piece, scale, rotOverride, opts) {
     const rot = rotOverride === undefined ? state[piece.id].rot : rotOverride;
     const g = el('g', { class: 'piece', 'data-id': piece.id });
     const cells = cellsOf(piece.id, rot);
+    const isSel = game.selected === piece.id;
+    // 조각마다 바탕색이 다르고 윤곽선이 진해서, 보드에 모여도 구분된다.
+    // 선택된 조각은 밝고 굵게, 나머지는 살짝 어둡게.
+    if (game.selected && !isSel) g.setAttribute('opacity', state[piece.id].placed ? '0.62' : '0.82');
     for (const [x, y] of cells)
-      el('rect', { x: x * CELL + 1.5, y: y * CELL + 1.5, width: CELL - 3, height: CELL - 3, rx: 7,
-        fill: state[piece.id].locked ? '#b98d55' : '#cfa66e',
-        stroke: game.selected === piece.id ? '#ff7a1a' : '#8a6a3f', 'stroke-width': game.selected === piece.id ? 4 : 2 }, g);
+      el('rect', { x: x * CELL + 1, y: y * CELL + 1, width: CELL - 2, height: CELL - 2, rx: 7,
+        fill: piece.color,
+        stroke: isSel ? '#ff7a1a' : piece.edge, 'stroke-width': isSel ? 5 : 3.2 }, g);
     const dg = el('g', { transform: `rotate(${rot * 90})` }, g);
     // 장식은 원래 방향 좌표로 그리되 조각 회전에 맞춰 함께 돌린다
     const orig = piece.cells;
@@ -384,6 +433,18 @@ function init2D() {
       const holder = el('g', { transform: `translate(${(mx - mMinX - dx) * CELL},${(my - mMinY - dy) * CELL}) rotate(${rot * 90} ${(dx + .5) * CELL} ${(dy + .5) * CELL})` }, inner);
       decoSVG(holder, { deco: [[dx, dy, t]] });
     }
+    // 이름표: 보드에 놓인 조각은 작게, 선택되면 크게 (탭하면 선택돼 크게 보인다)
+    if (opts && opts.label) {
+      const [rw, rh] = game.dimsOf(piece.id, rot);
+      const lx = rw * CELL / 2, ly = rh * CELL / 2;
+      const fs = isSel ? 21 : 13;
+      const bg = el('rect', { x: lx - (isSel ? 44 : 30), y: ly - fs * 0.78,
+        width: isSel ? 88 : 60, height: fs * 1.5, rx: 8, 'pointer-events': 'none',
+        fill: 'rgba(255,250,238,.88)', stroke: piece.edge, 'stroke-width': isSel ? 2.4 : 1.2 }, g);
+      const tx = el('text', { x: lx, y: ly + fs * 0.36, 'text-anchor': 'middle',
+        'font-size': fs, 'font-weight': 'bold', fill: '#2c2114', 'pointer-events': 'none' }, g);
+      tx.textContent = piece.short;
+    }
     g.style.cursor = state[piece.id].locked ? 'default' : 'pointer';
     g.style.touchAction = 'none';
     if (scale) g.setAttribute('transform', `scale(${scale})`);
@@ -402,6 +463,17 @@ function init2D() {
     el('rect', { x: BX, y: BY, width: W * CELL, height: H * CELL, fill: '#d9b57e', stroke: '#8a6a3f', 'stroke-width': 2 }, boardG);
     for (let x = 0; x < W; x++) for (let y = 0; y < H; y++)
       el('circle', { cx: BX + (x + .5) * CELL, cy: BY + (y + .5) * CELL, r: 3.2, fill: '#a37c46' }, boardG);
+    // 빈 칸은 점선 격자로 또렷하게 (조각이 놓인 칸은 제외)
+    const occupied = new Set();
+    for (const p of PIECES) if (state[p.id].placed)
+      for (const [cx, cy] of cellsOf(p.id, state[p.id].rot))
+        occupied.add((state[p.id].x + cx) + ',' + (state[p.id].y + cy));
+    for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) {
+      if (occupied.has(x + ',' + y)) continue;
+      el('rect', { x: BX + x * CELL + 2.5, y: BY + y * CELL + 2.5, width: CELL - 5, height: CELL - 5,
+        rx: 6, fill: 'none', stroke: 'rgba(93,61,23,.55)', 'stroke-width': 1.6,
+        'stroke-dasharray': '5 4', 'pointer-events': 'none' }, boardG);
+    }
     for (const [tx, ty] of [[BX - 12, BY - 8], [BX + W * CELL + 34, BY - 8], [BX - 12, BY + H * CELL + 6], [BX + W * CELL + 34, BY + H * CELL + 6]]) {
       const t = el('text', { x: tx, y: ty + 10, 'text-anchor': 'middle', 'font-size': 30 }, boardG); t.textContent = '🌲';
     }
@@ -409,10 +481,17 @@ function init2D() {
       'font-size': 21, 'font-weight': 'bold', fill: '#5d3d17', 'letter-spacing': 3,
       transform: `rotate(90 ${BX + W * CELL + 38} ${BY + H * CELL / 2})` }, boardG);
     title.textContent = 'CRAZY CAMPERS';
-    // 놓인 조각
+    // 확정 직후에는 보관함을 강조해 다음 조각을 바로 고르게 한다
+    if (trayHighlightUntil > Date.now()) {
+      el('rect', { x: TRAY_X - 14, y: BY - 14, width: 356, height: 800, rx: 18,
+        fill: 'rgba(255,170,40,.20)', stroke: '#ff7a1a', 'stroke-width': 3,
+        'stroke-dasharray': '9 6', 'pointer-events': 'none' }, trayG);
+    }
+    // 놓인 조각 (선택된 조각은 살짝 떠오른다)
     for (const p of PIECES) if (state[p.id].placed) {
-      const g = pieceGroup(p);
-      g.setAttribute('transform', `translate(${BX + state[p.id].x * CELL},${BY + state[p.id].y * CELL})`);
+      const g = pieceGroup(p, null, undefined, { label: true });
+      const lift = game.selected === p.id ? -7 : 0;
+      g.setAttribute('transform', `translate(${BX + state[p.id].x * CELL},${BY + state[p.id].y * CELL + lift})`);
       boardG.appendChild(g);
     }
     // 보관함 조각
@@ -437,9 +516,9 @@ function init2D() {
           width: CELL - 2, height: CELL - 2, rx: 6, 'pointer-events': 'none',
           fill: valid ? 'rgba(46,204,113,.55)' : 'rgba(231,76,60,.55)' }, boardG);
       const piece = PIECES.find(p => p.id === pv.id);
-      const g = pieceGroup(piece, null, pv.rot);
-      g.setAttribute('transform', `translate(${BX + pv.x * CELL},${BY + pv.y * CELL})`);
-      g.setAttribute('opacity', '0.55');
+      const g = pieceGroup(piece, null, pv.rot, { label: true });
+      g.setAttribute('transform', `translate(${BX + pv.x * CELL},${BY + pv.y * CELL - 10})`);
+      g.setAttribute('opacity', '0.88');
       g.style.pointerEvents = 'none';
       boardG.appendChild(g);
     }
@@ -447,9 +526,12 @@ function init2D() {
     const statusEl = document.getElementById('status');
     if (placedCount === PIECES.length) statusEl.textContent = '🎉 완성! 캠핑장이 다 찼어요.';
     else if (pv) statusEl.textContent = game.previewValid()
-      ? '미리보기 중 — 확정하면 놓여요.' : '그 자리엔 놓을 수 없어요.';
+      ? '미리보기 중 — 다시 누르면 그 자리에 놓여요. 끌어서 옮길 수도 있어요.'
+      : '그 자리엔 놓을 수 없어요. 끌어서 옮겨보세요.';
     else if (game.selected) statusEl.textContent =
-      `${PIECES.find(p => p.id === game.selected).name} 선택 — 보드 칸을 누르세요. (${placedCount}/${PIECES.length})`;
+      `${PIECES.find(p => p.id === game.selected).name} 선택 — 보드 칸을 누르거나 끌어서 자리를 고르세요. (${placedCount}/${PIECES.length})`;
+    else if (trayHighlightUntil > Date.now()) statusEl.textContent =
+      `놓였어요! 다음 조각을 고르세요. (${placedCount}/${PIECES.length})`;
     else statusEl.textContent = `조각을 눌러 고르세요. (${placedCount}/${PIECES.length})`;
     statusEl.className = placedCount === PIECES.length ? 'done' : '';
     document.getElementById('confirm').disabled = !game.previewValid();
@@ -474,9 +556,14 @@ function init2D() {
       g.addEventListener('click', evt => {
         if (Date.now() < suppressClickUntil) return; // 제스처 뒤 클릭은 탭 아님
         const id = g.getAttribute('data-id');
+        const cell = boardCellAt(evt);
+        // 미리보기 위를 다시 누르면 그 자리에서 바로 확정
+        if (cell && game.preview && game.previewCoversCell(cell[0], cell[1])) {
+          if (game.tapCell(cell[0], cell[1]) === 'confirmed') afterConfirm();
+          render(); return;
+        }
         // 다른 조각이 선택된 상태에서 보드 조각을 누르면 그 칸으로 미리보기 이동
         if (game.selected && game.selected !== id && state[id].placed) {
-          const cell = boardCellAt(evt);
           if (cell) { game.previewAtCell(cell[0], cell[1]); render(); return; }
         }
         game.select(id);
@@ -487,7 +574,10 @@ function init2D() {
       if (Date.now() < suppressClickUntil) return;
       if (evt.target.closest && evt.target.closest('.piece')) return;
       const cell = boardCellAt(evt);
-      if (cell && game.selected) { game.previewAtCell(cell[0], cell[1]); render(); }
+      if (cell && game.selected) {
+        if (game.tapCell(cell[0], cell[1]) === 'confirmed') afterConfirm();
+        render();
+      }
     };
   }
 
@@ -496,6 +586,14 @@ function init2D() {
      기존 click 선택으로 가고, 제스처가 되면 뒤따르는 click을 막는다. */
   const pointers = new Map();
   let gestureRegion = null, gestureMoved = false, lastPinch = null, lastDragAngle = null;
+  let downInfo = null, previewDrag = false, longPressTimer = null;
+  /* 드래그 미리보기 좌표: 손가락보다 살짝 위(64px)를 자리로 본다 */
+  function dragPreviewTo(e) {
+    const [px, py] = svgPoint({ clientX: e.clientX, clientY: e.clientY - 64 });
+    const [ux, uy] = boardView.invert(px, py);
+    game.previewAtPoint((ux - BX) / CELL - 0.5, (uy - BY) / CELL - 0.5);
+    render();
+  }
   function regionAt(evt) {
     const g = evt.target.closest && evt.target.closest('.piece');
     if (g) return state[g.getAttribute('data-id')].placed ? 'board' : 'tray';
@@ -510,11 +608,27 @@ function init2D() {
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) {
       gestureRegion = regionAt(e); gestureMoved = false; lastPinch = null;
+      previewDrag = false;
+      const g = e.target.closest && e.target.closest('.piece');
+      downInfo = { x: e.clientX, y: e.clientY, id: g && g.getAttribute('data-id') };
       const [cx, cy] = boardCenterScreen();
       const [px, py] = svgPoint(e);
       lastDragAngle = Math.atan2(py - cy, px - cx);
+      // 미리보기를 길게 누르면 취소
+      const cell = boardCellAt(e);
+      if (cell && game.preview && game.previewCoversCell(cell[0], cell[1])) {
+        clearTimeout(longPressTimer);
+        longPressTimer = setTimeout(() => {
+          if (!gestureMoved && game.cancel()) {
+            suppressClickUntil = Date.now() + 400;
+            render();
+          }
+        }, 550);
+      }
     } else if (pointers.size === 2) {
       gestureMoved = true; // 두 손가락이면 탭 아님
+      previewDrag = false;
+      clearTimeout(longPressTimer);
       lastPinch = [...pointers.values()];
     }
   });
@@ -532,6 +646,14 @@ function init2D() {
       view.zoomAt(mid[0], mid[1], d.factor);
       if (gestureRegion === 'board') boardView.rotateAt(mid[0], mid[1], -d.angleDelta);
       render();
+    } else if (pointers.size === 1 && game.selected && downInfo &&
+        (gestureRegion === 'board' || downInfo.id === game.selected) &&
+        Math.hypot(e.clientX - downInfo.x, e.clientY - downInfo.y) > 14) {
+      // 선택한 조각/미리보기를 끌면 미리보기가 손가락을 따라온다 (회전 아님).
+      // 보드 회전은 조각을 고르지 않았을 때 한 손가락 드래그, 또는 두 손가락 비틀기.
+      gestureMoved = true; previewDrag = true;
+      clearTimeout(longPressTimer);
+      dragPreviewTo(e);
     } else if (pointers.size === 1 && gestureRegion === 'board') {
       const moved = Math.hypot(e.clientX - prevPt.x, e.clientY - prevPt.y);
       const [cx, cy] = boardCenterScreen();
@@ -553,8 +675,10 @@ function init2D() {
     pointers.delete(e.pointerId);
     if (pointers.size < 2) lastPinch = null;
     if (pointers.size === 0) {
+      // 드래그를 놓으면 그 자리 미리보기 유지 (확정은 재탭/확정 버튼)
       if (gestureMoved) suppressClickUntil = Date.now() + 350;
-      gestureRegion = null; gestureMoved = false;
+      gestureRegion = null; gestureMoved = false; previewDrag = false; downInfo = null;
+      clearTimeout(longPressTimer);
     }
   }
   svg.addEventListener('pointerup', endPointer);
@@ -570,21 +694,21 @@ function init2D() {
   if (viewResetBtn) viewResetBtn.addEventListener('click', () => {
     boardView.reset(); trayView.reset(); render();
   });
-  document.getElementById('confirm').addEventListener('click', () => { game.confirm(); render(); });
+  document.getElementById('confirm').addEventListener('click', () => { if (game.confirm()) afterConfirm(); render(); });
   document.getElementById('cancel').addEventListener('click', () => { game.cancel(); render(); });
   document.getElementById('remove').addEventListener('click', () => { game.removeSelected(); render(); });
   document.getElementById('rotate').addEventListener('click', () => { game.rotate(); render(); });
   document.getElementById('reset').addEventListener('click', () => reset());
   window.addEventListener('keydown', e => {
     if (e.key === 'r' || e.key === 'R') { game.rotate(); render(); }
-    if (e.key === 'Enter') { game.confirm(); render(); }
+    if (e.key === 'Enter') { if (game.confirm()) afterConfirm(); render(); }
     if (e.key === 'Escape') { game.cancel(); render(); }
   });
   // 시안용: ?demo=placed|full|preview 이면 조각을 설명서 배치 위치에 놓은 상태로 시작
   const demo = new URLSearchParams(location.search).get('demo');
   reset();
   if (demo) {
-    for (const id of (demo === 'full' ? PIECES.map(p => p.id) : ['F', 'R', 'C', 'L', 'K'])) {
+    for (const id of (demo === 'full' ? PIECES.map(p => p.id) : demo === 'preview' ? ['F', 'C', 'D', 'S'] : ['F', 'R', 'C', 'L', 'K', 'D', 'S', 'W'])) {
       const p = PIECES.find(q => q.id === id);
       state[id] = { placed: true, x: p.sol.x, y: p.sol.y, rot: p.sol.rot, locked: false };
     }

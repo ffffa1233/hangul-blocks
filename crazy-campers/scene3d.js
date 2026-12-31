@@ -151,6 +151,18 @@ function init3D(THREE) {
     mesh(box(W + 0.24, 0.1, H + 0.24), MAT.boardTop, 0, BOARD_TOP - 0.05, 0, boardGroup);
     for (let x = 0; x <= W; x++) mesh(box(0.035, 0.02, H), MAT.line, x - W / 2, BOARD_TOP + 0.005, 0, boardGroup);
     for (let y = 0; y <= H; y++) mesh(box(W, 0.02, 0.035), MAT.line, 0, BOARD_TOP + 0.005, y - H / 2, boardGroup);
+    // 빈 칸이 또렷하게 보이도록 점선 격자를 한 겹 더 얹는다
+    {
+      const pts = [];
+      for (let x = 0; x <= W; x++) pts.push(x - W / 2, BOARD_TOP + 0.02, -H / 2, x - W / 2, BOARD_TOP + 0.02, H / 2);
+      for (let y = 0; y <= H; y++) pts.push(-W / 2, BOARD_TOP + 0.02, y - H / 2, W / 2, BOARD_TOP + 0.02, y - H / 2);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      const dashed = new THREE.LineSegments(geo, new THREE.LineDashedMaterial({
+        color: 0x5d3d17, dashSize: 0.14, gapSize: 0.1, transparent: true, opacity: 0.75 }));
+      dashed.computeLineDistances();
+      boardGroup.add(dashed);
+    }
     const holeGeo = new THREE.CircleGeometry(0.075, 14);
     for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) {
       const hole = new THREE.Mesh(holeGeo, MAT.hole);
@@ -350,24 +362,58 @@ function init3D(THREE) {
     }
   }
 
+  function nameSprite(piece) {
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = 'rgba(255,250,238,.92)';
+    ctx.strokeStyle = piece.edge; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.roundRect(8, 14, 240, 68, 30); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#2c2114';
+    ctx.font = 'bold 44px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(piece.short, 128, 50);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+    sp.renderOrder = 10;
+    sp.scale.set(1.15, 0.43, 1);
+    sp.visible = false;
+    scene.add(sp);
+    return sp;
+  }
   const pieceObjs = {};
   for (const piece of PIECES) {
     const mw = Math.max(...piece.cells.map(c => c[0])) + 1;
     const mh = Math.max(...piece.cells.map(c => c[1])) + 1;
     const g = new THREE.Group();
     g.userData.id = piece.id;
-    const baseMat = MAT.piece.clone();
-    const cellGeo = box(0.97, 0.18, 0.97);
+    // 조각마다 바탕색이 다르다: 보드에 모여도 한눈에 구분된다
+    const baseMat = M(new THREE.Color(piece.color).getHex());
+    const edgeMat = M(new THREE.Color(piece.edge).getHex());
+    const cellGeo = box(0.94, 0.18, 0.94);
+    const edgeGeo = box(1.0, 0.1, 1.0);
     for (const [cx, cy] of piece.cells) {
-      const cell = mesh(cellGeo, baseMat, cx - (mw - 1) / 2, 0, cy - (mh - 1) / 2, g);
+      // 아래에 진한 윤곽판을 깔아 조각 경계가 또렷하게 보인다
+      mesh(edgeGeo, edgeMat, cx - (mw - 1) / 2, -0.05, cy - (mh - 1) / 2, g);
+      const cell = mesh(cellGeo, baseMat, cx - (mw - 1) / 2, 0.02, cy - (mh - 1) / 2, g);
       cell.userData.id = piece.id;
     }
     const at = (cx, cy) => [cx - (mw - 1) / 2, cy - (mh - 1) / 2];
     decoFor(piece, g, at);
-    g.traverse(o => { o.userData.id = piece.id; });
+    // 선택 시 나머지를 어둡게 할 수 있게 재질을 조각별로 복제하고 원래 색을 기억
+    const mats = [];
+    g.traverse(o => {
+      o.userData.id = piece.id;
+      if (o.material && o.material.color) {
+        o.material = o.material.clone();
+        o.userData.baseColor = o.material.color.getHex();
+        mats.push(o);
+      }
+    });
     scene.add(g);
     pieceObjs[piece.id] = {
-      piece, group: g, baseMat, mw, mh,
+      piece, group: g, baseMat, edgeMat, mats, mw, mh,
+      label: nameSprite(piece),
       target: new THREE.Vector3(), targetScale: 1, visualRot: 0, targetRot: 0,
     };
   }
@@ -440,7 +486,7 @@ function init3D(THREE) {
       if (st.placed) {
         const c = placedCenter(id);
         const [vx, vz] = boardView.apply(c.x, c.z);
-        o.target.set(vx, (BOARD_TOP + 0.1 + (isSel ? 0.14 : 0)) * boardView.scale, vz);
+        o.target.set(vx, (BOARD_TOP + 0.1 + (isSel ? 0.3 : 0)) * boardView.scale, vz);
         o.targetScale = boardView.scale;
       } else {
         const [sx, sz] = layout.slots[id];
@@ -448,9 +494,22 @@ function init3D(THREE) {
         o.target.set(vx, isSel ? 0.6 : 0.16, vz);
         o.targetScale = layout.trayScale * trayView.scale * (isSel ? 1.14 : 1);
       }
-      o.baseMat.color.set(st.locked ? 0xbd9257 : (isSel ? 0xf0c078 : 0xcfa66e));
-      o.baseMat.emissive = new THREE.Color(isSel ? 0xcc5500 : 0x000000);
-      o.baseMat.emissiveIntensity = isSel ? 0.35 : 0;
+      // 선택된 조각은 밝게+주황 발광, 나머지는 살짝 어둡게
+      const dim = game.selected && !isSel ? (st.placed ? 0.62 : 0.8) : 1;
+      for (const m of o.mats) {
+        m.material.color.set(m.userData.baseColor).multiplyScalar(isSel ? 1.12 : dim);
+        if (m.material.emissive) {
+          m.material.emissive.set(isSel ? 0xcc5500 : 0x000000);
+          m.material.emissiveIntensity = isSel ? 0.3 : 0;
+        }
+      }
+      // 이름표: 보드에 놓인 조각은 작게, 선택되면 크게
+      o.label.visible = st.placed || isSel;
+      if (o.label.visible) {
+        const ls = (isSel ? 1.7 : 1.05) * o.targetScale;
+        o.label.scale.set(1.15 * ls, 0.43 * ls, 1);
+        o.label.position.set(o.target.x, o.target.y + 1.55 * o.targetScale, o.target.z);
+      }
       const baseRot = st.rot * Math.PI / 2 + (st.placed ? boardView.angle : 0);
       o.targetRot = baseRot + Math.round((o.targetRot - baseRot) / (2 * Math.PI)) * 2 * Math.PI;
       if (snap) {
@@ -462,14 +521,22 @@ function init3D(THREE) {
     }
     updateStatus();
   }
+  let trayHighlightUntil = 0;
+  function afterConfirm() {
+    trayHighlightUntil = performance.now() + 1600;
+    setTimeout(() => refresh(), 1650);
+  }
   function updateStatus() {
     const n = game.placedCount();
     const pv = game.preview;
     if (n === PIECES.length) statusEl.textContent = '🎉 완성! 캠핑장이 다 찼어요.';
     else if (pv) statusEl.textContent = game.previewValid()
-      ? '미리보기 중 — 확정하면 놓여요.' : '그 자리엔 놓을 수 없어요.';
+      ? '미리보기 중 — 다시 누르면 그 자리에 놓여요. 끌어서 옮길 수도 있어요.'
+      : '그 자리엔 놓을 수 없어요. 끌어서 옮겨보세요.';
     else if (game.selected) statusEl.textContent =
-      `${byId[game.selected].name} 선택 — 보드 칸을 누르세요. (${n}/${PIECES.length})`;
+      `${byId[game.selected].name} 선택 — 보드 칸을 누르거나 끌어서 자리를 고르세요. (${n}/${PIECES.length})`;
+    else if (trayHighlightUntil > performance.now()) statusEl.textContent =
+      `놓였어요! 다음 조각을 고르세요. (${n}/${PIECES.length})`;
     else statusEl.textContent = `조각을 눌러 고르세요. (${n}/${PIECES.length})`;
     statusEl.className = n === PIECES.length ? 'done' : '';
     document.getElementById('confirm').disabled = !game.previewValid();
@@ -603,6 +670,13 @@ function init3D(THREE) {
     return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height];
   }
   function handleTap(e) {
+    const cell = boardCellAt(e);
+    // 미리보기 위를 다시 누르면 그 자리에서 바로 확정
+    if (cell && game.preview && game.previewCoversCell(cell[0], cell[1])) {
+      if (game.tapCell(cell[0], cell[1]) === 'confirmed') afterConfirm();
+      refresh();
+      return;
+    }
     pointerRay(e);
     const hits = ray.intersectObjects(PIECES.map(p => pieceObjs[p.id].group), true);
     const hit = hits.find(h => h.object.userData.id);
@@ -613,7 +687,6 @@ function init3D(THREE) {
         (!game.selected || game.selected === hitId || !state[hitId].placed)) {
       game.select(hitId);
     } else if (game.selected) {
-      const cell = boardCellAt(e);
       if (cell) game.previewAtCell(cell[0], cell[1]);
     }
     refresh();
@@ -622,6 +695,21 @@ function init3D(THREE) {
   const pointers = new Map();
   let downAt = null, gestureRegion = null, gestureMoved = false;
   let lastPinch = null, lastDragAngle = null;
+  let downHitId = null, previewDrag = false, longPressTimer = null;
+  /* 드래그 미리보기: 손가락보다 살짝 위(64px) 지점을 자리로 본다 */
+  function dragPreviewTo(e) {
+    const p = planePoint({ clientX: e.clientX, clientY: e.clientY - 64 });
+    if (!p) return;
+    const [ux, uz] = boardView.invert(p.x, p.z);
+    game.previewAtPoint(ux - layout.board[0] + (W - 1) / 2, uz - layout.board[1] + (H - 1) / 2);
+    refresh();
+  }
+  function hitIdAt(e) {
+    pointerRay(e);
+    const hits = ray.intersectObjects(PIECES.map(p => pieceObjs[p.id].group), true);
+    const hit = hits.find(h => h.object.userData.id);
+    return hit ? hit.object.userData.id : null;
+  }
   function viewChanged() { applyView(); refresh(true); }
   el.addEventListener('pointerdown', e => {
     el.setPointerCapture && el.setPointerCapture(e.pointerId);
@@ -629,11 +717,25 @@ function init3D(THREE) {
     if (pointers.size === 1) {
       downAt = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
       gestureRegion = regionAt(e);
-      gestureMoved = false; lastPinch = null;
+      downHitId = hitIdAt(e);
+      gestureMoved = false; previewDrag = false; lastPinch = null;
       const [cx, cy] = boardCenterScreen();
       lastDragAngle = Math.atan2(e.clientY - cy, e.clientX - cx);
+      // 미리보기를 길게 누르면 취소
+      const cell = boardCellAt(e);
+      if (cell && game.preview && game.previewCoversCell(cell[0], cell[1])) {
+        clearTimeout(longPressTimer);
+        longPressTimer = setTimeout(() => {
+          if (!gestureMoved && game.cancel()) {
+            downAt = null; // 뒤따르는 탭으로 다시 미리보기가 생기지 않게
+            refresh();
+          }
+        }, 550);
+      }
     } else if (pointers.size === 2) {
       gestureMoved = true; // 두 손가락이면 탭 아님
+      previewDrag = false;
+      clearTimeout(longPressTimer);
       downAt = null;
       lastPinch = [...pointers.values()];
     }
@@ -652,6 +754,14 @@ function init3D(THREE) {
       // 보드판만 비틀어 회전, 보관함은 확대만
       if (gestureRegion === 'board') boardView.rotateAt(focal.x, focal.z, -d.angleDelta);
       viewChanged();
+    } else if (pointers.size === 1 && downAt && game.selected &&
+        (gestureRegion === 'board' || downHitId === game.selected) &&
+        Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 14) {
+      // 선택한 조각/미리보기를 끌면 미리보기가 손가락을 따라온다.
+      // 보드 회전은 조각을 고르지 않았을 때 한 손가락 드래그, 또는 두 손가락 비틀기.
+      gestureMoved = true; previewDrag = true;
+      clearTimeout(longPressTimer);
+      dragPreviewTo(e);
     } else if (pointers.size === 1 && downAt && gestureRegion === 'board') {
       // 보드판 한 손가락 드래그 = 판 중심 기준 회전 (탭과 구분: 움직여야 회전)
       const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
@@ -676,7 +786,12 @@ function init3D(THREE) {
         performance.now() - downAt.t, 1);
     pointers.delete(e.pointerId);
     if (pointers.size < 2) lastPinch = null;
-    if (pointers.size === 0) { downAt = null; gestureRegion = null; gestureMoved = false; }
+    // 드래그를 놓으면 그 자리 미리보기 유지 (확정은 재탭/확정 버튼)
+    if (pointers.size === 0) {
+      downAt = null; gestureRegion = null; gestureMoved = false;
+      previewDrag = false; downHitId = null;
+      clearTimeout(longPressTimer);
+    }
     if (wasTap && e.type === 'pointerup') handleTap(e);
   }
   el.addEventListener('pointerup', endPointer);
@@ -694,14 +809,14 @@ function init3D(THREE) {
     boardView.reset(); trayView.reset(); viewChanged();
   });
 
-  document.getElementById('confirm').addEventListener('click', () => { game.confirm(); refresh(); });
+  document.getElementById('confirm').addEventListener('click', () => { if (game.confirm()) afterConfirm(); refresh(); });
   document.getElementById('cancel').addEventListener('click', () => { game.cancel(); refresh(); });
   document.getElementById('remove').addEventListener('click', () => { game.removeSelected(); refresh(); });
   document.getElementById('rotate').addEventListener('click', () => { game.rotate(); refresh(); });
   document.getElementById('reset').addEventListener('click', () => reset());
   window.addEventListener('keydown', e => {
     if (e.key === 'r' || e.key === 'R') { game.rotate(); refresh(); }
-    if (e.key === 'Enter') { game.confirm(); refresh(); }
+    if (e.key === 'Enter') { if (game.confirm()) afterConfirm(); refresh(); }
     if (e.key === 'Escape') { game.cancel(); refresh(); }
   });
 
@@ -741,6 +856,15 @@ function init3D(THREE) {
       o.visualRot += (o.targetRot - o.visualRot) * k;
       o.group.rotation.y = o.visualRot;
     }
+    // 확정 직후 보관함 매트를 주황으로 밝혀 다음 조각 고르기를 돕는다
+    if (trayMat.material) {
+      const hl = trayHighlightUntil > performance.now();
+      trayMat.material.color.set(hl ? 0xf0a840 : 0xcbb489);
+      if (trayMat.material.emissive) {
+        trayMat.material.emissive.set(hl ? 0xcc6600 : 0x000000);
+        trayMat.material.emissiveIntensity = hl ? 0.35 + 0.2 * Math.sin(performance.now() / 120) : 0;
+      }
+    }
     renderer.render(scene, camera);
   }
 
@@ -748,7 +872,7 @@ function init3D(THREE) {
   reset();
   const demo = params.get('demo');
   if (demo === 'placed' || demo === 'full' || demo === 'preview' || demo === 'zoom') {
-    const ids = demo === 'full' ? PIECES.map(p => p.id) : ['F', 'R', 'C', 'L', 'K', 'D'];
+    const ids = demo === 'full' ? PIECES.map(p => p.id) : demo === 'preview' ? ['F', 'C', 'D', 'S'] : ['F', 'R', 'C', 'L', 'K', 'D', 'S', 'W'];
     for (const id of ids) {
       const p = byId[id];
       state[id] = { placed: true, x: p.sol.x, y: p.sol.y, rot: p.sol.rot, locked: state[id].locked };
