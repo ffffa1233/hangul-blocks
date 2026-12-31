@@ -205,16 +205,18 @@ function init3D(THREE) {
   function decoFor(piece, g, at) {
     const id = piece.id;
     if (id === 'T') {
-      const [cx, cz] = at(1, 2);
-      const tent = mesh(cone(1.98, 1.55, 4), MAT.tent, cx, 0.09 + 0.775, cz, g);
+      // 텐트 본체는 3x3 셀(0..2, 0..2) 한가운데, 곰은 탭 칸(1,3) 안에 들어간다.
+      // 원뿔 반지름 1.82(밑면 한 변 약 2.57)로 3칸 폭(3.0) 안에 여유 있게 들어간다.
+      const [cx, cz] = at(1, 1);
+      const tent = mesh(cone(1.82, 1.45, 4), MAT.tent, cx, 0.09 + 0.725, cz, g);
       tent.rotation.y = Math.PI / 4;
-      mesh(sph(0.09), MAT.tentDoor, cx, 1.68, cz, g);
+      mesh(sph(0.09), MAT.tentDoor, cx, 1.58, cz, g);
       const doorShape = new THREE.Shape();
       doorShape.moveTo(-0.34, 0); doorShape.lineTo(0.34, 0); doorShape.lineTo(0, 0.85); doorShape.closePath();
       const door = new THREE.Mesh(new THREE.ShapeGeometry(doorShape), MAT.tentDoor);
-      door.position.set(cx, 0.1, cz - 1.24); door.rotation.x = 0.42; door.rotation.y = Math.PI;
+      door.position.set(cx, 0.1, cz + 1.16); door.rotation.x = -0.42;
       g.add(door);
-      const [bx, bz] = at(1, 0); bear(g, bx, bz, 0, 0.95);
+      const [bx, bz] = at(1, 3); bear(g, bx, bz, 0, 0.58);
     } else if (id === 'C') {
       const [cx, cz] = at(1, 0);
       const canoe = mesh(cap(0.34, 2.2), MAT.canoe, cx, 0.62, cz, g);
@@ -239,12 +241,12 @@ function init3D(THREE) {
       }
       dog(g, 0, 0.72, -0.4, 0);
       for (const dx of [-0.14, 0.14]) {
-        const leg = mesh(cyl(0.09, 0.09, 0.85), M(0x2b6fd9), dx, 0.3, -2.5, g);
+        const leg = mesh(cyl(0.09, 0.09, 0.7), M(0x2b6fd9), dx, 0.3, -2.08, g);
         leg.rotation.x = Math.PI / 2 - 0.25;
-        mesh(box(0.14, 0.1, 0.26), MAT.bear, dx, 0.42, -2.9, g);
+        mesh(box(0.14, 0.1, 0.24), MAT.bear, dx, 0.42, -2.34, g);
       }
-      const head = mesh(sph(0.26), MAT.bear, 0, 0.42, 2.5, g); head.scale.set(0.95, 0.9, 1.1);
-      for (const dx of [-0.16, 0.16]) mesh(sph(0.09), MAT.bear, dx, 0.64, 2.4, g);
+      const head = mesh(sph(0.24), MAT.bear, 0, 0.42, 2.2, g); head.scale.set(0.95, 0.9, 1.1);
+      for (const dx of [-0.16, 0.16]) mesh(sph(0.09), MAT.bear, dx, 0.64, 2.12, g);
     } else if (id === 'K') {
       const [fx, fz] = at(1, 1);
       for (let i = 0; i < 8; i++) {
@@ -268,9 +270,9 @@ function init3D(THREE) {
       person(g, kx, kz, 0x9b59d0, 0x7ed957, 0xff7a1a, -Math.PI / 2);
     } else if (id === 'F') {
       const [px, pz] = at(0, 0);
-      const pond = mesh(cyl(0.58, 0.62, 0.09, 22), MAT.pond, px + 0.15, 0.14, pz + 0.2, g);
-      pond.scale.set(1.25, 1, 1.45); pond.castShadow = false;
-      const lobe = mesh(cyl(0.34, 0.37, 0.09, 18), MAT.pond, px + 0.62, 0.14, pz + 0.72, g);
+      const pond = mesh(cyl(0.5, 0.54, 0.09, 22), MAT.pond, px + 0.5, 0.14, pz + 0.5, g);
+      pond.scale.set(1.35, 1, 1.35); pond.castShadow = false;
+      const lobe = mesh(cyl(0.28, 0.3, 0.09, 18), MAT.pond, px + 0.78, 0.14, pz + 0.78, g);
       lobe.castShadow = false;
       const [fx, fz] = at(1, 1);
       const fish = mesh(sph(0.17), M(0x3fae4a), fx, 0.42, fz, g);
@@ -288,9 +290,9 @@ function init3D(THREE) {
       }
     } else if (id === 'R') {
       const [rx, rz] = at(3, 0);
-      const rock = mesh(new THREE.DodecahedronGeometry(0.52), MAT.rock, rx, 0.42, rz, g);
-      rock.scale.set(1, 0.85, 1.3); rock.rotation.y = 0.5;
-      const rock2 = mesh(new THREE.DodecahedronGeometry(0.3), MAT.rock, rx + 0.42, 0.28, rz + 0.3, g);
+      const rock = mesh(new THREE.DodecahedronGeometry(0.46), MAT.rock, rx, 0.42, rz, g);
+      rock.scale.set(1, 0.85, 1.05); rock.rotation.y = 0.5;
+      const rock2 = mesh(new THREE.DodecahedronGeometry(0.24), MAT.rock, rx + 0.2, 0.28, rz + 0.22, g);
       rock2.scale.y = 0.8;
       const [kx, kz] = at(2, 0);
       person(g, kx, kz, 0xf5c21a, 0x7ed957, 0xff7a1a, -Math.PI / 3);
@@ -298,9 +300,9 @@ function init3D(THREE) {
     } else if (id === 'W') {
       const [ax, az] = at(0, 0);
       person(g, ax, az, 0xd92b20, 0x2b4a8f, 0xd92b20, Math.PI / 4);
-      const handle = mesh(cyl(0.035, 0.035, 0.85), MAT.trunk, ax + 0.3, 0.62, az + 0.12, g);
+      const handle = mesh(cyl(0.035, 0.035, 0.7), MAT.trunk, ax + 0.16, 0.62, az + 0.12, g);
       handle.rotation.z = -0.7;
-      mesh(box(0.3, 0.2, 0.06), MAT.rock, ax + 0.58, 0.92, az + 0.12, g);
+      mesh(box(0.24, 0.2, 0.06), MAT.rock, ax + 0.32, 0.88, az + 0.12, g);
       const [lx, lz] = at(0, 2);
       const rows = [[-0.22, 0.16], [0.05, 0.16], [0.32, 0.16], [-0.08, 0.4], [0.18, 0.4]];
       for (const [dx, dy] of rows) {
@@ -316,8 +318,8 @@ function init3D(THREE) {
       bag.rotation.z = Math.PI / 2; bag.scale.set(0.72, 1, 1);
       for (let i = 0; i < 3; i++)
         mesh(box(0.62, 0.05, 0.07), M(0x174a96), bx, 0.56, bz - 0.5 + i * 0.62, g);
-      mesh(sph(0.21), MAT.skin, bx, 0.48, bz - 1.25, g);
-      const hair = mesh(sph(0.22), M(0xf5c21a), bx, 0.56, bz - 1.32, g);
+      mesh(sph(0.2), MAT.skin, bx, 0.48, bz - 1.18, g);
+      const hair = mesh(sph(0.21), M(0xf5c21a), bx, 0.56, bz - 1.24, g);
       hair.scale.set(1, 0.72, 1);
       const swirl = mesh(new THREE.TorusGeometry(0.17, 0.055, 10, 22), M(0x7ed957), bx, 0.62, bz + 0.15, g);
       swirl.rotation.x = Math.PI / 2;
@@ -343,7 +345,7 @@ function init3D(THREE) {
       for (const [cx, cy] of [[0, 1], [1, 1]]) { const [x, z] = at(cx, cy); tree(g, x, z, 0.9); }
     } else if (id === 'A') {
       for (const [cx, cy] of [[1, 0], [1, 1]]) { const [x, z] = at(cx, cy); tree(g, x, z, 1); }
-      const [x2, z2] = at(1, 0); tree(g, x2 + 0.28, z2 + 0.22, 0.62);
+      const [x2, z2] = at(1, 0); tree(g, x2 + 0.2, z2 + 0.16, 0.55);
       for (const [cx, cy] of [[2, 2]]) {
         const [ex, ez] = at(cx, cy);
         for (const [dx, dz] of [[-0.14, -0.18], [0.14, 0.14]]) {
@@ -353,7 +355,7 @@ function init3D(THREE) {
       }
     } else if (id === 'G') {
       for (const [cx, cy] of [[0, 1], [1, 2]]) { const [x, z] = at(cx, cy); tree(g, x, z, 0.95); }
-      const [x2, z2] = at(1, 2); tree(g, x2 + 0.28, z2 + 0.22, 0.62);
+      const [x2, z2] = at(1, 2); tree(g, x2 + 0.2, z2 + 0.16, 0.55);
       const [ex, ez] = at(0, 0);
       for (const [dx, dz] of [[-0.14, -0.18], [0.14, 0.14]]) {
         const fp = mesh(sph(0.13), M(0x8a6a42), ex + dx, 0.12, ez + dz, g);

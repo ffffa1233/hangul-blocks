@@ -388,7 +388,7 @@ function init2D() {
         el('polygon', { points: `${cx - 62},${cy + 62} ${cx},${cy - 66} ${cx + 62},${cy + 62}`, fill: '#d8d5cc', stroke: '#8f8b80', 'stroke-width': 3 }, g);
         el('polygon', { points: `${cx - 18},${cy + 62} ${cx},${cy + 8} ${cx + 18},${cy + 62}`, fill: '#5b5648' }, g);
       } else if (t === 'canoe') {
-        el('ellipse', { cx, cy: cy + CELL * .5, rx: 15, ry: CELL * 1.85, fill: '#d92b20', stroke: '#8f150d', 'stroke-width': 3 }, g);
+        el('ellipse', { cx: cx + CELL * .5, cy, rx: CELL * 1.8, ry: 14, fill: '#d92b20', stroke: '#8f150d', 'stroke-width': 3 }, g);
       } else if (t === 'pond') {
         el('ellipse', { cx: cx + 8, cy: cy + 10, rx: 31, ry: 25, fill: '#2f9be8' }, g);
       } else if (t === 'log') {
