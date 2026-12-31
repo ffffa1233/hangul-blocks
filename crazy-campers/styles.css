@@ -1,0 +1,27 @@
+:root { color-scheme: light dark; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 14px; font-family: system-ui, sans-serif; background: #f6efe2; color: #2c2114; }
+@media (prefers-color-scheme: dark) { body { background: #1d1811; color: #f0e6d4; } }
+h1 { font-size: 24px; margin: 0 0 4px; }
+header p, .note { margin: 4px 0 10px; font-size: 15px; opacity: .85; }
+#bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+button { font-size: 16px; padding: 10px 16px; border-radius: 10px; border: 2px solid #8a6a3f;
+  background: #fff8ea; color: #2c2114; cursor: pointer; min-height: 46px; }
+@media (prefers-color-scheme: dark) { button { background: #33291a; color: #f0e6d4; } }
+#status { font-size: 18px; font-weight: bold; margin-right: 6px; }
+#status.done { color: #1d8a3a; font-size: 22px; }
+#scene { width: 100%; max-width: 980px; height: auto; display: block; touch-action: none; }
+.piece { filter: drop-shadow(2px 3px 2px rgba(60,40,10,.45)); }
+#gl { width: 100%; max-width: 1100px; height: min(76vh, 820px); min-height: 420px;
+  border-radius: 16px; background: linear-gradient(#fdf6e3, #f3e5c8); overflow: hidden; }
+@media (prefers-color-scheme: dark) { #gl { background: linear-gradient(#2a2115, #1d1811); } }
+#gl canvas { display: block; }
+@media (max-width: 640px) {
+  body { padding: 10px; }
+  h1 { font-size: 20px; }
+  header p { font-size: 13px; margin-bottom: 6px; }
+  button { font-size: 14px; padding: 7px 11px; min-height: 40px; }
+  #bar { gap: 6px; margin-bottom: 7px; }
+  #status { font-size: 16px; }
+  #gl { height: calc(100dvh - 248px); min-height: 430px; }
+}

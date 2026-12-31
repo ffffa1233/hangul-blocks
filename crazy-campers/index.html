@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>즐거운 캠핑 퍼즐</title>
+<link rel="stylesheet" href="styles.css?v=crazycamp3-20261231">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<header>
+  <h1>🏕️ 즐거운 캠핑 퍼즐</h1>
+  <p>조각을 끌어서 판에 놓고, 빈틈없이 채우면 완성! 회전 버튼·두 번 탭·드래그 중 다른 손가락 탭으로 돌려요. 뒤집기는 안 돼요. 빈 곳을 끌면 시점이 돌아가요.</p>
+</header>
+<div id="bar">
+  <span id="status"></span>
+  <button id="rotate">↻ 회전</button>
+  <button id="reset">처음부터</button>
+</div>
+<div id="gl" role="img" aria-label="3D 캠핑 퍼즐 판과 조각들"></div>
+<svg id="scene" viewBox="0 0 780 830" role="img" aria-label="캠핑 퍼즐 판과 조각들" style="display:none"></svg>
+<p class="note">놓은 조각은 다시 끌어서 옮기거나 보관함 쪽으로 끌면 빼낼 수 있어요.</p>
+<script src="app.js?v=crazycamp3-20261231"></script>
+<script type="module" src="scene3d.js?v=crazycamp3-20261231"></script>
+</body>
+</html>
