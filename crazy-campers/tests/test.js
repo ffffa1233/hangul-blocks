@@ -36,6 +36,25 @@ const byId = Object.fromEntries(PIECES.map(p => [p.id, p]));
 assert.strictEqual(byId.T.cells.length, 10, '텐트 10칸');
 assert.strictEqual(byId.L.cells.length, 5, '통나무 5칸');
 assert.strictEqual(byId.K.cells.length, 5, '모닥불 5칸');
+// 실물 대조로 고친 조각: 낚시 6칸, 침낭 L자, 스컹크 N자, 나무들 1 P자, 나무들 2 T자 5칸, 카누 T자 4칸
+assert.strictEqual(byId.F.cells.length, 6, '낚시 6칸');
+assert.strictEqual(byId.D.cells.length, 5, '침낭 5칸');
+assert.strictEqual(byId.S.cells.length, 5, '스컹크 5칸');
+assert.strictEqual(byId.A.cells.length, 5, '나무들 1 5칸');
+assert.strictEqual(byId.C.cells.length, 4, '카누 T자 4칸');
+assert.strictEqual(byId.B.cells.length, 5, '나무들 2 T자 5칸');
+function shapeKey(cells) {
+  const rots = [];
+  for (let r = 0; r < 4; r++)
+    rots.push(rotateCells(cells, r).map(c => c.join(',')).sort().join(' '));
+  return rots.sort()[0];
+}
+assert.strictEqual(shapeKey(byId.D.cells), shapeKey([[1,0],[1,1],[1,2],[1,3],[0,3]]), '침낭 L자');
+assert.strictEqual(shapeKey(byId.S.cells), shapeKey([[0,0],[0,1],[0,2],[1,2],[1,3]]), '스컹크 N자');
+assert.strictEqual(shapeKey(byId.A.cells), shapeKey([[0,0],[1,0],[2,0],[0,1],[1,1]]), '나무들 1 P자');
+assert.strictEqual(shapeKey(byId.B.cells), shapeKey([[0,0],[1,0],[2,0],[1,1],[1,2]]), '나무들 2 T자');
+assert.strictEqual(shapeKey(byId.C.cells), shapeKey([[0,0],[1,0],[2,0],[1,1]]), '카누 T자');
+assert.strictEqual(shapeKey(byId.F.cells), shapeKey([[0,0],[1,0],[0,1],[1,1],[1,2],[1,3]]), '낚시 연못2x2+일렬2');
 // 회전해도 셀 수 유지
 for (const p of PIECES) for (let r = 0; r < 4; r++)
   assert.strictEqual(rotateCells(p.cells, r).length, p.cells.length);
@@ -60,5 +79,83 @@ for (const p of PIECES) for (let r = 0; r < 4; r++)
   g.reset();
   for (const p of PIECES) g.state[p.id] = { placed: true, x: p.sol.x, y: p.sol.y, rot: 0, locked: false };
   assert.strictEqual(g.placedCount(), 11, '완성 배치 11조각');
+}
+// 탭 선택 방식: 선택 -> 미리보기 -> 확정/취소/이동/빼기
+{
+  const g = createGame();
+  g.reset();
+  // 선택 전에는 미리보기/확정 불가
+  assert.strictEqual(g.previewAtCell(0, 0), null, '선택 없이 미리보기 없음');
+  assert.ok(!g.confirm(), '미리보기 없이 확정 불가');
+  // 보관함 조각 선택 후 칸 탭 = 미리보기만, 확정 전에는 안 놓임
+  assert.ok(g.select('T'));
+  const t = byId.T;
+  g.preview = { id: 'T', x: t.sol.x, y: t.sol.y, rot: 0 };
+  assert.ok(g.previewValid(), '설명서 위치 미리보기 유효');
+  assert.strictEqual(g.placedCount(), 0, '확정 전에는 안 놓임');
+  // 취소하면 원래 상태(보관함) 유지, 선택은 남음
+  assert.ok(g.cancel());
+  assert.strictEqual(g.preview, null);
+  assert.strictEqual(g.selected, 'T');
+  assert.ok(!g.state.T.placed, '취소 후 보관함 유지');
+  // 다시 미리보기 후 확정하면 놓임
+  g.preview = { id: 'T', x: t.sol.x, y: t.sol.y, rot: 0 };
+  assert.ok(g.confirm(), '확정으로 배치');
+  assert.ok(g.state.T.placed && g.state.T.x === t.sol.x && g.state.T.y === t.sol.y);
+  assert.strictEqual(g.selected, null, '확정 후 선택 해제');
+  assert.strictEqual(g.preview, null);
+  // 겹치는 미리보기는 확정 불가
+  g.select('C');
+  g.preview = { id: 'C', x: t.sol.x, y: t.sol.y, rot: 0 };
+  assert.ok(!g.previewValid(), '겹치면 미리보기 무효');
+  assert.ok(!g.confirm(), '겹치면 확정 불가');
+  assert.ok(!g.state.C.placed);
+  // 판 밖 미리보기도 무효
+  g.previewAtCell(0, 0);
+  g.preview.x = -2;
+  assert.ok(!g.previewValid(), '판 밖 무효');
+  // 미리보기 중 회전하면 미리보기 방향만 바뀜
+  g.cancel();
+  g.preview = { id: 'C', x: byId.C.sol.x, y: byId.C.sol.y, rot: 0 };
+  assert.ok(g.rotate());
+  assert.strictEqual(g.preview.rot, 1, '미리보기 회전');
+  assert.strictEqual(g.state.C.rot, 0, '확정 전 조각 방향 불변');
+  g.cancel();
+  // 보드 조각 선택 -> 다른 칸 미리보기 -> 취소하면 원래 자리 유지
+  assert.ok(g.select('T'));
+  g.previewAtCell(0, 9);
+  assert.ok(g.preview, '이동 미리보기 생성');
+  assert.ok(g.cancel());
+  assert.ok(g.state.T.placed && g.state.T.x === t.sol.x, '취소 시 원래 자리 유지');
+  // 보드 조각 이동 확정 (빈 자리로)
+  const g2 = createGame(); g2.reset();
+  g2.select('L');
+  g2.preview = { id: 'L', x: 0, y: 0, rot: 0 };
+  assert.ok(g2.confirm());
+  g2.select('L');
+  g2.previewAtCell(5, 5);
+  assert.ok(g2.previewValid(), '이동 미리보기 유효(자기 자리 제외)');
+  assert.ok(g2.confirm(), '이동 확정');
+  assert.ok(g2.state.L.placed && !(g2.state.L.x === 0 && g2.state.L.y === 0), '자리 이동됨');
+  // 빼기
+  g2.select('L');
+  assert.ok(g2.removeSelected(), '빼기');
+  assert.ok(!g2.state.L.placed && g2.selected === null && g2.preview === null);
+  assert.ok(!g2.removeSelected(), '선택 없이 빼기 불가');
+  // 다른 조각 선택하면 이전 미리보기 버림
+  const g3 = createGame(); g3.reset();
+  g3.select('T'); g3.previewAtCell(3, 3);
+  assert.ok(g3.preview);
+  g3.select('C');
+  assert.strictEqual(g3.preview, null, '조각 바꾸면 미리보기 초기화');
+  assert.strictEqual(g3.selected, 'C');
+  // 보관함 조각 회전은 방향만, 보드 조각 회전은 제자리 미리보기
+  assert.ok(g3.rotate() && g3.state.C.rot === 1 && !g3.preview, '보관함 회전');
+  const g4 = createGame(); g4.reset();
+  g4.select('L'); g4.preview = { id: 'L', x: 0, y: 0, rot: 0 }; g4.confirm();
+  g4.select('L');
+  assert.ok(g4.rotate());
+  assert.ok(g4.preview && g4.preview.rot === 1, '보드 조각 회전은 미리보기로');
+  assert.strictEqual(g4.state.L.rot, 0, '확정 전 방향 불변');
 }
 console.log('all tests passed: pieces', PIECES.map(p => p.id + p.cells.length).join(' '));

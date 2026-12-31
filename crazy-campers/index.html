@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>즐거운 캠핑 퍼즐</title>
-<link rel="stylesheet" href="styles.css?v=crazycamp3-20261231">
+<link rel="stylesheet" href="styles.css?v=crazycamp6-20261231">
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
 </script>
@@ -13,17 +13,20 @@
 <body>
 <header>
   <h1>🏕️ 즐거운 캠핑 퍼즐</h1>
-  <p>조각을 끌어서 판에 놓고, 빈틈없이 채우면 완성! 회전 버튼·두 번 탭·드래그 중 다른 손가락 탭으로 돌려요. 뒤집기는 안 돼요. 빈 곳을 끌면 시점이 돌아가요.</p>
+  <p>조각을 눌러 고르고, 보드판 칸을 누르면 놓일 자리가 미리 보여요. 확정 버튼을 눌러야 놓여요. 뒤집기는 안 돼요.</p>
 </header>
 <div id="bar">
   <span id="status"></span>
-  <button id="rotate">↻ 회전</button>
+  <button id="confirm" disabled>✔ 확정</button>
+  <button id="cancel" disabled>취소</button>
+  <button id="rotate" disabled>↻ 회전</button>
+  <button id="remove" disabled>빼기</button>
   <button id="reset">처음부터</button>
 </div>
 <div id="gl" role="img" aria-label="3D 캠핑 퍼즐 판과 조각들"></div>
 <svg id="scene" viewBox="0 0 780 830" role="img" aria-label="캠핑 퍼즐 판과 조각들" style="display:none"></svg>
-<p class="note">놓은 조각은 다시 끌어서 옮기거나 보관함 쪽으로 끌면 빼낼 수 있어요.</p>
-<script src="app.js?v=crazycamp3-20261231"></script>
-<script type="module" src="scene3d.js?v=crazycamp3-20261231"></script>
+<p class="note">보드에 놓인 조각도 눌러서 고른 뒤 다른 칸을 누르면 이동 미리보기가 나와요. 빼기 버튼으로 보관함으로 되돌릴 수 있어요.</p>
+<script src="app.js?v=crazycamp6-20261231"></script>
+<script type="module" src="scene3d.js?v=crazycamp6-20261231"></script>
 </body>
 </html>

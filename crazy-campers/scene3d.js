@@ -190,25 +190,31 @@ function init3D(THREE) {
   function decoFor(piece, g, at) {
     const id = piece.id;
     if (id === 'T') {
-      const [cx, cz] = at(1, 1);
+      const [cx, cz] = at(1, 2);
       const tent = mesh(cone(1.98, 1.55, 4), MAT.tent, cx, 0.09 + 0.775, cz, g);
       tent.rotation.y = Math.PI / 4;
       mesh(sph(0.09), MAT.tentDoor, cx, 1.68, cz, g);
       const doorShape = new THREE.Shape();
       doorShape.moveTo(-0.34, 0); doorShape.lineTo(0.34, 0); doorShape.lineTo(0, 0.85); doorShape.closePath();
       const door = new THREE.Mesh(new THREE.ShapeGeometry(doorShape), MAT.tentDoor);
-      door.position.set(cx, 0.1, cz + 1.24); door.rotation.x = -0.42;
+      door.position.set(cx, 0.1, cz - 1.24); door.rotation.x = 0.42; door.rotation.y = Math.PI;
       g.add(door);
-      const [bx, bz] = at(1, 3); bear(g, bx, bz, 0, 0.95);
+      const [bx, bz] = at(1, 0); bear(g, bx, bz, 0, 0.95);
     } else if (id === 'C') {
       const [cx, cz] = at(1, 1);
-      const canoe = mesh(cap(0.34, 2.7), MAT.canoe, cx, 0.62, cz + 0.5, g);
-      canoe.rotation.x = Math.PI / 2; canoe.scale.set(0.62, 1, 1);
-      const inner = mesh(cap(0.26, 2.5), MAT.canoeIn, cx, 0.72, cz + 0.5, g);
-      inner.rotation.x = Math.PI / 2; inner.scale.set(0.5, 1, 1);
-      const [px, pz] = at(0, 2);
-      person(g, px + 0.25, pz - 0.55, 0xf5c21a, 0x2b6fd9, null, Math.PI / 2);
-      person(g, px + 0.25, pz + 0.55, 0x3fae4a, 0x2b4a8f, null, Math.PI / 2);
+      const canoe = mesh(cap(0.34, 2.2), MAT.canoe, cx, 0.62, cz, g);
+      canoe.rotation.z = Math.PI / 2; canoe.scale.set(1, 1, 0.62);
+      const inner = mesh(cap(0.26, 2.0), MAT.canoeIn, cx, 0.72, cz, g);
+      inner.rotation.z = Math.PI / 2; inner.scale.set(1, 1, 0.5);
+      const [p1x, p1z] = at(0, 1);
+      person(g, p1x, p1z, 0xf5c21a, 0x2b6fd9, null, 0);
+      const [p2x, p2z] = at(2, 1);
+      person(g, p2x, p2z, 0x3fae4a, 0x2b4a8f, null, 0);
+      const [ex, ez] = at(1, 0);
+      for (const [dx, dz] of [[-0.14, -0.18], [0.14, 0.14]]) {
+        const fp = mesh(sph(0.13), M(0x8a6a42), ex + dx, 0.12, ez + dz, g);
+        fp.scale.set(0.75, 0.28, 1.25); fp.castShadow = false;
+      }
     } else if (id === 'L') {
       const log = mesh(cyl(0.36, 0.36, 4.6, 18), MAT.log, 0, 0.45, 0, g);
       log.rotation.x = Math.PI / 2;
@@ -225,7 +231,7 @@ function init3D(THREE) {
       const head = mesh(sph(0.26), MAT.bear, 0, 0.42, 2.5, g); head.scale.set(0.95, 0.9, 1.1);
       for (const dx of [-0.16, 0.16]) mesh(sph(0.09), MAT.bear, dx, 0.64, 2.4, g);
     } else if (id === 'K') {
-      const [fx, fz] = at(1, 1);
+      const [fx, fz] = at(2, 1);
       for (let i = 0; i < 8; i++) {
         const a = i / 8 * Math.PI * 2;
         const stone = mesh(sph(0.11, 10), MAT.rock, fx + Math.cos(a) * 0.34, 0.16, fz + Math.sin(a) * 0.34, g);
@@ -243,7 +249,7 @@ function init3D(THREE) {
       guitar.scale.set(0.45, 1.05, 0.9);
       const neck = mesh(box(0.07, 0.55, 0.05), MAT.trunk, gx + 0.3, 0.82, gz - 0.16, g);
       neck.rotation.x = 0.5;
-      const [kx, kz] = at(2, 1);
+      const [kx, kz] = at(2, 0);
       person(g, kx, kz, 0x9b59d0, 0x7ed957, 0xff7a1a, -Math.PI / 2);
     } else if (id === 'F') {
       const [px, pz] = at(0, 0);
@@ -260,6 +266,11 @@ function init3D(THREE) {
       person(g, ax, az, 0xf5c21a, 0x2b6fd9, 0xd92b20, Math.PI);
       const rod = mesh(cyl(0.018, 0.028, 1.9, 8), MAT.trunk, ax - 0.15, 0.95, az - 0.55, g);
       rod.rotation.x = 0.85;
+      const [ex, ez] = at(1, 3);
+      for (const [dx, dz] of [[-0.14, -0.18], [0.14, 0.14]]) {
+        const fp = mesh(sph(0.13), M(0x8a6a42), ex + dx, 0.12, ez + dz, g);
+        fp.scale.set(0.75, 0.28, 1.25); fp.castShadow = false;
+      }
     } else if (id === 'R') {
       const [rx, rz] = at(3, 0);
       const rock = mesh(new THREE.DodecahedronGeometry(0.52), MAT.rock, rx, 0.42, rz, g);
@@ -283,21 +294,26 @@ function init3D(THREE) {
         const end = mesh(cyl(0.115, 0.115, 0.04, 12), MAT.logEnd, lx + dx, dy, lz + 0.4, g);
         end.rotation.x = Math.PI / 2;
       }
-      const [tx, tz] = at(2, 2); tree(g, tx, tz, 0.9);
+      const [tx, tz] = at(2, 0); tree(g, tx, tz, 0.9);
     } else if (id === 'D') {
-      const [bx, bz] = at(1, 1);
+      const [bx, bz] = at(0, 2);
       const bag = mesh(cap(0.36, 1.85), MAT.bag, bx, 0.34, bz + 0.1, g);
-      bag.rotation.x = Math.PI / 2; bag.scale.set(1, 1, 0.72);
+      bag.rotation.x = Math.PI / 2; bag.scale.set(0.72, 1, 1);
       for (let i = 0; i < 3; i++)
-        mesh(box(0.62, 0.05, 0.07), M(0x174a96), bx, 0.56, bz - 0.55 + i * 0.62, g);
-      mesh(sph(0.21), MAT.skin, bx, 0.48, bz - 1.18, g);
-      const hair = mesh(sph(0.22), M(0xf5c21a), bx, 0.56, bz - 1.24, g);
+        mesh(box(0.62, 0.05, 0.07), M(0x174a96), bx, 0.56, bz - 0.5 + i * 0.62, g);
+      mesh(sph(0.21), MAT.skin, bx, 0.48, bz - 1.25, g);
+      const hair = mesh(sph(0.22), M(0xf5c21a), bx, 0.56, bz - 1.32, g);
       hair.scale.set(1, 0.72, 1);
-      const swirl = mesh(new THREE.TorusGeometry(0.17, 0.055, 10, 22), M(0x7ed957), bx, 0.62, bz + 0.25, g);
+      const swirl = mesh(new THREE.TorusGeometry(0.17, 0.055, 10, 22), M(0x7ed957), bx, 0.62, bz + 0.15, g);
       swirl.rotation.x = Math.PI / 2;
       const [tx, tz] = at(0, 0); tree(g, tx, tz, 0.9);
+      const [ex, ez] = at(1, 0);
+      for (const [dx, dz] of [[-0.14, -0.18], [0.14, 0.14]]) {
+        const fp = mesh(sph(0.13), M(0x8a6a42), ex + dx, 0.12, ez + dz, g);
+        fp.scale.set(0.75, 0.28, 1.25); fp.castShadow = false;
+      }
     } else if (id === 'S') {
-      const [sx, sz] = at(1, 2);
+      const [sx, sz] = at(3, 0);
       const body = mesh(cap(0.2, 0.42), MAT.black, sx, 0.3, sz, g);
       body.rotation.x = Math.PI / 2;
       mesh(sph(0.17), MAT.black, sx, 0.36, sz + 0.42, g);
@@ -307,15 +323,27 @@ function init3D(THREE) {
       tail.rotation.x = -0.55;
       const tailStripe = mesh(cone(0.085, 0.46), MAT.white, sx, 0.54, sz - 0.52, g);
       tailStripe.rotation.x = -0.55;
-      const [kx, kz] = at(1, 0);
+      const [kx, kz] = at(2, 0);
       person(g, kx, kz, 0x2f9be8, 0xf5c21a, null, Math.PI);
-      const [tx, tz] = at(0, 0); tree(g, tx, tz, 0.9);
+      for (const [cx, cy] of [[0, 1], [1, 1]]) { const [x, z] = at(cx, cy); tree(g, x, z, 0.9); }
     } else if (id === 'A') {
-      for (const [cx, cy] of [[0, 0], [1, 1], [3, 2]]) { const [x, z] = at(cx, cy); tree(g, x, z, 1); }
-      const [x, z] = at(2, 2); tree(g, x, z, 0.62);
+      for (const [cx, cy] of [[1, 0], [1, 1]]) { const [x, z] = at(cx, cy); tree(g, x, z, 1); }
+      const [x2, z2] = at(1, 0); tree(g, x2 + 0.28, z2 + 0.22, 0.62);
+      for (const [cx, cy] of [[0, 1], [2, 0]]) {
+        const [ex, ez] = at(cx, cy);
+        for (const [dx, dz] of [[-0.14, -0.18], [0.14, 0.14]]) {
+          const fp = mesh(sph(0.13), M(0x8a6a42), ex + dx, 0.12, ez + dz, g);
+          fp.scale.set(0.75, 0.28, 1.25); fp.castShadow = false;
+        }
+      }
     } else if (id === 'B') {
-      for (const [cx, cy] of [[1, 0], [0, 1], [2, 1]]) { const [x, z] = at(cx, cy); tree(g, x, z, 0.95); }
-      const [x, z] = at(1, 1); tree(g, x, z, 0.62);
+      for (const [cx, cy] of [[0, 1], [1, 1]]) { const [x, z] = at(cx, cy); tree(g, x, z, 0.95); }
+      const [x2, z2] = at(0, 1); tree(g, x2 + 0.28, z2 - 0.25, 0.62);
+      const [ex, ez] = at(2, 1);
+      for (const [dx, dz] of [[-0.14, -0.18], [0.14, 0.14]]) {
+        const fp = mesh(sph(0.13), M(0x8a6a42), ex + dx, 0.12, ez + dz, g);
+        fp.scale.set(0.75, 0.28, 1.25); fp.castShadow = false;
+      }
     }
   }
 
@@ -362,7 +390,7 @@ function init3D(THREE) {
       bounds: { x: [-5.4, 5.4], z: [-9.6, 13.2] },
       mat: { x: 0, z: 8.1, w: 11.4, d: 9.6 } };
   }
-  let azimuth = 0, elevation = 0.98, zoom = 1;
+  const azimuth = 0, elevation = 0.98; // 고정 시점: 판이 움직이지 않는다
   function fitCamera() {
     const b = layout.bounds;
     const center = new THREE.Vector3((b.x[0] + b.x[1]) / 2, 0, (b.z[0] + b.z[1]) / 2);
@@ -380,7 +408,7 @@ function init3D(THREE) {
       });
       if (fits) hi = d; else lo = d;
     }
-    placeCamera(center, hi / zoom);
+    placeCamera(center, hi);
   }
   function placeCamera(center, d) {
     camera.position.set(
@@ -405,16 +433,21 @@ function init3D(THREE) {
   function syncTargets(snap = false) {
     for (const id in pieceObjs) {
       const o = pieceObjs[id], st = state[id];
-      if (drag && drag.id === id) continue;
+      const isSel = game.selected === id;
       if (st.placed) {
         o.target.copy(placedCenter(id));
+        if (isSel) o.target.y += 0.14;
         o.targetScale = 1;
       } else {
         const [sx, sz] = layout.slots[id];
-        o.target.set(sx, 0.16, sz);
-        o.targetScale = layout.trayScale;
+        o.target.set(sx, isSel ? 0.6 : 0.16, sz);
+        o.targetScale = layout.trayScale * (isSel ? 1.14 : 1);
       }
-      o.baseMat.color.set(st.locked ? 0xbd9257 : (game.selected === id ? 0xe8b878 : 0xcfa66e));
+      o.baseMat.color.set(st.locked ? 0xbd9257 : (isSel ? 0xf0c078 : 0xcfa66e));
+      o.baseMat.emissive = new THREE.Color(isSel ? 0xcc5500 : 0x000000);
+      o.baseMat.emissiveIntensity = isSel ? 0.35 : 0;
+      const baseRot = st.rot * Math.PI / 2;
+      o.targetRot = baseRot + Math.round((o.targetRot - baseRot) / (2 * Math.PI)) * 2 * Math.PI;
       if (snap) {
         o.group.position.copy(o.target);
         o.group.scale.setScalar(o.targetScale);
@@ -426,9 +459,19 @@ function init3D(THREE) {
   }
   function updateStatus() {
     const n = game.placedCount();
-    statusEl.textContent = n === PIECES.length
-      ? '🎉 완성! 캠핑장이 다 찼어요.' : `${n} / ${PIECES.length} 조각 배치`;
+    const pv = game.preview;
+    if (n === PIECES.length) statusEl.textContent = '🎉 완성! 캠핑장이 다 찼어요.';
+    else if (pv) statusEl.textContent = game.previewValid()
+      ? '미리보기 중 — 확정하면 놓여요.' : '그 자리엔 놓을 수 없어요.';
+    else if (game.selected) statusEl.textContent =
+      `${byId[game.selected].name} 선택 — 보드 칸을 누르세요. (${n}/${PIECES.length})`;
+    else statusEl.textContent = `조각을 눌러 고르세요. (${n}/${PIECES.length})`;
     statusEl.className = n === PIECES.length ? 'done' : '';
+    document.getElementById('confirm').disabled = !game.previewValid();
+    document.getElementById('cancel').disabled = !pv;
+    document.getElementById('rotate').disabled = !game.selected;
+    document.getElementById('remove').disabled =
+      !(game.selected && state[game.selected].placed);
   }
 
   /* 고스트 (스냅 미리보기) */
@@ -445,12 +488,61 @@ function init3D(THREE) {
     }
   }
 
-  /* ---------- 조작 ---------- */
+  /* ---------- 조작: 탭 선택 -> 칸 탭 미리보기 -> 확정/취소 ----------
+     보드판·보관함·카메라는 고정. 드래그/시점 회전/확대 없음. */
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
-  const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.1);
-  let drag = null, orbit = null, lastTap = { id: null, t: 0 };
-  const activePointers = new Set();
+  const boardPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -BOARD_TOP);
+  let previewClone = null, previewCloneKey = '';
+
+  function refresh(snap = false) {
+    syncTargets(snap);
+    updatePreview();
+  }
+  /* 미리보기: 반투명 조각 복제 + 초록/빨강 칸. 확정 전에는 원래 조각이 그대로 있다. */
+  function updatePreview() {
+    const pv = game.preview;
+    if (!pv) {
+      ghostGroup.clear();
+      if (previewClone) { scene.remove(previewClone); previewClone = null; previewCloneKey = ''; }
+      return;
+    }
+    const valid = game.previewValid();
+    fillGhost(ghostGroup, pv.id, pv.x, pv.y, pv.rot, valid ? 0x2ecc71 : 0xe74c3c, 0.55);
+    const key = pv.id + ':' + pv.rot;
+    if (!previewClone || previewCloneKey !== key) {
+      if (previewClone) scene.remove(previewClone);
+      previewClone = pieceObjs[pv.id].group.clone(true);
+      previewClone.traverse(o => {
+        o.castShadow = false; o.receiveShadow = false;
+        if (o.material) {
+          o.material = o.material.clone();
+          o.material.transparent = true;
+          o.material.opacity = 0.78;
+          o.material.depthWrite = false;
+          if (o.material.color) o.userData.baseColor = o.material.color.getHex();
+        }
+      });
+      previewClone.scale.setScalar(1);
+      scene.add(previewClone);
+      previewCloneKey = key;
+    }
+    const [rw, rh] = dims(pv.id, pv.rot);
+    previewClone.position.set(
+      layout.board[0] + pv.x + (rw - 1) / 2 - (W - 1) / 2,
+      BOARD_TOP + 0.34,
+      layout.board[1] + pv.y + (rh - 1) / 2 - (H - 1) / 2);
+    previewClone.rotation.y = pv.rot * Math.PI / 2;
+    previewClone.traverse(o => {
+      if (o.material && o.material.emissive) {
+        o.material.emissive.set(valid ? 0x1d8a3a : 0xc0392b);
+        o.material.emissiveIntensity = 0.35;
+        if (o.material.color && o.userData.baseColor !== undefined)
+          o.material.color.set(o.userData.baseColor)
+            .lerp(new THREE.Color(valid ? 0x2ecc71 : 0xe74c3c), 0.38);
+      }
+    });
+  }
 
   function pointerRay(e) {
     const r = renderer.domElement.getBoundingClientRect();
@@ -458,129 +550,58 @@ function init3D(THREE) {
     ray.setFromCamera(ndc, camera);
     return ray;
   }
-  function planePoint(e) {
+  function boardCellAt(e) {
     const p = new THREE.Vector3();
-    return pointerRay(e).ray.intersectPlane(dragPlane, p) ? p : null;
+    if (!pointerRay(e).ray.intersectPlane(boardPlane, p)) return null;
+    const cx = Math.floor(p.x - layout.board[0] + W / 2);
+    const cy = Math.floor(p.z - layout.board[1] + H / 2);
+    return (cx >= 0 && cx < W && cy >= 0 && cy < H) ? [cx, cy] : null;
   }
-  function snapFor(id, center) {
-    const [rw, rh] = dims(id, state[id].rot);
-    return [
-      Math.round(center.x - layout.board[0] + (W - 1) / 2 - (rw - 1) / 2),
-      Math.round(center.z - layout.board[1] + (H - 1) / 2 - (rh - 1) / 2),
-    ];
-  }
-  function rotatePiece(id) {
-    const before = state[id].rot;
-    if (game.rotate(id)) {
-      pieceObjs[id].targetRot += Math.PI / 2;
-      if (drag && drag.id === id) updateDragGhost();
-      syncTargets();
-      return true;
-    }
-    return before !== state[id].rot;
-  }
-  function updateDragGhost() {
-    if (!drag) return;
-    const [gx, gy] = snapFor(drag.id, drag.center);
-    drag.gx = gx; drag.gy = gy;
-    const near = gx > -3 && gy > -3 && gx < W + 2 && gy < H + 2;
-    if (near) fillGhost(ghostGroup, drag.id, gx, gy, state[drag.id].rot,
-      game.canPlace(drag.id, gx, gy, state[drag.id].rot) ? 0x2ecc71 : 0xe74c3c, 0.55);
-    else ghostGroup.clear();
-  }
-
-  const el = renderer.domElement;
-  el.addEventListener('pointerdown', e => {
-    el.setPointerCapture(e.pointerId);
-    if (drag && activePointers.size >= 1) { // 드래그 중 두 번째 손가락 = 회전
-      activePointers.add(e.pointerId);
-      rotatePiece(drag.id);
-      return;
-    }
-    activePointers.add(e.pointerId);
+  function handleTap(e) {
     pointerRay(e);
     const hits = ray.intersectObjects(PIECES.map(p => pieceObjs[p.id].group), true);
     const hit = hits.find(h => h.object.userData.id);
-    if (hit && !state[hit.object.userData.id].locked) {
-      const id = hit.object.userData.id;
-      game.selected = id;
-      const p = planePoint(e);
-      const o = pieceObjs[id];
-      drag = {
-        id, pointerId: e.pointerId, moved: 0,
-        orig: { ...state[id] },
-        center: o.group.position.clone(),
-        offset: p ? o.group.position.clone().sub(p) : new THREE.Vector3(),
-        gx: 0, gy: 0,
-      };
-      o.targetScale = 1;
-      updateDragGhost();
-      syncTargets();
-    } else {
-      orbit = { pointerId: e.pointerId, x: e.clientX, y: e.clientY };
+    const hitId = hit && hit.object.userData.id;
+    // 보관함 조각, 또는 선택이 없거나 같은 조각이면 그 조각을 고른다.
+    // 다른 조각이 선택된 상태에서 보드 조각을 누르면 그 칸으로 미리보기 이동.
+    if (hitId && !state[hitId].locked &&
+        (!game.selected || game.selected === hitId || !state[hitId].placed)) {
+      game.select(hitId);
+    } else if (game.selected) {
+      const cell = boardCellAt(e);
+      if (cell) game.previewAtCell(cell[0], cell[1]);
     }
-  });
-  el.addEventListener('pointermove', e => {
-    if (drag && e.pointerId === drag.pointerId) {
-      const p = planePoint(e);
-      if (!p) return;
-      const next = p.add(drag.offset);
-      drag.moved += next.distanceTo(drag.center);
-      drag.center.set(next.x, 1.15, next.z);
-      updateDragGhost();
-    } else if (orbit && e.pointerId === orbit.pointerId) {
-      azimuth = THREE.MathUtils.clamp(azimuth - (e.clientX - orbit.x) * 0.005, -0.65, 0.65);
-      elevation = THREE.MathUtils.clamp(elevation + (e.clientY - orbit.y) * 0.004, 0.55, 1.25);
-      orbit.x = e.clientX; orbit.y = e.clientY;
-      fitCamera();
-    }
-  });
-  function endPointer(e) {
-    activePointers.delete(e.pointerId);
-    if (orbit && e.pointerId === orbit.pointerId) orbit = null;
-    if (!drag || e.pointerId !== drag.pointerId) return;
-    const { id, orig, gx, gy, moved } = drag;
-    drag = null;
-    ghostGroup.clear();
-    const now = performance.now();
-    if (moved < 0.25 && now - lastTap.t < 380 && lastTap.id === id) {
-      lastTap = { id: null, t: 0 };
-      rotatePiece(id);
-      syncTargets();
-      return;
-    }
-    lastTap = { id, t: now };
-    if (game.canPlace(id, gx, gy, state[id].rot)) {
-      state[id] = { placed: true, x: gx, y: gy, rot: state[id].rot, locked: false };
-    } else if (orig.placed && moved < 1.2) {
-      state[id] = orig; // 살짝 움직였다 놓으면 원래 자리로
-    } else if (!orig.placed && moved < 0.25) {
-      state[id] = orig; // 보관함에서 탭만 한 경우
-    } else {
-      state[id] = { placed: false, x: 0, y: 0, rot: state[id].rot, locked: false };
-    }
-    syncTargets();
+    refresh();
   }
-  el.addEventListener('pointerup', endPointer);
-  el.addEventListener('pointercancel', endPointer);
-  el.addEventListener('wheel', e => {
-    e.preventDefault();
-    zoom = THREE.MathUtils.clamp(zoom * (e.deltaY < 0 ? 1.08 : 0.93), 0.75, 1.5);
-    fitCamera();
-  }, { passive: false });
-
-  document.getElementById('rotate').addEventListener('click', () => {
-    if (game.selected) rotatePiece(game.selected);
+  const el = renderer.domElement;
+  let downAt = null;
+  el.addEventListener('pointerdown', e => {
+    downAt = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
   });
+  el.addEventListener('pointerup', e => {
+    if (!downAt || e.pointerId !== downAt.id) return;
+    const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
+    const dt = performance.now() - downAt.t;
+    downAt = null;
+    if (moved < 14 && dt < 700) handleTap(e); // 탭만 인정, 드래그는 무시
+  });
+  el.addEventListener('pointercancel', () => { downAt = null; });
+
+  document.getElementById('confirm').addEventListener('click', () => { game.confirm(); refresh(); });
+  document.getElementById('cancel').addEventListener('click', () => { game.cancel(); refresh(); });
+  document.getElementById('remove').addEventListener('click', () => { game.removeSelected(); refresh(); });
+  document.getElementById('rotate').addEventListener('click', () => { game.rotate(); refresh(); });
   document.getElementById('reset').addEventListener('click', () => reset());
   window.addEventListener('keydown', e => {
-    if ((e.key === 'r' || e.key === 'R') && game.selected) rotatePiece(game.selected);
+    if (e.key === 'r' || e.key === 'R') { game.rotate(); refresh(); }
+    if (e.key === 'Enter') { game.confirm(); refresh(); }
+    if (e.key === 'Escape') { game.cancel(); refresh(); }
   });
 
   function reset() {
     game.reset();
     for (const id in pieceObjs) pieceObjs[id].targetRot = state[id].rot * Math.PI / 2;
-    syncTargets(true);
+    refresh(true);
   }
 
   /* ---------- 크기/렌더 루프 ---------- */
@@ -597,7 +618,7 @@ function init3D(THREE) {
     trayMat.position.set(layout.mat.x, 0.04, layout.mat.z);
     trayMat.scale.set(layout.mat.w, 1, layout.mat.d);
     fitCamera();
-    syncTargets(changed);
+    refresh(changed);
   }
   new ResizeObserver(resize).observe(container);
 
@@ -608,11 +629,7 @@ function init3D(THREE) {
     const k = 1 - Math.exp(-dt * 10);
     for (const id in pieceObjs) {
       const o = pieceObjs[id];
-      if (drag && drag.id === id) {
-        o.group.position.lerp(drag.center, 1 - Math.exp(-dt * 18));
-      } else {
-        o.group.position.lerp(o.target, k);
-      }
+      o.group.position.lerp(o.target, k);
       const s = o.group.scale.x + (o.targetScale - o.group.scale.x) * k;
       o.group.scale.setScalar(s);
       o.visualRot += (o.targetRot - o.visualRot) * k;
@@ -624,13 +641,17 @@ function init3D(THREE) {
   layout = computeLayout(1.4);
   reset();
   const demo = params.get('demo');
-  if (demo === 'placed' || demo === 'full') {
+  if (demo === 'placed' || demo === 'full' || demo === 'preview') {
     const ids = demo === 'full' ? PIECES.map(p => p.id) : ['F', 'R', 'C', 'L', 'K', 'D'];
     for (const id of ids) {
       const p = byId[id];
       state[id] = { placed: true, x: p.sol.x, y: p.sol.y, rot: 0, locked: state[id].locked };
     }
-    syncTargets(true);
+    if (demo === 'preview') {
+      game.select('T');
+      game.preview = { id: 'T', x: byId.T.sol.x, y: byId.T.sol.y, rot: 0 };
+    }
+    refresh(true);
   }
   resize();
   tick();
