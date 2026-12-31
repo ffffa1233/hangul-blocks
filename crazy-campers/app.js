@@ -1,40 +1,55 @@
 'use strict';
 /* Crazy Campers 복제 퍼즐 데이터
-   판: 도전 카드 격자와 실물 사진 기준 가로 6 x 세로 10 (60칸).
-   아래 SOLUTION은 설명서 완성 그림(세로 판, CRAZY CAMPERS 글자 오른쪽)을
-   셀 단위로 판독한 배치다. 실물 사진 전수 대조로 고친 모양:
-   텐트 3x3+곰 탭(10), 통나무 1x5, 모닥불 T자, 나무꾼 V자, 바위·침낭 L자,
-   낚시 연못 2x2+낚시꾼·발자국 일렬(6칸), 스컹크 N자 계단형,
-   나무들 1 P자(5칸, 설명서 아래쪽 빨간 표시 조각: 나무 두 그루와
-   발자국, 2줄에 3칸+2칸), 나무들 2 T자(5칸, 가로 3+줄기 2),
-   카누 T자(4칸, 가로 3+발자국 줄기 1). 합계 60칸.
-   완성 배치는 이 모양들로 빈틈없이 채워지는 배치를 솔버로 찾았고,
-   나무들 1은 설명서 빨간 표시 위치(아래쪽 가운데)에 놓인다. */
+   판: 가로 6 x 세로 10 (60칸).
+   실물 소유자 정정 반영: 낚시와 연못 5칸, 카누 든 두 사람 5칸,
+   가운데 나무·오른쪽 나무라는 조각은 없다. 나무 조각은 실물 사진에서
+   확인되는 두 개(F자 나무, W자 나무)다.
+   조각 구성은 텐트 10칸 + 5칸 조각 10개 = 60칸, 총 11개다.
+   (사용자는 총 12조각이라고 했으나, 12개가 되려면 5칸 조각 하나가
+   2칸+3칸으로 갈라져야 하는데 사진·설명서 경계선에서 그런 조각을
+   찾지 못했고, 제품 구성 안내도 11조각이다. 확인되면 그때 나눈다.)
+   낚시는 연못 2x2 + 낚시꾼 1칸(P자), 카누는 가로 4칸 + 발자국 탭
+   1칸(Y자)이다. 침낭(10번)은 나무 칸과 발자국 칸이 침낭 줄의
+   서로 반대쪽에 붙은 Z자 5칸이다 (U자 아님, 실물 사진 확인). 완성 배치(SOLUTION)는 이 조각들로 판을 빈틈없이
+   채우는 배치이며 솔버로도 해답 존재를 검증한다. */
 const W = 6, H = 10;
 const SOLUTION = [
-  'FFRRRR',
-  'FFDDTR',
-  'LFDTTT',
-  'LFDTTT',
-  'LBDTTT',
-  'LBBBSS',
-  'LBSSSK',
-  'WWWKKK',
-  'WAAACK',
-  'WAACCC',
+  'RRTKKK',
+  'RTTTKL',
+  'RTTTKL',
+  'RTTTGL',
+  'FFFGGL',
+  'FFGGSL',
+  'CCCCSS',
+  'WCADDS',
+  'WAAADS',
+  'WWWADD',
 ];
+const SHAPES = {
+  F: [[0,0],[1,0],[0,1],[1,1],[1,2]],
+  R: [[0,0],[1,0],[2,0],[3,0],[3,1]],
+  T: [[0,0],[1,0],[2,0],[0,1],[1,1],[2,1],[0,2],[1,2],[2,2],[1,3]],
+  C: [[0,0],[1,0],[2,0],[3,0],[1,1]],
+  L: [[0,0],[0,1],[0,2],[0,3],[0,4]],
+  K: [[0,0],[1,0],[2,0],[1,1],[1,2]],
+  W: [[0,0],[0,1],[0,2],[1,2],[2,2]],
+  A: [[1,0],[0,1],[1,1],[2,1],[2,2]],
+  G: [[0,0],[0,1],[1,1],[1,2],[2,2]],
+  D: [[0,0],[1,0],[1,1],[1,2],[2,2]],
+  S: [[0,1],[1,1],[1,0],[2,0],[3,0]],
+};
 const PIECE_INFO = {
-  F: { name: '낚시와 연못', deco: [[0,0,'pond'],[1,1,'🐟'],[1,2,'🎣'],[1,3,'👣']] },
-  R: { name: '바위와 아이', deco: [[2,0,'🌲'],[4,0,'🧒'],[5,1,'🪨']] },
-  T: { name: '텐트와 곰', deco: [[4,3,'tent'],[4,1,'🐻']] },
-  C: { name: '카누 든 두 사람', deco: [[4,9,'canoe'],[4,8,'👣'],[3,9,'🧑']] },
-  L: { name: '통나무와 강아지', deco: [[0,4,'log'],[0,2,'🧑'],[0,3,'🐶'],[0,6,'🐻']] },
-  A: { name: '나무들 1', deco: [[2,8,'🌲'],[2,9,'🌲'],[1,9,'👣'],[3,8,'👣']] },
-  K: { name: '모닥불과 기타', deco: [[3,7,'🎸'],[5,7,'🔥'],[5,6,'🧒']] },
-  W: { name: '나무꾼과 장작', deco: [[0,7,'🪓'],[0,9,'🪵'],[2,7,'🌲']] },
-  D: { name: '침낭', deco: [[2,1,'🌲'],[2,3,'bag'],[3,1,'👣']] },
-  S: { name: '스컹크와 아이', deco: [[5,5,'🦨'],[4,5,'🧒'],[2,6,'🌲'],[3,6,'🌲']] },
-  B: { name: '나무들 2', deco: [[1,5,'🌲'],[2,5,'🌲'],[3,5,'👣']] },
+  F: { name: '낚시와 연못', deco: [[0,0,'pond'],[1,1,'🐟'],[1,2,'🎣']] },
+  R: { name: '바위와 아이', deco: [[0,0,'🌲'],[2,0,'🧒'],[3,1,'🪨']] },
+  T: { name: '텐트와 곰', deco: [[1,1,'tent'],[1,3,'🐻']] },
+  C: { name: '카누 든 두 사람', deco: [[1,0,'canoe'],[1,1,'👣']] },
+  L: { name: '통나무와 강아지', deco: [[0,2,'log'],[0,0,'🧑'],[0,1,'🐶'],[0,4,'🐻']] },
+  K: { name: '모닥불과 기타', deco: [[0,0,'👣'],[1,0,'🎸'],[1,1,'🔥'],[1,2,'🧑']] },
+  W: { name: '나무꾼과 장작', deco: [[0,0,'🪓'],[0,2,'🪵'],[2,2,'🌲']] },
+  A: { name: '나무들 1 (F자)', deco: [[1,0,'🌲'],[1,1,'🌲'],[2,2,'👣']] },
+  G: { name: '나무들 2 (W자)', deco: [[0,0,'👣'],[0,1,'🌲'],[1,2,'🌲']] },
+  D: { name: '침낭', deco: [[0,0,'🌲'],[1,1,'bag'],[2,2,'👣']] },
+  S: { name: '스컹크와 아이', deco: [[0,1,'🌲'],[1,1,'🌲'],[2,0,'🧒'],[3,0,'🦨']] },
 };
 function solutionCells() {
   const map = {};
@@ -44,17 +59,6 @@ function solutionCells() {
   return map;
 }
 const SOL = solutionCells();
-const PIECES = Object.keys(PIECE_INFO).map(id => {
-  const cells = SOL[id];
-  const minX = Math.min(...cells.map(c => c[0]));
-  const minY = Math.min(...cells.map(c => c[1]));
-  return {
-    id, name: PIECE_INFO[id].name,
-    cells: cells.map(([x, y]) => [x - minX, y - minY]),
-    sol: { x: minX, y: minY, rot: 0 },
-    deco: PIECE_INFO[id].deco.map(([x, y, t]) => [x - minX, y - minY, t]),
-  };
-});
 function rotateCells(cells, rot) {
   let cur = cells;
   for (let i = 0; i < (rot % 4); i++) cur = cur.map(([x, y]) => [y, -x]);
@@ -62,6 +66,19 @@ function rotateCells(cells, rot) {
   const minY = Math.min(...cur.map(c => c[1]));
   return cur.map(([x, y]) => [x - minX, y - minY]);
 }
+const PIECES = Object.keys(PIECE_INFO).map(id => {
+  const cells = SHAPES[id];
+  const target = SOL[id];
+  const tMinX = Math.min(...target.map(c => c[0]));
+  const tMinY = Math.min(...target.map(c => c[1]));
+  const targetKey = target.map(([x, y]) => (x - tMinX) + ',' + (y - tMinY)).sort().join(' ');
+  let sol = { x: tMinX, y: tMinY, rot: 0 };
+  for (let rot = 0; rot < 4; rot++) {
+    const key = rotateCells(cells, rot).map(c => c.join(',')).sort().join(' ');
+    if (key === targetKey) { sol = { x: tMinX, y: tMinY, rot }; break; }
+  }
+  return { id, name: PIECE_INFO[id].name, cells, sol, deco: PIECE_INFO[id].deco };
+});
 function placementsFor(piece) {
   const out = [], seen = new Set();
   for (let rot = 0; rot < 4; rot++) {
@@ -409,12 +426,12 @@ function init2D() {
   if (demo) {
     for (const id of (demo === 'full' ? PIECES.map(p => p.id) : ['F', 'R', 'C', 'L', 'K'])) {
       const p = PIECES.find(q => q.id === id);
-      state[id] = { placed: true, x: p.sol.x, y: p.sol.y, rot: 0, locked: false };
+      state[id] = { placed: true, x: p.sol.x, y: p.sol.y, rot: p.sol.rot, locked: false };
     }
     if (demo === 'preview') {
       game.select('T');
       const t = PIECES.find(q => q.id === 'T');
-      game.preview = { id: 'T', x: t.sol.x, y: t.sol.y, rot: 0 };
+      game.preview = { id: 'T', x: t.sol.x, y: t.sol.y, rot: t.sol.rot };
     }
     render();
   }

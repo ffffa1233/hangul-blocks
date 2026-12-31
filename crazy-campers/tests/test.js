@@ -4,13 +4,13 @@ const { W, H, SOLUTION, PIECES, SOL, rotateCells, solve, createGame } = require(
 assert.strictEqual(W, 6); assert.strictEqual(H, 10);
 assert.strictEqual(SOLUTION.length, H);
 SOLUTION.forEach(r => assert.strictEqual(r.length, W));
-assert.strictEqual(PIECES.length, 11, '조각 11개');
+assert.strictEqual(PIECES.length, 11, '조각 11개 (텐트10+5칸x10)');
 const total = PIECES.reduce((s, p) => s + p.cells.length, 0);
 assert.strictEqual(total, W * H, '조각 셀 합 = 판 셀 수 (60)');
 // 설명서 완성 배치(셀 지도)가 판을 빈틈없이 채우는지
 const seen = new Set();
 for (const p of PIECES) {
-  assert.ok(p.cells.length >= 4, p.id + ' 크기');
+  assert.ok(p.cells.length >= 2, p.id + ' 크기');
   const cellSet = new Set(p.cells.map(c => c.join(',')));
   const start = p.cells[0]; const vis = new Set([start.join(',')]); const stack = [start];
   while (stack.length) {
@@ -31,30 +31,31 @@ for (const p of PIECES) {
     assert.ok(cellSet.has(dx + ',' + dy), p.id + ' 장식 셀 ' + dx + ',' + dy);
 }
 assert.strictEqual(seen.size, W * H, '완성 배치 빈틈없음');
-// 텐트 3x3+곰 탭, 통나무 1x5, 모닥불 T자
+// 텐트 3x3+곰 탭, 통나무 1x5
 const byId = Object.fromEntries(PIECES.map(p => [p.id, p]));
 assert.strictEqual(byId.T.cells.length, 10, '텐트 10칸');
 assert.strictEqual(byId.L.cells.length, 5, '통나무 5칸');
-assert.strictEqual(byId.K.cells.length, 5, '모닥불 5칸');
-// 실물 대조로 고친 조각: 낚시 6칸, 침낭 L자, 스컹크 N자, 나무들 1 P자, 나무들 2 T자 5칸, 카누 T자 4칸
-assert.strictEqual(byId.F.cells.length, 6, '낚시 6칸');
-assert.strictEqual(byId.D.cells.length, 5, '침낭 5칸');
-assert.strictEqual(byId.S.cells.length, 5, '스컹크 5칸');
-assert.strictEqual(byId.A.cells.length, 5, '나무들 1 5칸');
-assert.strictEqual(byId.C.cells.length, 4, '카누 T자 4칸');
-assert.strictEqual(byId.B.cells.length, 5, '나무들 2 T자 5칸');
+// 실물 소유자 정정: 낚시 5칸, 카누 5칸, 가운데/오른쪽 나무 조각 없음
+assert.strictEqual(byId.F.cells.length, 5, '낚시 5칸');
+assert.strictEqual(byId.C.cells.length, 5, '카누 5칸');
+assert.ok(!byId.E && !byId.B, '가운데 나무·오른쪽 나무 조각 없음');
+for (const p of PIECES) if (p.id !== 'T')
+  assert.strictEqual(p.cells.length, 5, p.id + ' 5칸');
 function shapeKey(cells) {
   const rots = [];
   for (let r = 0; r < 4; r++)
     rots.push(rotateCells(cells, r).map(c => c.join(',')).sort().join(' '));
   return rots.sort()[0];
 }
-assert.strictEqual(shapeKey(byId.D.cells), shapeKey([[1,0],[1,1],[1,2],[1,3],[0,3]]), '침낭 L자');
-assert.strictEqual(shapeKey(byId.S.cells), shapeKey([[0,0],[0,1],[0,2],[1,2],[1,3]]), '스컹크 N자');
-assert.strictEqual(shapeKey(byId.A.cells), shapeKey([[0,0],[1,0],[2,0],[0,1],[1,1]]), '나무들 1 P자');
-assert.strictEqual(shapeKey(byId.B.cells), shapeKey([[0,0],[1,0],[2,0],[1,1],[1,2]]), '나무들 2 T자');
-assert.strictEqual(shapeKey(byId.C.cells), shapeKey([[0,0],[1,0],[2,0],[1,1]]), '카누 T자');
-assert.strictEqual(shapeKey(byId.F.cells), shapeKey([[0,0],[1,0],[0,1],[1,1],[1,2],[1,3]]), '낚시 연못2x2+일렬2');
+assert.strictEqual(shapeKey(byId.F.cells), shapeKey([[0,0],[1,0],[0,1],[1,1],[1,2]]), '낚시 P자(연못2x2+낚시꾼)');
+assert.strictEqual(shapeKey(byId.C.cells), shapeKey([[0,0],[1,0],[2,0],[3,0],[1,1]]), '카누 Y자(가로4+발자국 탭)');
+assert.strictEqual(shapeKey(byId.K.cells), shapeKey([[0,0],[1,0],[2,0],[1,1],[1,2]]), '모닥불 T자');
+assert.strictEqual(shapeKey(byId.W.cells), shapeKey([[0,0],[0,1],[0,2],[1,2],[2,2]]), '나무꾼 V자');
+assert.strictEqual(shapeKey(byId.A.cells), shapeKey([[1,0],[0,1],[1,1],[2,1],[2,2]]), '나무들 1 F자(.#./###/..#)');
+assert.strictEqual(shapeKey(byId.G.cells), shapeKey([[0,0],[0,1],[1,1],[1,2],[2,2]]), '나무들 2 W자');
+assert.strictEqual(shapeKey(byId.D.cells), shapeKey([[0,0],[1,0],[1,1],[1,2],[2,2]]), '침낭 Z자(나무·발자국이 반대쪽)');
+assert.strictEqual(shapeKey(byId.S.cells), shapeKey([[0,1],[1,1],[1,0],[2,0],[3,0]]), '스컹크 N자');
+assert.strictEqual(shapeKey(byId.R.cells), shapeKey([[0,0],[1,0],[2,0],[3,0],[3,1]]), '바위 L자');
 // 회전해도 셀 수 유지
 for (const p of PIECES) for (let r = 0; r < 4; r++)
   assert.strictEqual(rotateCells(p.cells, r).length, p.cells.length);
@@ -72,12 +73,12 @@ for (const p of PIECES) for (let r = 0; r < 4; r++)
   assert.strictEqual(g.placedCount(), 0, '처음에는 빈 판');
   assert.ok(!g.canPlace('C', 2, 1, 0) || true);
   const c = byId.C;
-  assert.ok(g.canPlace('C', c.sol.x, c.sol.y, 0), '설명서 위치 배치 가능');
+  assert.ok(g.canPlace('C', c.sol.x, c.sol.y, c.sol.rot), '완성 배치 위치 배치 가능');
   g.selected = 'K';
   assert.ok(g.rotate('K') && g.state.K.rot === 1, '보관함 조각 회전');
   // 완성 배치 재현
   g.reset();
-  for (const p of PIECES) g.state[p.id] = { placed: true, x: p.sol.x, y: p.sol.y, rot: 0, locked: false };
+  for (const p of PIECES) g.state[p.id] = { placed: true, x: p.sol.x, y: p.sol.y, rot: p.sol.rot, locked: false };
   assert.strictEqual(g.placedCount(), 11, '완성 배치 11조각');
 }
 // 탭 선택 방식: 선택 -> 미리보기 -> 확정/취소/이동/빼기
@@ -90,7 +91,7 @@ for (const p of PIECES) for (let r = 0; r < 4; r++)
   // 보관함 조각 선택 후 칸 탭 = 미리보기만, 확정 전에는 안 놓임
   assert.ok(g.select('T'));
   const t = byId.T;
-  g.preview = { id: 'T', x: t.sol.x, y: t.sol.y, rot: 0 };
+  g.preview = { id: 'T', x: t.sol.x, y: t.sol.y, rot: t.sol.rot };
   assert.ok(g.previewValid(), '설명서 위치 미리보기 유효');
   assert.strictEqual(g.placedCount(), 0, '확정 전에는 안 놓임');
   // 취소하면 원래 상태(보관함) 유지, 선택은 남음
@@ -99,7 +100,7 @@ for (const p of PIECES) for (let r = 0; r < 4; r++)
   assert.strictEqual(g.selected, 'T');
   assert.ok(!g.state.T.placed, '취소 후 보관함 유지');
   // 다시 미리보기 후 확정하면 놓임
-  g.preview = { id: 'T', x: t.sol.x, y: t.sol.y, rot: 0 };
+  g.preview = { id: 'T', x: t.sol.x, y: t.sol.y, rot: t.sol.rot };
   assert.ok(g.confirm(), '확정으로 배치');
   assert.ok(g.state.T.placed && g.state.T.x === t.sol.x && g.state.T.y === t.sol.y);
   assert.strictEqual(g.selected, null, '확정 후 선택 해제');
@@ -116,9 +117,9 @@ for (const p of PIECES) for (let r = 0; r < 4; r++)
   assert.ok(!g.previewValid(), '판 밖 무효');
   // 미리보기 중 회전하면 미리보기 방향만 바뀜
   g.cancel();
-  g.preview = { id: 'C', x: byId.C.sol.x, y: byId.C.sol.y, rot: 0 };
+  g.preview = { id: 'C', x: byId.C.sol.x, y: byId.C.sol.y, rot: byId.C.sol.rot };
   assert.ok(g.rotate());
-  assert.strictEqual(g.preview.rot, 1, '미리보기 회전');
+  assert.strictEqual(g.preview.rot, (byId.C.sol.rot + 1) % 4, '미리보기 회전');
   assert.strictEqual(g.state.C.rot, 0, '확정 전 조각 방향 불변');
   g.cancel();
   // 보드 조각 선택 -> 다른 칸 미리보기 -> 취소하면 원래 자리 유지

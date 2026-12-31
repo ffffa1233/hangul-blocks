@@ -201,16 +201,16 @@ function init3D(THREE) {
       g.add(door);
       const [bx, bz] = at(1, 0); bear(g, bx, bz, 0, 0.95);
     } else if (id === 'C') {
-      const [cx, cz] = at(1, 1);
+      const [cx, cz] = at(1, 0);
       const canoe = mesh(cap(0.34, 2.2), MAT.canoe, cx, 0.62, cz, g);
-      canoe.rotation.z = Math.PI / 2; canoe.scale.set(1, 1, 0.62);
+      canoe.rotation.z = Math.PI / 2; canoe.position.x += 0.5; canoe.scale.set(1, 1, 0.62);
       const inner = mesh(cap(0.26, 2.0), MAT.canoeIn, cx, 0.72, cz, g);
-      inner.rotation.z = Math.PI / 2; inner.scale.set(1, 1, 0.5);
-      const [p1x, p1z] = at(0, 1);
+      inner.rotation.z = Math.PI / 2; inner.position.x += 0.5; inner.scale.set(1, 1, 0.5);
+      const [p1x, p1z] = at(1, 0);
       person(g, p1x, p1z, 0xf5c21a, 0x2b6fd9, null, 0);
-      const [p2x, p2z] = at(2, 1);
+      const [p2x, p2z] = at(2, 0);
       person(g, p2x, p2z, 0x3fae4a, 0x2b4a8f, null, 0);
-      const [ex, ez] = at(1, 0);
+      const [ex, ez] = at(1, 1);
       for (const [dx, dz] of [[-0.14, -0.18], [0.14, 0.14]]) {
         const fp = mesh(sph(0.13), M(0x8a6a42), ex + dx, 0.12, ez + dz, g);
         fp.scale.set(0.75, 0.28, 1.25); fp.castShadow = false;
@@ -231,7 +231,7 @@ function init3D(THREE) {
       const head = mesh(sph(0.26), MAT.bear, 0, 0.42, 2.5, g); head.scale.set(0.95, 0.9, 1.1);
       for (const dx of [-0.16, 0.16]) mesh(sph(0.09), MAT.bear, dx, 0.64, 2.4, g);
     } else if (id === 'K') {
-      const [fx, fz] = at(2, 1);
+      const [fx, fz] = at(1, 1);
       for (let i = 0; i < 8; i++) {
         const a = i / 8 * Math.PI * 2;
         const stone = mesh(sph(0.11, 10), MAT.rock, fx + Math.cos(a) * 0.34, 0.16, fz + Math.sin(a) * 0.34, g);
@@ -243,13 +243,13 @@ function init3D(THREE) {
       }
       mesh(cone(0.24, 0.62), MAT.flame, fx, 0.52, fz, g);
       mesh(cone(0.14, 0.44), MAT.flame2, fx + 0.05, 0.48, fz + 0.04, g);
-      const [gx, gz] = at(0, 1);
+      const [gx, gz] = at(1, 0);
       person(g, gx, gz, 0xf5c21a, 0x2b6fd9, null, Math.PI / 2);
       const guitar = mesh(sph(0.24), M(0xb06a28), gx + 0.24, 0.5, gz, g);
       guitar.scale.set(0.45, 1.05, 0.9);
       const neck = mesh(box(0.07, 0.55, 0.05), MAT.trunk, gx + 0.3, 0.82, gz - 0.16, g);
       neck.rotation.x = 0.5;
-      const [kx, kz] = at(2, 0);
+      const [kx, kz] = at(1, 2);
       person(g, kx, kz, 0x9b59d0, 0x7ed957, 0xff7a1a, -Math.PI / 2);
     } else if (id === 'F') {
       const [px, pz] = at(0, 0);
@@ -266,7 +266,7 @@ function init3D(THREE) {
       person(g, ax, az, 0xf5c21a, 0x2b6fd9, 0xd92b20, Math.PI);
       const rod = mesh(cyl(0.018, 0.028, 1.9, 8), MAT.trunk, ax - 0.15, 0.95, az - 0.55, g);
       rod.rotation.x = 0.85;
-      const [ex, ez] = at(1, 3);
+      const [ex, ez] = at(0, 1);
       for (const [dx, dz] of [[-0.14, -0.18], [0.14, 0.14]]) {
         const fp = mesh(sph(0.13), M(0x8a6a42), ex + dx, 0.12, ez + dz, g);
         fp.scale.set(0.75, 0.28, 1.25); fp.castShadow = false;
@@ -294,11 +294,11 @@ function init3D(THREE) {
         const end = mesh(cyl(0.115, 0.115, 0.04, 12), MAT.logEnd, lx + dx, dy, lz + 0.4, g);
         end.rotation.x = Math.PI / 2;
       }
-      const [tx, tz] = at(2, 0); tree(g, tx, tz, 0.9);
+      const [tx, tz] = at(2, 2); tree(g, tx, tz, 0.9);
     } else if (id === 'D') {
-      const [bx, bz] = at(0, 2);
+      const [bx, bz] = at(1, 1);
       const bag = mesh(cap(0.36, 1.85), MAT.bag, bx, 0.34, bz + 0.1, g);
-      bag.rotation.x = Math.PI / 2; bag.scale.set(0.72, 1, 1);
+      bag.rotation.z = Math.PI / 2; bag.scale.set(0.72, 1, 1);
       for (let i = 0; i < 3; i++)
         mesh(box(0.62, 0.05, 0.07), M(0x174a96), bx, 0.56, bz - 0.5 + i * 0.62, g);
       mesh(sph(0.21), MAT.skin, bx, 0.48, bz - 1.25, g);
@@ -307,7 +307,7 @@ function init3D(THREE) {
       const swirl = mesh(new THREE.TorusGeometry(0.17, 0.055, 10, 22), M(0x7ed957), bx, 0.62, bz + 0.15, g);
       swirl.rotation.x = Math.PI / 2;
       const [tx, tz] = at(0, 0); tree(g, tx, tz, 0.9);
-      const [ex, ez] = at(1, 0);
+      const [ex, ez] = at(2, 2);
       for (const [dx, dz] of [[-0.14, -0.18], [0.14, 0.14]]) {
         const fp = mesh(sph(0.13), M(0x8a6a42), ex + dx, 0.12, ez + dz, g);
         fp.scale.set(0.75, 0.28, 1.25); fp.castShadow = false;
@@ -329,17 +329,17 @@ function init3D(THREE) {
     } else if (id === 'A') {
       for (const [cx, cy] of [[1, 0], [1, 1]]) { const [x, z] = at(cx, cy); tree(g, x, z, 1); }
       const [x2, z2] = at(1, 0); tree(g, x2 + 0.28, z2 + 0.22, 0.62);
-      for (const [cx, cy] of [[0, 1], [2, 0]]) {
+      for (const [cx, cy] of [[2, 2]]) {
         const [ex, ez] = at(cx, cy);
         for (const [dx, dz] of [[-0.14, -0.18], [0.14, 0.14]]) {
           const fp = mesh(sph(0.13), M(0x8a6a42), ex + dx, 0.12, ez + dz, g);
           fp.scale.set(0.75, 0.28, 1.25); fp.castShadow = false;
         }
       }
-    } else if (id === 'B') {
-      for (const [cx, cy] of [[0, 1], [1, 1]]) { const [x, z] = at(cx, cy); tree(g, x, z, 0.95); }
-      const [x2, z2] = at(0, 1); tree(g, x2 + 0.28, z2 - 0.25, 0.62);
-      const [ex, ez] = at(2, 1);
+    } else if (id === 'G') {
+      for (const [cx, cy] of [[0, 1], [1, 2]]) { const [x, z] = at(cx, cy); tree(g, x, z, 0.95); }
+      const [x2, z2] = at(1, 2); tree(g, x2 + 0.28, z2 + 0.22, 0.62);
+      const [ex, ez] = at(0, 0);
       for (const [dx, dz] of [[-0.14, -0.18], [0.14, 0.14]]) {
         const fp = mesh(sph(0.13), M(0x8a6a42), ex + dx, 0.12, ez + dz, g);
         fp.scale.set(0.75, 0.28, 1.25); fp.castShadow = false;
@@ -370,7 +370,7 @@ function init3D(THREE) {
   }
 
   /* ---------- 레이아웃 ---------- */
-  const TRAY_ORDER = ['T', 'C', 'L', 'K', 'F', 'R', 'W', 'D', 'S', 'A', 'B'];
+  const TRAY_ORDER = ['T', 'C', 'L', 'K', 'F', 'R', 'W', 'D', 'S', 'A', 'G'];
   let layout = null;
   function computeLayout(aspect) {
     if (aspect >= 1.0) {
@@ -645,11 +645,11 @@ function init3D(THREE) {
     const ids = demo === 'full' ? PIECES.map(p => p.id) : ['F', 'R', 'C', 'L', 'K', 'D'];
     for (const id of ids) {
       const p = byId[id];
-      state[id] = { placed: true, x: p.sol.x, y: p.sol.y, rot: 0, locked: state[id].locked };
+      state[id] = { placed: true, x: p.sol.x, y: p.sol.y, rot: p.sol.rot, locked: state[id].locked };
     }
     if (demo === 'preview') {
       game.select('T');
-      game.preview = { id: 'T', x: byId.T.sol.x, y: byId.T.sol.y, rot: 0 };
+      game.preview = { id: 'T', x: byId.T.sol.x, y: byId.T.sol.y, rot: byId.T.sol.rot };
     }
     refresh(true);
   }
