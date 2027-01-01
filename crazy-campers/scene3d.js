@@ -7,8 +7,8 @@ const statusEl = document.getElementById('status');
 function fallback(reason) {
   document.getElementById('gl').style.display = 'none';
   document.getElementById('scene').style.display = 'block';
-  document.querySelector('.note').textContent =
-    '3D를 불러오지 못해 2.5D 화면으로 보여줘요.';
+  const note = document.querySelector('.note');
+  note.textContent = '3D를 불러오지 못해 2.5D 화면으로 보여줘요. ' + note.textContent;
   window.CC.init2D();
   console.warn('3D fallback:', reason);
 }
@@ -314,8 +314,10 @@ function init3D(THREE) {
       const [tx, tz] = at(2, 2); tree(g, tx, tz, 0.9);
     } else if (id === 'D') {
       const [bx, bz] = at(1, 1);
+      // 침낭은 가운데 열(1,0~2)을 따라 세로로 눕는다. rotation.z로 돌리면
+      // 가로로 누워 조각에 없는 (0,1)·(2,1) 칸까지 넘어간다.
       const bag = mesh(cap(0.36, 1.85), MAT.bag, bx, 0.34, bz + 0.1, g);
-      bag.rotation.z = Math.PI / 2; bag.scale.set(0.72, 1, 1);
+      bag.rotation.x = Math.PI / 2; bag.scale.set(1, 1, 0.72);
       for (let i = 0; i < 3; i++)
         mesh(box(0.62, 0.05, 0.07), M(0x174a96), bx, 0.56, bz - 0.5 + i * 0.62, g);
       mesh(sph(0.2), MAT.skin, bx, 0.48, bz - 1.18, g);
@@ -331,14 +333,15 @@ function init3D(THREE) {
       }
     } else if (id === 'S') {
       const [sx, sz] = at(3, 0);
-      const body = mesh(cap(0.2, 0.42), MAT.black, sx, 0.3, sz, g);
+      // 머리·꼬리가 칸(반폭 0.5) 밖으로 나가지 않게 몸을 줄여 칸 안에 넣는다
+      const body = mesh(cap(0.18, 0.34), MAT.black, sx, 0.3, sz - 0.02, g);
       body.rotation.x = Math.PI / 2;
-      mesh(sph(0.17), MAT.black, sx, 0.36, sz + 0.42, g);
-      const stripe = mesh(box(0.13, 0.06, 0.78), MAT.white, sx, 0.5, sz - 0.02, g);
+      mesh(sph(0.15), MAT.black, sx, 0.36, sz + 0.34, g);
+      const stripe = mesh(box(0.13, 0.06, 0.62), MAT.white, sx, 0.47, sz - 0.02, g);
       stripe.rotation.x = 0.08;
-      const tail = mesh(cone(0.17, 0.55), MAT.black, sx, 0.5, sz - 0.46, g);
+      const tail = mesh(cone(0.15, 0.5), MAT.black, sx, 0.5, sz - 0.33, g);
       tail.rotation.x = -0.55;
-      const tailStripe = mesh(cone(0.085, 0.46), MAT.white, sx, 0.54, sz - 0.52, g);
+      const tailStripe = mesh(cone(0.075, 0.42), MAT.white, sx, 0.54, sz - 0.38, g);
       tailStripe.rotation.x = -0.55;
       const [kx, kz] = at(2, 0);
       person(g, kx, kz, 0x2f9be8, 0xf5c21a, null, Math.PI);
@@ -427,9 +430,10 @@ function init3D(THREE) {
     if (aspect >= 1.0) {
       const slots = {};
       TRAY_ORDER.forEach((id, i) => {
-        slots[id] = [3.45 + (i % 2) * 3.3, -5.1 + Math.floor(i / 2) * 2.05];
+        // 텐트(세로 4칸) 아래 통나무(세로 5칸)가 겹치지 않는 간격
+        slots[id] = [3.45 + (i % 2) * 3.3, -5.3 + Math.floor(i / 2) * 2.12];
       });
-      return { board: [-3.6, 0], slots, trayScale: 0.48,
+      return { board: [-3.6, 0], slots, trayScale: 0.45,
         bounds: { x: [-8.6, 8.4], z: [-6.6, 6.6] },
         mat: { x: 4.75, z: 0, w: 7.3, d: 12.9 } };
     }
@@ -505,10 +509,11 @@ function init3D(THREE) {
           m.material.emissiveIntensity = isSel ? 0.3 : 0;
         }
       }
-      // 이름표: 보드에 놓인 조각은 작게, 선택되면 크게
-      o.label.visible = st.placed || isSel;
+      // 이름표: 보관함 조각도 작게 달아 색이 비슷한 조각을 구분한다.
+      // 보드에 놓인 조각은 작게, 선택되면 크게.
+      o.label.visible = true;
       if (o.label.visible) {
-        const ls = (isSel ? 1.7 : 1.05) * o.targetScale;
+        const ls = (isSel ? 1.7 : st.placed ? 1.05 : 0.9) * o.targetScale;
         o.label.scale.set(1.15 * ls, 0.43 * ls, 1);
         o.label.position.set(o.target.x, o.target.y + 1.55 * o.targetScale, o.target.z);
       }
@@ -607,7 +612,7 @@ function init3D(THREE) {
         if (o.material) {
           o.material = o.material.clone();
           o.material.transparent = true;
-          o.material.opacity = 0.78;
+          o.material.opacity = 0.86;
           o.material.depthWrite = false;
           if (o.material.color) o.userData.baseColor = o.material.color.getHex();
         }
@@ -626,10 +631,10 @@ function init3D(THREE) {
     previewClone.traverse(o => {
       if (o.material && o.material.emissive) {
         o.material.emissive.set(valid ? 0x1d8a3a : 0xc0392b);
-        o.material.emissiveIntensity = 0.35;
+        o.material.emissiveIntensity = 0.22;
         if (o.material.color && o.userData.baseColor !== undefined)
           o.material.color.set(o.userData.baseColor)
-            .lerp(new THREE.Color(valid ? 0x2ecc71 : 0xe74c3c), 0.38);
+            .lerp(new THREE.Color(valid ? 0x2ecc71 : 0xe74c3c), 0.22);
       }
     });
   }
@@ -696,7 +701,7 @@ function init3D(THREE) {
   const el = renderer.domElement;
   const pointers = new Map();
   let downAt = null, gestureRegion = null, gestureMoved = false;
-  let lastPinch = null, lastDragAngle = null;
+  let lastPinch = null, lastDragAngle = null, lastPinchFocal = null;
   let downHitId = null, previewDrag = false, longPressTimer = null;
   /* 드래그 미리보기: 손가락보다 살짝 위(64px) 지점을 자리로 본다 */
   function dragPreviewTo(e) {
@@ -740,6 +745,7 @@ function init3D(THREE) {
       clearTimeout(longPressTimer);
       downAt = null;
       lastPinch = [...pointers.values()];
+      lastPinchFocal = null;
     }
   });
   el.addEventListener('pointermove', e => {
@@ -752,15 +758,23 @@ function init3D(THREE) {
       const focal = planePoint({ clientX: d.mid.x, clientY: d.mid.y });
       if (!focal) return;
       const view = gestureRegion === 'board' ? boardView : trayView;
+      // 두 손가락 중심이 움직인 만큼 따라 옮긴다 (확대 후 반대쪽 보기)
+      if (lastPinchFocal) view.panBy(focal.x - lastPinchFocal.x, focal.z - lastPinchFocal.z);
+      lastPinchFocal = focal;
       view.zoomAt(focal.x, focal.z, d.factor);
       // 보드판만 비틀어 회전, 보관함은 확대만
       if (gestureRegion === 'board') boardView.rotateAt(focal.x, focal.z, -d.angleDelta);
       viewChanged();
-    } else if (pointers.size === 1 && downAt && game.selected &&
-        (gestureRegion === 'board' || downHitId === game.selected) &&
-        Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 14) {
-      // 선택한 조각/미리보기를 끌면 미리보기가 손가락을 따라온다.
-      // 보드 회전은 조각을 고르지 않았을 때 한 손가락 드래그, 또는 두 손가락 비틀기.
+    } else if (pointers.size === 1 && downAt &&
+        Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 14 &&
+        (game.selected && (gestureRegion === 'board' || downHitId === game.selected) ||
+         downHitId && (!game.selected || !state[downHitId].placed))) {
+      // 조각을 바로 끌면 그 조각이 선택되면서 미리보기가 손가락을 따라온다.
+      // (먼저 눌러 고르고 다시 끌어야 하던 반복 제거. 다른 보드 조각을
+      //  끄는 경우는 기존대로 선택된 조각의 미리보기 이동으로 본다)
+      // 보드 회전은 빈 보드를 끌 때, 또는 두 손가락 비틀기.
+      if (downHitId && game.selected !== downHitId &&
+          (!game.selected || !state[downHitId].placed)) game.select(downHitId);
       gestureMoved = true; previewDrag = true;
       clearTimeout(longPressTimer);
       dragPreviewTo(e);
@@ -787,7 +801,7 @@ function init3D(THREE) {
       window.CC.isTap(Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y),
         performance.now() - downAt.t, 1);
     pointers.delete(e.pointerId);
-    if (pointers.size < 2) lastPinch = null;
+    if (pointers.size < 2) { lastPinch = null; lastPinchFocal = null; }
     // 드래그를 놓으면 그 자리 미리보기 유지 (확정은 재탭/확정 버튼)
     if (pointers.size === 0) {
       downAt = null; gestureRegion = null; gestureMoved = false;
@@ -872,6 +886,7 @@ function init3D(THREE) {
 
   layout = computeLayout(1.4);
   reset();
+  resize(); // 데모 확대가 레이아웃 전환 초기화에 지워지지 않게 먼저 맞춘다
   const demo = params.get('demo');
   if (demo === 'placed' || demo === 'full' || demo === 'preview' || demo === 'zoom') {
     const ids = demo === 'full' ? PIECES.map(p => p.id) : demo === 'preview' ? ['F', 'C', 'D', 'S'] : ['F', 'R', 'C', 'L', 'K', 'D', 'S', 'W'];
@@ -891,7 +906,6 @@ function init3D(THREE) {
     }
     refresh(true);
   }
-  resize();
   tick();
   window.__CC3D_READY__ = true;
 }

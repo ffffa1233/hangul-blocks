@@ -182,6 +182,11 @@ function createGame() {
     return best || [x, y];
   }
   function setPreview(x, y, rot) {
+    // 미리보기가 판 밖으로 사라지지 않게 원점을 판 안으로 먼저 가둔다.
+    // (드래그를 보관함 쪽으로 끌고 나가도 미리보기는 판 가장자리에 남는다)
+    const [rw, rh] = dimsOf(selected, rot);
+    x = Math.min(W - rw, Math.max(0, x));
+    y = Math.min(H - rh, Math.max(0, y));
     const [sx, sy] = snapOrigin(selected, x, y, rot);
     preview = { id: selected, x: sx, y: sy, rot };
     return preview;
@@ -249,15 +254,20 @@ function createGame() {
     id = id || selected;
     if (!id || state[id].locked) return false;
     if (selected !== id) select(id);
-    if (preview && preview.id === id) {
-      const [rw, rh] = dimsOf(id, preview.rot);
-      const cx = preview.x + (rw - 1) / 2, cy = preview.y + (rh - 1) / 2;
-      preview.rot = (preview.rot + 1) % 4;
-      const [nw, nh] = dimsOf(id, preview.rot);
-      preview.x = Math.round(cx - (nw - 1) / 2);
-      preview.y = Math.round(cy - (nh - 1) / 2);
-    } else if (state[id].placed) {
-      preview = { id, x: state[id].x, y: state[id].y, rot: (state[id].rot + 1) % 4 };
+    if ((preview && preview.id === id) || state[id].placed) {
+      // 중심을 유지해 돌리되, 판 밖/겹침이면 가까운 유효 자리로 스냅한다.
+      // (가장자리 조각을 돌리면 빨간 무효 미리보기만 남던 문제)
+      const cur = preview && preview.id === id ? preview : state[id];
+      const [rw, rh] = dimsOf(id, cur.rot);
+      const cx = cur.x + (rw - 1) / 2, cy = cur.y + (rh - 1) / 2;
+      const rot = (cur.rot + 1) % 4;
+      const [nw, nh] = dimsOf(id, rot);
+      let ox = Math.round(cx - (nw - 1) / 2);
+      let oy = Math.round(cy - (nh - 1) / 2);
+      [ox, oy] = snapOrigin(id, ox, oy, rot);
+      ox = Math.min(W - nw, Math.max(0, ox));
+      oy = Math.min(H - nh, Math.max(0, oy));
+      preview = { id, x: ox, y: oy, rot };
     } else {
       state[id].rot = (state[id].rot + 1) % 4;
     }
@@ -312,9 +322,15 @@ function createView(allowRotate) {
     refocal(fx, fz, px, pz);
     return true;
   }
+  /* 두 손가락 중심이 움직인 만큼 화면을 따라 옮긴다 (확대 후 반대쪽 보기) */
+  function panBy(dx, dz) {
+    if (!isFinite(dx) || !isFinite(dz)) return false;
+    tx += dx; tz += dz;
+    return true;
+  }
   function reset() { scale = 1; angle = 0; tx = 0; tz = 0; }
   return {
-    apply, invert, zoomAt, rotateAt, reset,
+    apply, invert, zoomAt, rotateAt, panBy, reset,
     get scale() { return scale; }, get angle() { return angle; },
     get tx() { return tx; }, get tz() { return tz; },
     get allowRotate() { return !!allowRotate; },
@@ -585,7 +601,7 @@ function init2D() {
      드래그 회전, 보관함은 핀치 확대만(회전 없음). 탭(짧고 안 움직임)은
      기존 click 선택으로 가고, 제스처가 되면 뒤따르는 click을 막는다. */
   const pointers = new Map();
-  let gestureRegion = null, gestureMoved = false, lastPinch = null, lastDragAngle = null;
+  let gestureRegion = null, gestureMoved = false, lastPinch = null, lastDragAngle = null, lastPinchMid = null;
   let downInfo = null, previewDrag = false, longPressTimer = null;
   /* 드래그 미리보기 좌표: 손가락보다 살짝 위(64px)를 자리로 본다 */
   function dragPreviewTo(e) {
@@ -630,6 +646,7 @@ function init2D() {
       previewDrag = false;
       clearTimeout(longPressTimer);
       lastPinch = [...pointers.values()];
+      lastPinchMid = null;
     }
   });
   svg.addEventListener('pointermove', e => {
@@ -643,14 +660,20 @@ function init2D() {
       const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
       const mid = [(d.mid.x - r.left) / r.width * vb.width, (d.mid.y - r.top) / r.height * vb.height];
       const view = gestureRegion === 'board' ? boardView : trayView;
+      if (lastPinchMid) view.panBy(mid[0] - lastPinchMid[0], mid[1] - lastPinchMid[1]);
+      lastPinchMid = mid;
       view.zoomAt(mid[0], mid[1], d.factor);
       if (gestureRegion === 'board') boardView.rotateAt(mid[0], mid[1], -d.angleDelta);
       render();
-    } else if (pointers.size === 1 && game.selected && downInfo &&
-        (gestureRegion === 'board' || downInfo.id === game.selected) &&
-        Math.hypot(e.clientX - downInfo.x, e.clientY - downInfo.y) > 14) {
-      // 선택한 조각/미리보기를 끌면 미리보기가 손가락을 따라온다 (회전 아님).
-      // 보드 회전은 조각을 고르지 않았을 때 한 손가락 드래그, 또는 두 손가락 비틀기.
+    } else if (pointers.size === 1 && downInfo &&
+        Math.hypot(e.clientX - downInfo.x, e.clientY - downInfo.y) > 14 &&
+        (game.selected && (gestureRegion === 'board' || downInfo.id === game.selected) ||
+         downInfo.id && (!game.selected || !state[downInfo.id].placed))) {
+      // 조각을 바로 끌면 그 조각이 선택되면서 미리보기가 손가락을 따라온다.
+      // (먼저 눌러 고르고 다시 끌어야 하던 반복 제거. 다른 보드 조각을
+      //  끄는 경우는 기존대로 선택된 조각의 미리보기 이동으로 본다)
+      if (downInfo.id && game.selected !== downInfo.id &&
+          (!game.selected || !state[downInfo.id].placed)) game.select(downInfo.id);
       gestureMoved = true; previewDrag = true;
       clearTimeout(longPressTimer);
       dragPreviewTo(e);
@@ -673,7 +696,7 @@ function init2D() {
   });
   function endPointer(e) {
     pointers.delete(e.pointerId);
-    if (pointers.size < 2) lastPinch = null;
+    if (pointers.size < 2) { lastPinch = null; lastPinchMid = null; }
     if (pointers.size === 0) {
       // 드래그를 놓으면 그 자리 미리보기 유지 (확정은 재탭/확정 버튼)
       if (gestureMoved) suppressClickUntil = Date.now() + 350;

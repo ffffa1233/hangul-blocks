@@ -253,4 +253,45 @@ for (const p of PIECES) for (let r = 0; r < 4; r++)
   for (const p of PIECES) assert.ok(p.short && p.color && p.edge, p.id + ' 구분 정보');
 }
 
+// 전수 점검(2027-01-01) 회귀: 드래그 판 밖 이탈, 회전 스냅, 핀치 팬, 해답 방향 일치
+{
+  // 설명서 배치 방향(sol.rot)이 실제 셀과 일치하는지 (조용히 rot 0으로 떨어지지 않게)
+  for (const p of PIECES) {
+    const cells = rotateCells(p.cells, p.sol.rot)
+      .map(([x, y]) => (x + p.sol.x) + ',' + (y + p.sol.y)).sort().join(' ');
+    const target = SOL[p.id].map(c => c.join(',')).sort().join(' ');
+    assert.strictEqual(cells, target, p.id + ' 해답 방향 일치');
+  }
+  // 드래그를 판 밖 멀리 끌어도 미리보기는 판 안에 남는다
+  const g = createGame(); g.reset(); g.select('T');
+  g.previewAtPoint(-8, -8);
+  assert.ok(g.preview.x >= 0 && g.preview.y >= 0, '드래그 NW 미리보기 판 안: ' + JSON.stringify(g.preview));
+  g.previewAtPoint(20, 20);
+  const [rw, rh] = g.dimsOf('T', g.preview.rot);
+  assert.ok(g.preview.x + rw <= W && g.preview.y + rh <= H, '드래그 SE 미리보기 판 안');
+  // 가장자리 미리보기를 회전하면 가까운 유효 자리로 스냅된다
+  const g2 = createGame(); g2.reset(); g2.select('L');
+  g2.preview = { id: 'L', x: 5, y: 0, rot: 0 };
+  assert.ok(g2.previewValid());
+  g2.rotate();
+  assert.ok(g2.previewValid(), '가장자리 회전 스냅 유효: ' + JSON.stringify(g2.preview));
+  // 보드에 놓인 가장자리 조각 회전도 중심 유지 + 스냅
+  const g3 = createGame(); g3.reset(); g3.select('L');
+  g3.preview = { id: 'L', x: 5, y: 5, rot: 0 }; g3.confirm();
+  g3.select('L'); g3.rotate();
+  assert.ok(g3.preview && g3.previewValid(), '놓인 조각 회전 스냅 유효: ' + JSON.stringify(g3.preview));
+  assert.strictEqual(g3.state.L.rot, 0, '확정 전 방향 불변');
+  // 핀치 팬: 확대 후 두 손가락 중심으로 화면을 옮길 수 있다
+  const v = createView(true);
+  v.zoomAt(0, 0, 2);
+  const before = v.apply(1, 1);
+  assert.ok(v.panBy(3, -2), '팬 가능');
+  const after = v.apply(1, 1);
+  assert.strictEqual(after[0] - before[0], 3, '팬 x 이동');
+  assert.strictEqual(after[1] - before[1], -2, '팬 z 이동');
+  const rt = v.invert(...v.apply(-2, 4));
+  assert.ok(Math.abs(rt[0] + 2) < 1e-9 && Math.abs(rt[1] - 4) < 1e-9, '팬 후 역변환 왕복');
+  assert.strictEqual(v.panBy(NaN, 0), false, '잘못된 팬 무시');
+}
+
 console.log('all tests passed: pieces', PIECES.map(p => p.id + p.cells.length).join(' '));

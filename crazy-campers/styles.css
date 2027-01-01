@@ -9,12 +9,16 @@ button { font-size: 16px; padding: 10px 16px; border-radius: 10px; border: 2px s
   background: #fff8ea; color: #2c2114; cursor: pointer; min-height: 46px; }
 @media (prefers-color-scheme: dark) { button { background: #33291a; color: #f0e6d4; } }
 button:disabled { opacity: .38; cursor: default; }
-#confirm:not(:disabled) { background: #1d8a3a; border-color: #14662a; color: #fff; font-weight: bold; }
+#confirm:not(:disabled) { background: #177233; border-color: #0f5525; color: #fff; font-weight: bold; }
 #status { font-size: 18px; font-weight: bold; margin-right: 6px; }
-#status.done { color: #1d8a3a; font-size: 22px; }
+/* 좁은 화면에서는 상태 문구가 한 줄을 차지하게 고정해,
+   문구가 길어져도 버튼·판이 밀리지 않는다 */
+@media (max-width: 900px) { #status { flex: 1 1 100%; min-height: 1.35em; margin-right: 0; } }
+#status.done { color: #177233; font-size: 22px; }
+@media (prefers-color-scheme: dark) { #status.done { color: #57d977; } }
 #scene { width: 100%; max-width: 980px; height: auto; display: block; touch-action: none; }
 .piece { filter: drop-shadow(2px 3px 2px rgba(60,40,10,.45)); }
-#gl { width: 100%; max-width: 1100px; height: min(76vh, 820px); min-height: 420px;
+#gl { width: 100%; max-width: 1100px; height: min(76dvh, 820px); min-height: 420px;
   border-radius: 16px; background: linear-gradient(#fdf6e3, #f3e5c8); overflow: hidden; }
 @media (prefers-color-scheme: dark) { #gl { background: linear-gradient(#2a2115, #1d1811); } }
 #gl canvas { display: block; }
@@ -25,5 +29,16 @@ button:disabled { opacity: .38; cursor: default; }
   button { font-size: 14px; padding: 7px 11px; min-height: 40px; }
   #bar { gap: 6px; margin-bottom: 7px; }
   #status { font-size: 16px; }
-  #gl { height: calc(100dvh - 248px); min-height: 430px; }
+  /* 작은 폰(360x640)에서도 버튼과 판이 한 화면에 들어오게 한다 */
+  #gl { height: calc(100dvh - 262px); min-height: 320px; }
+}
+/* 폰 가로: 높이가 짧아 설명·안내를 접고 판을 화면 안에 넣는다 */
+@media (max-height: 520px) {
+  body { padding: 8px 12px; }
+  h1 { font-size: 18px; margin-bottom: 2px; }
+  header p, .note { display: none; }
+  button { font-size: 14px; padding: 6px 12px; min-height: 38px; }
+  #bar { gap: 6px; margin-bottom: 6px; }
+  #status { font-size: 15px; flex: 1 1 auto; min-height: 0; }
+  #gl { height: calc(100dvh - 122px); min-height: 230px; }
 }
