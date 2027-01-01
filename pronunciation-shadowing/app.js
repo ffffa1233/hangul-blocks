@@ -20,6 +20,7 @@ let recBlobUrl = null, recSeconds = 0, recWpm = 0, lastAccuracy = null;
 let recFor = null, accFor = null, recAccent = 'en-US', shownKey = null;
 let lastTranscript = '', evalFor = null; // 3단계 평가 입력 (문장에 묶임)
 let recording = false, recStarting = false, bannerKind = '';
+let sttMode = store.get('ps-stt-mode', 'browser') === 'tiny' ? 'tiny' : 'browser';
 let recStartToken = 0, recStartingAt = 0, recStartTimer = 0;
 const REC_START_TIMEOUT_MS = 15000;
 
@@ -325,7 +326,37 @@ function stopExamSTT() {
   if (examRecState === 'listening') examRecState = 'idle';
   examStopRequested = false;
 }
+function setSttMode(mode) {
+  sttMode = mode; store.set('ps-stt-mode', mode);
+  $('sttBrowser').classList.toggle('on', mode === 'browser');
+  $('sttTiny').classList.toggle('on', mode === 'tiny');
+  if (mode === 'tiny') {
+    $('tinyStatus').textContent = '오프라인 인식 준비 중…';
+    window.TinyASR.ensure(msg => { $('tinyStatus').textContent = msg; })
+      .catch(err => {
+        $('tinyStatus').textContent = '오프라인 인식을 준비하지 못했어요: ' + err.message +
+          ' 브라우저 인식으로 바꿨어요.';
+        setSttMode('browser');
+      });
+  } else {
+    $('tinyStatus').textContent = '브라우저 인식을 써요. 오프라인 인식을 켜면 영어 모델 약 36MB를 한 번만 받아 기기 안에 저장해요.';
+  }
+}
+$('sttBrowser').onclick = () => { if (!recording) setSttMode('browser'); };
+$('sttTiny').onclick = () => { if (!recording) setSttMode('tiny'); };
+// 저장된 선택만 표시하고, 모델 다운로드는 토글을 누르거나 녹음할 때 시작한다
+$('sttBrowser').classList.toggle('on', sttMode === 'browser');
+$('sttTiny').classList.toggle('on', sttMode === 'tiny');
+if (sttMode === 'tiny')
+  $('tinyStatus').textContent = '오프라인 인식이 켜져 있어요. 모델은 녹음할 때 불러와요 (처음 한 번만 약 36MB 다운로드).';
+
 function startSTT(forKey, forAccent) {
+  if (sttMode === 'tiny') {
+    sttAcc.reset(); sttDead = false;
+    $('sttLive').textContent = '녹음 중… 끝나면 기기 안에서 오프라인으로 인식해요.';
+    window.TinyASR.ensure(msg => { $('tinyStatus').textContent = msg; }).catch(() => {});
+    return;
+  }
   if (sttActive && stt) { try { stt.abort(); } catch {} sttActive = false; } // stale one from last recording
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   sttAcc.reset(); sttDead = false; sttRapidEnds = 0;
@@ -588,6 +619,19 @@ async function toggleRecord() {
   try { startSTT(forKey, forAccent); }
   catch { $('sttLive').textContent = '발음 인식을 시작하지 못해 녹음만 계속합니다.'; }
 }
+// 녹음 blob을 tinyasr 입력 형식(16kHz mono float)으로 변환
+async function decodeTo16k(buf) {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  try {
+    const audio = await ctx.decodeAudioData(buf);
+    const frames = Math.max(1, Math.round(audio.duration * 16000));
+    const off = new OfflineAudioContext(1, frames, 16000);
+    const src = off.createBufferSource(); src.buffer = audio;
+    src.connect(off.destination); src.start();
+    const rendered = await off.startRendering();
+    return rendered.getChannelData(0).slice();
+  } finally { ctx.close().catch(() => {}); }
+}
 async function onRecStop(forKey, forAccent) {
   if (!recording && !stream && !recorder) return; // duplicate stop event
   recording = false; recStarting = false;
@@ -604,9 +648,27 @@ async function onRecStop(forKey, forAccent) {
   recBlobUrl = URL.createObjectURL(blob);
   setRecUI(false, `녹음 완료 (${recSeconds.toFixed(1)}초). 3단계에서 비교해 보세요.`);
   $('recBtn').disabled = false;
-  try { updateWpm(); renderDiff(forKey, forAccent); } catch {}
-  try { await drawWave(await blob.arrayBuffer(), forKey); }
+  try { updateWpm(); if (sttMode !== 'tiny') renderDiff(forKey, forAccent); } catch {}
+  let buf = null;
+  try { buf = await blob.arrayBuffer(); await drawWave(buf.slice(0), forKey); }
   catch { banner('파형 분석에 실패했어요. 녹음 재생은 가능합니다.'); }
+  if (sttMode === 'tiny' && buf) {
+    $('sttLive').textContent = '오프라인 인식 중…';
+    try {
+      const pcm = await decodeTo16k(buf);
+      const text = await window.TinyASR.transcribe(pcm, done => {
+        $('sttLive').textContent = '오프라인 인식 중… ' + Math.round(done * 100) + '%';
+      });
+      sttAcc.reset();
+      sttAcc.update([{ isFinal: true, 0: { transcript: text } }]);
+      $('sttLive').textContent = text ? '인식: ' + text : '인식된 말이 없어요.';
+      highlightRecognized(text);
+      renderDiff(forKey, forAccent);
+    } catch (err) {
+      $('sttLive').textContent = '오프라인 인식에 실패했어요: ' + err.message;
+      renderDiff(forKey, forAccent);
+    }
+  }
 }
 $('recBtn').onclick = toggleRecord;
 
