@@ -411,7 +411,70 @@
     }
     return '';
   }
+  // ---- tinyasr offline recognition helpers ----
+  // Plain-Korean explanation + whether falling back to browser STT for
+  // the NEXT recording makes sense. Kinds come from tinyasr.js errors
+  // (err.kind) or are inferred from the message for older errors.
+  function tinyErrorInfo(err) {
+    const kind = (err && err.kind) || '';
+    const msg = String((err && err.message) || err || '');
+    if (kind === 'unsupported' || /압축 해제|DecompressionStream|WebAssembly|Worker/.test(msg))
+      return { kind: 'unsupported', fallback: true,
+        message: '이 브라우저는 오프라인 인식을 지원하지 않아요. 브라우저 인식으로 바꿨어요.' };
+    if (kind === 'download' || /다운로드|fetch|network|NetworkError|Failed to fetch/i.test(msg))
+      return { kind: 'download', fallback: false,
+        message: '모델을 받지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요. ' +
+          '브라우저 인식으로 바꾸면 바로 녹음할 수 있어요.' };
+    if (kind === 'stall')
+      return { kind: 'stall', fallback: false,
+        message: '모델 다운로드가 멈춰서 중단했어요. 연결이 안정될 때 다시 시도해 주세요. ' +
+          '브라우저 인식으로 바꾸면 바로 녹음할 수 있어요.' };
+    if (kind === 'timeout')
+      return { kind: 'timeout', fallback: false,
+        message: '오프라인 인식이 너무 오래 걸려 중단했어요. 녹음은 남아 있으니 다시 인식을 눌러 보세요.' };
+    if (kind === 'corrupt')
+      return { kind: 'corrupt', fallback: false,
+        message: '저장된 모델 파일이 깨져 있어 지웠어요. 다시 인식을 누르면 새로 받아요.' };
+    if (kind === 'worker')
+      return { kind: 'worker', fallback: false,
+        message: '인식 엔진이 멈췄어요. 녹음은 남아 있으니 다시 인식을 눌러 보세요.' };
+    return { kind: 'unknown', fallback: false,
+      message: '오프라인 인식에 실패했어요' + (msg ? ': ' + msg : '') +
+        ' 녹음은 남아 있으니 다시 인식을 눌러 보세요.' };
+  }
+  // Transcription must never hang the UI forever (worker crash, wedged
+  // wasm). Budget scales with audio length: 60s base + 5x realtime.
+  function transcribeTimeoutMs(pcmLength, sampleRate) {
+    const sr = sampleRate > 0 ? sampleRate : 16000;
+    const sec = Math.max(0, (+pcmLength || 0) / sr);
+    return Math.round(60000 + sec * 5000);
+  }
+  // Old model caches (previous CACHE versions) must be deleted or they
+  // eat the storage quota forever and can shadow nothing but space.
+  function isStaleTinyCache(name, current) {
+    return typeof name === 'string' && name.startsWith('tinyasr-') && name !== current;
+  }
+  // Speech span inside a recording (first/last frame above an energy
+  // threshold), so exam WPM in offline mode is not diluted by the
+  // silence before/after speaking. Returns seconds, 0 when silent.
+  function speechSeconds(pcm, sampleRate) {
+    const sr = sampleRate > 0 ? sampleRate : 16000;
+    if (!pcm || !pcm.length) return 0;
+    const frame = Math.max(1, Math.floor(sr * 0.02)); // 20ms
+    let first = -1, last = -1;
+    for (let off = 0; off < pcm.length; off += frame) {
+      let sum = 0; const end = Math.min(pcm.length, off + frame);
+      for (let i = off; i < end; i++) sum += pcm[i] * pcm[i];
+      if (Math.sqrt(sum / (end - off)) > 0.01) {
+        if (first < 0) first = off;
+        last = end;
+      }
+    }
+    if (first < 0) return 0;
+    return Math.max(0.3, (last - first) / sr);
+  }
   const api = {
+    tinyErrorInfo, transcribeTimeoutMs, isStaleTinyCache, speechSeconds,
     wordsOf, normWord, wpm, wpmDiff, clampTargetWpm, rangeText, voiceKey,
     pitchFrameStep, canSaveAttempt, uniqueId,
     wordDiff, accuracy, trapTags, sanitizeAttempts, sanitizeCustom, clampRate,

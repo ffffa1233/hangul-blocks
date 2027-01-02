@@ -21,6 +21,8 @@ let recFor = null, accFor = null, recAccent = 'en-US', shownKey = null;
 let lastTranscript = '', evalFor = null; // 3단계 평가 입력 (문장에 묶임)
 let recording = false, recStarting = false, bannerKind = '';
 let sttMode = store.get('ps-stt-mode', 'browser') === 'tiny' ? 'tiny' : 'browser';
+let tinyBusy = false, tinyGen = 0; // 오프라인 인식 진행 중 + 옛 결과 폐기용 세대
+let lastRecBuf = null, lastRecKey = null, lastRecAccent = 'en-US'; // 인식 재시도용 녹음 보관
 let recStartToken = 0, recStartingAt = 0, recStartTimer = 0;
 const REC_START_TIMEOUT_MS = 15000;
 
@@ -43,6 +45,8 @@ function resetAttemptState() {
   recBlobUrl = null; recSeconds = 0; recWpm = 0; recFor = null;
   lastAccuracy = null; accFor = null; sttAcc.reset();
   lastTranscript = ''; evalFor = null;
+  tinyGen++; tinyBusy = false; lastRecBuf = null; lastRecKey = null;
+  $('tinyRetryBtn').hidden = true; $('recBtn').disabled = false;
   $('playMine').disabled = true;
   $('wpmOut').textContent = '';
   $('sttOut').textContent = '녹음하면 인식 결과와 단어 비교가 여기에 나와요.';
@@ -289,6 +293,7 @@ function setRecUI(live, status) {
   ['prevBtn', 'nextBtn', 'playBtn', 'cmpUS', 'cmpUK', 'accentUS', 'accentUK',
    'loopBtn', 'addCustomBtn', 'delCustomBtn', 'saveAttemptBtn'].forEach(id => { $(id).disabled = live; });
   $('playMine').disabled = live || !recBlobUrl;
+  $('sttBrowser').disabled = live; $('sttTiny').disabled = live;
   document.querySelectorAll('#catRow .cat').forEach(b => { b.disabled = live; });
 }
 function liveDraw() {
@@ -326,27 +331,42 @@ function stopExamSTT() {
   if (examRecState === 'listening') examRecState = 'idle';
   examStopRequested = false;
 }
-function setSttMode(mode) {
+let sttModeGen = 0; // 토글을 오가면 옛 준비 콜백이 상태 문구를 덮지 않게
+function paintSttMode() {
+  $('sttBrowser').classList.toggle('on', sttMode === 'browser');
+  $('sttTiny').classList.toggle('on', sttMode === 'tiny');
+  $('sttBrowser').setAttribute('aria-pressed', String(sttMode === 'browser'));
+  $('sttTiny').setAttribute('aria-pressed', String(sttMode === 'tiny'));
+}
+function setSttMode(mode, statusOverride) {
   sttMode = mode; store.set('ps-stt-mode', mode);
-  $('sttBrowser').classList.toggle('on', mode === 'browser');
-  $('sttTiny').classList.toggle('on', mode === 'tiny');
+  const gen = ++sttModeGen;
+  paintSttMode();
   if (mode === 'tiny') {
     $('tinyStatus').textContent = '오프라인 인식 준비 중…';
-    window.TinyASR.ensure(msg => { $('tinyStatus').textContent = msg; })
-      .catch(err => {
-        $('tinyStatus').textContent = '오프라인 인식을 준비하지 못했어요: ' + err.message +
-          ' 브라우저 인식으로 바꿨어요.';
-        setSttMode('browser');
-      });
+    window.TinyASR.ensure(msg => {
+      if (gen === sttModeGen && sttMode === 'tiny') $('tinyStatus').textContent = msg;
+    }).catch(err => {
+      if (gen !== sttModeGen || sttMode !== 'tiny') return; // 이미 사용자가 바꿈
+      const info = L.tinyErrorInfo(err);
+      // 지원 안 되는 브라우저면 브라우저 인식으로 되돌리고, 그 이유를
+      // 상태 문구에 남긴다 (되돌리는 호출이 문구를 덮어쓰면 안 됨).
+      if (info.fallback) setSttMode('browser', info.message);
+      else $('tinyStatus').textContent = info.message + ' 오프라인 인식을 다시 누르면 재시도해요.';
+    });
   } else {
-    $('tinyStatus').textContent = '브라우저 인식을 써요. 오프라인 인식을 켜면 영어 모델 약 36MB를 한 번만 받아 기기 안에 저장해요.';
+    $('tinyStatus').textContent = statusOverride ||
+      '브라우저 인식을 써요. 오프라인 인식을 켜면 영어 모델 약 36MB를 한 번만 받아 기기 안에 저장해요.';
   }
 }
-$('sttBrowser').onclick = () => { if (!recording) setSttMode('browser'); };
-$('sttTiny').onclick = () => { if (!recording) setSttMode('tiny'); };
+function sttToggleBlocked() {
+  return recording || recStarting || tinyBusy ||
+    (typeof examRecState !== 'undefined' && examRecState !== 'idle');
+}
+$('sttBrowser').onclick = () => { if (!sttToggleBlocked()) setSttMode('browser'); };
+$('sttTiny').onclick = () => { if (!sttToggleBlocked()) setSttMode('tiny'); };
 // 저장된 선택만 표시하고, 모델 다운로드는 토글을 누르거나 녹음할 때 시작한다
-$('sttBrowser').classList.toggle('on', sttMode === 'browser');
-$('sttTiny').classList.toggle('on', sttMode === 'tiny');
+paintSttMode();
 if (sttMode === 'tiny')
   $('tinyStatus').textContent = '오프라인 인식이 켜져 있어요. 모델은 녹음할 때 불러와요 (처음 한 번만 약 36MB 다운로드).';
 
@@ -354,7 +374,9 @@ function startSTT(forKey, forAccent) {
   if (sttMode === 'tiny') {
     sttAcc.reset(); sttDead = false;
     $('sttLive').textContent = '녹음 중… 끝나면 기기 안에서 오프라인으로 인식해요.';
-    window.TinyASR.ensure(msg => { $('tinyStatus').textContent = msg; }).catch(() => {});
+    // 준비 실패해도 녹음은 계속하고, 끝난 뒤 인식 단계에서 다시 시도하며 알린다.
+    window.TinyASR.ensure(msg => { $('tinyStatus').textContent = msg; })
+      .catch(err => { $('tinyStatus').textContent = L.tinyErrorInfo(err).message; });
     return;
   }
   if (sttActive && stt) { try { stt.abort(); } catch {} sttActive = false; } // stale one from last recording
@@ -410,12 +432,14 @@ function startSTT(forKey, forAccent) {
     $('sttLive').textContent = '발음 인식을 시작하지 못해 녹음만 계속합니다.';
   }
 }
-function renderDiff(forKey, forAccent) {
+function renderDiff(forKey, forAccent, failedMsg) {
   if (forKey !== sentenceKey()) return; // sentence changed: result no longer applies
   const cur = current(); const text = sttAcc.displayText(); // final 없으면 interim 사용
   if (!cur || !text) {
     if (!recording && recSeconds > 0) {
-      if (!sttDead)
+      // 인식 실패와 "말이 안 들림"은 다른 안내여야 한다.
+      if (failedMsg) $('sttOut').textContent = failedMsg;
+      else if (!sttDead)
         $('sttOut').textContent = '인식된 말이 없어요. 마이크 가까이에서 또렷하게 말해 보세요.';
       lastTranscript = ''; evalFor = forKey; renderEval(); // 속도만이라도 평가
     }
@@ -652,24 +676,68 @@ async function onRecStop(forKey, forAccent) {
   let buf = null;
   try { buf = await blob.arrayBuffer(); await drawWave(buf.slice(0), forKey); }
   catch { banner('파형 분석에 실패했어요. 녹음 재생은 가능합니다.'); }
-  if (sttMode === 'tiny' && buf) {
-    $('sttLive').textContent = '오프라인 인식 중…';
-    try {
-      const pcm = await decodeTo16k(buf);
-      const text = await window.TinyASR.transcribe(pcm, done => {
-        $('sttLive').textContent = '오프라인 인식 중… ' + Math.round(done * 100) + '%';
-      });
-      sttAcc.reset();
-      sttAcc.update([{ isFinal: true, 0: { transcript: text } }]);
-      $('sttLive').textContent = text ? '인식: ' + text : '인식된 말이 없어요.';
-      highlightRecognized(text);
-      renderDiff(forKey, forAccent);
-    } catch (err) {
-      $('sttLive').textContent = '오프라인 인식에 실패했어요: ' + err.message;
-      renderDiff(forKey, forAccent);
+  if (sttMode === 'tiny') {
+    if (!buf) {
+      // 녹음 데이터를 읽지 못하면 인식도 못 한다. 조용히 넘기지 않는다.
+      $('sttLive').textContent = '녹음 데이터를 읽지 못해 오프라인 인식을 하지 못했어요. 다시 녹음해 주세요.';
+      renderDiff(forKey, forAccent, '녹음 데이터를 읽지 못해 인식하지 못했어요.');
+      return;
+    }
+    lastRecBuf = buf; lastRecKey = forKey; lastRecAccent = forAccent;
+    await runTinyTranscribe(forKey, forAccent);
+  }
+}
+// 오프라인 인식 실행 (녹음 직후 + 실패 시 재시도 공용).
+// 인식 중에는 녹음 버튼을 잠그고 상태를 확실히 보여준다. 문장이 바뀌거나
+// 새 녹음이 시작되면(tinyGen 증가) 옛 결과는 버린다.
+async function runTinyTranscribe(forKey, forAccent) {
+  const gen = ++tinyGen;
+  tinyBusy = true;
+  $('tinyRetryBtn').hidden = true;
+  $('recBtn').disabled = true;
+  $('recBtn').textContent = '오프라인 인식 중…';
+  $('recStatus').textContent = '오프라인 인식 중… 끝나면 결과가 아래에 나와요.';
+  $('sttLive').textContent = window.TinyASR.isReady()
+    ? '오프라인 인식 중…'
+    : '오프라인 인식 준비 중… (모델을 받는 중이면 시간이 걸려요)';
+  try {
+    const pcm = await decodeTo16k(lastRecBuf.slice(0));
+    const text = await window.TinyASR.transcribe(pcm, (done, msg) => {
+      if (gen !== tinyGen) return;
+      // 다운로드 진행 문구(msg)와 인식 진행률(done)을 둘 다 보여준다.
+      $('sttLive').textContent = msg || ('오프라인 인식 중… ' + Math.round(done * 100) + '%');
+      if (msg) $('tinyStatus').textContent = msg;
+    });
+    if (gen !== tinyGen) return; // 문장 변경/새 녹음으로 폐기됨
+    sttAcc.reset();
+    sttAcc.update([{ isFinal: true, 0: { transcript: text } }]);
+    $('sttLive').textContent = text ? '인식: ' + text : '인식된 말이 없어요.';
+    highlightRecognized(text);
+    $('recStatus').textContent = '오프라인 인식 완료. 3단계에서 비교해 보세요.';
+    renderDiff(forKey, forAccent);
+  } catch (err) {
+    if (gen !== tinyGen) return;
+    const info = L.tinyErrorInfo(err);
+    $('sttLive').textContent = info.message;
+    $('recStatus').textContent = '오프라인 인식에 실패했어요. 녹음은 남아 있어요.';
+    // 녹음이 남아 있으니 다시 녹음하지 않고 인식만 재시도할 수 있다.
+    // 지원 안 되는 브라우저면 재시도해도 소용없으니 브라우저 인식으로 돌린다.
+    if (info.fallback) setSttMode('browser', info.message);
+    else $('tinyRetryBtn').hidden = false;
+    sttAcc.reset();
+    renderDiff(forKey, forAccent, info.message);
+  } finally {
+    if (gen === tinyGen) {
+      tinyBusy = false;
+      $('recBtn').disabled = false;
+      $('recBtn').innerHTML = '● 녹음 시작 <span class="kbd">Space</span>';
     }
   }
 }
+$('tinyRetryBtn').onclick = () => {
+  if (tinyBusy || recording || !lastRecBuf || lastRecKey !== sentenceKey()) return;
+  runTinyTranscribe(lastRecKey, lastRecAccent);
+};
 $('recBtn').onclick = toggleRecord;
 
 // ---------- 3. 비교 ----------
@@ -818,6 +886,18 @@ const examAcc = L.createTranscriptAccumulator(); // 중복 누적 방지 (logic.
 let examRecState = 'idle', examStopRequested = false, examFatalError = '';
 let examGen = 0, examStopAt = 0, examFirstResultAt = 0, examLastResultAt = 0;
 let examRestartTimer = 0, examForceTimer = 0, examStartedAt = 0, examRapidEnds = 0;
+// 오프라인(tinyasr) 발음 시험: 마이크 녹음 -> 끝나면 기기 안에서 인식
+let examRecorder = null, examChunks = [], examStream = null, examTimerId = 0;
+let examTinyRetryBuf = null; // 인식 실패 시 다시 녹음하지 않고 재인식할 녹음
+function stopExamCapture() {
+  clearInterval(examTimerId);
+  if (examRecorder && examRecorder.state !== 'inactive') {
+    examRecorder.onstop = null;
+    try { examRecorder.stop(); } catch {}
+  }
+  examRecorder = null; examChunks = [];
+  if (examStream) { examStream.getTracks().forEach(t => t.stop()); examStream = null; }
+}
 const examTypeName = t => ({ dictation: '받아쓰기', vocab: '단어 퀴즈', pron: '발음 시험' })[t] || t;
 function examSpeak(text) {
   if (!('speechSynthesis' in window)) { banner('TTS를 지원하지 않는 브라우저예요.'); return; }
@@ -858,6 +938,7 @@ $('examStartBtn').onclick = () => {
 $('examQuitBtn').onclick = () => endExam(false);
 function endExam(finished) {
   examGen++; // 늦게 도착한 옛 인식 콜백이 새 시험을 채점하지 못하게
+  stopExamCapture(); examTinyRetryBuf = null;
   clearTimeout(examRestartTimer); clearTimeout(examForceTimer);
   examRecState = 'idle'; examStopRequested = false; examFatalError = '';
   if (examSTT) { try { examSTT.abort(); } catch {} examSTT = null; }
@@ -895,7 +976,8 @@ function endExam(finished) {
 function showExamQuestion() {
   const item = exam.items[exam.i];
   exam.answered = false; exam.retrying = false;
-  examGen++; clearTimeout(examRestartTimer); clearTimeout(examForceTimer);
+  examGen++; stopExamCapture(); examTinyRetryBuf = null;
+  clearTimeout(examRestartTimer); clearTimeout(examForceTimer);
   examRecState = 'idle'; examStopRequested = false; examFatalError = '';
   examAcc.reset();
   if (examSTT) { try { examSTT.abort(); } catch {} examSTT = null; }
@@ -926,7 +1008,18 @@ function showExamQuestion() {
   } else {
     $('examPrompt').textContent = item.text;
     $('examKo').textContent = showKo ? (item.ko || '') : '';
-    $('examFeedback').textContent = '녹음 버튼을 누르고 문장을 읽으세요. 다시 누르면 채점해요.';
+    $('examFeedback').textContent = sttMode === 'tiny'
+      ? '녹음 버튼을 누르고 문장을 읽으세요. 다시 누르면 기기 안에서 오프라인으로 인식해 채점해요.'
+      : '녹음 버튼을 누르고 문장을 읽으세요. 다시 누르면 채점해요.';
+    if (sttMode === 'tiny') {
+      // 모델을 미리 준비해 첫 문제에서 기다리지 않게 한다.
+      const gen = examGen;
+      window.TinyASR.ensure(msg => { $('tinyStatus').textContent = msg; })
+        .catch(err => {
+          if (gen === examGen && exam && examRecState === 'idle')
+            $('examFeedback').textContent = L.tinyErrorInfo(err).message;
+        });
+    }
   }
 }
 function finishQuestion(score, feedback) {
@@ -935,7 +1028,7 @@ function finishQuestion(score, feedback) {
   // 첫 채점은 기록, 채점 후 다시 녹음하면 같은 문제 점수를 교체 (이중 계산 없음)
   const applied = L.applyExamScore(exam, item, score);
   if (!applied) return;
-  exam.retrying = false;
+  exam.retrying = false; examTinyRetryBuf = null;
   $('examFeedback').textContent = feedback +
     (exam.type === 'pron' ? ' 다시 녹음하면 이 점수가 새 점수로 바뀌어요.' : '');
   if (exam.type === 'pron') {
@@ -974,14 +1067,16 @@ $('examInput').addEventListener('keydown', e => {
 });
 function examRecResetUI(msg) {
   examRecState = 'idle'; examStopRequested = false;
+  clearInterval(examTimerId);
   if (exam) exam.retrying = false;
   $('examRecBtn').disabled = false;
-  $('examRecBtn').textContent = exam && exam.answered ? '↻ 다시 녹음' : '● 녹음 시작';
+  $('examRecBtn').textContent = examTinyRetryBuf ? '↻ 다시 인식'
+    : exam && exam.answered ? '↻ 다시 녹음' : '● 녹음 시작';
   $('examRecBtn').classList.remove('on');
   if (exam && exam.answered) $('examNextBtn').disabled = false;
   if (msg) $('examFeedback').textContent = msg;
 }
-function scoreExamPron(gen, qIndex) {
+function scoreExamPron(gen, qIndex, secondsOverride) {
   if (gen !== examGen || !exam || (exam.answered && !exam.retrying) || exam.i !== qIndex) {
     // Stale callback for the current question must not leave the button
     // stuck disabled on '채점 중…' forever.
@@ -1001,7 +1096,9 @@ function scoreExamPron(gen, qIndex) {
   const totalSec = Math.max(0.5, ((examStopAt || Date.now()) - examRecStart) / 1000);
   const speechSec = examFirstResultAt && examLastResultAt > examFirstResultAt
     ? (examLastResultAt - examFirstResultAt) / 1000 + 0.5 : 0;
-  const seconds = speechSec >= 1 ? Math.min(speechSec, totalSec) : totalSec;
+  // 오프라인 모드는 녹음에서 잰 실제 발화 구간(secondsOverride)을 쓴다.
+  const seconds = secondsOverride > 0 ? secondsOverride
+    : speechSec >= 1 ? Math.min(speechSec, totalSec) : totalSec;
   const acc = L.accuracy(item.text, transcript);
   const myWpm = L.wpm(L.wordsOf(item.text).length, seconds);
   const score = L.pronScore(acc, myWpm, $('targetWpm').value);
@@ -1014,10 +1111,141 @@ function scoreExamPron(gen, qIndex) {
   examRecResetUI();
   finishQuestion(score, `${score}점 · 단어 일치율 ${acc}% · 속도 ${myWpm} WPM (목표 ${L.clampTargetWpm($('targetWpm').value)})`);
 }
+// 오프라인 발음 시험 채점: 보관한 녹음을 인식해 채점한다.
+// 실패하면 녹음을 버리지 않고 "다시 인식"으로 재시도할 수 있다.
+async function scoreExamTiny(gen, qIndex, buf) {
+  try {
+    const pcm = await decodeTo16k(buf.slice(0));
+    const seconds = L.speechSeconds(pcm, 16000) ||
+      Math.max(0.5, (examStopAt - examRecStart) / 1000);
+    const text = await window.TinyASR.transcribe(pcm, (done, msg) => {
+      if (gen !== examGen) return;
+      $('examFeedback').textContent = msg || ('오프라인 인식 중… ' + Math.round(done * 100) + '%');
+      if (msg) $('tinyStatus').textContent = msg;
+    });
+    if (gen !== examGen || !exam || exam.i !== qIndex) return; // 종료/다음 문제로 폐기
+    examTinyRetryBuf = null;
+    examAcc.reset();
+    examAcc.update([{ isFinal: true, 0: { transcript: text } }]);
+    scoreExamPron(gen, qIndex, seconds);
+  } catch (err) {
+    if (gen !== examGen || !exam || exam.i !== qIndex) return;
+    const info = L.tinyErrorInfo(err);
+    if (info.fallback) {
+      examTinyRetryBuf = null;
+      setSttMode('browser', info.message);
+      examRecResetUI(info.message + ' 브라우저 인식으로 다시 녹음해 주세요.');
+    } else {
+      examTinyRetryBuf = buf;
+      examRecResetUI(info.message + ' 녹음은 남아 있으니 “다시 인식”을 눌러 주세요.');
+    }
+  }
+}
+async function startExamTiny() {
+  stopMainSTT();
+  exam.retrying = !!exam.answered;
+  $('examNextBtn').disabled = true;
+  examAcc.reset(); examFatalError = ''; examStopRequested = false;
+  examTinyRetryBuf = null;
+  const gen = ++examGen, qIndex = exam.i;
+  examRecState = 'listening'; // 마이크 여는 동안의 중복 탭도 정지로 처리되지 않게 아래서 구분
+  $('examRecBtn').disabled = true;
+  $('examRecBtn').textContent = '마이크 여는 중…';
+  $('examFeedback').textContent = '마이크 권한을 확인하는 중… 권한 창이 떴다면 “허용”을 눌러 주세요.';
+  let micStream;
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (e) {
+    if (gen !== examGen) return;
+    examRecResetUI(L.micErrorMessage(e && e.name));
+    return;
+  }
+  if (gen !== examGen || !exam || exam.i !== qIndex) {
+    micStream.getTracks().forEach(t => t.stop());
+    return;
+  }
+  examStream = micStream; examChunks = [];
+  try {
+    const mime = L.pickRecorderMimeType(
+      window.MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported.bind(MediaRecorder));
+    examRecorder = mime ? new MediaRecorder(examStream, { mimeType: mime })
+      : new MediaRecorder(examStream);
+  } catch (e) {
+    stopExamCapture();
+    examRecResetUI(L.micErrorMessage(e && e.name));
+    return;
+  }
+  examRecorder.ondataavailable = e => e.data.size && examChunks.push(e.data);
+  examRecorder.onstop = async () => {
+    const blob = new Blob(examChunks, { type: (examRecorder && examRecorder.mimeType) || 'audio/webm' });
+    stopExamCapture();
+    if (gen !== examGen || !exam || exam.i !== qIndex) return;
+    let buf = null;
+    try { buf = await blob.arrayBuffer(); } catch {}
+    if (!buf) { examRecResetUI('녹음 데이터를 읽지 못했어요. 다시 녹음해 주세요.'); return; }
+    $('examFeedback').textContent = '오프라인 인식 중…';
+    scoreExamTiny(gen, qIndex, buf);
+  };
+  examRecorder.onerror = () => {
+    if (gen !== examGen) return;
+    stopExamCapture();
+    examRecResetUI('녹음 중 오류가 났어요. 다시 눌러 주세요.');
+  };
+  examStream.getAudioTracks().forEach(t => {
+    t.onended = () => { if (examRecState === 'listening' && gen === examGen) $('examRecBtn').click(); };
+  });
+  examRecStart = Date.now(); examStopAt = 0;
+  try { examRecorder.start(); } catch (e) {
+    stopExamCapture();
+    examRecResetUI(L.micErrorMessage(e && e.name));
+    return;
+  }
+  $('examRecBtn').disabled = false;
+  $('examRecBtn').textContent = '■ 녹음 정지하고 채점';
+  $('examRecBtn').classList.add('on');
+  const tick = () => {
+    if (gen !== examGen || examRecState !== 'listening') return;
+    $('examFeedback').textContent = '🔴 녹음 중… ' +
+      ((Date.now() - examRecStart) / 1000).toFixed(1) +
+      '초 · 문장을 읽으세요. 다 읽으면 버튼을 다시 누르세요. (오프라인 인식)';
+  };
+  tick(); examTimerId = setInterval(tick, 100);
+  // 모델 준비는 녹음과 병행 (실패 안내는 채점 단계에서)
+  window.TinyASR.ensure(msg => { $('tinyStatus').textContent = msg; }).catch(() => {});
+}
 $('examRecBtn').onclick = () => {
   // Blocked taps explain themselves instead of silently doing nothing.
   const blocked = L.examRecordBlockReason(exam, examRecState);
   if (blocked) { $('examFeedback').textContent = blocked; banner(blocked); return; }
+  if (sttMode === 'tiny') {
+    if (examRecState === 'listening') {
+      if (!examRecorder) return; // 마이크 여는 중 (버튼 비활성 상태)
+      examRecState = 'stopping'; examStopAt = Date.now();
+      clearInterval(examTimerId);
+      $('examRecBtn').disabled = true;
+      $('examRecBtn').textContent = '채점 중…';
+      $('examRecBtn').classList.remove('on');
+      $('examFeedback').textContent = '오프라인 인식 중…';
+      try { examRecorder.stop(); } catch { stopExamCapture(); examRecResetUI('녹음을 멈추지 못했어요. 다시 눌러 주세요.'); }
+      return;
+    }
+    if (examTinyRetryBuf) { // 인식만 재시도 (다시 녹음하지 않음)
+      exam.retrying = !!exam.answered;
+      $('examNextBtn').disabled = true;
+      examRecState = 'stopping'; examStopAt = examStopAt || Date.now();
+      $('examRecBtn').disabled = true;
+      $('examRecBtn').textContent = '채점 중…';
+      $('examFeedback').textContent = '오프라인 인식 중…';
+      scoreExamTiny(examGen, exam.i, examTinyRetryBuf);
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+      $('examFeedback').textContent = '이 브라우저는 녹음을 지원하지 않아요. 마이크 녹음은 HTTPS 또는 localhost에서만 동작합니다.';
+      return;
+    }
+    startExamTiny();
+    return;
+  }
   if (examRecState === 'listening') {
     // 다시 누르면 종료·채점. 인식이 자동 재시작 대기 중이면 바로 채점.
     examRecState = 'stopping'; examStopRequested = true; examStopAt = Date.now();
@@ -1034,7 +1262,7 @@ $('examRecBtn').onclick = () => {
     return;
   }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { exam.retrying = false; $('examNextBtn').disabled = false; $('examFeedback').textContent = '이 브라우저는 발음 인식을 지원하지 않아요. Chrome/Edge를 써 주세요.'; return; }
+  if (!SR) { exam.retrying = false; $('examNextBtn').disabled = false; $('examFeedback').textContent = '이 브라우저는 브라우저 발음 인식을 지원하지 않아요. 2단계에서 오프라인 인식(tinyasr)을 켜면 이 브라우저에서도 발음 시험을 볼 수 있어요.'; return; }
   stopMainSTT(); // 메인 인식이 마이크를 잡고 있으면 시험 인식이 안 열림
   exam.retrying = !!exam.answered; // 채점 후 재녹음이면 점수 교체 모드
   $('examNextBtn').disabled = true; // 재녹음 중 다음 문제로 넘어가면 상태가 꼬임

@@ -128,7 +128,7 @@ t('source guards (DOM behaviour)', () => {
   // accurate STT privacy wording + bumped asset version
   assert.ok(html.includes('인식 서버로 전송될 수 있습니다'));
   assert.ok(!html.includes('모든 처리는 브라우저 안에서만'));
-  assert.ok(html.includes('ps-tinyasr20270101'));
+  assert.ok(html.includes('ps-tinyasr20270102'));
 });
 
 
@@ -334,5 +334,44 @@ t('pickRecorderMimeType probes support instead of assuming', () => {
   assert.equal(L.pickRecorderMimeType(() => false), ''); // browser chooses
   assert.equal(L.pickRecorderMimeType(null), '');
   assert.equal(L.pickRecorderMimeType(() => { throw new Error('x'); }), '');
+});
+t('tinyErrorInfo: failure kinds get plain guidance + fallback policy', () => {
+  const mk = kind => Object.assign(new Error('x'), { kind });
+  assert.equal(L.tinyErrorInfo(mk('unsupported')).fallback, true);
+  assert.equal(L.tinyErrorInfo(mk('download')).fallback, false);
+  assert.ok(L.tinyErrorInfo(mk('download')).message.includes('다시 시도'));
+  assert.ok(L.tinyErrorInfo(mk('stall')).message.includes('멈춰'));
+  assert.ok(L.tinyErrorInfo(mk('timeout')).message.includes('녹음은 남아'));
+  assert.ok(L.tinyErrorInfo(mk('corrupt')).message.includes('지웠어요'));
+  assert.ok(L.tinyErrorInfo(mk('worker')).message.includes('다시 인식'));
+  assert.ok(L.tinyErrorInfo(new Error('Failed to fetch')).kind === 'download');
+  assert.ok(L.tinyErrorInfo(null).message.length > 0);
+});
+t('transcribeTimeoutMs scales with audio, never zero', () => {
+  assert.equal(L.transcribeTimeoutMs(0, 16000), 60000);
+  assert.equal(L.transcribeTimeoutMs(16000 * 10, 16000), 110000);
+  assert.ok(L.transcribeTimeoutMs(16000 * 60, 16000) > L.transcribeTimeoutMs(16000, 16000));
+});
+t('isStaleTinyCache only matches old tinyasr caches', () => {
+  assert.equal(L.isStaleTinyCache('tinyasr-en-v0', 'tinyasr-en-v1'), true);
+  assert.equal(L.isStaleTinyCache('tinyasr-en-v1', 'tinyasr-en-v1'), false);
+  assert.equal(L.isStaleTinyCache('other-app', 'tinyasr-en-v1'), false);
+  assert.equal(L.isStaleTinyCache(null, 'tinyasr-en-v1'), false);
+});
+t('speechSeconds trims silence, silent recording is 0', () => {
+  const sr = 16000, pcm = new Float32Array(sr * 4); // 4s, speech 1s..3s
+  for (let i = sr; i < sr * 3; i++) pcm[i] = 0.2 * Math.sin(i / 10);
+  const s = L.speechSeconds(pcm, sr);
+  assert.ok(s > 1.8 && s < 2.2, String(s));
+  assert.equal(L.speechSeconds(new Float32Array(sr), sr), 0);
+  assert.equal(L.speechSeconds(null, sr), 0);
+  assert.equal(L.speechSeconds(new Float32Array(0), sr), 0);
+});
+t('empty transcript diff/eval does not break', () => {
+  assert.deepEqual(L.wordDiff('hello world', '').map(d => d.type), ['miss', 'miss']);
+  assert.equal(L.accuracy('hello world', ''), 0);
+  const ev = L.evaluateRecording({ original: 'hello world', transcript: '', actualWpm: 0, targetWpm: 150, traps: [] });
+  assert.equal(ev.hasTranscript, false);
+  assert.equal(ev.score, null);
 });
 console.log(n + ' tests passed');

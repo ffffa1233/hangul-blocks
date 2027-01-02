@@ -35,7 +35,7 @@ t('step flow and collapsed secondary', () => {
   for (const s of ['1</span> 듣기', '2</span> 따라 말하기', '3</span> 비교하기'])
     assert.ok(html.includes(s), s);
   assert.ok((html.match(/<details/g) || []).length >= 4); // 보이스/내문장/목표·저장/기록 접힘
-  assert.ok(html.includes('ps-tinyasr20270101'));
+  assert.ok(html.includes('ps-tinyasr20270102'));
   assert.ok(!html.includes('ps20261218"'));
 });
 
@@ -81,7 +81,7 @@ t('pron exam state machine guards', () => {
   assert.ok(app.includes('examAcc.displayText()'));          // interim fallback 채점
   assert.ok(app.includes('if (exam) return;'));              // 시험 중 단축키 차단
   assert.ok(app.includes('L.applyExamScore(exam, item, score)')); // 재녹음 점수 교체
-  assert.ok(html.includes('ps-tinyasr20270101'));
+  assert.ok(html.includes('ps-tinyasr20270102'));
 });
 t('exam re-record after scoring wired', () => {
   assert.ok(app.includes('↻ 다시 녹음'));
@@ -112,14 +112,13 @@ t('record start never silently no-ops', () => {
   assert.ok(app.includes('L.micErrorMessage(e && e.name)')); // 오류 이유 표시
   assert.ok(app.includes("채점을 마치지 못했어요"));          // 채점 중 버튼 고착 방지
   assert.ok(app.includes('tryStart(attempt + 1)'));          // 시험 인식 시작 재시도
-  assert.ok(html.includes('ps-tinyasr20270101'));
+  assert.ok(html.includes('ps-tinyasr20270102'));
 });
-console.log(n + ' ui tests passed');
 
 t('tinyasr offline STT option', () => {
   for (const id of ['sttBrowser', 'sttTiny', 'tinyStatus'])
     assert.ok(html.includes(`id="${id}"`), id);
-  assert.ok(html.includes('tinyasr.js?v=ps-tinyasr20270101'));
+  assert.ok(html.includes('tinyasr.js?v=ps-tinyasr20270102'));
   assert.ok(app.includes("store.get('ps-stt-mode'"));
   assert.ok(app.includes('window.TinyASR.transcribe'));
   assert.ok(app.includes('decodeTo16k'));
@@ -128,3 +127,38 @@ t('tinyasr offline STT option', () => {
   assert.ok(tiny.includes('caches.open'));
   assert.ok(tiny.includes('tinyasr_file_new'));
 });
+
+t('tinyasr audit 20270102: exam pron uses offline mode too', () => {
+  assert.ok(app.includes("if (sttMode === 'tiny')"));       // 시험 버튼 분기
+  assert.ok(app.includes('startExamTiny'));
+  assert.ok(app.includes('scoreExamTiny(gen, qIndex, buf)'));
+  assert.ok(app.includes('L.speechSeconds(pcm, 16000)'));   // 침묵 제외 속도
+  assert.ok(app.includes('examTinyRetryBuf'));              // 실패 시 재인식
+  assert.ok(app.includes('stopExamCapture()'));             // 종료/다음 문제 정리
+  assert.ok(html.includes('발음 시험은 2단계에서 고른 인식 방식'));
+});
+t('tinyasr audit 20270102: failure never hangs or silently loses recording', () => {
+  const tiny = fs.readFileSync(new URL('../tinyasr.js', import.meta.url), 'utf8');
+  assert.ok(tiny.includes('STALL_MS'));                      // 다운로드 멈춤 중단
+  assert.ok(tiny.includes('evictCache'));                    // 깨진 캐시 삭제
+  assert.ok(tiny.includes('dropStaleCaches'));               // 옛 캐시 정리
+  assert.ok(tiny.includes('저장하지 못했어요'));              // 캐시 저장 실패 안내
+  assert.ok(tiny.includes('killWorker'));                    // 워커 사망 시 대기 해제
+  assert.ok(tiny.includes('transcribeTimeoutMs'));           // 인식 시간 제한
+  assert.ok(html.includes('id="tinyRetryBtn"'));             // 재인식 버튼
+  assert.ok(app.includes('runTinyTranscribe(forKey, forAccent)'));
+  assert.ok(app.includes('tinyGen'));                        // 옛 결과 폐기
+  assert.ok(app.includes('L.tinyErrorInfo(err)'));
+  // 실패 문구가 브라우저 모드 전환에 덮이지 않음
+  assert.ok(app.includes("setSttMode('browser', info.message)"));
+  assert.ok(!app.includes("브라우저 인식으로 바꿨어요.';\n        setSttMode('browser');"));
+});
+t('tinyasr audit 20270102: toggle state visible + locked while busy', () => {
+  assert.ok(html.includes('id="sttTiny" class="seg" aria-pressed="false"'));
+  assert.ok(app.includes("setAttribute('aria-pressed'"));
+  assert.ok(app.includes("$('sttBrowser').disabled = live"));
+  assert.ok(app.includes('sttToggleBlocked()'));
+  assert.ok(css.includes('@media(max-height:500px)'));       // 폰 가로
+  assert.ok(css.includes('#examRecBtn{min-height:60px'));
+});
+console.log(n + ' ui tests passed');

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>US vs UK 발음 섀도잉</title>
-<link rel="stylesheet" href="styles.css?v=ps-tinyasr20270101">
+<link rel="stylesheet" href="styles.css?v=ps-tinyasr20270102">
 </head>
 <body>
 <header>
@@ -84,11 +84,12 @@
       <canvas id="wave" width="900" height="200" aria-label="녹음 파형"></canvas>
       <p class="muted small" id="recHint">녹음과 발음 인식(STT)을 한 번에 합니다. 인식 억양은 1단계에서 고른 억양을 따라요.</p>
       <div class="segmented" role="group" aria-label="인식 방식">
-        <button id="sttBrowser" class="seg on">브라우저 인식</button>
-        <button id="sttTiny" class="seg">오프라인 인식 (tinyasr)</button>
+        <button id="sttBrowser" class="seg on" aria-pressed="true">브라우저 인식</button>
+        <button id="sttTiny" class="seg" aria-pressed="false">오프라인 인식 (tinyasr)</button>
       </div>
-      <p class="muted small" id="tinyStatus">오프라인 인식을 켜면 영어 모델 약 36MB를 한 번만 받아 기기 안에 저장해요. 이후에는 인터넷 없이, 음성이 밖으로 나가지 않고 인식해요. 녹음이 끝난 뒤 한 번에 인식해요.</p>
+      <p class="muted small" id="tinyStatus" role="status" aria-live="polite">오프라인 인식을 켜면 영어 모델 약 36MB를 한 번만 받아 기기 안에 저장해요. 이후에는 인터넷 없이, 음성이 밖으로 나가지 않고 인식해요. 녹음이 끝난 뒤 한 번에 인식하고, 시험 모드 발음 시험도 이 방식을 따라요.</p>
       <p id="sttLive" class="stt-live" aria-live="polite"></p>
+      <button id="tinyRetryBtn" class="btn" hidden>↻ 녹음은 그대로, 다시 인식</button>
     </div>
     <button id="recBtn" class="btn rec huge">● 녹음 시작 <span class="kbd">Space</span></button>
   </section>
@@ -143,7 +144,7 @@
       <button id="examStartBtn" class="btn primary">시험 시작</button>
       <button id="examQuitBtn" class="btn danger" hidden>시험 그만</button>
     </div>
-    <p class="muted small">지금 고른 카테고리 문장에서 출제돼요. 받아쓰기는 문장이 가려지고 소리만 들려요.</p>
+    <p class="muted small">지금 고른 카테고리 문장에서 출제돼요. 받아쓰기는 문장이 가려지고 소리만 들려요. 발음 시험은 2단계에서 고른 인식 방식(브라우저/오프라인)을 따라요.</p>
     <div id="examBox" hidden>
       <p id="examProgress" class="muted"></p>
       <p id="examPrompt" class="panel-sentence"></p>
@@ -177,11 +178,11 @@
   </section>
 </main>
 <footer class="muted small">
-  단축키: Space 녹음 시작/정지 · 1 US · 2 UK · 3 내 녹음 · R 반복 켜기/끄기. 녹음·기록은 이 브라우저에만 저장되지만, 발음 인식(STT)은 브라우저에 따라 음성이 인식 서버로 전송될 수 있습니다(Chrome 등).
+  단축키: Space 녹음 시작/정지 · 1 US · 2 UK · 3 내 녹음 · R 반복 켜기/끄기. 녹음·기록은 이 브라우저에만 저장되지만, 브라우저 인식은 브라우저에 따라 음성이 인식 서버로 전송될 수 있습니다(Chrome 등). 오프라인 인식(tinyasr)은 음성이 기기 밖으로 나가지 않습니다.
 </footer>
-<script src="logic.js?v=ps-tinyasr20270101"></script>
-<script src="data.js?v=ps-tinyasr20270101"></script>
-<script src="tinyasr.js?v=ps-tinyasr20270101"></script>
-<script src="app.js?v=ps-tinyasr20270101"></script>
+<script src="logic.js?v=ps-tinyasr20270102"></script>
+<script src="data.js?v=ps-tinyasr20270102"></script>
+<script src="tinyasr.js?v=ps-tinyasr20270102"></script>
+<script src="app.js?v=ps-tinyasr20270102"></script>
 </body>
 </html>
