@@ -37,6 +37,106 @@
   }
   // Voice identity: same name can exist for several languages.
   function voiceKey(name, lang) { return String(name || '') + '\u0001' + String(lang || ''); }
+  // ---- TTS voice accent classification (US vs UK must never silently merge) ----
+  // Android engines report lang inconsistently: en-GB, en_GB, en-gb, sometimes
+  // just "en" with the accent only in the name ("Google UK English Female").
+  function normalizeVoiceLang(lang) {
+    let s = String(lang || '').trim().toLowerCase().replace(/_/g, '-');
+    s = s.replace(/^eng(?=-|$)/, 'en').replace(/-gbr(?=-|$)/, '-gb')
+      .replace(/-usa(?=-|$)/, '-us').replace(/-uk(?=-|$)/, '-gb');
+    return s;
+  }
+  const UK_NAME_HINT = /(uk english|british|united kingdom|english \(uk\)|english \(united kingdom\)|en-gb|england)/i;
+  const US_NAME_HINT = /(us english|american|united states|english \(us\)|english \(united states\)|en-us)/i;
+  // Known Apple voice names, used only when lang carries no region at all.
+  const UK_KNOWN_NAMES = ['daniel', 'kate', 'serena', 'oliver', 'martha', 'arthur'];
+  const US_KNOWN_NAMES = ['samantha', 'alex', 'fred', 'aaron', 'nicky'];
+  // Returns 'en-US' | 'en-GB' | 'en-other' | null (not an English voice).
+  function voiceAccent(voice) {
+    if (!voice) return null;
+    const lang = normalizeVoiceLang(voice.lang);
+    const name = String(voice.name || '');
+    if (/^en-us($|-)/.test(lang)) return 'en-US';
+    if (/^en-gb($|-)/.test(lang)) return 'en-GB';
+    if (/^en($|-)/.test(lang)) {
+      if (lang !== 'en') return 'en-other'; // en-AU, en-IN, ... a third accent
+      // Generic "en": the name is the only accent signal left.
+      if (UK_NAME_HINT.test(name)) return 'en-GB';
+      if (US_NAME_HINT.test(name)) return 'en-US';
+      const first = name.trim().toLowerCase().split(/[\s(]/)[0];
+      if (UK_KNOWN_NAMES.includes(first)) return 'en-GB';
+      if (US_KNOWN_NAMES.includes(first)) return 'en-US';
+      return 'en-other';
+    }
+    return null;
+  }
+  // Novelty voices (macOS lists many en-US ones first) must not become the
+  // default reading voice; natural/neural and well-known voices rank higher.
+  const NOVELTY_NAME = /(novelty|whisper|zarvox|trinoids|boing|bubbles|cellos|organ|bad news|good news|bells|hysterical|deranged|pipe organ|albert|junior|ralph|kathy|princess|bruce|agnes|vicki|victoria \(|wobble|jester|superstar|grandma|grandpa|eddy|flo|reed|rocko|sandy|shelley)/i;
+  function voiceScore(voice) {
+    const name = String((voice && voice.name) || '');
+    let score = 0;
+    if (/(natural|neural|premium|enhanced)/i.test(name)) score += 40;
+    if (/(google|microsoft|samsung)/i.test(name)) score += 20;
+    if (/\b(samantha|alex|daniel|kate|serena|aria|jenny|ryan|sonia|libby|maisie|guy|christopher|eric|michelle)\b/i.test(name)) score += 15;
+    if (voice && voice.default) score += 5;
+    if (NOVELTY_NAME.test(name)) score -= 100;
+    return score;
+  }
+  function classifyVoices(voices) {
+    const out = { 'en-US': [], 'en-GB': [], other: [] };
+    (voices || []).forEach(v => {
+      const a = voiceAccent(v);
+      if (a === 'en-US' || a === 'en-GB') out[a].push(v);
+      else if (a === 'en-other') out.other.push(v);
+    });
+    // Stable best-first order inside each accent.
+    ['en-US', 'en-GB', 'other'].forEach(k =>
+      out[k] = out[k].map((v, i) => [v, i])
+        .sort((x, y) => voiceScore(y[0]) - voiceScore(x[0]) || x[1] - y[1])
+        .map(x => x[0]));
+    return out;
+  }
+  // Pick the voice for one accent. An explicit user choice (preferredKey)
+  // always wins, even if it is the other accent — but then exact=false so
+  // the UI can say so. Without a choice, only a voice OF THAT ACCENT is
+  // picked; if the device has none, voice=null and the caller must ask the
+  // engine by lang only. Never silently substitute the other accent: that
+  // is exactly what made US and UK sound identical.
+  function pickVoice(voices, accent, preferredKey) {
+    const list = voices || [];
+    if (preferredKey === 'auto') {
+      // Explicit "device default": no voice forced, lang request only.
+      const hasExact = (classifyVoices(list)[accent] || []).length > 0;
+      return { voice: null, exact: false, chosen: true, auto: true, missing: !hasExact };
+    }
+    if (preferredKey) {
+      const chosen = list.find(v => voiceKey(v.name, v.lang) === preferredKey);
+      if (chosen) return { voice: chosen, exact: voiceAccent(chosen) === accent, chosen: true, missing: false };
+    }
+    const exact = classifyVoices(list)[accent] || [];
+    if (exact.length) return { voice: exact[0], exact: true, chosen: false, missing: false };
+    return { voice: null, exact: false, chosen: false, missing: true };
+  }
+  // Whole-device picture for the status line: what will actually play for
+  // each accent, whether both end up the same voice, and what is missing.
+  function voiceStatus(voices, usKey, ukKey) {
+    const us = pickVoice(voices, 'en-US', usKey);
+    const uk = pickVoice(voices, 'en-GB', ukKey);
+    const sameVoice = !!(us.voice && uk.voice &&
+      voiceKey(us.voice.name, us.voice.lang) === voiceKey(uk.voice.name, uk.voice.lang));
+    const sameName = !!(us.voice && uk.voice && !sameVoice &&
+      String(us.voice.name || '').trim().toLowerCase() ===
+      String(uk.voice.name || '').trim().toLowerCase());
+    // missing = the device has no voice of that accent at all, even if the
+    // user picked a substitute; install guidance still applies then.
+    const groups = classifyVoices(voices);
+    const missing = [];
+    if (!groups['en-US'].length) missing.push('en-US');
+    if (!groups['en-GB'].length) missing.push('en-GB');
+    return { us, uk, sameVoice, sameName, missing,
+      loaded: !!(voices && voices.length) };
+  }
   // Step (in frames) so pitch analysis touches at most maxFrames frames,
   // however long the recording is.
   function pitchFrameStep(totalFrames, maxFrames) {
@@ -473,9 +573,47 @@
     if (first < 0) return 0;
     return Math.max(0.3, (last - first) / sr);
   }
+  // ---- 내장 음성 (미리 생성한 문장별 mp3) ----
+  // clip = { d: 전체 길이(초), w: 단어별 시작 위치(전체 대비 비율), a: data URI }
+  // A-B 구간은 단어 시작 비율로 잘라 재생한다. 비율은 음소 수 기반 추정이라
+  // 앞뒤로 여유를 둬서 첫/끝 단어가 잘리지 않게 한다.
+  function clipSlice(clip, ab) {
+    const d = clip && +clip.d > 0 ? +clip.d : 0;
+    const w = clip && Array.isArray(clip.w) ? clip.w : [];
+    if (!d || !Array.isArray(ab) || !ab.length || !w.length)
+      return { start: 0, end: d };
+    const lo = Math.min(Math.max(0, Math.min(...ab)), w.length - 1);
+    const hi = ab.length === 1 ? w.length - 1
+      : Math.min(Math.max(0, Math.max(...ab)), w.length - 1);
+    const start = Math.max(0, (w[lo] || 0) * d - 0.08);
+    const endFrac = hi + 1 < w.length ? w[hi + 1] : 1;
+    const end = Math.min(d, endFrac * d + 0.18);
+    return { start, end: Math.max(end, Math.min(d, start + 0.2)) };
+  }
+  // 내 문장 온라인 TTS: 한 번에 보낼 수 있는 길이로 단어 경계에서 나눈다.
+  function chunkText(text, maxLen) {
+    const max = maxLen > 0 ? maxLen : 180;
+    const words = wordsOf(text);
+    const chunks = [];
+    let cur = '';
+    for (const word of words) {
+      if (cur && (cur.length + 1 + word.length) > max) { chunks.push(cur); cur = word; }
+      else cur = cur ? cur + ' ' + word : word;
+      while (cur.length > max) { chunks.push(cur.slice(0, max)); cur = cur.slice(max); }
+    }
+    if (cur) chunks.push(cur);
+    return chunks;
+  }
+  function onlineTtsUrl(text, lang) {
+    return 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=' +
+      encodeURIComponent(lang === 'en-GB' ? 'en-GB' : 'en-US') +
+      '&q=' + encodeURIComponent(String(text || ''));
+  }
   const api = {
     tinyErrorInfo, transcribeTimeoutMs, isStaleTinyCache, speechSeconds,
+    clipSlice, chunkText, onlineTtsUrl,
     wordsOf, normWord, wpm, wpmDiff, clampTargetWpm, rangeText, voiceKey,
+    normalizeVoiceLang, voiceAccent, voiceScore, classifyVoices, pickVoice, voiceStatus,
     pitchFrameStep, canSaveAttempt, uniqueId,
     wordDiff, accuracy, trapTags, sanitizeAttempts, sanitizeCustom, clampRate,
     mergeTranscript, createTranscriptAccumulator,

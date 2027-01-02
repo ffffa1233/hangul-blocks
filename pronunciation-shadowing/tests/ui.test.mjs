@@ -1,5 +1,6 @@
 import assert from 'node:assert';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const app = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const css = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
@@ -35,7 +36,7 @@ t('step flow and collapsed secondary', () => {
   for (const s of ['1</span> 듣기', '2</span> 따라 말하기', '3</span> 비교하기'])
     assert.ok(html.includes(s), s);
   assert.ok((html.match(/<details/g) || []).length >= 4); // 보이스/내문장/목표·저장/기록 접힘
-  assert.ok(html.includes('ps-tinyasr20270102'));
+  assert.ok(html.includes('ps-ukvoice20270102'));
   assert.ok(!html.includes('ps20261218"'));
 });
 
@@ -81,7 +82,7 @@ t('pron exam state machine guards', () => {
   assert.ok(app.includes('examAcc.displayText()'));          // interim fallback 채점
   assert.ok(app.includes('if (exam) return;'));              // 시험 중 단축키 차단
   assert.ok(app.includes('L.applyExamScore(exam, item, score)')); // 재녹음 점수 교체
-  assert.ok(html.includes('ps-tinyasr20270102'));
+  assert.ok(html.includes('ps-ukvoice20270102'));
 });
 t('exam re-record after scoring wired', () => {
   assert.ok(app.includes('↻ 다시 녹음'));
@@ -112,13 +113,13 @@ t('record start never silently no-ops', () => {
   assert.ok(app.includes('L.micErrorMessage(e && e.name)')); // 오류 이유 표시
   assert.ok(app.includes("채점을 마치지 못했어요"));          // 채점 중 버튼 고착 방지
   assert.ok(app.includes('tryStart(attempt + 1)'));          // 시험 인식 시작 재시도
-  assert.ok(html.includes('ps-tinyasr20270102'));
+  assert.ok(html.includes('ps-ukvoice20270102'));
 });
 
 t('tinyasr offline STT option', () => {
   for (const id of ['sttBrowser', 'sttTiny', 'tinyStatus'])
     assert.ok(html.includes(`id="${id}"`), id);
-  assert.ok(html.includes('tinyasr.js?v=ps-tinyasr20270102'));
+  assert.ok(html.includes('tinyasr.js?v=ps-ukvoice20270102'));
   assert.ok(app.includes("store.get('ps-stt-mode'"));
   assert.ok(app.includes('window.TinyASR.transcribe'));
   assert.ok(app.includes('decodeTo16k'));
@@ -161,4 +162,66 @@ t('tinyasr audit 20270102: toggle state visible + locked while busy', () => {
   assert.ok(css.includes('@media(max-height:500px)'));       // 폰 가로
   assert.ok(css.includes('#examRecBtn{min-height:60px'));
 });
+
+t('built-in voices: 영국식 내장 음성 보장 + 기기 음성은 대체용', () => {
+  assert.ok(html.includes('id="voiceStatus"'));            // 접힌 설정 밖, 듣기 카드 안
+  assert.ok(html.includes('앱 내장 음성'));                 // 기기 음성 없어도 재생
+  assert.ok(html.includes('id="voiceFallbackNote"'));
+  assert.ok(app.includes("loadBuiltInVoices(lang)"));     // 억양별 지연 로딩
+  assert.ok(app.includes("'voices-uk.js?v=ps-ukvoice20270102'"));
+  assert.ok(app.includes("'voices-us.js?v=ps-ukvoice20270102'"));
+  assert.ok(app.includes('L.clipSlice(clip, range)'));    // A-B 구간 재생
+  assert.ok(app.includes('primeVoiceAudio()'));           // iOS 비동기 재생 풀기
+  assert.ok(app.includes("sentence.category !== 'custom'")); // 은행=내장, 내 문장=온라인
+  assert.ok(app.includes('L.onlineTtsUrl(chunks[i], lang)'));
+  assert.ok(app.includes('examSpeak(item)'));             // 시험도 내장 음성 경로
+  // 기기 음성 대체에서도 다른 억양 강제 금지 규칙 유지
+  assert.ok(app.includes('function applyVoice(u, lang)'));
+  assert.ok(app.includes('L.pickVoice(voices, lang, selectedVoiceKey(lang))'));
+  assert.ok(app.includes("store.get(lang === 'en-GB' ? 'ps-voice-uk'"));
+  assert.ok(app.includes("addEventListener('voiceschanged', fillVoices)"));
+  assert.ok(app.includes('voicePollTimer'));
+  assert.ok(!app.includes("others = voices.filter"));
+  // 내장 음성 파일이 문장 은행 전체를 덮는지 (생성물 검증)
+  const ids = createRequire(import.meta.url)('../data.js').SENTENCES.map(s => s.id);
+  assert.equal(ids.length, 84);
+  for (const f of ['voices-us.js', 'voices-uk.js']) {
+    const voices = fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+    for (const id of ids) assert.ok(voices.includes(`"${id}":{`), f + ' ' + id);
+    assert.ok(voices.includes('data:audio/mpeg;base64,'));
+    assert.ok(voices.length < 5_000_000, f + ' push size');
+  }
+});
+
+t('uk voice audit 20270102: loading/failure never hangs or ghosts', () => {
+  assert.ok(app.includes('VOICE_LOAD_TIMEOUT_MS'));            // 파일 로딩 시간 제한
+  assert.ok(app.includes("delete voiceFilePromises[lang]"));   // 실패 약속 캐시 금지(재시도 가능)
+  assert.ok(app.includes('불러오는 중'));                       // 로딩 표시
+  assert.ok(app.includes('speakPhase'));                       // 로딩/재생 상태 분리
+  assert.ok(app.includes('voiceAudio.load()'));                // 같은 주소 오류 뒤 재시도
+  assert.ok(app.includes('armEndTimer'));                      // 구간 타이머는 재생 시작 기준
+  assert.ok(app.includes('if (settled || begun || token !== speakToken) return;')); // 유령 재생 방지
+  assert.ok(app.includes('st.skipBuiltIn'));                   // 반복 중 파일 재요청 방지
+  assert.ok(app.includes('st.skipOnline'));
+  assert.ok(app.includes('if (loopOn) setLoop(false)'));       // 실패 시 반복 중단
+  assert.ok(app.includes('억양이 다르게 들릴 수 있어요'));        // 대체 시 억양 경고
+  assert.ok(app.includes('chunks.slice(i).join'));             // 온라인 중간 실패 시 남은 부분만
+  assert.ok(app.includes('L.chunkText(text, 180)'));           // 기기 음성 긴 문장 분할
+  assert.ok(app.includes('watchdog'));                         // 기기 음성 onend 미도착 탈출
+  assert.ok(app.includes('voiceArmEndTimer'));                 // 속도 변경 시 타이머 재설정
+});
+t('uk voice audit 20270102: exam + offline storage', () => {
+  assert.ok(app.includes("if (exam) { banner('시험 중에는 원문 듣기를")); // 시험 중 메인 재생 차단
+  assert.ok(app.includes('stopSpeak(); // 받아쓰기 음성'));      // 시험 종료 시 음성 정지
+  assert.ok(app.includes('stopSpeak(); // 이전 문제 음성'));     // 다음 문제로 넘어갈 때 정지
+  assert.ok(app.includes("navigator.serviceWorker.register('sw.js')"));
+  const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.ok(sw.includes('voices-uk.js?v='));
+  assert.ok(sw.includes('voices-us.js?v='));
+  assert.ok(sw.includes("name.startsWith('ps-shadowing-')"));  // tinyasr 캐시 보호
+  assert.ok(html.includes('약 4.2MB'));                         // 첫 저장 용량 고지
+  assert.ok(html.includes('저장이 끝나면 인터넷 없이도'));        // 오프라인 조건부 문구
+  assert.ok(html.includes('maxlength="500"'));                 // 내 문장 길이 상한
+});
+
 console.log(n + ' ui tests passed');

@@ -13,7 +13,7 @@ let showKo = store.get('ps-show-ko', true) !== false;
 let searchQuery = '';
 let accent = 'en-US';            // 듣기·인식 공통 억양 (중복 선택 제거)
 let loopOn = false;
-let speakingLang = null, speakToken = 0;
+let speakingLang = null, speakToken = 0, speakPhase = null; // 'loading'|'playing'
 let recBlobUrl = null, recSeconds = 0, recWpm = 0, lastAccuracy = null;
 // Recording/accuracy are bound to the sentence (and accent) they were made
 // for; changing sentence clears them so they can't be saved onto a new one.
@@ -30,6 +30,9 @@ function banner(msg, kind) {
   const b = $('banner'); bannerKind = msg ? (kind || 'info') : '';
   if (msg) { b.textContent = msg; b.hidden = false; } else b.hidden = true;
 }
+// 음성 안내(불러오는 중/대체 재생)는 다음 재생이 성공하면 지운다.
+// 다른 종류의 배너(녹음 오류 등)는 건드리지 않는다.
+function clearVoiceBanner() { if (bannerKind === 'voice') banner(''); }
 function pool() { return category === 'custom' ? custom : D.SENTENCES.filter(s => s.category === category); }
 function sentences() {
   if (!searchQuery) return pool();
@@ -96,7 +99,7 @@ $('randomBtn').onclick = () => {
   const list = sentences(); if (!list.length || recording) return;
   let next = Math.floor(Math.random() * list.length);
   if (list.length > 1 && next === index) next = (next + 1) % list.length;
-  index = next; ab = []; render();
+  stopSpeak(); index = next; ab = []; render();
 };
 // STT가 인식한 단어를 녹음 패널·고정 바 문장에서 밝게 표시
 function highlightRecognized(transcript) {
@@ -128,7 +131,7 @@ function render() {
     s.className = 'w' + (trapWords.has(L.normWord(w)) ? ' trap' : '') +
       (ab.length && i >= Math.min(...ab) && i <= Math.max(...ab) ? ' ab' : '');
     s.textContent = w;
-    s.onclick = () => { if (recording) return; ab = ab.length >= 2 ? [i] : (ab[0] === i ? [] : [...ab, i]); render(); };
+    s.onclick = () => { if (recording) return; stopSpeak(); ab = ab.length >= 2 ? [i] : (ab[0] === i ? [] : [...ab, i]); render(); };
     el.appendChild(s); el.appendChild(document.createTextNode(' '));
   });
   $('sentenceKo').textContent = cur.ko || '';
@@ -147,14 +150,14 @@ function render() {
   });
   updateWpm();
 }
-$('prevBtn').onclick = () => { const n = sentences().length; if (n) { index = (index - 1 + n) % n; ab = []; render(); } };
-$('nextBtn').onclick = () => { const n = sentences().length; if (n) { index = (index + 1) % n; ab = []; render(); } };
-$('abClear').onclick = () => { ab = []; render(); };
+$('prevBtn').onclick = () => { const n = sentences().length; if (n) { stopSpeak(); index = (index - 1 + n) % n; ab = []; render(); } };
+$('nextBtn').onclick = () => { const n = sentences().length; if (n) { stopSpeak(); index = (index + 1) % n; ab = []; render(); } };
+$('abClear').onclick = () => { stopSpeak(); ab = []; render(); };
 function addCustom() {
-  const text = $('customInput').value.trim(); if (!text) return;
+  const text = $('customInput').value.trim().slice(0, 500); if (!text) return;
   const id = L.uniqueId(custom.map(x => x.id),
     'c' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8));
-  custom.push({ id, text, ko: $('customKoInput').value.trim(), keywords: [], category: 'custom' });
+  custom.push({ id, text, ko: $('customKoInput').value.trim().slice(0, 500), keywords: [], category: 'custom' });
   store.set('ps-custom', custom); $('customInput').value = ''; $('customKoInput').value = ''; searchQuery = ''; $('searchInput').value = '';
   category = 'custom'; index = custom.length - 1; ab = []; render();
 }
@@ -168,38 +171,140 @@ $('delCustomBtn').onclick = () => {
   index = Math.max(0, index - 1); ab = []; render();
 };
 
-// ---------- 1. 듣기 (TTS) ----------
+// ---------- 1. 듣기 ----------
+// 문장 은행 84개는 미국식/영국식 음성을 미리 생성해 앱에 넣어 뒀다
+// (voices-us.js / voices-uk.js, Kokoro-82M Apache-2.0, tools/make-voices.py).
+// 기기 TTS에 영국식 음성이 없어도 영국식이 그대로 재생된다. 음성 파일은
+// 억양별로 처음 재생할 때 한 번만 불러온다(첫 화면 로딩에 안 들어감).
+// 내 문장은 미리 만들 수 없어 온라인 TTS(억양 지정)로 읽고, 실패하면
+// 기기 음성으로 대신한다. 기기 음성 선택은 그 대체용이다. 대체할 때도
+// 다른 억양 음성을 강제로 지정하지 않는다(영국식 요청이 미국식으로 덮인다).
+const AUTO_VOICE = 'auto'; // 사용자가 직접 고른 "기기 기본" (미선택과 구분)
+let voicePollTimer = 0, voicePollLeft = 0, voiceListFailed = false;
+function voicePref(lang) { return store.get(lang === 'en-GB' ? 'ps-voice-uk' : 'ps-voice-us', ''); }
+function setVoicePref(lang, key) { store.set(lang === 'en-GB' ? 'ps-voice-uk' : 'ps-voice-us', key); }
+function selectedVoiceKey(lang) {
+  const sel = $(lang === 'en-GB' ? 'voiceUK' : 'voiceUS');
+  return sel ? sel.value : ''; // AUTO_VOICE('auto')도 그대로: 기기 기본 선택
+}
+function voiceLabel(v) { return `${v.name} (${v.lang})`; }
 function fillVoices() {
-  if (!('speechSynthesis' in window)) {
-    banner('이 브라우저는 음성 합성(TTS)을 지원하지 않아요. Chrome/Edge/Safari 최신 버전을 써 주세요.', 'tts');
+  // 기기 음성은 내 문장 온라인 TTS가 실패했을 때의 대체용이라,
+  // 목록을 못 읽어도 내장 음성 재생에는 영향이 없다.
+  if (!('speechSynthesis' in window)) { updateVoiceStatus(); return; }
+  const voices = speechSynthesis.getVoices() || [];
+  if (!voices.length) {
+    // Android Chrome/Samsung Internet often return [] first and do not
+    // always fire voiceschanged; poll briefly instead of staying voiceless.
+    if (!voicePollTimer && voicePollLeft < 20) {
+      voicePollTimer = setInterval(() => {
+        voicePollLeft++;
+        if ((speechSynthesis.getVoices() || []).length || voicePollLeft >= 20) {
+          clearInterval(voicePollTimer); voicePollTimer = 0;
+          if ((speechSynthesis.getVoices() || []).length) fillVoices();
+          else { voiceListFailed = true; updateVoiceStatus(); }
+        }
+      }, 500);
+    }
+    updateVoiceStatus();
     return;
   }
-  const voices = speechSynthesis.getVoices();
-  if (!voices.length) return; // not loaded yet; onvoiceschanged retries
-  const missing = [];
+  const groups = L.classifyVoices(voices);
   [['voiceUS', 'en-US'], ['voiceUK', 'en-GB']].forEach(([id, lang]) => {
-    const sel = $(id); const prev = sel.value; sel.innerHTML = '';
-    const matched = voices.filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(lang.toLowerCase()));
-    const others = voices.filter(v => !matched.includes(v) && v.lang.toLowerCase().startsWith('en'));
-    [...matched, ...others].forEach(v => {
+    const sel = $(id); sel.innerHTML = '';
+    const exact = groups[lang];
+    const others = [...groups[lang === 'en-GB' ? 'en-US' : 'en-GB'], ...groups.other];
+    const add = (value, text) => {
       const o = document.createElement('option');
-      o.value = L.voiceKey(v.name, v.lang); o.textContent = `${v.name} (${v.lang})${matched.includes(v) ? '' : ' · 대체'}`;
-      sel.appendChild(o);
-    });
-    if (!sel.options.length) {
-      const o = document.createElement('option'); o.textContent = '사용 가능한 영어 보이스 없음'; sel.appendChild(o);
-    }
-    if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
-    if (!matched.length) missing.push(lang);
+      o.value = value; o.textContent = text; sel.appendChild(o); return o;
+    };
+    if (!exact.length)
+      add(AUTO_VOICE, `자동 — ${accentName(lang)} 음성 없음 (기기에 ${lang} 요청만)`);
+    exact.forEach(v => add(L.voiceKey(v.name, v.lang), voiceLabel(v)));
+    others.forEach(v => add(L.voiceKey(v.name, v.lang),
+      `${voiceLabel(v)} · 대체 (억양 다름)`));
+    if (exact.length) add(AUTO_VOICE, '자동 (기기 기본 음성)');
+    if (!sel.options.length) add(AUTO_VOICE, '사용 가능한 영어 보이스 없음');
+    // 저장된 선택이 아직 있으면 유지, 없으면 해당 억양 음성 중 가장 좋은 것.
+    // 목록이 늦게 도착해도(voiceschanged/폴링) 이 기본값으로 다시 잡힌다.
+    const pref = voicePref(lang);
+    if (pref && [...sel.options].some(o => o.value === pref)) sel.value = pref;
+    else sel.value = exact.length ? L.voiceKey(exact[0].name, exact[0].lang) : AUTO_VOICE;
+    sel.onchange = () => { setVoicePref(lang, sel.value); updateVoiceStatus(); };
   });
-  if (missing.length) banner(`${missing.join(', ')} 보이스가 이 기기에 없어 다른 영어 보이스로 대체 재생합니다. 기기 설정에서 해당 음성을 추가하면 더 정확해요.`, 'voice');
-  else if (bannerKind === 'voice') banner(''); // voices loaded late and now cover US+UK
+  updateVoiceStatus();
 }
-if ('speechSynthesis' in window) { fillVoices(); speechSynthesis.onvoiceschanged = fillVoices; }
-else fillVoices();
+function updateVoiceStatus() {
+  const el = $('voiceStatus'); if (!el) return;
+  el.innerHTML = '';
+  el.classList.remove('warn');
+  const line = text => {
+    const d = document.createElement('div'); d.textContent = text; el.appendChild(d);
+  };
+  line('🇺🇸 미국식: 앱 내장 음성 — 기기에 미국식 음성이 없어도 재생돼요');
+  line('🇬🇧 영국식: 앱 내장 음성 — 기기에 영국식 음성이 없어도 재생돼요');
+  const guide = document.createElement('div'); guide.className = 'vs-guide';
+  guide.textContent = '문장 84개는 미리 만든 음성이라 억양이 기기와 무관하게 같아요. ' +
+    '처음 열면 미국식·영국식 음성(약 4.2MB)을 기기에 저장하고, 저장이 끝나면 ' +
+    '인터넷 없이도 그대로 재생돼요. 저장 전 첫 재생은 음성 파일을 받는 동안 ' +
+    '잠깐 기다릴 수 있어요. 내 문장은 온라인 음성으로 읽고(문장이 구글 음성 ' +
+    '서버로 전송돼요), 인터넷이 안 되면 아래에서 고른 기기 음성으로 대신 읽어요.';
+  el.appendChild(guide);
+  // 대체용 기기 음성 상태만 접힌 설정 쪽 안내에 반영한다.
+  const fb = $('voiceFallbackNote');
+  if (fb) {
+    if (!('speechSynthesis' in window)) {
+      fb.textContent = '이 브라우저는 기기 음성 합성(TTS)을 지원하지 않아요. ' +
+        '내 문장은 온라인 음성으로만 읽을 수 있어요.';
+    } else {
+      const voices = speechSynthesis.getVoices() || [];
+      if (!voices.length) {
+        fb.textContent = voiceListFailed
+          ? '기기 음성 목록을 읽지 못했어요. 내 문장은 온라인 음성으로 읽고, ' +
+            '실패하면 기기 기본 음성으로 대신 읽어요.'
+          : '기기 음성 목록을 불러오는 중이에요…';
+      } else {
+        const st = L.voiceStatus(voices, selectedVoiceKey('en-US'), selectedVoiceKey('en-GB'));
+        const name = (lang, pick) => pick.voice && pick.exact ? voiceLabel(pick.voice)
+          : pick.voice ? `대체 음성 ${voiceLabel(pick.voice)} (억양 다름)`
+          : `${accentName(lang)} 음성 없음 (기기에 ${lang} 요청만)`;
+        fb.textContent = `대체용 기기 음성 — 미국식: ${name('en-US', st.us)} · ` +
+          `영국식: ${name('en-GB', st.uk)}. 영국식 기기 음성이 없어도 문장 은행은 ` +
+          '내장 음성으로 영국식이 나와요. 내 문장까지 기기 음성으로 영국식을 들으려면 ' +
+          '안드로이드 설정 → 일반 → 글자 읽어주기 → 음성 데이터 설치에서 ' +
+          'English (United Kingdom)을 받으면 돼요.';
+      }
+    }
+  }
+  $('accentUS').textContent = '🇺🇸 미국식';
+  $('accentUK').textContent = '🇬🇧 영국식';
+}
+// 재생 음성 지정: 해당 억양 음성이 있을 때만 voice를 지정하고 lang도 그
+// 음성의 lang으로 맞춘다. 없으면 voice 없이 lang만 요청한다(다른 억양
+// 음성을 강제하면 영국식 요청이 미국식으로 덮인다).
+function applyVoice(u, lang) {
+  if (!('speechSynthesis' in window)) return null;
+  let voices = speechSynthesis.getVoices() || [];
+  if (!voices.length) { fillVoices(); voices = speechSynthesis.getVoices() || []; }
+  const pick = L.pickVoice(voices, lang, selectedVoiceKey(lang));
+  if (pick.voice) {
+    u.voice = pick.voice;
+    u.lang = L.normalizeVoiceLang(pick.voice.lang) || lang;
+  } else {
+    u.lang = lang;
+  }
+  return pick;
+}
+if ('speechSynthesis' in window) {
+  fillVoices();
+  if (speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', fillVoices);
+  else speechSynthesis.onvoiceschanged = fillVoices;
+} else fillVoices();
 
 function setAccent(lang) {
   if (examRecState === 'listening') return; // 시험 인식 중 억양 변경 방지
+  // 재생/로딩 중 억양을 바꾸면 옛 억양 소리가 새 억양인 척 계속 나오지 않게 멈춘다.
+  if (speakingLang && speakingLang !== lang) stopSpeak();
   accent = lang;
   $('accentUS').classList.toggle('on', lang === 'en-US');
   $('accentUK').classList.toggle('on', lang === 'en-GB');
@@ -209,10 +314,6 @@ $('accentUS').onclick = () =>
 setAccent('en-US');
 $('accentUK').onclick = () => setAccent('en-GB');
 
-function speakText() {
-  const cur = current(); if (!cur) return '';
-  return L.rangeText(cur.text, ab); // A only -> A..end, A-B -> range, none -> whole
-}
 function loopScope() {
   return ab.length === 2 ? 'A–B 구간' : ab.length === 1 ? 'A부터 끝까지' : '전체 문장';
 }
@@ -220,45 +321,302 @@ function updateLoopLabel() {
   $('loopBtn').textContent = (loopOn ? '🔁 반복 켜짐' : '🔁 반복 꺼짐') + ' (' + loopScope() + ')';
 }
 function updatePlayLabels() {
+  const loading = speakPhase === 'loading';
   $('playBtn').textContent = speakingLang === accent
-    ? `■ 정지 (${accentName(accent)} 재생 중)`
+    ? (loading ? `⏳ ${accentName(accent)} 음성 불러오는 중… (눌러서 취소)`
+               : `■ 정지 (${accentName(accent)} 재생 중)`)
     : `▶ 원문 듣기 (${accentName(accent)})`;
-  $('cmpUS').innerHTML = (speakingLang === 'en-US' ? '■ US 정지 ' : '🇺🇸 US ') + '<span class="kbd">1</span>';
-  $('cmpUK').innerHTML = (speakingLang === 'en-GB' ? '■ UK 정지 ' : '🇬🇧 UK ') + '<span class="kbd">2</span>';
+  const cmp = (lang, flag, name, key) =>
+    (speakingLang === lang
+      ? (loading ? `⏳ ${name} 불러오는 중… ` : `■ ${name} 정지 `)
+      : `${flag} ${name} `) + `<span class="kbd">${key}</span>`;
+  $('cmpUS').innerHTML = cmp('en-US', '🇺🇸', 'US', '1');
+  $('cmpUK').innerHTML = cmp('en-GB', '🇬🇧', 'UK', '2');
+  const ep = $('examPlayBtn');
+  if (ep && !ep.hidden)
+    ep.textContent = loading && speakingLang ? '⏳ 음성 불러오는 중…'
+      : speakingLang ? '▶ 다시 듣기 (재생 중)' : '▶ 다시 듣기';
+}
+function setSpeakPhase(phase, token) {
+  if (token !== speakToken) return;
+  speakPhase = phase; updatePlayLabels();
+}
+// 내장 음성 파일은 억양별로 처음 재생할 때 한 번만 불러온다.
+// (서비스워커가 미리 저장해 둔 뒤에는 기기 안에서 바로 읽힌다.)
+const VOICE_FILES = {
+  'en-US': ['voices-us.js?v=ps-ukvoice20270102', 'PSVoiceUS'],
+  'en-GB': ['voices-uk.js?v=ps-ukvoice20270102', 'PSVoiceUK']
+};
+const VOICE_LOAD_TIMEOUT_MS = 30000;
+const voiceFilePromises = {};
+function builtInVoicesLoaded(lang) { return !!window[VOICE_FILES[lang][1]]; }
+function loadBuiltInVoices(lang) {
+  const [file, globalName] = VOICE_FILES[lang];
+  if (window[globalName]) return Promise.resolve(window[globalName]);
+  if (!voiceFilePromises[lang]) {
+    voiceFilePromises[lang] = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      let settled = false;
+      const finish = (fn, arg) => {
+        if (settled) return; settled = true;
+        clearTimeout(timer);
+        // 실패한 약속을 캐시에 남기면 새로고침 전까지 재시도가 막힌다.
+        if (fn === reject) delete voiceFilePromises[lang];
+        fn(arg);
+      };
+      // 응답이 영원히 안 오면(끊긴 연결·캡티브 포털) 버튼이 "재생 중"으로
+      // 고착되므로 시간 제한을 둔다. 늦게 도착한 파일은 전역에 남아
+      // 다음 재생에서 바로 쓰인다.
+      const timer = setTimeout(() => finish(reject, new Error('voice file timeout')),
+        VOICE_LOAD_TIMEOUT_MS);
+      s.src = file;
+      s.onload = () => window[globalName]
+        ? finish(resolve, window[globalName])
+        : finish(reject, new Error('voice file empty'));
+      s.onerror = () => finish(reject, new Error('voice file load'));
+      document.head.appendChild(s);
+    });
+  }
+  return voiceFilePromises[lang];
+}
+const voiceAudio = new Audio();
+voiceAudio.preload = 'auto';
+voiceAudio.preservesPitch = true;
+if ('webkitPreservesPitch' in voiceAudio) voiceAudio.webkitPreservesPitch = true;
+let voiceAudioTimer = 0, voiceAudioPrimed = false, voiceAudioSrc = '';
+let voiceAudioCleanup = null, voiceArmEndTimer = null;
+// iOS는 사용자 탭 안에서 한 번 재생된 오디오 요소만 이후 비동기 재생을
+// 허용한다. 음성 파일 로딩이 비동기라 첫 탭에서 무음으로 풀어 둔다.
+function primeVoiceAudio() {
+  if (voiceAudioPrimed) return;
+  voiceAudioPrimed = true;
+  try {
+    voiceAudioSrc = '';
+    voiceAudio.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+    const p = voiceAudio.play();
+    if (p && p.catch) p.catch(() => {});
+    voiceAudio.pause();
+  } catch {}
+}
+function stopVoiceAudio() {
+  clearTimeout(voiceAudioTimer); voiceAudioTimer = 0;
+  if (voiceAudioCleanup) { voiceAudioCleanup(); voiceAudioCleanup = null; }
+  voiceArmEndTimer = null;
+  voiceAudio.onended = voiceAudio.onerror = voiceAudio.ontimeupdate = null;
+  try { voiceAudio.pause(); } catch {}
+}
+// src의 start~end 구간만 재생한다. end가 null이면 끝까지. cb(ok)로 알린다.
+// onBegin은 실제 소리가 나기 시작할 때 한 번 불린다.
+function playSrc(src, start, end, token, cb, onBegin) {
+  let settled = false, begun = false;
+  const metaTimer = { id: 0 };
+  const cleanup = () => {
+    clearTimeout(metaTimer.id);
+    voiceAudio.removeEventListener('loadedmetadata', begin);
+  };
+  const done = ok => {
+    if (settled) return; settled = true;
+    cleanup();
+    if (voiceAudioCleanup === cleanup) voiceAudioCleanup = null;
+    voiceArmEndTimer = null;
+    clearTimeout(voiceAudioTimer); voiceAudioTimer = 0;
+    try { voiceAudio.pause(); } catch {}
+    if (token === speakToken) cb(ok);
+  };
+  stopVoiceAudio();
+  voiceAudioCleanup = cleanup;
+  if (voiceAudioSrc !== src) {
+    voiceAudio.src = src;
+    voiceAudioSrc = src;
+  } else if (voiceAudio.error || voiceAudio.readyState === 0) {
+    // 같은 주소를 오류 뒤 다시 재생하면 src 재지정이 없어 메타데이터가
+    // 다시 오지 않는다. load()로 다시 불러온다.
+    try { voiceAudio.load(); } catch {}
+  }
+  voiceAudio.onended = () => done(true);
+  voiceAudio.onerror = () => done(false);
+  if (end != null) {
+    voiceAudio.ontimeupdate = () => {
+      if (voiceAudio.currentTime >= end) done(true);
+    };
+  }
+  // 구간 끝 타이머는 메타데이터를 기다린 시간이 아니라 실제 재생 시작
+  // 기준으로 건다. 로딩이 길었다고 구간이 잘리거나, 끝난 뒤 뒤늦게
+  // 재생되는 유령 소리가 나오면 안 된다.
+  const armEndTimer = () => {
+    clearTimeout(voiceAudioTimer); voiceAudioTimer = 0;
+    if (settled || !begun) return;
+    const rate = L.clampRate($('rate').value);
+    let remain = null;
+    if (end != null) remain = (end - voiceAudio.currentTime) / rate;
+    else if (Number.isFinite(voiceAudio.duration) && voiceAudio.duration > 0)
+      remain = (voiceAudio.duration - voiceAudio.currentTime) / rate + 15;
+    if (remain == null) return;
+    // timeupdate가 뜸한 기기에서도 구간 끝에서 멈추도록 시간으로도 끊는다.
+    // 온라인 음성(end 없음)은 재생이 멈춰 영원히 안 끝나는 경우의 탈출구다.
+    voiceAudioTimer = setTimeout(() => done(true),
+      Math.max(200, remain * 1000 + 800));
+  };
+  voiceArmEndTimer = armEndTimer;
+  function begin() {
+    if (settled || begun || token !== speakToken) return;
+    begun = true;
+    clearTimeout(metaTimer.id);
+    try { voiceAudio.currentTime = start; } catch {}
+    voiceAudio.playbackRate = L.clampRate($('rate').value);
+    const p = voiceAudio.play();
+    if (p && p.catch) p.catch(() => done(false));
+    armEndTimer();
+    if (onBegin) onBegin();
+  }
+  if (voiceAudio.readyState >= 1) begin();
+  else {
+    voiceAudio.addEventListener('loadedmetadata', begin);
+    // 온라인 음성이 응답 없이 멈추면 영원히 기다리지 않고 실패로 넘긴다.
+    metaTimer.id = setTimeout(() => done(false), 15000);
+  }
 }
 function stopSpeak() {
-  speakToken++; speakingLang = null;
+  speakToken++; speakingLang = null; speakPhase = null;
+  stopVoiceAudio();
   if ('speechSynthesis' in window) speechSynthesis.cancel();
   updatePlayLabels();
 }
+// 기기 음성 대체: 해당 억양 음성만 지정하고, 없으면 lang만 요청한다.
+// 긴 문장은 나눠 읽고(Chrome 긴 발화 중단 방지), onend가 안 오는
+// 경우에도 시간 제한으로 대기를 끝낸다.
+function speakWithDeviceVoice(text, lang, token, done, onBegin) {
+  if (!('speechSynthesis' in window)) { done(false); return; }
+  speechSynthesis.cancel();
+  if (speechSynthesis.resume) speechSynthesis.resume();
+  const chunks = L.chunkText(text, 180);
+  if (!chunks.length) { done(false); return; }
+  let settled = false;
+  const finish = ok => {
+    if (settled) return; settled = true;
+    if (token === speakToken) done(ok);
+  };
+  const speakChunk = i => {
+    if (settled || token !== speakToken) return;
+    if (i >= chunks.length) { finish(true); return; }
+    const u = new SpeechSynthesisUtterance(chunks[i]);
+    u.rate = L.clampRate($('rate').value);
+    applyVoice(u, lang);
+    const watchdog = setTimeout(() => {
+      try { speechSynthesis.cancel(); } catch {}
+      finish(false);
+    }, Math.min(60000, Math.max(10000, chunks[i].length / (10 * u.rate) * 1000 + 10000)));
+    u.onend = () => { clearTimeout(watchdog); speakChunk(i + 1); };
+    u.onerror = () => { clearTimeout(watchdog); finish(false); };
+    speechSynthesis.speak(u);
+    if (i === 0 && onBegin) onBegin();
+  };
+  speakChunk(0);
+}
+// 문장 하나를 억양으로 재생한다. 은행 문장은 내장 음성, 내 문장은 온라인
+// 음성(억양 지정), 둘 다 실패하면 기기 음성. range는 A-B 단어 구간.
+// state는 반복 재생 한 묶음이 공유한다: 실패한 경로를 매 반복마다 다시
+// 시도해 배너를 반복하거나 파일을 다시 받지 않게 한다.
+function playSentence(lang, sentence, range, token, done, state) {
+  const st = state || {};
+  const text = L.rangeText(sentence.text, range);
+  const accentWarn = '기기에 ' + accentName(lang) +
+    ' 음성이 없으면 억양이 다르게 들릴 수 있어요.';
+  const noteOnce = msg => {
+    if (st.noted === msg) return;
+    st.noted = msg; banner(msg, 'voice');
+  };
+  const beginPlaying = () => {
+    if (token !== speakToken) return;
+    setSpeakPhase('playing', token);
+    if (!st.noted) clearVoiceBanner(); // 불러오는 중 안내만 지운다
+  };
+  const deviceFallback = (note, fallbackText) => {
+    if (token !== speakToken) return;
+    if (note) noteOnce(note);
+    setSpeakPhase('playing', token);
+    speakWithDeviceVoice(fallbackText == null ? text : fallbackText, lang, token,
+      ok => {
+        if (!ok && token === speakToken)
+          banner('기기 음성으로도 읽지 못했어요. 다시 눌러 주세요.', 'voice');
+        done(ok);
+      }, beginPlaying);
+  };
+  if (sentence.category !== 'custom') {
+    if (st.skipBuiltIn) { deviceFallback(null); return; }
+    if (!builtInVoicesLoaded(lang)) {
+      setSpeakPhase('loading', token);
+      banner(accentName(lang) + ' 내장 음성을 불러오는 중이에요 ' +
+        '(처음 한 번만, 약 2.1MB). 불러오면 바로 재생돼요.', 'voice');
+    }
+    loadBuiltInVoices(lang).then(data => {
+      if (token !== speakToken) return;
+      const clip = data.clips[sentence.id];
+      if (!clip) throw new Error('no clip');
+      const slice = L.clipSlice(clip, range);
+      setSpeakPhase('loading', token);
+      playSrc(clip.a, slice.start, slice.end, token,
+        ok => {
+          if (ok) { done(true); return; }
+          st.skipBuiltIn = true;
+          deviceFallback('내장 음성 재생에 실패해 기기 음성으로 읽어요. ' + accentWarn);
+        }, beginPlaying);
+    }).catch(() => {
+      if (token !== speakToken) return;
+      st.skipBuiltIn = true;
+      deviceFallback('내장 음성을 불러오지 못해 기기 음성으로 읽어요. ' +
+        '인터넷 연결을 확인해 주세요. ' + accentWarn);
+    });
+    return;
+  }
+  // 내 문장: 온라인 음성이 억양을 보장한다. 실패하면 기기 음성으로.
+  // 중간 조각에서 실패하면 남은 부분만 기기 음성으로 이어 읽는다.
+  const chunks = L.chunkText(text);
+  if (!chunks.length) { done(false); return; }
+  if (st.skipOnline) { deviceFallback(null); return; }
+  const playChunk = i => {
+    if (token !== speakToken) return;
+    if (i >= chunks.length) { done(true); return; }
+    setSpeakPhase('loading', token);
+    playSrc(L.onlineTtsUrl(chunks[i], lang), 0, null, token,
+      ok => {
+        if (ok) { playChunk(i + 1); return; }
+        st.skipOnline = true;
+        deviceFallback('온라인 음성을 불러오지 못해 기기 음성으로 읽어요. ' + accentWarn,
+          chunks.slice(i).join(' '));
+      }, beginPlaying);
+  };
+  playChunk(0);
+}
 function speak(lang) {
   if (recording) return;
+  if (exam) { banner('시험 중에는 원문 듣기를 쓸 수 없어요. 시험을 먼저 끝내 주세요.'); return; }
   if (examRecState === 'listening') return; // 원문 소리가 시험 인식에 섞이지 않게
   if (speakingLang === lang) { stopSpeak(); return; }   // 재생 버튼이 곧 정지 버튼
-  if (!('speechSynthesis' in window)) { banner('TTS를 지원하지 않는 브라우저예요.'); return; }
-  const text = speakText(); if (!text) return;
+  const cur = current(); if (!cur) return;
+  primeVoiceAudio();
   stopMine();
+  clearVoiceBanner();
   const token = ++speakToken;
-  speakingLang = lang; updatePlayLabels();
-  const once = () => {
+  speakingLang = lang; speakPhase = null; updatePlayLabels();
+  const range = ab.slice();
+  const state = {};
+  const run = () => {
     if (token !== speakToken) return;
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = lang; u.rate = L.clampRate($('rate').value);
-    const key = $(lang === 'en-GB' ? 'voiceUK' : 'voiceUS').value;
-    const v = speechSynthesis.getVoices().find(x => L.voiceKey(x.name, x.lang) === key);
-    if (v) u.voice = v;
-    u.onend = () => {
-      if (token !== speakToken) return; // stale utterance after cancel: no loop revival
-      if (loopOn) { setTimeout(once, 500); return; }
-      speakingLang = null; updatePlayLabels();
-    };
-    u.onerror = () => {
+    playSentence(lang, cur, range, token, ok => {
       if (token !== speakToken) return;
-      speakingLang = null; updatePlayLabels();
-    };
-    speechSynthesis.speak(u);
+      if (!ok) {
+        // 실패한 재생을 반복하면 배너와 재시도가 무한히 돈다.
+        if (loopOn) setLoop(false);
+        speakingLang = null; speakPhase = null; updatePlayLabels();
+        return;
+      }
+      if (loopOn) { setTimeout(run, 500); return; }
+      speakingLang = null; speakPhase = null; updatePlayLabels();
+    }, state);
   };
-  speechSynthesis.cancel(); once();
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  run();
 }
 $('playBtn').onclick = () => speak(accent);
 $('cmpUS').onclick = () => speak('en-US');
@@ -269,7 +627,14 @@ function setLoop(on) {
   updateLoopLabel();
 }
 $('loopBtn').onclick = () => setLoop(!loopOn);
-$('rate').oninput = e => $('rateVal').textContent = (+e.target.value).toFixed(2).replace(/0$/, '') + 'x';
+$('rate').oninput = e => {
+  $('rateVal').textContent = (+e.target.value).toFixed(2).replace(/0$/, '') + 'x';
+  // 재생 중 속도 변경은 바로 반영하고 구간 끝 타이머도 다시 건다.
+  if (speakingLang && !voiceAudio.paused) {
+    voiceAudio.playbackRate = L.clampRate(e.target.value);
+    if (voiceArmEndTimer) voiceArmEndTimer();
+  }
+};
 
 // ---------- 2. 따라 말하기 (녹음 + STT 동시) ----------
 let recorder = null, chunks = [], recStart = 0, stream = null;
@@ -748,6 +1113,7 @@ function stopMine() {
 }
 mineAudio.onended = stopMine;
 $('playMine').onclick = () => {
+  if (exam) { banner('시험 중에는 내 녹음을 들을 수 없어요. 시험을 먼저 끝내 주세요.'); return; }
   if (!recBlobUrl || recFor !== sentenceKey() || recording) return;
   if (!mineAudio.paused) { stopMine(); return; } // press again: stop + rewind
   stopSpeak();
@@ -899,15 +1265,19 @@ function stopExamCapture() {
   if (examStream) { examStream.getTracks().forEach(t => t.stop()); examStream = null; }
 }
 const examTypeName = t => ({ dictation: '받아쓰기', vocab: '단어 퀴즈', pron: '발음 시험' })[t] || t;
-function examSpeak(text) {
-  if (!('speechSynthesis' in window)) { banner('TTS를 지원하지 않는 브라우저예요.'); return; }
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = accent; u.rate = L.clampRate($('rate').value);
-  const key = $(accent === 'en-GB' ? 'voiceUK' : 'voiceUS').value;
-  const v = speechSynthesis.getVoices().find(x => L.voiceKey(x.name, x.lang) === key);
-  if (v) u.voice = v;
-  speechSynthesis.speak(u);
+function examSpeak(item) {
+  // 시험 받아쓰기도 내장 음성(은행 문장) / 온라인 음성(내 문장)을 쓴다.
+  // 내장 음성을 못 불러오면 기기 음성으로 대체되고, 그 경우 억양이
+  // 다를 수 있다는 배너가 뜬다(playSentence).
+  primeVoiceAudio();
+  clearVoiceBanner();
+  const token = ++speakToken;
+  speakingLang = accent; speakPhase = null; updatePlayLabels();
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  playSentence(accent, item, [], token, () => {
+    if (token !== speakToken) return;
+    speakingLang = null; speakPhase = null; updatePlayLabels();
+  }, {});
 }
 function renderExamHistory() {
   const ul = $('examHistory'); ul.innerHTML = '';
@@ -938,6 +1308,7 @@ $('examStartBtn').onclick = () => {
 $('examQuitBtn').onclick = () => endExam(false);
 function endExam(finished) {
   examGen++; // 늦게 도착한 옛 인식 콜백이 새 시험을 채점하지 못하게
+  stopSpeak(); // 받아쓰기 음성(로딩 중 포함)이 시험 뒤에 계속 나오지 않게
   stopExamCapture(); examTinyRetryBuf = null;
   clearTimeout(examRestartTimer); clearTimeout(examForceTimer);
   examRecState = 'idle'; examStopRequested = false; examFatalError = '';
@@ -974,6 +1345,7 @@ function endExam(finished) {
   exam = null;
 }
 function showExamQuestion() {
+  stopSpeak(); // 이전 문제 음성이 다음 문제(특히 발음 녹음)에 섞이지 않게
   const item = exam.items[exam.i];
   exam.answered = false; exam.retrying = false;
   examGen++; stopExamCapture(); examTinyRetryBuf = null;
@@ -993,7 +1365,7 @@ function showExamQuestion() {
   $('examKo').textContent = '';
   if (exam.type === 'dictation') {
     $('examPrompt').textContent = '소리를 듣고 영어로 받아쓰세요. 입력 후 Enter를 누르면 채점해요.';
-    examSpeak(item.text);
+    examSpeak(item);
     setTimeout(() => $('examInput').focus(), 50);
   } else if (exam.type === 'vocab') {
     const q = L.vocabChoices(item, [...D.SENTENCES, ...custom]);
@@ -1049,7 +1421,7 @@ function answerVocab(btn, choice) {
   });
   finishQuestion(right ? 100 : 0, right ? '정답이에요!' : `아쉬워요. 정답은 “${q.answer}”입니다.`);
 }
-$('examPlayBtn').onclick = () => { if (exam) examSpeak(exam.items[exam.i].text); };
+$('examPlayBtn').onclick = () => { if (exam) examSpeak(exam.items[exam.i]); };
 $('examInput').addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.isComposing || !exam || exam.answered) return;
   e.preventDefault();
@@ -1350,3 +1722,9 @@ $('examNextBtn').onclick = () => {
 
 setAccent('en-US');
 render(); renderAttempts(); renderExamHistory();
+// 오프라인 저장: 처음 열면 앱 파일과 미국식·영국식 내장 음성(약 4.2MB)을
+// 기기에 저장해, 그 뒤에는 인터넷 없이도 문장 84개가 재생된다(sw.js).
+// 등록이 실패해도(구형 브라우저·file://) 앱 자체는 그대로 동작한다.
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}

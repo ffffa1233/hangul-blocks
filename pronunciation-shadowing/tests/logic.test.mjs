@@ -108,14 +108,14 @@ t('source guards (DOM behaviour)', () => {
   assert.ok(app.includes('e.repeat || e.ctrlKey || e.metaKey || e.altKey'));
   // TTS generation token + A-only range + loop scope wording
   assert.ok(app.includes('token !== speakToken'));
-  assert.ok(app.includes('L.rangeText(cur.text, ab)'));
+  assert.ok(app.includes('L.rangeText(sentence.text, range)'));
   assert.ok(html.includes('전체 문장'));
-  // voices keyed by name+lang, banner cleared when covered
+  // fallback device voices keyed by name+lang
   assert.ok(app.includes('L.voiceKey(v.name, v.lang)'));
-  assert.ok(app.includes("bannerKind === 'voice'"));
-  // single reusable Audio for my recording
+  // reusable Audio elements: my recording + built-in voice, no per-play leaks
   assert.ok(app.includes('const mineAudio = new Audio()'));
-  assert.equal((app.match(/new Audio\(/g) || []).length, 1);
+  assert.ok(app.includes('const voiceAudio = new Audio()'));
+  assert.equal((app.match(/new Audio\(/g) || []).length, 2);
   // STT single-instance guard
   assert.ok(app.includes('stt.abort()')); // stale recognition never overlaps a new one
   // WPM clamp + save guard + pitch cap
@@ -128,7 +128,7 @@ t('source guards (DOM behaviour)', () => {
   // accurate STT privacy wording + bumped asset version
   assert.ok(html.includes('인식 서버로 전송될 수 있습니다'));
   assert.ok(!html.includes('모든 처리는 브라우저 안에서만'));
-  assert.ok(html.includes('ps-tinyasr20270102'));
+  assert.ok(html.includes('ps-ukvoice20270102'));
 });
 
 
@@ -374,4 +374,92 @@ t('empty transcript diff/eval does not break', () => {
   assert.equal(ev.hasTranscript, false);
   assert.equal(ev.score, null);
 });
+
+t('voiceAccent: lang 표기 흔들림과 이름 힌트 구분', () => {
+  assert.equal(L.voiceAccent({ name: 'Google UK English Female', lang: 'en-GB' }), 'en-GB');
+  assert.equal(L.voiceAccent({ name: 'English (United Kingdom)', lang: 'en_GB' }), 'en-GB');
+  assert.equal(L.voiceAccent({ name: 'British Voice', lang: 'en-uk' }), 'en-GB');
+  assert.equal(L.voiceAccent({ name: 'Google US English', lang: 'en-US' }), 'en-US');
+  assert.equal(L.voiceAccent({ name: 'Google UK English Male', lang: 'en' }), 'en-GB');
+  assert.equal(L.voiceAccent({ name: 'Daniel', lang: 'en' }), 'en-GB');
+  assert.equal(L.voiceAccent({ name: 'Samantha', lang: 'en' }), 'en-US');
+  assert.equal(L.voiceAccent({ name: 'Karen', lang: 'en-AU' }), 'en-other');
+  assert.equal(L.voiceAccent({ name: 'Yuna', lang: 'ko-KR' }), null);
+  assert.equal(L.normalizeVoiceLang('en_GB'), 'en-gb');
+});
+t('pickVoice: 영국식 없으면 미국식을 몰래 대체하지 않음 (같게 들리던 버그)', () => {
+  const usOnly = [
+    { name: 'Google US English', lang: 'en-US' },
+    { name: 'Microsoft Aria Online (Natural) - English (United States)', lang: 'en-US' },
+    { name: 'Yuna', lang: 'ko-KR' }
+  ];
+  const uk = L.pickVoice(usOnly, 'en-GB', '');
+  assert.equal(uk.voice, null);          // 강제 지정 없음 -> lang 요청만
+  assert.equal(uk.missing, true);
+  const us = L.pickVoice(usOnly, 'en-US', '');
+  assert.equal(us.exact, true);
+  assert.notEqual(us.voice, uk.voice);
+  const st = L.voiceStatus(usOnly, '', '');
+  assert.deepEqual(st.missing, ['en-GB']);
+  assert.equal(st.sameVoice, false);
+});
+t('pickVoice: 둘 다 있으면 서로 다른 음성, 대체 선택은 exact=false로 표시', () => {
+  const both = [
+    { name: 'Google US English', lang: 'en-US' },
+    { name: 'Google UK English Female', lang: 'en-GB' },
+    { name: 'Karen', lang: 'en-AU' }
+  ];
+  const st = L.voiceStatus(both, '', '');
+  assert.equal(st.us.voice.name, 'Google US English');
+  assert.equal(st.uk.voice.name, 'Google UK English Female');
+  assert.equal(st.sameVoice, false);
+  assert.deepEqual(st.missing, []);
+  // 사용자가 UK에 미국식 음성을 직접 고르면 존중하되 대체임을 표시
+  const sub = L.pickVoice(both, 'en-GB', L.voiceKey('Google US English', 'en-US'));
+  assert.equal(sub.voice.name, 'Google US English');
+  assert.equal(sub.exact, false);
+  const same = L.voiceStatus(both, '', L.voiceKey('Google US English', 'en-US'));
+  assert.equal(same.sameVoice, true);
+  // 자동(기기 기본)은 음성을 강제하지 않음
+  const auto = L.pickVoice(both, 'en-GB', 'auto');
+  assert.equal(auto.voice, null); assert.equal(auto.missing, false);
+});
+t('pickVoice: novelty 음성이 기본값이 되지 않음', () => {
+  const mac = [
+    { name: 'Albert', lang: 'en-US' },
+    { name: 'Bad News', lang: 'en-US' },
+    { name: 'Samantha', lang: 'en-US' },
+    { name: 'Daniel', lang: 'en-GB' }
+  ];
+  assert.equal(L.pickVoice(mac, 'en-US', '').voice.name, 'Samantha');
+  assert.equal(L.pickVoice(mac, 'en-GB', '').voice.name, 'Daniel');
+});
+
+t('clipSlice: 전체/A부터/A-B 구간과 여유', () => {
+  const clip = { d: 10, w: [0, 0.25, 0.5, 0.75] };
+  assert.deepEqual(L.clipSlice(clip, []), { start: 0, end: 10 });
+  const fromA = L.clipSlice(clip, [2]);
+  assert.ok(Math.abs(fromA.start - 4.92) < 1e-9 && fromA.end === 10);
+  const abSlice = L.clipSlice(clip, [1, 2]);
+  assert.ok(Math.abs(abSlice.start - 2.42) < 1e-9);
+  assert.ok(Math.abs(abSlice.end - 7.68) < 1e-9);
+  // 순서가 뒤집혀도, 범위를 벗어나도 안전
+  assert.deepEqual(L.clipSlice(clip, [2, 1]), abSlice);
+  const clamped = L.clipSlice(clip, [0, 99]);
+  assert.equal(clamped.start, 0); assert.equal(clamped.end, 10);
+  assert.deepEqual(L.clipSlice(null, [1]), { start: 0, end: 0 });
+  assert.deepEqual(L.clipSlice({ d: 5, w: [] }, [1]), { start: 0, end: 5 });
+});
+t('chunkText/onlineTtsUrl: 내 문장 온라인 음성', () => {
+  assert.deepEqual(L.chunkText('Hello world.'), ['Hello world.']);
+  const long = Array.from({ length: 60 }, (_, i) => 'word' + i).join(' ');
+  const chunks = L.chunkText(long, 180);
+  assert.ok(chunks.length > 1 && chunks.every(c => c.length <= 180));
+  assert.equal(chunks.join(' '), long);
+  assert.deepEqual(L.chunkText(''), []);
+  assert.ok(L.onlineTtsUrl('a b&c', 'en-GB').includes('tl=en-GB'));
+  assert.ok(L.onlineTtsUrl('a b&c', 'en-GB').includes('q=a%20b%26c'));
+  assert.ok(L.onlineTtsUrl('hi', 'en-US').includes('tl=en-US'));
+});
+
 console.log(n + ' tests passed');

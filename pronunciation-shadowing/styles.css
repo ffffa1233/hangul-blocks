@@ -130,3 +130,8 @@ body.exam-hide .sticky-sentence,body.exam-hide .panel-sentence,body.exam-hide .s
 .eval-lines .bad{color:#fca5a5}
 .eval-lines .good{color:var(--green)}
 .eval .btn.practice{border-color:var(--gold);font-weight:700}
+/* 실제 재생 음성 표시 (미국식/영국식 구분 확인) */
+.voice-status{margin:12px 0 0;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#0f1930;line-height:1.6;font-size:.95rem;overflow-wrap:anywhere}
+.voice-status .vs-warn{color:#fde68a;font-weight:700}
+.voice-status .vs-guide{color:var(--muted);font-size:.88rem;margin-top:6px}
+.voice-status.warn{border-color:var(--gold);background:#2a1e05}
