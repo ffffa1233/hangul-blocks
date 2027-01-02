@@ -19,6 +19,8 @@ let recBlobUrl = null, recSeconds = 0, recWpm = 0, lastAccuracy = null;
 // for; changing sentence clears them so they can't be saved onto a new one.
 let recFor = null, accFor = null, recAccent = 'en-US', shownKey = null;
 let lastTranscript = '', evalFor = null; // 3단계 평가 입력 (문장에 묶임)
+let accentResult = null, accentFor = null, accentGen = 0; // 억양 평가 결과
+let recBuf = null; // 억양 평가용 녹음 원본 (문장에 묶임)
 let recording = false, recStarting = false, bannerKind = '';
 let sttMode = store.get('ps-stt-mode', 'browser') === 'tiny' ? 'tiny' : 'browser';
 let tinyBusy = false, tinyGen = 0; // 오프라인 인식 진행 중 + 옛 결과 폐기용 세대
@@ -48,6 +50,8 @@ function resetAttemptState() {
   recBlobUrl = null; recSeconds = 0; recWpm = 0; recFor = null;
   lastAccuracy = null; accFor = null; sttAcc.reset();
   lastTranscript = ''; evalFor = null;
+  accentResult = null; accentFor = null; accentGen++; recBuf = null;
+  $('accentBox').hidden = true;
   tinyGen++; tinyBusy = false; lastRecBuf = null; lastRecKey = null;
   $('tinyRetryBtn').hidden = true; $('recBtn').disabled = false;
   $('playMine').disabled = true;
@@ -126,9 +130,10 @@ function render() {
   const el = $('sentence'); el.innerHTML = '';
   if (!cur) { el.textContent = searchQuery ? '검색 결과가 없어요.' : '아래 “내 문장 추가”에서 문장을 추가해 보세요.'; $('trapBox').innerHTML = ''; $('keyBox').innerHTML = ''; $('sentenceKo').textContent = ''; return; }
   const trapWords = new Set(L.trapTags(cur.text, D.TRAPS).map(t => t.word));
+  const cpIdx = new Set(L.accentCheckpoints(cur.text, D.TRAPS).map(cp => cp.index));
   L.wordsOf(cur.text).forEach((w, i) => {
     const s = document.createElement('span');
-    s.className = 'w' + (trapWords.has(L.normWord(w)) ? ' trap' : '') +
+    s.className = 'w' + (trapWords.has(L.normWord(w)) ? ' trap' : cpIdx.has(i) ? ' cp' : '') +
       (ab.length && i >= Math.min(...ab) && i <= Math.max(...ab) ? ' ab' : '');
     s.textContent = w;
     s.onclick = () => { if (recording) return; stopSpeak(); ab = ab.length >= 2 ? [i] : (ab[0] === i ? [] : [...ab, i]); render(); };
@@ -148,6 +153,14 @@ function render() {
     d.textContent = `${t.word} · US ${t.us} / UK ${t.uk} — ${t.note}`;
     $('trapBox').appendChild(d);
   });
+  // 억양 체크포인트: 함정 단어 외에 r·t·모음이 갈리는 단어도 미리 보여준다.
+  L.accentCheckpoints(cur.text, D.TRAPS)
+    .filter(cp => cp.kind !== 'trap')
+    .forEach(cp => {
+      const d = document.createElement('span'); d.className = 'trapchip cpchip';
+      d.textContent = `🎯 ${cp.word} · ${cp.label} — US ${cp.us} / UK ${cp.uk}`;
+      $('trapBox').appendChild(d);
+    });
   updateWpm();
 }
 $('prevBtn').onclick = () => { const n = sentences().length; if (n) { stopSpeak(); index = (index - 1 + n) % n; ab = []; render(); } };
@@ -344,8 +357,8 @@ function setSpeakPhase(phase, token) {
 // 내장 음성 파일은 억양별로 처음 재생할 때 한 번만 불러온다.
 // (서비스워커가 미리 저장해 둔 뒤에는 기기 안에서 바로 읽힌다.)
 const VOICE_FILES = {
-  'en-US': ['voices-us.js?v=ps-ukvoice20270102', 'PSVoiceUS'],
-  'en-GB': ['voices-uk.js?v=ps-ukvoice20270102', 'PSVoiceUK']
+  'en-US': ['voices-us.js?v=ps-accent20270102', 'PSVoiceUS'],
+  'en-GB': ['voices-uk.js?v=ps-accent20270102', 'PSVoiceUK']
 };
 const VOICE_LOAD_TIMEOUT_MS = 30000;
 const voiceFilePromises = {};
@@ -823,6 +836,128 @@ function renderDiff(forKey, forAccent, failedMsg) {
   });
   if (!recording) renderEval();
 }
+// 억양 평가: 녹음을 내장 미국식·영국식 기준 음성과 음향 비교한다.
+// 단어 인식과 별개라 STT 방식(브라우저/오프라인)과 무관하게 돈다.
+// 내 문장은 기준 음성이 없어 평가할 수 없다고 솔직히 표시한다.
+const refFeatCache = new Map(); // 문장 id -> {uk, us} 특징
+function clipBytes(clip) {
+  const b64 = String(clip.a || '').split(',')[1] || '';
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+async function refFeatures(sentenceId) {
+  if (refFeatCache.has(sentenceId)) return refFeatCache.get(sentenceId);
+  const [ukVoices, usVoices] = await Promise.all([
+    loadBuiltInVoices('en-GB'), loadBuiltInVoices('en-US')]);
+  const ukClip = ukVoices.clips[sentenceId], usClip = usVoices.clips[sentenceId];
+  if (!ukClip || !usClip) return null;
+  const [ukPcm, usPcm] = await Promise.all([
+    decodeTo16k(clipBytes(ukClip)), decodeTo16k(clipBytes(usClip))]);
+  const ref = {
+    uk: L.melFeatures(ukPcm, 16000), us: L.melFeatures(usPcm, 16000),
+    ukFracs: ukClip.w, usFracs: usClip.w
+  };
+  if (!ref.uk || !ref.us) return null;
+  refFeatCache.set(sentenceId, ref);
+  return ref;
+}
+async function runAccentEval(forKey, forAccent) {
+  const cur = current();
+  if (!cur || forKey !== sentenceKey() || !recBuf) return;
+  const gen = ++accentGen;
+  accentFor = forKey;
+  accentResult = { status: 'running', target: forAccent };
+  renderAccent();
+  try {
+    if (cur.category === 'custom') {
+      accentResult = { status: 'custom', target: forAccent };
+      renderAccent();
+      return;
+    }
+    const [ref, userPcm] = await Promise.all([
+      refFeatures(cur.id), decodeTo16k(recBuf.slice(0))]);
+    if (gen !== accentGen || forKey !== sentenceKey()) return; // 옛 결과 폐기
+    const user = L.melFeatures(userPcm, 16000);
+    if (!ref || !user) {
+      accentResult = { status: 'too-short', target: forAccent };
+      renderAccent();
+      return;
+    }
+    const r = L.accentEvaluate({
+      user, uk: ref.uk, us: ref.us,
+      ukFracs: ref.ukFracs, usFracs: ref.usFracs,
+      text: cur.text, traps: D.TRAPS, target: forAccent
+    });
+    accentResult = r ? { status: 'done', ...r } : { status: 'too-short', target: forAccent };
+  } catch {
+    if (gen !== accentGen) return;
+    accentResult = { status: 'failed', target: forAccent };
+  }
+  renderAccent();
+}
+function renderAccent() {
+  const box = $('accentBox');
+  if (!box) return;
+  if (!accentResult || accentFor !== sentenceKey() || recording) {
+    box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  const targetName = accentName(accentResult.target);
+  const flag = accentResult.target === 'en-GB' ? '🇬🇧' : '🇺🇸';
+  $('accentTitle').textContent = `${flag} ${targetName} 억양 평가`;
+  const ul = $('accentLines'); ul.innerHTML = '';
+  const line = (text, cls) => {
+    const li = document.createElement('li');
+    if (cls) li.className = cls;
+    li.textContent = text; ul.appendChild(li);
+  };
+  if (accentResult.status === 'running') {
+    $('accentScore').textContent = '기준 음성과 비교하는 중…';
+    return;
+  }
+  if (accentResult.status === 'custom') {
+    $('accentScore').textContent = '내 문장은 기준 음성이 없어 억양 평가를 할 수 없어요';
+    line('문장 은행 문장에서는 미국식·영국식 기준 음성과 비교해 평가해요.');
+    return;
+  }
+  if (accentResult.status === 'too-short') {
+    $('accentScore').textContent = '녹음이 너무 짧아 억양을 판정할 수 없어요';
+    line('문장 전체를 또렷하게 읽고 다시 녹음해 보세요.');
+    return;
+  }
+  if (accentResult.status === 'failed') {
+    $('accentScore').textContent = '억양 평가에 실패했어요';
+    line('기준 음성을 불러오지 못했거나 녹음을 읽지 못했어요. 다시 녹음해 보세요.');
+    return;
+  }
+  const r = accentResult;
+  const closer = r.verdict === 'uk' ? '영국식 기준 음성에 더 가까워요'
+    : r.verdict === 'us' ? '미국식 기준 음성에 더 가까워요'
+    : '두 기준 음성과 비슷해 어느 쪽인지 판정하기 어려워요';
+  $('accentScore').textContent =
+    `${targetName} 가까움 ${r.score}점 — ${closer}`;
+  const targetVerdict = r.target === 'en-GB' ? 'uk' : 'us';
+  if (!r.checkpoints.length) {
+    line('이 문장에는 억양이 갈리는 체크포인트 단어가 없어 전체 비교만 했어요.');
+  }
+  r.checkpoints.forEach(cp => {
+    const judged = cp.verdict === 'uk' ? '🇬🇧 영국식 쪽'
+      : cp.verdict === 'us' ? '🇺🇸 미국식 쪽' : '판정 어려움';
+    const targetIpa = r.target === 'en-GB' ? cp.uk : cp.us;
+    line(`🎯 ${cp.word} (${cp.label}): ${judged} — 목표 ${targetName} ${targetIpa}. ${cp.note}`,
+      cp.verdict === 'unclear' ? '' : cp.verdict === targetVerdict ? 'good' : 'bad');
+  });
+  const bad = r.checkpoints.filter(cp => cp.verdict !== 'unclear' && cp.verdict !== targetVerdict);
+  if (bad.length) {
+    line(`조언: ${bad.map(cp => `'${cp.word}'`).join(', ')}부터 ${targetName} 원문을 듣고 ` +
+      '그 단어만 천천히 따라 말해 보세요. 문장 단어를 눌러 A–B 구간 반복도 돼요.');
+  } else if (r.verdict === targetVerdict) {
+    line(`조언: 체크포인트가 ${targetName} 쪽으로 나왔어요. 속도를 올려도 유지되는지 해 보세요.`);
+  }
+}
 // 3단계 평가: 점수·등급, 일치율, 속도, 놓친/다르게 인식된 단어,
 // 함정 단어 체크, 구체적 조언, 놓친 구간 A-B 반복 연습 버튼.
 // 모든 문구는 textContent로만 넣는다 (인식 결과는 사용자 음성 텍스트).
@@ -888,6 +1023,7 @@ function renderEval() {
     };
     box.appendChild(b);
   });
+  renderAccent();
 }
 function resetRecStartUI(status) {
   recStarting = false; recStartingAt = 0; clearTimeout(recStartTimer);
@@ -950,6 +1086,8 @@ async function toggleRecord() {
   stream = micStream;
   chunks = []; livePeaks = []; levelSmooth = 0; lastAccuracy = null; accFor = null;
   lastTranscript = ''; evalFor = null; $('evalBox').hidden = true;
+  accentResult = null; accentFor = null; accentGen++; recBuf = null;
+  $('accentBox').hidden = true;
   recFor = forKey; recAccent = forAccent;
   $('diffOut').innerHTML = ''; $('sttLive').textContent = '';
   $('sttOut').textContent = '녹음 중… 끝나면 인식 결과가 여기에 나와요.';
@@ -1041,6 +1179,9 @@ async function onRecStop(forKey, forAccent) {
   let buf = null;
   try { buf = await blob.arrayBuffer(); await drawWave(buf.slice(0), forKey); }
   catch { banner('파형 분석에 실패했어요. 녹음 재생은 가능합니다.'); }
+  // 억양 평가는 인식 방식과 무관하게 녹음 원본으로 돈다.
+  recBuf = buf;
+  if (buf) runAccentEval(forKey, forAccent);
   if (sttMode === 'tiny') {
     if (!buf) {
       // 녹음 데이터를 읽지 못하면 인식도 못 한다. 조용히 넘기지 않는다.

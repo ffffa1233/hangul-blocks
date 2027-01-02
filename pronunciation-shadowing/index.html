@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>US vs UK 발음 섀도잉</title>
-<link rel="stylesheet" href="styles.css?v=ps-ukvoice20270102">
+<link rel="stylesheet" href="styles.css?v=ps-accent20270102">
 </head>
 <body>
 <header>
@@ -85,7 +85,7 @@
       </div>
       <div class="level" aria-hidden="true"><div id="levelBar"></div></div>
       <canvas id="wave" width="900" height="200" aria-label="녹음 파형"></canvas>
-      <p class="muted small" id="recHint">녹음과 발음 인식(STT)을 한 번에 합니다. 인식 억양은 1단계에서 고른 억양을 따라요.</p>
+      <p class="muted small" id="recHint">녹음과 발음 인식(STT)을 한 번에 합니다. 인식 억양은 1단계에서 고른 억양을 따르고, 녹음이 끝나면 그 억양으로 얼마나 발음했는지도 기준 음성과 비교해 평가해요.</p>
       <div class="segmented" role="group" aria-label="인식 방식">
         <button id="sttBrowser" class="seg on" aria-pressed="true">브라우저 인식</button>
         <button id="sttTiny" class="seg" aria-pressed="false">오프라인 인식 (tinyasr)</button>
@@ -116,6 +116,16 @@
       <p id="evalFormula" class="muted small"></p>
       <ul id="evalLines" class="eval-lines"></ul>
       <div id="evalPractice" class="row wrap"></div>
+    </div>
+    <div id="accentBox" class="accent-box" hidden>
+      <h4 id="accentTitle">억양 평가</h4>
+      <p id="accentScore" class="accent-score"></p>
+      <ul id="accentLines" class="eval-lines"></ul>
+      <p class="muted small">억양 점수는 내 녹음을 앱 내장 미국식·영국식 기준 음성과
+        음향 비교한 상대 지표예요. 단어 인식 점수와 별개이고, 화자 음색·마이크·소음에
+        따라 흔들릴 수 있어요. 기준 음성과 다른 합성 화자 6명으로 검증했을 때
+        방향 판정은 72개 중 68개, 체크포인트 단어는 약 83% 맞았어요.
+        실사람 녹음으로는 아직 검증하지 않았으니 참고용으로 보세요.</p>
     </div>
     <p class="muted small">파형·피치는 내 녹음만 표시돼요. 브라우저가 TTS 원문 소리 캡처를 막기 때문이에요.</p>
     <details class="fold">
@@ -183,9 +193,9 @@
 <footer class="muted small">
   단축키: Space 녹음 시작/정지 · 1 US · 2 UK · 3 내 녹음 · R 반복 켜기/끄기. 녹음·기록은 이 브라우저에만 저장되지만, 브라우저 인식은 브라우저에 따라 음성이 인식 서버로 전송될 수 있습니다(Chrome 등). 오프라인 인식(tinyasr)은 음성이 기기 밖으로 나가지 않습니다. 문장 은행 음성은 앱 내장이라 문장이 전송되지 않고, 처음 열 때 음성 파일(약 4.2MB)을 기기에 저장한 뒤에는 인터넷 없이도 재생됩니다. 내 문장 듣기는 온라인 음성을 써서 문장이 구글 음성 서버로 전송됩니다.
 </footer>
-<script src="logic.js?v=ps-ukvoice20270102"></script>
-<script src="data.js?v=ps-ukvoice20270102"></script>
-<script src="tinyasr.js?v=ps-ukvoice20270102"></script>
-<script src="app.js?v=ps-ukvoice20270102"></script>
+<script src="logic.js?v=ps-accent20270102"></script>
+<script src="data.js?v=ps-accent20270102"></script>
+<script src="tinyasr.js?v=ps-accent20270102"></script>
+<script src="app.js?v=ps-accent20270102"></script>
 </body>
 </html>

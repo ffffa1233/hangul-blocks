@@ -36,7 +36,7 @@ t('step flow and collapsed secondary', () => {
   for (const s of ['1</span> 듣기', '2</span> 따라 말하기', '3</span> 비교하기'])
     assert.ok(html.includes(s), s);
   assert.ok((html.match(/<details/g) || []).length >= 4); // 보이스/내문장/목표·저장/기록 접힘
-  assert.ok(html.includes('ps-ukvoice20270102'));
+  assert.ok(html.includes('ps-accent20270102'));
   assert.ok(!html.includes('ps20261218"'));
 });
 
@@ -82,7 +82,7 @@ t('pron exam state machine guards', () => {
   assert.ok(app.includes('examAcc.displayText()'));          // interim fallback 채점
   assert.ok(app.includes('if (exam) return;'));              // 시험 중 단축키 차단
   assert.ok(app.includes('L.applyExamScore(exam, item, score)')); // 재녹음 점수 교체
-  assert.ok(html.includes('ps-ukvoice20270102'));
+  assert.ok(html.includes('ps-accent20270102'));
 });
 t('exam re-record after scoring wired', () => {
   assert.ok(app.includes('↻ 다시 녹음'));
@@ -113,13 +113,13 @@ t('record start never silently no-ops', () => {
   assert.ok(app.includes('L.micErrorMessage(e && e.name)')); // 오류 이유 표시
   assert.ok(app.includes("채점을 마치지 못했어요"));          // 채점 중 버튼 고착 방지
   assert.ok(app.includes('tryStart(attempt + 1)'));          // 시험 인식 시작 재시도
-  assert.ok(html.includes('ps-ukvoice20270102'));
+  assert.ok(html.includes('ps-accent20270102'));
 });
 
 t('tinyasr offline STT option', () => {
   for (const id of ['sttBrowser', 'sttTiny', 'tinyStatus'])
     assert.ok(html.includes(`id="${id}"`), id);
-  assert.ok(html.includes('tinyasr.js?v=ps-ukvoice20270102'));
+  assert.ok(html.includes('tinyasr.js?v=ps-accent20270102'));
   assert.ok(app.includes("store.get('ps-stt-mode'"));
   assert.ok(app.includes('window.TinyASR.transcribe'));
   assert.ok(app.includes('decodeTo16k'));
@@ -168,8 +168,8 @@ t('built-in voices: 영국식 내장 음성 보장 + 기기 음성은 대체용'
   assert.ok(html.includes('앱 내장 음성'));                 // 기기 음성 없어도 재생
   assert.ok(html.includes('id="voiceFallbackNote"'));
   assert.ok(app.includes("loadBuiltInVoices(lang)"));     // 억양별 지연 로딩
-  assert.ok(app.includes("'voices-uk.js?v=ps-ukvoice20270102'"));
-  assert.ok(app.includes("'voices-us.js?v=ps-ukvoice20270102'"));
+  assert.ok(app.includes("'voices-uk.js?v=ps-accent20270102'"));
+  assert.ok(app.includes("'voices-us.js?v=ps-accent20270102'"));
   assert.ok(app.includes('L.clipSlice(clip, range)'));    // A-B 구간 재생
   assert.ok(app.includes('primeVoiceAudio()'));           // iOS 비동기 재생 풀기
   assert.ok(app.includes("sentence.category !== 'custom'")); // 은행=내장, 내 문장=온라인
@@ -222,6 +222,20 @@ t('uk voice audit 20270102: exam + offline storage', () => {
   assert.ok(html.includes('약 4.2MB'));                         // 첫 저장 용량 고지
   assert.ok(html.includes('저장이 끝나면 인터넷 없이도'));        // 오프라인 조건부 문구
   assert.ok(html.includes('maxlength="500"'));                 // 내 문장 길이 상한
+});
+
+t('accent evaluation: 억양 평가 상자·한계 고지·연결', () => {
+  assert.ok(html.includes('id="accentBox"'));
+  assert.ok(html.includes('상대 지표'));
+  assert.ok(html.includes('실사람 녹음으로는 아직 검증하지 않았으니'));
+  assert.ok(html.includes('72개 중 68개'));
+  assert.ok(app.includes('runAccentEval(forKey, forAccent)'));
+  assert.ok(app.includes('L.accentEvaluate({'));
+  assert.ok(app.includes("cur.category === 'custom'"));      // 내 문장은 평가 불가 고지
+  assert.ok(app.includes('accentGen++'));                    // 옛 결과 폐기
+  assert.ok(app.includes('L.accentCheckpoints(cur.text, D.TRAPS)')); // 체크포인트 표시
+  assert.ok(app.includes('판정 어려움'));
+  assert.ok(html.includes('ps-accent20270102'));
 });
 
 console.log(n + ' ui tests passed');

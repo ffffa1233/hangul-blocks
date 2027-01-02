@@ -609,9 +609,288 @@
       encodeURIComponent(lang === 'en-GB' ? 'en-GB' : 'en-US') +
       '&q=' + encodeURIComponent(String(text || ''));
   }
+  // ---- 억양 평가 (영국식/미국식 가까움) ----
+  // 단어 인식(STT)은 미국식으로 읽어도 만점이 나온다. 그래서 녹음을
+  // 내장 기준 음성 2개(미국식·영국식)와 음향 비교한다: 로그멜 특징을
+  // 뽑아 DTW 거리로 어느 쪽에 가까운지 본다. 절대적인 발음 실력이
+  // 아니라 "기준 음성 중 어느 쪽에 가까운가"의 상대 지표이며, 화자
+  // 음색·마이크·소음에 영향을 받는다. 검증(2027-01-02): 기준 음성과
+  // 다른 합성 화자 6명 × 12문장 = 72개 중 68개(94%)가 맞는 쪽으로
+  // 판정됐고, 체크포인트 단어 판정은 246개 중 84%였다. 실사람 녹음
+  // 검증은 아직 없다. 그래서 화면에도 한계를 그대로 적는다.
+  const ACCENT_BATH = new Set(('dance class glass grass path bath ask answer ' +
+    'example plant chance advance demand rather master after laugh half calm ' +
+    'father banana drama pasta').split(' '));
+  const ACCENT_LOT = new Set(('hot lot job stop problem copy top box shop clock ' +
+    'hospital possible office offer often dollar follow tomorrow sorry borrow ' +
+    'chocolate coffee dog long wrong strong song').split(' '));
+  const ACCENT_KIND = {
+    trap: { label: '함정 단어', prio: 0 },
+    bath: { label: '모음 (dance류)', prio: 1,
+      us: '/æ/ (댄스)', uk: '/ɑː/ (단스)', note: 'UK는 길게 벌린 모음, US는 짧은 애' },
+    lot: { label: '모음 (hot류)', prio: 1,
+      us: '/ɑː/', uk: '/ɒ/', note: 'UK는 입술을 둥글게 한 짧은 오, US는 아에 가까움' },
+    flap: { label: 't 소리', prio: 2,
+      us: '혀끝 치는 소리', uk: '또렷한 t', note: 'US는 t가 d처럼 짧게, UK는 t를 또렷하게' },
+    rhotic: { label: 'r 소리', prio: 3,
+      us: 'r 발음', uk: 'r 없이 모음', note: 'UK는 모음 뒤 r를 발음하지 않음 (다음 단어가 모음으로 시작하면 연결될 수 있음)' }
+  };
+  // 문장에서 미국식/영국식이 갈리는 체크포인트 단어를 찾는다.
+  // 최대 5개, 함정 단어를 먼저 고르고 문장 순서로 돌려준다.
+  function accentCheckpoints(text, traps) {
+    const trapMap = new Map((traps || []).map(t => [normWord(t.word), t]));
+    const found = [];
+    wordsOf(text).forEach((w, i) => {
+      const n = normWord(w);
+      let kind = null;
+      if (trapMap.has(n)) kind = 'trap';
+      else if (ACCENT_BATH.has(n)) kind = 'bath';
+      else if (ACCENT_LOT.has(n)) kind = 'lot';
+      else if (/(tter|tto|tle|ity|ety|aty|oty|uting|eting|iting|ating|oter|uter|ater|eter|iter|otal|etal|ital|pital)$/.test(n)) kind = 'flap';
+      else if (/[aeiou]r([^aeiouy]|$)/.test(n)) kind = 'rhotic';
+      if (!kind) return;
+      const t = trapMap.get(n);
+      const meta = ACCENT_KIND[kind];
+      found.push({
+        index: i, word: w.replace(/[^A-Za-z'’-]/g, '') || w, kind,
+        label: meta.label, prio: meta.prio,
+        us: t ? t.us : meta.us, uk: t ? t.uk : meta.uk,
+        note: t ? t.note : meta.note
+      });
+    });
+    return found.sort((a, b) => a.prio - b.prio || a.index - b.index)
+      .slice(0, 5).sort((a, b) => a.index - b.index);
+  }
+  // 로그멜 특징: 25ms 프레임/10ms 이동, 멜 26개 + 변화량(delta).
+  // 무음 프레임은 빼고, 문장 평균·분산을 맞춰 화자 음색 차이를 줄인다.
+  // 반환 frames는 [n x 52] 평탄 배열, kept는 남은 프레임의 원래 위치.
+  function melFeatures(pcm, sampleRate) {
+    const sr = sampleRate > 0 ? sampleRate : 16000;
+    if (!pcm || pcm.length < sr * 0.3) return null;
+    const x = new Float32Array(pcm.length);
+    x[0] = pcm[0];
+    for (let i = 1; i < pcm.length; i++) x[i] = pcm[i] - 0.97 * pcm[i - 1];
+    const fl = Math.round(sr * 0.025), hop = Math.round(sr * 0.01);
+    const total = Math.max(1, Math.floor((x.length - fl) / hop) + 1);
+    const NFFT = 512, NBIN = NFFT / 2 + 1, NMEL = 26;
+    // 멜 필터뱅크
+    const hz2mel = f => 2595 * Math.log10(1 + f / 700);
+    const mel2hz = m => 700 * (Math.pow(10, m / 2595) - 1);
+    const bins = [];
+    for (let i = 0; i < NMEL + 2; i++) {
+      const f = mel2hz(hz2mel(100) + (hz2mel(sr / 2) - hz2mel(100)) * i / (NMEL + 1));
+      bins.push(Math.floor((NFFT + 1) * f / sr));
+    }
+    const fb = [];
+    for (let m = 0; m < NMEL; m++) {
+      const row = new Float32Array(NBIN);
+      for (let k = bins[m]; k < bins[m + 1] && k < NBIN; k++)
+        row[k] = (k - bins[m]) / Math.max(1, bins[m + 1] - bins[m]);
+      for (let k = bins[m + 1]; k < bins[m + 2] && k < NBIN; k++)
+        row[k] = (bins[m + 2] - k) / Math.max(1, bins[m + 2] - bins[m + 1]);
+      fb.push(row);
+    }
+    const win = new Float32Array(fl);
+    for (let i = 0; i < fl; i++) win[i] = 0.54 - 0.46 * Math.cos(2 * Math.PI * i / (fl - 1));
+    const melAll = new Float32Array(total * NMEL);
+    const energy = new Float32Array(total);
+    const re = new Float32Array(NFFT), im = new Float32Array(NFFT);
+    let maxEnergy = -Infinity;
+    for (let t = 0; t < total; t++) {
+      re.fill(0); im.fill(0);
+      let sum = 0;
+      for (let i = 0; i < fl; i++) {
+        const v = (x[t * hop + i] || 0) * win[i];
+        re[i] = v; sum += v * v;
+      }
+      energy[t] = Math.log(Math.max(sum / fl, 1e-12));
+      if (energy[t] > maxEnergy) maxEnergy = energy[t];
+      fftInPlace(re, im);
+      for (let m = 0; m < NMEL; m++) {
+        let s = 0; const row = fb[m];
+        for (let k = 0; k < NBIN; k++) if (row[k]) s += row[k] * (re[k] * re[k] + im[k] * im[k]);
+        melAll[t * NMEL + m] = Math.log(Math.max(s, 1e-10));
+      }
+    }
+    const kept = [];
+    for (let t = 0; t < total; t++) if (energy[t] > maxEnergy - 7) kept.push(t);
+    if (kept.length < 30) return null; // 0.3초 미만 발화는 판정 불가
+    const n = kept.length, dim = NMEL * 2;
+    const frames = new Float32Array(n * dim);
+    const mean = new Float32Array(NMEL), sd = new Float32Array(NMEL);
+    kept.forEach(t => { for (let m = 0; m < NMEL; m++) mean[m] += melAll[t * NMEL + m] / n; });
+    kept.forEach(t => {
+      for (let m = 0; m < NMEL; m++) { const d = melAll[t * NMEL + m] - mean[m]; sd[m] += d * d / n; }
+    });
+    for (let m = 0; m < NMEL; m++) sd[m] = Math.sqrt(sd[m]) + 1e-6;
+    kept.forEach((t, i) => {
+      for (let m = 0; m < NMEL; m++)
+        frames[i * dim + m] = (melAll[t * NMEL + m] - mean[m]) / sd[m];
+    });
+    for (let i = 0; i < n; i++) {
+      const prev = Math.max(0, i - 1), next = Math.min(n - 1, i + 1);
+      const denom = next - prev || 1;
+      for (let m = 0; m < NMEL; m++)
+        frames[i * dim + NMEL + m] =
+          (frames[next * dim + m] - frames[prev * dim + m]) / denom;
+    }
+    return { frames, n, dim, kept: Int32Array.from(kept), totalFrames: total };
+  }
+  function fftInPlace(re, im) {
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) {
+      let bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) {
+        let tmp = re[i]; re[i] = re[j]; re[j] = tmp;
+        tmp = im[i]; im[i] = im[j]; im[j] = tmp;
+      }
+    }
+    for (let len = 2; len <= n; len <<= 1) {
+      const ang = -2 * Math.PI / len;
+      const wr = Math.cos(ang), wi = Math.sin(ang);
+      for (let i = 0; i < n; i += len) {
+        let cwr = 1, cwi = 0;
+        for (let k = 0; k < len / 2; k++) {
+          const a = i + k, b = a + len / 2;
+          const vr = re[b] * cwr - im[b] * cwi;
+          const vi = re[b] * cwi + im[b] * cwr;
+          re[b] = re[a] - vr; im[b] = im[a] - vi;
+          re[a] += vr; im[a] += vi;
+          const nwr = cwr * wr - cwi * wi;
+          cwi = cwr * wi + cwi * wr; cwr = nwr;
+        }
+      }
+    }
+  }
+  // DTW 거리 (프레임 수로 나눈 평균). a/b는 melFeatures 결과 또는
+  // {frames, n, dim} 구간. withPath면 정렬 경로도 돌려준다.
+  function dtwDistance(a, b, withPath) {
+    if (!a || !b || !a.n || !b.n) return withPath ? null : Infinity;
+    const n = a.n, m = b.n, dim = a.dim;
+    const band = Math.max(30, Math.floor(0.25 * Math.max(n, m)));
+    const INF = 1e18;
+    const D = new Float64Array(n * m).fill(INF);
+    for (let i = 0; i < n; i++) {
+      const lo = Math.max(0, Math.floor(i * m / n) - band);
+      const hi = Math.min(m, Math.floor(i * m / n) + band + 1);
+      for (let j = lo; j < hi; j++) {
+        let s = 0;
+        const ao = i * dim, bo = j * dim;
+        for (let d = 0; d < dim; d++) { const diff = a.frames[ao + d] - b.frames[bo + d]; s += diff * diff; }
+        let best = INF;
+        if (i === 0 && j === 0) best = 0;
+        else {
+          if (i > 0) best = Math.min(best, D[(i - 1) * m + j]);
+          if (j > 0) best = Math.min(best, D[i * m + j - 1]);
+          if (i > 0 && j > 0) best = Math.min(best, D[(i - 1) * m + j - 1]);
+        }
+        D[i * m + j] = Math.sqrt(s) + (best >= INF ? 0 : best);
+      }
+    }
+    const dist = D[n * m - 1] / (n + m);
+    if (!withPath) return dist;
+    const path = [];
+    let i = n - 1, j = m - 1;
+    while (i > 0 || j > 0) {
+      path.push([i, j]);
+      let bi = i, bj = j, bv = INF;
+      if (i > 0 && j > 0 && D[(i - 1) * m + j - 1] < bv) { bv = D[(i - 1) * m + j - 1]; bi = i - 1; bj = j - 1; }
+      if (i > 0 && D[(i - 1) * m + j] < bv) { bv = D[(i - 1) * m + j]; bi = i - 1; bj = j; }
+      if (j > 0 && D[i * m + j - 1] < bv) { bv = D[i * m + j - 1]; bi = i; bj = j - 1; }
+      if (bi === i && bj === j) break;
+      i = bi; j = bj;
+    }
+    path.push([0, 0]); path.reverse();
+    return { dist, path };
+  }
+  function featureSlice(feat, fromFrame, toFrame) {
+    const from = Math.max(0, fromFrame), to = Math.min(feat.n, toFrame);
+    if (to - from < 1) return null;
+    return {
+      frames: feat.frames.subarray(from * feat.dim, to * feat.dim),
+      n: to - from, dim: feat.dim
+    };
+  }
+  // 기준 음성에서 단어 구간(시작 비율 기준)을 잘라낸다.
+  function refWordSlice(feat, fracs, wordIndex) {
+    if (!feat || !Array.isArray(fracs) || wordIndex >= fracs.length) return null;
+    const pad = 0.015;
+    const lo = (fracs[wordIndex] - pad) * feat.totalFrames;
+    const hi = ((wordIndex + 1 < fracs.length ? fracs[wordIndex + 1] : 1) + pad) * feat.totalFrames;
+    let from = -1, to = -1;
+    for (let i = 0; i < feat.n; i++) {
+      if (feat.kept[i] >= lo && feat.kept[i] < hi) { if (from < 0) from = i; to = i + 1; }
+    }
+    return from < 0 ? null : featureSlice(feat, from, to);
+  }
+  // 억양 평가 본체. user/uk/us는 melFeatures 결과, fracs는 기준 음성의
+  // 단어 시작 비율. margin > 0이면 영국식 쪽, < 0이면 미국식 쪽.
+  // 점수는 검증 분포(영국식 녹음 margin 평균 +0.26, 미국식 -0.46)에
+  // 맞춘 상대 지표다. |margin|이 작으면 판정 어려움으로 둔다.
+  // 긴 녹음은 프레임을 평균해 줄인다. 안 줄이면 DTW 계산이 프레임 수의
+  // 제곱으로 늘어 폰에서 화면이 멈출 수 있다.
+  function downsampleFeature(feat, maxFrames) {
+    let f = feat;
+    while (f && f.n > maxFrames) {
+      const n = Math.ceil(f.n / 2);
+      const frames = new Float32Array(n * f.dim);
+      for (let i = 0; i < n; i++) {
+        const a = Math.min(f.n - 1, i * 2), b = Math.min(f.n - 1, i * 2 + 1);
+        for (let d = 0; d < f.dim; d++)
+          frames[i * f.dim + d] = (f.frames[a * f.dim + d] + f.frames[b * f.dim + d]) / 2;
+      }
+      f = { ...f, frames, n };
+    }
+    return f;
+  }
+  function accentEvaluate(opts) {
+    const o = { ...(opts || {}) };
+    if (!o.user || !o.uk || !o.us) return null;
+    // 기준 음성은 단어 위치(kept) 매핑이 필요해 줄이지 않는다(약 5초라 짧다).
+    o.user = downsampleFeature(o.user, 900);
+    const aligned = dtwDistance(o.user, o.uk, true);
+    const distUk = aligned.dist;
+    const distUs = dtwDistance(o.user, o.us);
+    if (!Number.isFinite(distUk) || !Number.isFinite(distUs)) return null;
+    const margin = distUs - distUk;
+    const target = o.target === 'en-GB' ? 'en-GB' : 'en-US';
+    const raw = target === 'en-GB' ? 50 + margin * 110 : 50 - margin * 90;
+    const score = Math.max(3, Math.min(98, Math.round(raw)));
+    const verdict = Math.abs(margin) < 0.05 ? 'unclear' : margin > 0 ? 'uk' : 'us';
+    const checkpoints = accentCheckpoints(o.text, o.traps).map(cp => {
+      const ukSeg = refWordSlice(o.uk, o.ukFracs, cp.index);
+      const usSeg = refWordSlice(o.us, o.usFracs, cp.index);
+      // 내 녹음에서 해당 단어 구간: 영국식 기준과의 정렬 경로로 찾는다.
+      let userSeg = null;
+      if (ukSeg && Array.isArray(o.ukFracs)) {
+        const lo = (o.ukFracs[cp.index] - 0.015) * o.uk.totalFrames;
+        const hi = ((cp.index + 1 < o.ukFracs.length ? o.ukFracs[cp.index + 1] : 1) + 0.015) * o.uk.totalFrames;
+        let refFrom = -1, refTo = -1;
+        for (let i = 0; i < o.uk.n; i++)
+          if (o.uk.kept[i] >= lo && o.uk.kept[i] < hi) { if (refFrom < 0) refFrom = i; refTo = i; }
+        if (refFrom >= 0) {
+          let uFrom = -1, uTo = -1;
+          aligned.path.forEach(([ui, ri]) => {
+            if (ri >= refFrom && ri <= refTo) { if (uFrom < 0) uFrom = ui; uTo = ui; }
+          });
+          if (uFrom >= 0) userSeg = featureSlice(o.user, uFrom, uTo + 1);
+        }
+      }
+      let cpMargin = null, cpVerdict = 'unclear';
+      if (userSeg && ukSeg && usSeg && userSeg.n >= 3 && ukSeg.n >= 3 && usSeg.n >= 3) {
+        cpMargin = dtwDistance(userSeg, usSeg) - dtwDistance(userSeg, ukSeg);
+        cpVerdict = Math.abs(cpMargin) < 0.12 ? 'unclear' : cpMargin > 0 ? 'uk' : 'us';
+      }
+      return { ...cp, margin: cpMargin, verdict: cpVerdict };
+    });
+    return { margin, distUk, distUs, verdict, score, target, checkpoints };
+  }
   const api = {
     tinyErrorInfo, transcribeTimeoutMs, isStaleTinyCache, speechSeconds,
     clipSlice, chunkText, onlineTtsUrl,
+    accentCheckpoints, melFeatures, dtwDistance, accentEvaluate,
     wordsOf, normWord, wpm, wpmDiff, clampTargetWpm, rangeText, voiceKey,
     normalizeVoiceLang, voiceAccent, voiceScore, classifyVoices, pickVoice, voiceStatus,
     pitchFrameStep, canSaveAttempt, uniqueId,

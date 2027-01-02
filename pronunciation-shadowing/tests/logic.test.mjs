@@ -128,7 +128,7 @@ t('source guards (DOM behaviour)', () => {
   // accurate STT privacy wording + bumped asset version
   assert.ok(html.includes('인식 서버로 전송될 수 있습니다'));
   assert.ok(!html.includes('모든 처리는 브라우저 안에서만'));
-  assert.ok(html.includes('ps-ukvoice20270102'));
+  assert.ok(html.includes('ps-accent20270102'));
 });
 
 
@@ -460,6 +460,56 @@ t('chunkText/onlineTtsUrl: 내 문장 온라인 음성', () => {
   assert.ok(L.onlineTtsUrl('a b&c', 'en-GB').includes('tl=en-GB'));
   assert.ok(L.onlineTtsUrl('a b&c', 'en-GB').includes('q=a%20b%26c'));
   assert.ok(L.onlineTtsUrl('hi', 'en-US').includes('tl=en-US'));
+});
+
+t('accentCheckpoints: 함정·r·t·모음 체크포인트 선별', () => {
+  const cps = L.accentCheckpoints(
+    'Could I have a bottle of water and a better schedule for tomorrow?', D.TRAPS);
+  const words = cps.map(c => c.word);
+  assert.ok(words.includes('water') && words.includes('schedule'));
+  assert.ok(cps.length <= 5);
+  assert.ok(cps.every(c => c.us && c.uk && c.note && c.label));
+  // 문장 순서 유지
+  assert.deepEqual(cps.map(c => c.index), [...cps.map(c => c.index)].sort((a, b) => a - b));
+  const rhotic = L.accentCheckpoints('Please turn off the computer and put the router back.', D.TRAPS);
+  assert.ok(rhotic.some(c => c.kind === 'rhotic' || c.kind === 'flap'));
+  // 체크포인트 없는 문장도 빈 배열로 안전
+  assert.deepEqual(L.accentCheckpoints('Let us go now.', D.TRAPS), []);
+  // 은행 전체: 대부분 문장에 체크포인트가 있다
+  const withCp = D.SENTENCES.filter(s => L.accentCheckpoints(s.text, D.TRAPS).length);
+  assert.ok(withCp.length >= 70, 'withCp=' + withCp.length);
+});
+t('accentEvaluate: 같은 소리는 그쪽, 반대 소리는 반대쪽', () => {
+  // 합성 신호: 주파수가 다른 두 "기준"과 각각 같은 사용자 신호
+  const tone = (f0, f1, sec) => {
+    const sr = 16000, x = new Float32Array(sr * sec);
+    for (let i = 0; i < x.length; i++) {
+      const f = f0 + (f1 - f0) * i / x.length;
+      x[i] = 0.3 * Math.sin(2 * Math.PI * f * i / sr) +
+             0.15 * Math.sin(4 * Math.PI * f * i / sr);
+    }
+    return x;
+  };
+  const uk = L.melFeatures(tone(300, 500, 2), 16000);
+  const us = L.melFeatures(tone(700, 900, 2), 16000);
+  assert.ok(uk && us && uk.n > 100);
+  const fracs = [0, 0.5];
+  const asUk = L.accentEvaluate({ user: L.melFeatures(tone(300, 500, 2), 16000),
+    uk, us, ukFracs: fracs, usFracs: fracs, text: 'water schedule', traps: D.TRAPS, target: 'en-GB' });
+  assert.equal(asUk.verdict, 'uk');
+  assert.ok(asUk.score > 80, 'score=' + asUk.score);
+  const asUs = L.accentEvaluate({ user: L.melFeatures(tone(700, 900, 2), 16000),
+    uk, us, ukFracs: fracs, usFracs: fracs, text: 'water schedule', traps: D.TRAPS, target: 'en-GB' });
+  assert.equal(asUs.verdict, 'us');
+  assert.ok(asUs.score < 30, 'score=' + asUs.score);
+  // 미국식 목표면 점수가 대칭으로 뒤집힌다
+  const asUsTarget = L.accentEvaluate({ user: L.melFeatures(tone(700, 900, 2), 16000),
+    uk, us, ukFracs: fracs, usFracs: fracs, text: 'water schedule', traps: D.TRAPS, target: 'en-US' });
+  assert.ok(asUsTarget.score > 80);
+  // 너무 짧으면 특징 없음 -> 판정 불가
+  assert.equal(L.melFeatures(new Float32Array(1000), 16000), null);
+  assert.equal(L.accentEvaluate({ user: null, uk, us }), null);
+  assert.equal(L.dtwDistance(uk, uk), 0);
 });
 
 console.log(n + ' tests passed');

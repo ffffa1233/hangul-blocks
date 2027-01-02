@@ -135,3 +135,9 @@ body.exam-hide .sticky-sentence,body.exam-hide .panel-sentence,body.exam-hide .s
 .voice-status .vs-warn{color:#fde68a;font-weight:700}
 .voice-status .vs-guide{color:var(--muted);font-size:.88rem;margin-top:6px}
 .voice-status.warn{border-color:var(--gold);background:#2a1e05}
+/* 억양 평가 */
+.accent-box{border:2px solid var(--gold);border-radius:16px;padding:14px;margin:12px 0;background:#141a0f}
+.accent-box h4{margin:.1em 0 .4em;font-size:1.1rem}
+.accent-score{font-size:1.35rem;font-weight:800;color:var(--gold);margin:.2em 0;line-height:1.4}
+.sentence .w.cp{border-bottom:3px dotted var(--accent)}
+.trapchip.cpchip{background:#0b2e4f;border-color:var(--accent)}

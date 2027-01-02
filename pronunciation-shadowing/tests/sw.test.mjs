@@ -61,7 +61,7 @@ await t('install precaches app + both voice files', async () => {
   const urls = [...sw.stores.get(names[0]).keys()];
   for (const f of ['index.html', 'app.js', 'voices-us.js', 'voices-uk.js'])
     assert.ok(urls.some(u => u.includes(f)), f);
-  assert.ok(urls.every(u => u.includes('ps-ukvoice20270102') || u.endsWith('index.html')));
+  assert.ok(urls.every(u => u.includes('ps-accent20270102') || u.endsWith('index.html')));
 });
 
 await t('install survives one asset failing', async () => {
@@ -79,7 +79,7 @@ await t('voice file served from cache offline', async () => {
   const sw = makeSW(async () => { if (!online) throw new Error('offline'); return sw.resp('voice'); });
   await sw.fire('install', {});
   online = false;
-  const req = new sw.RequestShim('voices-uk.js?v=ps-ukvoice20270102');
+  const req = new sw.RequestShim('voices-uk.js?v=ps-accent20270102');
   const { responded } = await sw.fire('fetch', { request: req });
   assert.equal(responded.body, 'voice');
 });

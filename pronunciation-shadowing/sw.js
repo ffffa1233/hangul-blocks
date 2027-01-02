@@ -7,7 +7,7 @@
 // - 음성 파일(voices-us.js/voices-uk.js)은 버전이 주소에 붙어 있어
 //   캐시 우선으로 읽는다. 버전을 올리면 새 파일을 다시 저장한다.
 // - 다른 사이트 요청(내 문장 온라인 음성, tinyasr 모델)은 건드리지 않는다.
-const VERSION = 'ps-ukvoice20270102';
+const VERSION = 'ps-accent20270102';
 const CACHE = 'ps-shadowing-' + VERSION;
 const ASSETS = [
   'index.html',
